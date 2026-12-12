@@ -17,6 +17,8 @@
 #include <Black/Object.h>
 #include <Black/PSysGlobal.h>
 #include <Black/Packet.h>
+#include <Black/PhysicsObject.h>
+#include <Lionhead/LH3DLib/development/PhysOb.h>
 
 // The lock bits in the first byte of GInterfaceFlags::Flags.
 static const uint32_t LOCK_FLAGS_MASK = 0xff;
@@ -30,6 +32,14 @@ static const uint32_t FIGHT_ACTION_MILLISECONDS_PER_TURN = 100;
 
 // What the landscape state answers while the button that grabbed the land is still held.
 static const bool32_t INTERFACE_LANDSCAPE_HELD_RESULT = 0x14;
+
+// Game turns of the packet latency that the prediction of a throw is run ahead by, and the most that it is run.
+#define INTERFACE_PREDICTION_LATENCY_PER_TURN 100
+#define INTERFACE_PREDICTION_MAX_TURNS        5
+// A thrown object that is faster than this is in the air, and does not settle onto the ground.
+#define INTERFACE_THROW_MIN_SPEED_SQ 1.0f
+
+extern uint32_t PacketLatency;
 
 // BW1W120 005d5190 BW1M119 010268f0
 bool32_t GInterface::InterfaceActionStateNormal()
@@ -255,6 +265,64 @@ bool32_t GInterface::InterfaceActionStateWaitForApplyReleaseNoAction()
 		ResetActionState();
 	}
 	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForApplyRelease()
+{
+	if (!flags.ApplyLockOff)
+	{
+		return true;
+	}
+	MapCoords coords = Collide.pos;
+	Object*   held = status->GetFirstObjectInCurrentHand();
+	if (coords.InBounds() && held && held->ValidToApplyThisToMapCoord(status, coords) &&
+	    ActionState != INTERFACE_ACTION_STATE_NORMAL)
+	{
+		CHand*           hand = GGame::g_game->MyInterface()->hand.Get();
+		HandPhysicsInfo& handPhysics = hand->HandPhysics;
+		Object*          thrown = GGame::g_game->MyInterface()->hand.Get()->HeldObject;
+		if (thrown)
+		{
+			if (PhysicsObject::PredictionActive)
+			{
+				PhysicsObject::PredictionPhysOb.DeInitialise();
+			}
+			PhysicsObject::PredictionActive = true;
+			PhysicsObject::PredictionObject = thrown;
+			PhysicsObject::PredictionPhysOb.Initialise(thrown->Game3dObject, thrown->GetScale());
+			thrown->SetUpPhysOb(&PhysicsObject::PredictionPhysOb);
+			PhysOb& prediction = PhysicsObject::PredictionPhysOb;
+			prediction.AngularVelocity = prediction.InertiaTensor * handPhysics.ThrowAngularVelocity;
+			prediction.Velocity = handPhysics.ThrowVelocity;
+			float speedSq = prediction.Velocity.DotProduct(prediction.Velocity);
+			if (speedSq > PhysOb::MaximumVelocity * PhysOb::MaximumVelocity)
+			{
+				prediction.Velocity.SetSize(PhysOb::MaximumVelocity);
+			}
+			bool32_t inAir = speedSq > INTERFACE_THROW_MIN_SPEED_SQ;
+			prediction.AdjustToGroundLevel(true, !thrown->IsAnyKindOfTree() && !inAir);
+			long turns = PacketLatency / INTERFACE_PREDICTION_LATENCY_PER_TURN;
+			PhysicsObject::UpdateFakeObject(min(turns, INTERFACE_PREDICTION_MAX_TURNS));
+
+			HandPhysicsInfo predicted;
+			LHMatrix        matrix;
+			prediction.FillPositionMatrixGameFriendly(matrix);
+			predicted.ThrowVelocity = prediction.Velocity;
+			predicted.ThrowAngularVelocity = prediction.AngularVelocity;
+			predicted.HandPos = matrix.GetPos();
+			prediction.Matrix.GetYXZ(&predicted.HandAngles.y, &predicted.HandAngles.x, &predicted.HandAngles.z);
+			GGame::g_game->SetPacket(PACKET_TYPE_SET_HAND_PHYSICS, predicted);
+		}
+	}
+	else
+	{
+		CHand* hand = this->hand.Get();
+		if (hand && hand->CurrentState == HAND_STATES_HOLDING)
+		{
+			hand->HandStates.named.holding->InThrow = false;
+		}
+	}
+	return InterfaceActionApplyHandObjectToMapCoord();
 }
 
 bool32_t GInterface::InterfaceActionStateBubbleGrip()
