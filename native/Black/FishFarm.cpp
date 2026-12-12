@@ -63,3 +63,15 @@ bool32_t FishFarm::GetNextPos(MapCoords& pos, uint32_t& index)
 	return true;
 }
 
+// BW1W120 0052ca10 BW1M119 010e12e0
+void FishFarm::InsertMapObject()
+{
+	MapCoords pos;
+	uint32_t  index = 0;
+	while (GetNextPos(pos, index))
+	{
+		InsertMapObjectToCellAssumeFixed(pos.ToMap());
+	}
+	Flags |= GAME_THING_WITH_POS_FLAG_IN_MAP;
+}
+
