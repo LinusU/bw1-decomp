@@ -4,6 +4,8 @@
 // Bezier control points leading out of it, the time it is reached at and the speed it is passed with.
 #include <Lionhead/LH3DLib/development/LH3DWay.h>
 
+#include <Lionhead/LH3DLib/development/LH3DMem.h>
+
 #include <math.h>
 
 // BW1W120 00ef6554 BW1M119 01342384 (LHCombined Release)
@@ -119,6 +121,12 @@ void ComputeTransform(LH3DWay::Running* running)
 	}
 }
 } // namespace
+
+// BW1W120 00842f10 BW1M119 010d4100 (LHCombined Release)
+void LH3DWay::Release()
+{
+	LH3DMem::Free(this);
+}
 
 // BW1W120 00844570 BW1M119 010d2200 (LHCombined Release)
 void LH3DWay::AdjustPtr()
