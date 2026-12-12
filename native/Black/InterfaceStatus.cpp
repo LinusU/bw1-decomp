@@ -70,3 +70,27 @@ void GInterfaceStatus::Init(uint8_t player_number, GInterface* iface)
 		influence = NEW(869) GVirtualInfluence(this);
 	}
 }
+
+// BW1W120 005dc130 BW1M119 01077b40
+Object* GInterfaceStatus::GetFirstObjectInCurrentHand()
+{
+	if (HandHoldingSomething)
+	{
+		GMagicHand& hand = magic_hand[HandHoldingSomething - 1];
+		if (hand.HasObjectInHand)
+		{
+			return hand.GetObjectFromHand();
+		}
+	}
+	return NULL;
+}
+
+// BW1W120 005dc2f0 BW1M119 0107d890
+bool32_t GInterfaceStatus::IsSpaceInHands()
+{
+	if (!HandHoldingSomething)
+	{
+		return true;
+	}
+	return !magic_hand[HandHoldingSomething - 1].HasObjectInHand;
+}
