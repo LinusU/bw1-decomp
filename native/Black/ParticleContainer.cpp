@@ -74,3 +74,15 @@ GParticleContainer* GParticleContainer::CreateSpotVisual(const MapCoords& pos, S
 	const GSpotVisualInfo* info = &GSpotVisualInfo::Infos[type];
 	return Create(pos, thing, info, scale, info->DefaultDuration);
 }
+
+// BW1W120 0063e580 BW1M119 01003070
+GParticleContainer* GParticleContainer::CreateSpotVisualWithSpecifiedDuration(const MapCoords& pos,
+                                                                              SPOT_VISUAL_TYPE type, float scale,
+                                                                              long duration, GameThingWithPos* thing)
+{
+	if (type >= SPOT_VISUAL_TYPE_LAST)
+	{
+		return NULL;
+	}
+	return Create(pos, thing, &GSpotVisualInfo::Infos[type], scale, duration);
+}
