@@ -279,3 +279,16 @@ LH3DSmoke* LH3DSmoke::Create(const LHPoint* position)
 	smoke->material = g_smoke_mat;
 	return smoke;
 }
+
+// BW1W120 007f8d30 BW1M119 0100e790 (LHCombined Release)
+void LH3DSmoke::AddDrawing()
+{
+	if (State != LH3D_SMOKE_STATE_FINISHED)
+	{
+		float dx = pos.x - LH3DTech::g_camera.pos.x;
+		float dy = pos.y - LH3DTech::g_camera.pos.y;
+		float dz = pos.z - LH3DTech::g_camera.pos.z;
+		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&LH3DSmoke::Draw,
+		                                  dx * dx + dy * dy + dz * dz, 0);
+	}
+}
