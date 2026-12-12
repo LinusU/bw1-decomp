@@ -292,5 +292,26 @@ void GInterfaceStatus::UpdateHandInfo(const MapCoords& coords, const LHPoint& po
 	HandMoveStart = ReportedHandPos;
 }
 
+// BW1W120 005dbfb0 BW1M119 0101f220
+void GInterfaceStatus::UpdateInfo(const MapCoords& coords, const LHPoint& velocity, const LHPoint& direction,
+                                  const LHPoint& up, unsigned char sequence)
+{
+	CurrentHandPos = velocity;
+	Pos = coords;
+	CameraPos = direction;
+	CameraFoc = up;
+	field_0x11c = sequence;
+	HandMoveDuration = HandMoveTime;
+	HandMoveTime = 0;
+	HandMoveStart = ReportedHandPos;
+}
+
+// BW1W120 005dc0d0 BW1M119 01001df0
+void GInterfaceStatus::UpdateCameraInfo(const LHPoint& camera_pos, const LHPoint& camera_focus)
+{
+	CameraPos = camera_pos;
+	CameraFoc = camera_focus;
+}
+
 // BW1W120 005dc600 BW1M119 01017560
 void GInterfaceStatus::DebugText(int param_1) {}
