@@ -30,6 +30,11 @@ class SortTreesOnDistanceFromForest;
 class Forest : public Container
 {
 public:
+	// BW1W120 00bea238
+	static uint32_t NextID;
+	// BW1W120 00cd04a8
+	static GContainerInfo ContainerInfo;
+
 	// BW1W120 0053b2f0 BW1M119 010f8ba0
 	static void OnClearMap();
 	// BW1W120 00539d70 BW1M119 01027fe0
