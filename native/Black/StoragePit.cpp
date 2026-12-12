@@ -176,3 +176,41 @@ MapCoords StoragePit::GetResourceNearestEdge(RESOURCE_TYPE, Object*, int)
 {
 	return GetArrivePos();
 }
+
+namespace
+{
+void RemoveFromPile(PotStructure* pile, RESOURCE_TYPE type, uint32_t& remaining, uint32_t& removed)
+{
+	if (pile != NULL)
+	{
+		uint32_t pile_removed = pile->JustRemoveResource(type, remaining, NULL);
+		removed += pile_removed;
+		remaining -= pile_removed;
+	}
+}
+} // namespace
+
+// BW1W120 007332a0 BW1M119 0115a790
+uint32_t StoragePit::RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool* param_4)
+{
+	uint32_t removed = 0;
+	if (type == RESOURCE_TYPE_FOOD)
+	{
+		for (int i = MAX_FOOD_PILES - 1; i >= 0 && amount != 0; i--)
+		{
+			RemoveFromPile(FoodPiles[i], type, amount, removed);
+		}
+	}
+	else if (type == RESOURCE_TYPE_WOOD)
+	{
+		for (int i = MAX_WOOD_PILES - 1; i >= 0 && amount != 0; i--)
+		{
+			RemoveFromPile(WoodPiles[i], type, amount, removed);
+		}
+	}
+	if (removed != 0)
+	{
+		DoResourceRemoving(type, removed, status, param_4);
+	}
+	return removed;
+}
