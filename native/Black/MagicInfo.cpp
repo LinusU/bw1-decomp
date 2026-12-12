@@ -17,3 +17,16 @@ const char* GMagicInfo::GetMagicInfoText() const
 {
 	return GetMagicEffectInfo()->name;
 }
+
+// BW1W120 005fb3b0 BW1M119 013b6320
+MAGIC_TYPE GMagicInfo::GetInfoFromText(const char* text)
+{
+	for (int type = 0; type < MAGIC_TYPE_LAST; type++)
+	{
+		if (_stricmp(text, Infos[type]->GetMagicInfoText()) == 0)
+		{
+			return (MAGIC_TYPE)type;
+		}
+	}
+	return MAGIC_TYPE_LAST;
+}
