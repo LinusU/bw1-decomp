@@ -60,7 +60,7 @@ bool32_t Reward::Load(GameOSFile& file)
 		file.ReadIt(Alignment);
 		file.ReadIt(Active);
 		file.ReadIt(field_0x80);
-		file.ReadIt(field_0x84);
+		file.ReadIt(DrawingSuspended);
 		file.ReadIt(field_0x88);
 		file.ReadIt(field_0x8c);
 		file.ReadIt(field_0x90);
@@ -82,7 +82,7 @@ bool32_t Reward::Save(GameOSFile& file)
 		file.WriteIt(Alignment);
 		file.WriteIt(Active);
 		file.WriteIt(field_0x80);
-		file.WriteIt(field_0x84);
+		file.WriteIt(DrawingSuspended);
 		file.WriteIt(field_0x88);
 		file.WriteIt(field_0x8c);
 		file.WriteIt(field_0x90);

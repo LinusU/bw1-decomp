@@ -32,6 +32,9 @@ public:
 	// BW1W120 006e6770 BW1M119 01019ed0
 	static void DrawAll();
 
+	// BW1W120 00d559a0
+	static Reward* FirstDrawn;
+
 	GameThing* field_0x68;
 	GPlayer*   Player;
 	uint8_t    field_0x70[0x4];
@@ -39,11 +42,11 @@ public:
 	float      Alignment;
 	uint32_t   Active;
 	uint32_t   field_0x80;
-	uint32_t   field_0x84;
+	uint32_t   DrawingSuspended;
 	uint32_t   field_0x88;
 	uint32_t   field_0x8c;
 	uint32_t   field_0x90;
-	uint8_t    field_0x94[0x4];
+	Reward*    NextDrawn;
 	uint32_t   field_0x98;
 	float      field_0x9c;
 	uint8_t    field_0xa0[0x4];
