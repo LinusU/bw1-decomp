@@ -298,8 +298,8 @@ int CheckDescForPowerVRKYRO(char* deviceIdentifier)
 int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, void* ctx)
 {
 	Report3D("DDEnumCallback\n");
-	Report3D("  Driver: %s\n", (uint32_t)driverDesc);
-	Report3D("  Name: %s\n", (uint32_t)driverName);
+	Report3D("  Driver: %s\n", driverDesc);
+	Report3D("  Name: %s\n", driverName);
 
 	unsigned int count = DDrawDeviceCount;
 	char*        rec;
@@ -335,7 +335,7 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 		{
 			*(GUID*)(rec + 0xdc) = ident.guidDeviceIdentifier;
 			strncpy(rec, ident.szDescription, 0xc7);
-			Report3D("  DeviceIdentifier: %s\n", (uint32_t)ident.szDriver);
+			Report3D("  DeviceIdentifier: %s\n", ident.szDriver);
 		}
 		dd7->Release();
 	}
