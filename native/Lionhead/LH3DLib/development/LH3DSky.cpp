@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <ddraw.h> /* For DDSURFACEDESC2 */
+
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
 #include <Lionhead/LH3DLib/development/Bitmap16B.h>
@@ -12,7 +14,9 @@
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DSky.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>
 
 extern LH3DMaterial* sky_material[SKY_ALIGNMENT_LAST];
@@ -20,6 +24,7 @@ extern LH3DTexture*  sky_texture[SKY_ALIGNMENT_LAST];
 extern LH3DTexture*  g_weather_texture;
 extern LH3DTexture*  g_sun_texture;
 extern bool32_t      g_jc_caca_first_init_sky;
+extern int           g_b_zbuffer_16b;
 
 namespace
 {
@@ -165,4 +170,101 @@ void LH3DSky::Init(float time, float alignment)
 	moonobj = CreateStaticObject(moon);
 	sunobj = LH3DObject::Create(LH3DObject::STATIC);
 	sunobj->SetMesh(sun, NULL, NULL);
+}
+
+namespace
+{
+enum
+{
+	SUN_VISIBILITY_SAMPLE_COUNT = 5,
+	SUN_ZBUFFER_DETAIL_B = 4,
+	SUN_ZBUFFER_DETAIL_C = 6,
+	SUN_ZBUFFER_NEAREST_OCCLUDER = 0xfde8,
+};
+
+const float SUN_VISIBILITY_SAMPLE_OFFSET = 500.0f;
+const float SUN_VISIBILITY_MIN_HEIGHT = 10.0f;
+const float SUN_VISIBILITY_SAMPLE_WEIGHT = 0.2f;
+const float SUN_VISIBILITY_SCALE = 255.0f;
+} // namespace
+
+// How much of the sun can be seen, from 0 to 255: five points about the sun count as hidden when the land or the
+// depth buffer is in front of them.
+// BW1W120 0086bd00 BW1M119 01018d00 (LHCombined Release)
+float LH3DSky::GetSunVisibility()
+{
+	LHPoint direction = g_sun_pos - LH3DTech::g_camera.pos;
+	if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f)
+	{
+		float scale = LH3DTech::g_info_transform.NearClip /
+		              sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+		direction.x *= scale;
+		direction.y *= scale;
+		direction.z *= scale;
+	}
+
+	LHPoint samples[SUN_VISIBILITY_SAMPLE_COUNT] = {
+		LHPoint(0.0f, 0.0f, 0.0f),
+		LHPoint(-SUN_VISIBILITY_SAMPLE_OFFSET, -SUN_VISIBILITY_SAMPLE_OFFSET, 0.0f),
+		LHPoint(-SUN_VISIBILITY_SAMPLE_OFFSET, SUN_VISIBILITY_SAMPLE_OFFSET, 0.0f),
+		LHPoint(SUN_VISIBILITY_SAMPLE_OFFSET, -SUN_VISIBILITY_SAMPLE_OFFSET, 0.0f),
+		LHPoint(SUN_VISIBILITY_SAMPLE_OFFSET, SUN_VISIBILITY_SAMPLE_OFFSET, 0.0f),
+	};
+
+	bool32_t       use_zbuffer = g_b_zbuffer_16b;
+	DDSURFACEDESC2 surface_desc;
+	HRESULT        lock_result = 1;
+	long           detail = LH3DLevelOfDetail::g_detail_idx;
+	if (detail != LH3D_DETAIL_DEFAULT && detail != SUN_ZBUFFER_DETAIL_B && detail != SUN_ZBUFFER_DETAIL_C)
+	{
+		use_zbuffer = false;
+	}
+	else if (use_zbuffer)
+	{
+		memset(&surface_desc, 0, sizeof(surface_desc));
+		surface_desc.dwSize = sizeof(surface_desc);
+		lock_result = LH3DRender::ZBufferSurface->Lock(NULL, &surface_desc,
+		                                               DDLOCK_WAIT | DDLOCK_READONLY | DDLOCK_NOSYSLOCK, NULL);
+	}
+
+	float hidden = 0.0f;
+	for (int i = 0; i < SUN_VISIBILITY_SAMPLE_COUNT; i++)
+	{
+		LHPoint& sample = samples[i];
+		sample = g_sun_pos + sample + direction;
+		if (sample.y < SUN_VISIBILITY_MIN_HEIGHT)
+		{
+			sample.y = SUN_VISIBILITY_MIN_HEIGHT;
+		}
+		float    hit_x, hit_z;
+		bool32_t blocked = LH3DIsland::RayCast(LH3DTech::g_camera.pos, sample, &hit_x, &hit_z);
+		if (!blocked && lock_result == 0 && use_zbuffer)
+		{
+			int screen_x, screen_y;
+			if (LH3DTech::ProjectPoint(&sample, &screen_x, &screen_y) == 2)
+			{
+				screen_x = screen_x < 0 ? 0 : screen_x;
+				screen_y = screen_y < 0 ? 0 : screen_y;
+				if ((uint32_t)screen_x >= surface_desc.dwWidth)
+				{
+					screen_x = surface_desc.dwWidth - 1;
+				}
+				if ((uint32_t)screen_y >= surface_desc.dwHeight)
+				{
+					screen_y = surface_desc.dwHeight - 1;
+				}
+				const uint16_t* depth = (const uint16_t*)surface_desc.lpSurface;
+				if (depth[(surface_desc.lPitch * screen_y) / 2 + screen_x] < SUN_ZBUFFER_NEAREST_OCCLUDER)
+				{
+					blocked = true;
+				}
+			}
+		}
+		hidden += blocked ? 1.0f : 0.0f;
+	}
+	if (use_zbuffer)
+	{
+		LH3DRender::ZBufferSurface->Unlock(NULL);
+	}
+	return (1.0f - hidden * SUN_VISIBILITY_SAMPLE_WEIGHT) * SUN_VISIBILITY_SCALE;
 }
