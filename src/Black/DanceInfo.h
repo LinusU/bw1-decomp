@@ -19,7 +19,9 @@ public:
 	uint32_t Duration;
 	uint32_t field_0x14;
 	uint8_t  field_0x18[0x40];
-	char     FileName[0x4c];
+	char     FileName[0x40];
+	bool32_t WaitsForDancers;
+	uint8_t  field_0x9c[0x8];
 	uint32_t field_0xa4;
 	uint32_t MaximumDancers;
 	float    Impressiveness;
