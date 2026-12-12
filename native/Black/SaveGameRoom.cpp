@@ -310,3 +310,14 @@ bool32_t (*SaveGameRoom::ControlGetCallbacks[SAVE_GAME_ROOM_CONTROL_COUNT])(Call
 	SAVE_GAME_ROOM_CALLBACKS(DeleteButtonGet), //
 	ScrollGet,                                 //
 };
+
+// The save game files themselves are only written on request, so all that is needed here is the directory.
+// BW1W120 007923a0 BW1M119 014d4ca0
+bool32_t SaveGameRoom::CreateSaveGameFiles(char* path)
+{
+	if (!GGame::g_game->path_creator.CheckSaveGamePaths())
+	{
+		GGame::g_game->path_creator.CheckAndRecreateSaveGamePaths();
+	}
+	return true;
+}
