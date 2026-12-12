@@ -2,6 +2,7 @@
 // yet. The holder buckets avoid circles into 8x8 map squares: `field_0x50028` has one entry per bucket
 // (x = squares searched flag, y = first node), `field_0x54028` the nodes (x = avoid index, y = next node).
 #include <Lionhead/LH3DLib/development/LHPoint.h>
+#include <Lionhead/LHLib/ver5.0/RPFollow.h>
 #include <Lionhead/LHLib/ver5.0/RPHolder.h>
 #include <Lionhead/LHLib/ver5.0/Route.h>
 
@@ -15,6 +16,10 @@
 #define RPHOLDER_END_BACKOFF       0.005f
 #define RPHOLDER_HIT_SLACK         0.001f
 #define RPHOLDER_RADIUS_SLACK      0.002f
+#define RPHOLDER_MAX_AVOIDS        0x4000
+#define RPHOLDER_MAX_NODES         0x4000
+#define RPHOLDER_MIN_FOLLOW_RANGE  0.1f
+#define RPHOLDER_NO_OBJECT         -1
 
 // BW1W120 00eddd14 BW1M119 012d1f60 (LHCombined Release)
 void(__cdecl* RPHolder::SearchSquare)(int x, int z, RPHolder* holder) = NULL;
@@ -81,6 +86,107 @@ bool32_t RPHolder::SquareDoesNotContain(RPHandle object_id, int x, int z)
 		node = entry.y;
 	}
 	return true;
+}
+
+// BW1W120 0083b770 BW1M119 010aa3f0 (LHCombined Release)
+void RPHolder::RegisterOnMapSquares(RPAvoid* avoid, int index)
+{
+	int first_x = (int)((avoid->Centre.x - avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
+	int last_x = (int)((avoid->Radius + avoid->Centre.x) / RPHOLDER_METRES_PER_BUCKET);
+	int first_z = (int)((avoid->Centre.y - avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
+	int last_z = (int)((avoid->Centre.y + avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
+	for (int z = first_z; z <= last_z; z++)
+	{
+		for (int x = first_x; x <= last_x; x++)
+		{
+			vec2u16* bucket = &field_0x50028[z * RPHOLDER_BUCKETS_PER_ROW + x];
+			uint16_t previous_head = bucket->y;
+			bucket->y = (uint16_t)field_0x64028;
+			if (field_0x64028 < RPHOLDER_MAX_NODES)
+			{
+				vec2u16* node = &field_0x54028[field_0x64028++];
+				node->x = (uint16_t)index;
+				node->y = previous_head;
+			}
+		}
+	}
+}
+
+// Adds a circle that routes avoid. A circle that the destination or the start of the plan is inside is left out, as is
+// one that lies inside a circle that is already there (which in turn is switched off when the new one covers it).
+// BW1W120 0083b450 BW1M119 010aa7b0 (LHCombined Release)
+void RPHolder::AddObject(RPHandle object_id, const Point2D& point, float radius, int update)
+{
+	if (IgnoredDest != NULL && IgnoredDest->GetRange(point) < radius)
+	{
+		return;
+	}
+	if (IgnoredStart != NULL && IgnoredStart->GetRange(point) < radius)
+	{
+		return;
+	}
+	if (AvoidCount >= RPHOLDER_MAX_AVOIDS)
+	{
+		return;
+	}
+	if (Follow != NULL)
+	{
+		float range = Follow->Pos.GetRange(point);
+		if (range < RPHOLDER_MIN_FOLLOW_RANGE)
+		{
+			return;
+		}
+		if (radius > range)
+		{
+			radius = range;
+		}
+	}
+	int first_x = (int)((point.x - radius) / RPHOLDER_METRES_PER_BUCKET);
+	int last_x = (int)((radius + point.x) / RPHOLDER_METRES_PER_BUCKET);
+	int first_z = (int)((point.y - radius) / RPHOLDER_METRES_PER_BUCKET);
+	int last_z = (int)((radius + point.y) / RPHOLDER_METRES_PER_BUCKET);
+	if ((last_z - first_z + 1) * (last_x - first_x + 1) + (int)field_0x64028 > RPHOLDER_MAX_NODES)
+	{
+		return;
+	}
+	if (first_x < 0 || last_x >= RPHOLDER_BUCKETS_PER_ROW || first_z < 0 || last_z >= RPHOLDER_BUCKETS_PER_ROW)
+	{
+		return;
+	}
+	for (int z = first_z; z <= last_z; z++)
+	{
+		for (int x = first_x; x <= last_x; x++)
+		{
+			uint16_t node = field_0x50028[z * RPHOLDER_BUCKETS_PER_ROW + x].y;
+			for (; node != RPHOLDER_NO_NODE; node = field_0x54028[(int16_t)node].y)
+			{
+				RPAvoid* existing = &AvoidArray[(int16_t)field_0x54028[(int16_t)node].x];
+				if (existing->ObjectId == RPHOLDER_NO_OBJECT && object_id == RPHOLDER_NO_OBJECT &&
+				    existing->Centre.x == point.x && existing->Centre.y == point.y)
+				{
+					return;
+				}
+				float range = existing->Centre.GetRange(point);
+				if (range + radius - RPAVOID_MARGIN < existing->Radius)
+				{
+					return;
+				}
+				if (range + existing->Radius - RPAVOID_MARGIN < radius)
+				{
+					existing->Active = false;
+				}
+			}
+		}
+	}
+	int      index = AvoidCount;
+	RPAvoid* avoid = &AvoidArray[index];
+	avoid->Init(object_id, point, radius);
+	RegisterOnMapSquares(avoid, index);
+	AvoidCount++;
+	if (update == 1)
+	{
+		Follow->CheckIfAnyRoutesAreBlockedByObject(avoid);
+	}
 }
 
 namespace
