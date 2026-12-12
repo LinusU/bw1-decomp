@@ -90,3 +90,13 @@ void PhysicsObject::DrawAllUnderWater()
 		bw1_trap_missing_function("PhysicsObject::DrawAllUnderWater drawing of physics objects [BW1W120 00646fe0]");
 	}
 }
+
+// Only the empty case is native so far; drawing physics objects traps.
+// BW1W120 00646de0 BW1M119 01015f30
+void PhysicsObject::DrawAll()
+{
+	if (PhysicsObjectCount > 0 || PredictionActive)
+	{
+		bw1_trap_missing_function("PhysicsObject::DrawAll drawing of physics objects [BW1W120 00646de0]");
+	}
+}
