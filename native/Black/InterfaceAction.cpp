@@ -39,6 +39,14 @@
 #include <Black/PSysEditor.h>
 #include <Black/alexmfc.h>
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LHRandom.h>
+#include <Lionhead/LH3DLib/development/Water.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+#include <Black/ControlHand.h>
+#include <Black/HelpSystem.h>
+#include <Black/Utils.h>
 
 // Seconds after which the position and object last right clicked are forgotten.
 static const float LAST_RCLICKED_FORGET_SECONDS = 15.0f;
@@ -841,6 +849,164 @@ bool32_t GInterface::InterfaceActionStartLeashInteract()
 		Leash0x1a0->TautLength = INTERFACE_LEASH_TO_OBJECT_TAUT_LENGTH;
 		Leash0x1a0->MaxLength = INTERFACE_LEASH_TO_OBJECT_MAX_LENGTH;
 		SetActionState(INTERFACE_ACTION_STATE_LEASH_INTERACT);
+	}
+	return true;
+}
+
+// The hand cannot be held further from the camera than this, so a click on land beyond it pulls the hand in.
+#define INTERFACE_LANDSCAPE_REACH_LIMIT (CHAND_DEFAULT_MAX_DISTANCE_FROM_USER - 1.0f)
+// How much nearer to the camera than the hand's reach the hand is put.
+#define INTERFACE_LANDSCAPE_REACH_MARGIN 1.0f
+// The nearest to the camera that the hand is pulled in to.
+#define INTERFACE_LANDSCAPE_MIN_DISTANCE 10.0f
+// How far the hand is moved along its direction each time it is pulled in.
+#define INTERFACE_LANDSCAPE_PULL_IN_STEP 1.0f
+
+// The splash and the ripple that the hand makes when it is put down on the water.
+#define INTERFACE_WATER_SPLASH_ALTITUDE  0.2f
+#define INTERFACE_WATER_SPLASH_GROWTH    7.0f
+#define INTERFACE_WATER_SPLASH_FRAME     0x30
+#define INTERFACE_WATER_SPLASH_ALPHA     0xb0000000
+#define INTERFACE_HAND_IN_WATER_SAMPLES  10
+#define INTERFACE_GRAB_LAND_SAMPLE_FIRST LH_SAMPLE_G_HANDGRABLAND_01
+#define INTERFACE_GRAB_LAND_SAMPLE_COUNT 6
+
+static int HandInWaterSampleIndex;
+
+static void SplashHandInWater(const LHPoint& pos)
+{
+	LHPoint  splash(pos.x, INTERFACE_WATER_SPLASH_ALTITUDE, pos.z);
+	uint32_t colour = (LandCell::g_darkness_to_color[LAND_CELL_MAX_DARKNESS] & 0xffffff) | INTERFACE_WATER_SPLASH_ALPHA;
+	float    angle = Random(0.0f, TWO_PI);
+	for (int i = 0; i < GWATER_MAX_CIRCLES; i++)
+	{
+		GWater::Circle& circle = GWater::g_circle[i];
+		if (!circle.IsValid())
+		{
+			circle.SetValid(true);
+			circle.Pos = splash;
+			circle.Age = 0;
+			circle.Growth = INTERFACE_WATER_SPLASH_GROWTH;
+			circle.Size = 1.0f;
+			circle.Aspect = 1.0f;
+			circle.Frame = INTERFACE_WATER_SPLASH_FRAME;
+			circle.Angle = angle;
+			circle.Colour = colour;
+			circle.AgeSpeed = 1.0f;
+			GWater::g_count_activated_circle++;
+			break;
+		}
+	}
+
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME);
+	options.SampleNumber = LH_SAMPLE_G_HANDINWATER_01 + HandInWaterSampleIndex;
+	HandInWaterSampleIndex++;
+	if (HandInWaterSampleIndex == INTERFACE_HAND_IN_WATER_SAMPLES)
+	{
+		HandInWaterSampleIndex = 0;
+	}
+	options.XPos = splash.x;
+	options.Follow = false;
+	options.Positional = true;
+	options.YPos = splash.y;
+	options.ZPos = splash.z;
+	options.AttachedObject = NULL;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+	GUtils::ScareFish(&splash);
+}
+
+bool32_t GInterface::InterfaceActionSetLandscapeMovement()
+{
+	GGame::g_game->GetCamera();
+	LHPoint cameraPos = *LH3DTech::GetCameraPosition();
+	LHPoint handPos = Collide.pos.ConvertToLHPoint();
+	float   distance = cameraPos.GetDistance(handPos);
+	LHCoord mouse = LHSys::GetMouse().Pos();
+	float   hitX;
+	float   hitZ;
+
+	if (GGame::g_game->MyInterface()->hand.Get()->GetMaxDistanceFromUser() < INTERFACE_LANDSCAPE_REACH_LIMIT &&
+	    GGame::g_game->MyInterface()->hand.Get()->GetMaxDistanceFromUser() < distance &&
+	    LH3DIsland::RayCastFrom2DPoint(mouse, &hitX, &hitZ, true, 0.0f))
+	{
+		float reach =
+			GGame::g_game->MyInterface()->hand.Get()->GetMaxDistanceFromUser() - INTERFACE_LANDSCAPE_REACH_MARGIN;
+		LHPoint position = GGame::g_game->MyInterface()->hand.Get()->position;
+		LHPoint offset(position.x - cameraPos.x, LH3DIsland::GetAltitude(position) - cameraPos.y,
+		               position.z - cameraPos.z);
+		float   directionX = offset.x;
+		float   directionZ = offset.z;
+		if (offset.x != 0.0f || offset.y != 0.0f || offset.z != 0.0f)
+		{
+			float scale = 1.0f / sqrt(offset.y * offset.y + offset.z * offset.z + offset.x * offset.x);
+			directionX = scale * offset.x;
+			directionZ = offset.z * scale;
+		}
+		float length = sqrt(offset.y * offset.y + offset.z * offset.z + offset.x * offset.x);
+		while (length > INTERFACE_LANDSCAPE_MIN_DISTANCE)
+		{
+			float         x = directionX * length + cameraPos.x;
+			float         z = directionZ * length + cameraPos.z;
+			LH3DMapCoords coords(x, z);
+			float         y = LH3DIsland::GetAltitude(coords);
+			LHPoint       candidate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
+			if (sqrt(candidate.z * candidate.z + candidate.y * candidate.y + candidate.x * candidate.x) <= reach)
+			{
+				offset = candidate;
+				break;
+			}
+			length -= INTERFACE_LANDSCAPE_PULL_IN_STEP;
+		}
+
+		LHPoint world(cameraPos.x + offset.x, cameraPos.y + offset.y, cameraPos.z + offset.z);
+		int     screenX;
+		int     screenY;
+		if (LH3DTech::ProjectPoint(&world, &screenX, &screenY) == LH3D_PROJECT_ON_SCREEN)
+		{
+			LHCoord screen;
+			screen.x = screenX;
+			screen.y = screenY;
+			LHSys::GetMouse().SetPosition(&screen);
+			GGame::g_game->MyInterface()->hand.Get()->SetPos(world);
+			GGame::g_game->MyInterface()->hand.Get()->BlendToNewPosition();
+			Collide.pos = MapCoords(world);
+			Collide.PosDistance = FLT_MAX;
+			handPos = Collide.pos.ConvertToLHPoint();
+			distance = cameraPos.GetDistance(handPos);
+		}
+	}
+
+	if (GGame::g_game->MyInterface()->hand.Get()->GetMaxDistanceFromUser() < INTERFACE_LANDSCAPE_REACH_LIMIT &&
+	    GGame::g_game->MyInterface()->hand.Get()->GetMaxDistanceFromUser() < distance &&
+	    LH3DIsland::RayCastFrom2DPoint(mouse, &hitX, &hitZ, true, 0.0f))
+	{
+		return true;
+	}
+
+	flags.LandscapeLocked = 1;
+	CameraMoved = false;
+	SetActionState(INTERFACE_ACTION_STATE_LANDSCAPE);
+	bool32_t onWater = false;
+	if (Collide.pos.InBounds() && Collide.pos.IsLand() == 1)
+	{
+		if (!GGame::g_game->help_system->IsInScriptWideScreen())
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_CREATE_SPOT_VISUAL, Collide.pos,
+			                         (unsigned long)SPOT_VISUAL_GRIP_LANDSCAPE);
+			SoundTag::Create(
+				Collide.pos,
+				SoundTag::GetRandomSample(INTERFACE_GRAB_LAND_SAMPLE_FIRST, INTERFACE_GRAB_LAND_SAMPLE_COUNT), false,
+				LH_SAMPLE_PLAY_TYPE_RESTART, 0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+		}
+	}
+	else
+	{
+		onWater = true;
+	}
+	if (onWater && !GGame::g_game->Paused && !GGame::g_game->MyInterface()->hand.Get()->DynamicShadow->Hidden)
+	{
+		SplashHandInWater(handPos);
 	}
 	return true;
 }
