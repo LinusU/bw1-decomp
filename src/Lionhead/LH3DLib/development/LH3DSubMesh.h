@@ -20,9 +20,15 @@ struct TShadowInfo;
 
 struct LH3DBone
 {
+#if defined(BW1_NATIVE)
+	int32_t  Parent; /* 0x0 */
+	int32_t  FirstChild;
+	int32_t  NextSibling;
+#else
 	long     Parent; /* 0x0 */
 	long     FirstChild;
 	long     NextSibling;
+#endif
 	LHMatrix Matrix; /* 0xc */
 };
 static_assert(sizeof(LH3DBone) == 0x3c, "Data type is of wrong size");
@@ -456,7 +462,11 @@ inline void LH3DMesh::DrawTnL()
 	InitMatrixDrawing();
 	if (IsContainsTnLData())
 	{
+#if defined(BW1_NATIVE)
+		g_current_vb = GetTnLEntries();
+#else
 		g_current_vb = (LH3DTnLData*)(GetTnLData() + sizeof(uint32_t));
+#endif
 	}
 	else
 	{
