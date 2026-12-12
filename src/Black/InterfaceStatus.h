@@ -43,7 +43,7 @@ public:
 	GMagicHand         magic_hand[1];
 	bool               HandHoldingSomething;
 	LHCoord            field_0x94;
-	uint32_t           field_0x9c;
+	uint32_t           UnlockValue;
 	uint32_t           CameraTurns;
 	LHPoint            CurrentHandPos;
 	LHPoint            CameraPos;

@@ -47,7 +47,7 @@ void GInterfaceStatus::SetToZero(GInterface* param_1)
 	HandHoldingSomething = false;
 	ObjectInteract = NULL;
 	MultiPickupTicks = 0;
-	field_0x9c = 0;
+	UnlockValue = 0;
 	CameraTurns = 0;
 	HandSpeed = 0;
 	HandHeading = 0;
