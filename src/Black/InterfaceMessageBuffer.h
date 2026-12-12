@@ -24,7 +24,7 @@ public:
 	GInterfaceMessage* Messages;
 	unsigned short     Capacity;
 	unsigned short     Count;
-	uint32_t           field_0x10;
+	bool32_t           IsRecording;
 
 	// Override methods
 
@@ -32,7 +32,7 @@ public:
 	virtual ~GInterfaceMessageBuffer();
 
 	// BW1W120 inlined BW1M119 inlined
-	GInterfaceMessageBuffer() : Messages(NULL), Capacity(0), Count(0), field_0x10(0) {}
+	GInterfaceMessageBuffer() : Messages(NULL), Capacity(0), Count(0), IsRecording(false) {}
 
 	// Non-virtual methods
 

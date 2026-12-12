@@ -76,7 +76,7 @@ public:
 	uint32_t               IsAnyPlayback;      /* 0x160 */
 	uint8_t                field_0x164[0x30];
 	uint32_t               field_0x194;
-	Leash*                 Leash0x198;
+	Leash*                 LocalLeash;
 	Leash*                 Leash0x19c;
 	Leash*                 Leash0x1a0;
 	uint32_t               field_0x1a4;
@@ -292,6 +292,36 @@ public:
 	bool32_t LoadFiles();
 	// BW1W120 005d9130 BW1M119 01033f60
 	void UpdateAllLeashes();
+	// BW1W120 005d2250 BW1M119 010768d0
+	void UpdateInterfaceCollide();
+	// BW1W120 005d9a20 BW1M119 01074d60
+	void ProcessMessageBuffer();
+	// BW1W120 005d9bc0 BW1M119 01096580
+	bool32_t ProcessMessage(GInterfaceMessage* message);
+	// BW1W120 005d9a10 BW1M119 010987d0
+	void PreMessageProcess();
+	// BW1W120 005d98e0 BW1M119 010a0c10
+	bool32_t MessageSetSelect();
+	// BW1W120 005d9900 BW1M119 010a0d50
+	bool32_t MessageSetSelectLockOff();
+	// BW1W120 005d9910 BW1M119 01370ca0
+	bool32_t MessageSetApply();
+	// BW1W120 005d9960 BW1M119 01370c30
+	bool32_t MessageSetApplyLockOff();
+	// BW1W120 005d9930 BW1M119 01370ad0
+	bool32_t MessageSetDoubleApply();
+	// BW1W120 005d99c0 BW1M119 010a0cb0
+	bool32_t MessageSetScrollZoomToPos();
+	// BW1W120 005d9970 BW1M119 0100f560
+	bool32_t MessageSetScreenCursorXY(LHCoord* position);
+	// BW1W120 005d99e0 BW1M119 0109bda0
+	bool32_t LocalMessageSetScreenCursorXY(LHCoord* position);
+	// BW1W120 005d5980 BW1M119 01025e60
+	bool32_t SendScreenCursorCollision(LHCoord* position);
+	// BW1W120 005d94a0 BW1M119 01033e80
+	void UpdateLocalLeashesFromInterfaceStatus();
+	// BW1W120 005d9510 BW1M119 inlined
+	void SetLocalLeashFromInterfaceStatus();
 	// BW1W120 005d9d80 BW1M119 010042e0
 	bool SendMessageA(INTERFACE_MESSAGE_TYPES param_1, LHCoord* param_2);
 	// BW1W120 005d9dd0 BW1M119 0109e2e0
