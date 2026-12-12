@@ -37,6 +37,8 @@
 #define PLAYER_SYMBOLS_CHOOSE_ALPHA_PATH      "Data\\Textures\\ChooseSymbola.raw"
 #define PLAYER_SYMBOLS_ORIGINAL_PATH          "Data\\Textures\\OriginalChooseSymbol.raw"
 #define PLAYER_SYMBOLS_ORIGINAL_ALPHA_PATH    "Data\\Textures\\OriginalChooseSymbola.raw"
+#define PLAYER_SYMBOL_ALPHA_SHIFT             12
+#define PLAYER_SYMBOL_BYTE_NIBBLE_REPEAT      0x11
 #define PLAYER_SYMBOL_COMPUTER_FILE_COUNT     3
 #define PLAYER_SYMBOL_COMPUTER_HALF_SIZE      (PLAYER_SYMBOL_SIZE / 2)
 #define PLAYER_SYMBOL_TEMP_PATH_LENGTH        0xef
@@ -276,6 +278,32 @@ void PlayerSymbol::SaveSymbols(LH3DSurfDesc* surface, char* alpha_file_name, cha
 	LH3DMem::Free(colour);
 }
 
+// Writes the player's symbol, always as 64 by 64 levels of alpha, followed by the name of the profile it belongs to.
+// BW1W120 005dea60 BW1M119 0137a7f0
+static void WriteTattooFile(char* file_name, PlayerProfile* profile, LH3DSurfDesc* symbols, int player_number)
+{
+	FILE* file = fopen(file_name, "wb");
+	if (file == NULL)
+	{
+		return;
+	}
+	int       size = LH3DTexture::g_b_use_low_res ? PLAYER_SYMBOL_HALF_SIZE : PLAYER_SYMBOL_SIZE;
+	int       stride = symbols->Pitch / 2;
+	uint16_t* slot = (uint16_t*)symbols->Surface + (player_number / PLAYER_SYMBOLS_PER_ROW) * size * stride +
+	                 (player_number % PLAYER_SYMBOLS_PER_ROW) * size;
+	for (int y = 0; y < PLAYER_SYMBOL_SIZE; y++)
+	{
+		for (int x = 0; x < PLAYER_SYMBOL_SIZE; x++)
+		{
+			uint16_t pixel = slot[(y * size / PLAYER_SYMBOL_SIZE) * stride + x * size / PLAYER_SYMBOL_SIZE];
+			uint8_t  alpha = (pixel >> PLAYER_SYMBOL_ALPHA_SHIFT) * PLAYER_SYMBOL_BYTE_NIBBLE_REPEAT;
+			fwrite(&alpha, 1, 1, file);
+		}
+	}
+	fwrite(profile->CurrentProfile, 1, sizeof(profile->CurrentProfile), file);
+	fclose(file);
+}
+
 // BW1W120 005dea60 BW1M119 0137a7f0
 void PlayerSymbol::RebuildLocalTattoo(PlayerProfile* profile, Creature* creature, int player_number,
                                       bool32_t use_tattoo_texture, char* tattoo_file_name)
@@ -302,7 +330,7 @@ void PlayerSymbol::RebuildLocalTattoo(PlayerProfile* profile, Creature* creature
 			}
 			if (tattoo_file_name != NULL)
 			{
-				BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo writing a tattoo file");
+				WriteTattooFile(tattoo_file_name, profile, &symbolsSurface, player_number);
 			}
 			SaveSymbols(&symbolsSurface, PLAYER_SYMBOLS_ALPHA_PATH, PLAYER_SYMBOLS_PATH);
 			if (SymbolsTexture->VRAMTex != NULL)
