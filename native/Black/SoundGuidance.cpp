@@ -7,6 +7,7 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                  /* For NEW */
 
 #include <math.h>
+#include <time.h>
 
 #include <Black/Audio.h>
 #include <Black/Citadel.h>
@@ -20,6 +21,7 @@
 #include <Black/Rand.h>
 #include <Black/Town.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DSky.h>
 
 // BW1W120 00980188 BW1M119 01699580
 extern const float DestroyBuildingGuidanceFraction = 0.4f;
@@ -281,4 +283,55 @@ void GGuidance::HelpSpritesAlignmentProcess(float change)
 		return;
 	}
 	BW1_UNIMPLEMENTED("help sprites commenting on a large alignment change");
+}
+
+#define MOON_PHASE_GUIDANCE_RETRY_DELAY     600000
+#define MOON_PHASE_GUIDANCE_FULL_MOON_RANGE 0.15
+#define MOON_PHASE_GUIDANCE_DELAY_SCALE     12000.0f
+#define MOON_PHASE_GUIDANCE_MOON_ROT_OFFSET 3.14159265f
+#define LATE_NIGHT_FIRST_HOUR               23
+#define LATE_NIGHT_LAST_HOUR                5
+#define LATE_NIGHT_EVENING_FIRST_HOUR       20
+#define LATE_NIGHT_EVENING_FIRST_MINUTE     45
+#define LATE_NIGHT_EVENING_LAST_HOUR        21
+
+// BW1W120 00c221d0
+static long MoonPhaseCheckDelay = 1;
+
+// BW1W120 0072e3b0
+static bool32_t IsLateNightByClock()
+{
+	time_t now;
+	time(&now);
+	struct tm* local = localtime(&now);
+	if (local->tm_hour >= LATE_NIGHT_FIRST_HOUR || local->tm_hour <= LATE_NIGHT_LAST_HOUR)
+	{
+		return true;
+	}
+	if (local->tm_hour >= LATE_NIGHT_EVENING_FIRST_HOUR && local->tm_min >= LATE_NIGHT_EVENING_FIRST_MINUTE &&
+	    local->tm_hour < LATE_NIGHT_EVENING_LAST_HOUR)
+	{
+		return true;
+	}
+	return false;
+}
+
+// BW1W120 0071d1c0 BW1M119 010852f0
+void GGuidance::HelpSpritesCheckMoonPhase()
+{
+	MoonPhaseCheckDelay--;
+	if (MoonPhaseCheckDelay >= 1 || !GGameInfo::Info.IsVisualNight())
+	{
+		return;
+	}
+	bool32_t changed;
+	float    moonRot = LH3DSky::CalcMoonRot(changed) - MOON_PHASE_GUIDANCE_MOON_ROT_OFFSET;
+	if (IsLateNightByClock() && fabs(moonRot) < MOON_PHASE_GUIDANCE_FULL_MOON_RANGE)
+	{
+		GGame::g_game->MyInterfaceStatus()->guidance->HelpSpritesSayOneOffGuidanceIfNecessary(
+			ONE_OFF_GUIDANCE_TYPE_MOON_PHASE);
+		MoonPhaseCheckDelay = MOON_PHASE_GUIDANCE_RETRY_DELAY;
+		return;
+	}
+	MoonPhaseCheckDelay = (long)(moonRot * moonRot * moonRot * MOON_PHASE_GUIDANCE_DELAY_SCALE);
 }
