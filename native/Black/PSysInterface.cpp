@@ -1,6 +1,10 @@
 // Native implementations of the particle system start-up. Upstream has no bodies for them yet.
 #include <Black/GJVnoise.h>
+#include <Black/Game.h>
+#include <Black/GameInfo.h>
 #include <Black/JPSysInterface.h>
+#include <Black/PSysFileData.h>
+#include <Black/Spell.h>
 #include <Black/PSysGlobal.h>
 #include <Black/PSysUtilityPSys.h>
 
@@ -18,6 +22,12 @@ PSysUtilityPSys* PSysUtilityPSys::Instance;
 
 static const char* FileNames[PARTICLE_TYPE_LAST];
 static bool        FileNamesInitialised;
+
+// BW1W120 00d4ebc0
+static PSysFileData* FileData[PARTICLE_TYPE_LAST];
+// Set while the particle files are being edited, so that every particle system reads its file again.
+// BW1W120 00d4ebec
+static bool32_t ReloadFileData = false;
 
 // BW1W120 inlined BW1M119 inlined
 PSysUtilityPSys::PSysUtilityPSys()
@@ -180,12 +190,43 @@ PSysInterface* PSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, 
 	return GJPSysInterface::Create(spell, particle_type, position, velocity, strength, game_type);
 }
 
+// BW1W120 0068f240 BW1M119 0109fc20
+static void LoadFileData(PARTICLE_TYPE type)
+{
+	if (type == PARTICLE_TYPE_NONE)
+		return;
+	GJPSysInterface::InitFileNames();
+	const char* fileName = FileNames[type];
+	if (fileName[0] == '\0')
+		return;
+	if (FileData[type] == NULL || ReloadFileData)
+	{
+		if (type != PARTICLE_TYPE_MAGICBALL)
+		{
+			FileData[type] = NEW(335) PSysFileData();
+			FileData[type]->LoadFromFile(type, fileName);
+		}
+	}
+	if (FileData[type] != NULL)
+		FileData[type]->PreLoadData();
+}
+
+// BW1W120 0068f200 BW1M119 01419010
+PSysFileData* GJPSysInterface::GetOrCreatePSysFileData(PARTICLE_TYPE type)
+{
+	InitFileNames();
+	if (FileData[type] == NULL || ReloadFileData)
+		LoadFileData(type);
+	return FileData[type];
+}
+
+// BW1W120 0068f2f0 BW1M119 0109a710
 GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
                                          const LHPoint& velocity, float strength,
                                          PSysInterface::NET_GAME_TYPE game_type)
 {
-	// The particle engine is not reconstructed yet. BW1_NO_PSYS=1 lets a test run go on without particles, as the
-	// original does when a particle type has no file data.
+	// BW1_NO_PSYS=1 lets a test run go on without particles, as the original does when a particle type has no file
+	// data.
 	static int noParticles = -1;
 	if (noParticles < 0)
 	{
@@ -195,6 +236,45 @@ GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_ty
 	}
 	if (noParticles)
 		return NULL;
-	BW1_UNIMPLEMENTED("GJPSysInterface::Create (the particle engine)");
-	return NULL;
+
+	if (particle_type == PARTICLE_TYPE_NONE)
+		return NULL;
+	InitFileNames();
+	if (FileData[particle_type] == NULL || ReloadFileData)
+		LoadFileData(particle_type);
+	if (FileData[particle_type] == NULL)
+		return NULL;
+
+	GJPSysInterface* particles = NEW(372) GJPSysInterface();
+	particles->manager = NEW(524) PSysManager(*FileData[particle_type]);
+	particles->manager->OwnerSpell = spell;
+	particles->SetOrigin(position);
+	particles->manager->UseGameRand = game_type == PSysInterface::NET_GAME_TYPE_GAME;
+	if (spell != NULL)
+		particles->SetPlayer(spell->GetPlayer());
+	particles->manager->Magnitude = strength;
+	particles->manager->SetInitialVelocity(velocity);
+	particles->manager->Start();
+	return particles;
+}
+
+// BW1W120 00673690 BW1M119 01068bd0
+void GJPSysInterface::Process(const PSysProcessInfo& info)
+{
+	Process(info, GGameInfo::Info.MillisecondsPerGameTurn);
+}
+
+// BW1W120 006736b0 BW1M119 01064210
+uint32_t GJPSysInterface::Process(const PSysProcessInfo& info, unsigned long milliseconds)
+{
+	unsigned long closeDown = PSYS_MANAGER_STATE_CLOSE_DOWN;
+	if (manager->IsInState(closeDown) && manager->FileData->DeleteOnCloseDown)
+		return 5;
+	return manager->DoOneUpdate(info, milliseconds);
+}
+
+// BW1W120 00673700 BW1M119 0106aa20
+void GJPSysInterface::Draw(bool draw_flag)
+{
+	Draw(GGame::g_game->TurnFraction, draw_flag);
 }
