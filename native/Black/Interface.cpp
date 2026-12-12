@@ -21,6 +21,7 @@
 #include <Black/Packet.h>
 #include <Black/Player.h>
 #include <Black/Spell.h>
+#include <Black/Villager.h>
 #include <Black/Camera.h>
 #include <Black/CameraMode.h>
 #include <Black/ControlMap.h>
@@ -45,6 +46,7 @@ GInterface::GInterface()
 {
 	Limits.Clear();
 	memset(field_0x164, 0, sizeof(field_0x164));
+	SpellSelectionGesture = 0;
 	SpellGestureReady = false;
 	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);
 	SpellGestureSize = 0.0f;
@@ -1004,4 +1006,37 @@ void GInterface::ProcessPowerUpSystem()
 	}
 
 	DisplayGestures::SetLookingFor(looking_for);
+}
+
+namespace
+{
+bool IsDiscipleVillager(Object* object)
+{
+	return object != NULL && object->IsVillager(NULL) && ((Villager*)object)->IsDisciple();
+}
+} // namespace
+
+// BW1W120 005ce9e0 BW1M119 0107de50
+void GInterface::PreDrawProcess()
+{
+	UpdateHandRenderCollide();
+	Object* object = status->GetFirstObjectInCurrentHand();
+	if (!IsDiscipleVillager(object))
+	{
+		object = Collide.object;
+	}
+	if (IsDiscipleVillager(object))
+	{
+		Villager* villager = (Villager*)object;
+		villager->ShowDiscipleIcon((VILLAGER_DISCIPLE)villager->DiscipleType);
+	}
+	if (!Limits.Inactive && !Limits.OnlyInteractWithHighlights && !Limits.NoEmptyHandApply)
+	{
+		Collide.pos.SetToZero();
+		Collide.PosDistance = FLT_MAX;
+		Collide.ClearObject();
+		Collide.ClearBubble();
+		Collide.ClearLeash();
+	}
+	SendScreenCursorCollision(&LocalScreenCursorXY);
 }
