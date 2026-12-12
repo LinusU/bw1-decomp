@@ -3,7 +3,9 @@
 #include <Black/FrontEnd.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
+#include <Black/Arena.h>
 #include <Black/Citadel.h>
+#include <Black/Creature3D.h>
 #include <Black/HelpSystem.h>
 #include <Black/DisplayGesture.h>
 #include <Black/PSysHandFX.h>
@@ -1018,6 +1020,9 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 	return true;
 }
 
+// The most intersections the fight interface records for a creature at once.
+#define INTERFACE_MAX_FIGHT_INTERSECTIONS 12
+
 // What the interface looks for in a gesture, as shown to the player.
 enum INTERFACE_GESTURE_ORDER
 {
@@ -1317,4 +1322,72 @@ bool32_t GInterface::DoLeashSelectionSystem(LookingForArray& looking_for)
 		}
 	}
 	return false;
+}
+
+// Sends the fight command to the map coord, and shows the fighter the arena position when it is the player's own.
+static bool32_t FightToMapCoord(GInterface* self, const MapCoords& coords, bool apply)
+{
+	Creature* fighter = self->GetFightingObject();
+	GArena*   arena = dynamic_cast<GArena*>(static_cast<Object*>(fighter));
+	if (arena != NULL && arena->LinkedThing != NULL &&
+	    reinterpret_cast<GInterfaceStatus*>(arena->LinkedThing) != GGame::g_game->MyInterfaceStatus())
+	{
+		return true;
+	}
+	if (self->ApplyRecievedPacketTurn != 0)
+	{
+		return true;
+	}
+	if (fighter == NULL)
+	{
+		return true;
+	}
+	if (!coords.InBounds())
+	{
+		return self->InterfaceActionFailed(fighter, coords);
+	}
+	uint32_t valid = apply ? fighter->ValidToApplyFightThisToMapCoord(self->status, coords)
+	                       : fighter->ValidToSelectFightThisToMapCoord(self->status, coords);
+	if (!valid)
+	{
+		return self->InterfaceActionFailed(fighter, coords);
+	}
+	Creature* creature = dynamic_cast<Creature*>(static_cast<Object*>(fighter));
+	if (creature == NULL)
+	{
+		return true;
+	}
+	LH3DCreature* creature3d = creature->GetCreature3D();
+	LHPoint       point = coords.ConvertToLHPoint();
+	LHPoint       centreToPoint(point.x - creature3d->ArenaCentre.x, 0.0f, point.z - creature3d->ArenaCentre.z);
+	if (sqrt(centreToPoint.x * centreToPoint.x + centreToPoint.z * centreToPoint.z) >= creature3d->ArenaRadius ||
+	    creature3d->field_0x4b30 >= INTERFACE_MAX_FIGHT_INTERSECTIONS)
+	{
+		return true;
+	}
+	float   dx = point.x - creature3d->position.x;
+	float   dy = point.y - creature3d->position.y;
+	float   dz = point.z - creature3d->position.z;
+	float   angle = -creature3d->Heading;
+	LHPoint relative(cos(angle) * dx - sin(angle) * dz, dy, cos(angle) * dz + sin(angle) * dx);
+	if (creature == GGame::g_game->MyPlayer()->GetCreature())
+	{
+		creature3d->AddFightIntersection(point, relative);
+	}
+	GGame::g_game->SetPacket(apply ? PACKET_TYPE_APPLY_MAP_COORD_TO_FIGHT : PACKET_TYPE_SELECT_MAP_COORD_TO_FIGHT,
+	                         coords);
+	self->InterfaceActionAppliedTurn();
+	SoundTag::Create(coords, LH_SAMPLE_G_ACKNOWLEDGECOMMAND, false, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false, false,
+	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionSelectInterfacePosToFight(const MapCoords& coords)
+{
+	return FightToMapCoord(this, coords, false);
+}
+
+bool32_t GInterface::InterfaceActionApplyInterfacePosToFight(const MapCoords& coords)
+{
+	return FightToMapCoord(this, coords, true);
 }
