@@ -2,6 +2,10 @@
 #include <Black/PSysAtomCore.h>
 #include <Black/PSysBaseModifiers.h>
 #include <Black/PSysEvents.h>
+#include <Lionhead/LH3DLib/development/LHPoint.h>
+
+#include <Black/PSysModifiers.h>
+#include <Black/PSysRules.h>
 
 // BW1W120 00675a40 BW1M119 013ef170
 AtomCollectionModifier::AtomCollectionModifier(PersistentOwner* owner) : Persistent(owner)
@@ -51,4 +55,20 @@ bool AtomCollectionModifier::ApplyToCollection(AtomCollection* collection) const
 		}
 	}
 	return ModifyAtomCollection(collection);
+}
+
+// BW1W120 00675c50 BW1M119 013f0e70
+UR_SimpleBeam::UR_SimpleBeam(PersistentOwner* owner) : AtomCreateRule(owner)
+{
+	Flags &= ~ATOM_COLLECTION_MODIFIER_CREATES_ATOMS;
+	ForkScaleMax = 1.0f;
+	ForkScaleMin = 1.0f;
+	WiggleSpeed = 1.0f;
+	SpeedV = 1.0f;
+	RandomFrac = 0.1f;
+	NumSplinePoints = 5;
+	NumBeams = 3;
+	WiggleFreq = 4.0f;
+	BeamGroup = -1;
+	field_0x30 = 0xffffffff;
 }
