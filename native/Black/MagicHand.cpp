@@ -1,6 +1,8 @@
 // Native, non-matching implementations of GMagicHand functions that upstream has not decompiled yet.
 #include <Black/MagicHand.h>
 
+#include <Black/Player.h>
+
 #include <Black/FireEffect.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Object.h>
@@ -64,4 +66,38 @@ bool32_t GMagicHand::Process(GInterfaceStatus* status)
 		}
 	}
 	return removed;
+}
+
+// BW1W120 005fb060 BW1M119 013b5280
+Object* GMagicHand::RemoveFromHand(GInterfaceStatus* status)
+{
+	if (!HasObjectInHand)
+	{
+		return NULL;
+	}
+	HasObjectInHand = false;
+	Object* object = ObjectInHand;
+	object->Flags &= ~GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
+	object->InterfaceSetOutMagicHand(status);
+	if (object->fire_effect.Get() != NULL)
+	{
+		object->fire_effect->SetOutMagicHand();
+	}
+	return object;
+}
+
+// BW1W120 005fafc0 BW1M119 013b53f0
+bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
+{
+	if (HasObjectInHand)
+	{
+		return false;
+	}
+	ObjectInHand = object;
+	HasObjectInHand = true;
+	LHPoint& hand_pos = status->GetHandPos();
+	object->Pos = MapCoords(hand_pos.x, hand_pos.z);
+	object->Flags |= GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
+	object->SetPlayer(status->GetPlayer());
+	return true;
 }
