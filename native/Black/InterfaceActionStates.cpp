@@ -1,5 +1,13 @@
 // Native, non-matching implementations of the GInterface action states that upstream has not decompiled yet.
+#include <Black/Camera.h>
+#include <Black/CameraModeNew3.h>
 #include <Black/ControlHand.h>
+#include <Black/Creature.h>
+#include <Black/Creature3D.h>
+#include <Black/GestureSystem.h>
+#include <Black/Game3DObject.h>
+#include <Black/HandPhysicsInfo.h>
+#include <Black/Player.h>
 #include <Black/Game.h>
 #include <Black/HandStateHolding.h>
 #include <Black/Interface.h>
@@ -14,6 +22,9 @@ static const uint32_t LOCK_FLAGS_MASK = 0xff;
 // Bits of GInterfaceFlags::field_0x9_2 that name a queued action.
 static const uint8_t DROP_FLAG = 0x1;
 static const uint8_t DOUBLE_APPLY_FLAG = 0x2;
+
+// Milliseconds of fight time that one game turn allows between the start of a fight action and its end.
+static const uint32_t FIGHT_ACTION_MILLISECONDS_PER_TURN = 100;
 
 // BW1W120 005d5190 BW1M119 010268f0
 bool32_t GInterface::InterfaceActionStateNormal()
@@ -317,5 +328,76 @@ bool32_t GInterface::InterfaceActionStateHandObjectLockedApplyToPos()
 	{
 		return InterfaceActionHandObjectApplyToPos();
 	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateFighting()
+{
+	Object*         object = Collide.object;
+	CameraModeNew3* mode = NULL;
+	if (GGame::g_game->GetCamera())
+	{
+		mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
+	}
+	if (IsMyCreatureFighting() && mode && mode->HasFight)
+	{
+		if (flags.Select)
+		{
+			GGame::g_game->gesture_system->Reset();
+			if (object && object->ValidAsInterfaceTarget())
+			{
+				return InterfaceActionFightToObject(object, PACKET_TYPE_FIGHT_SELECT_TO_OBJECT, 0);
+			}
+			return InterfaceActionSelectInterfacePosToFight(Collide.pos);
+		}
+		if (flags.Apply)
+		{
+			GGame::g_game->gesture_system->Reset();
+			if (object && object->ValidAsInterfaceTarget())
+			{
+				return InterfaceActionFightToObject(object, PACKET_TYPE_FIGHT_APPLY_TO_OBJECT, 1);
+			}
+			return InterfaceActionApplyInterfacePosToFight(Collide.pos);
+		}
+	}
+	else
+	{
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionEndFightAction()
+{
+	uint32_t elapsed = GGame::g_game->RenderTime - field_0x454;
+	uint32_t limit = (GGame::g_game->data.GetGameTurn() - field_0x458 + 1) * FIGHT_ACTION_MILLISECONDS_PER_TURN;
+	if ((int)elapsed >= (int)limit)
+	{
+		elapsed = limit;
+	}
+	GGame::g_game->SetPacket(PACKET_TYPE_END_FIGHT_TO_OBJECT, (long)elapsed, 0L);
+	GGame::g_game->MyPlayer()->GetCreature()->GetCreature3D()->ValidateLastFightIntersection(elapsed);
+	ResetActionState();
+	flags.Flags = 0;
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionSetEmptyHandPacket()
+{
+	HandPhysicsInfo info;
+	Object*         held = hand.Get()->HeldObject;
+	if (held && held->Game3dObject)
+	{
+		info.HandPos = held->Game3dObject->matrix.GetPos();
+		held->Game3dObject->matrix.GetYXZ(&info.HandAngles.y, &info.HandAngles.x, &info.HandAngles.z);
+	}
+	else
+	{
+		info = status->HandPhysics;
+	}
+	info.ThrowVelocity.SetNull();
+	info.ThrowAngularVelocity.SetNull();
+	GGame::g_game->SetPacket(PACKET_TYPE_SET_HAND_PHYSICS, info);
+	GGame::g_game->SetPacket(PACKET_TYPE_EMPTY_HAND);
 	return true;
 }
