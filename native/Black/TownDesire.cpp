@@ -319,7 +319,7 @@ static const int   ABODE_BUILD_DESIRE_POWER = 4;
 static const float HOMELESS_SHARE_FOR_CIVIC_BUILDING = 0.2f;
 static const float CIVIC_BUILDING_DESIRE_WEIGHT = 0.5f;
 
-// BW1W120 00747f00 BW1M119 01072a60
+// BW1W120 00747f00 BW1M119 01067940
 float Town::CalculateDesireForFood()
 {
 	float actual = (float)(uint32_t)CalculateActualAmountOfFood() + RESOURCE_RATIO_EPSILON;
@@ -364,7 +364,7 @@ uint32_t Town::CalculateActualAmountOfWood()
 	return wood;
 }
 
-// BW1W120 00747ff0 BW1M119 01072860
+// BW1W120 00747ff0 BW1M119 01061f00
 float Town::CalculateDesireForWood()
 {
 	float building_need =
@@ -408,7 +408,7 @@ float Town::CalculateDesireForWood()
 	return need;
 }
 
-// BW1W120 00748210 BW1M119 01072620
+// BW1W120 00748210 BW1M119 01064480
 float Town::CalculateDesireForAbodes()
 {
 	float adult_occupancy = min((float)stats.NumAdults / ((float)stats.MaxVillagersInAbodes + ABODE_RATIO_EPSILON),
@@ -422,7 +422,7 @@ float Town::CalculateDesireForAbodes()
 	return need;
 }
 
-// BW1W120 00748330 BW1M119 01072520
+// BW1W120 00748330 BW1M119 01071f50
 float Town::CalculateDesireForCivicBuildings()
 {
 	uint32_t population = stats.NumChildren + stats.NumAdults;
