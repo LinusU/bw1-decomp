@@ -607,6 +607,12 @@ bool32_t GInterface::ProcessMessage(GInterfaceMessage* message)
 	return true;
 }
 
+// BW1W120 005cedb0 BW1M119 01086500
+void GInterface::ProcessFrameUpdates()
+{
+	ProcessMessageBuffer();
+}
+
 // BW1W120 005d9a20 BW1M119 01074d60
 void GInterface::ProcessMessageBuffer()
 {
