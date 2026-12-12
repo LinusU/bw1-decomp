@@ -6,6 +6,8 @@
 
 #include <Black/ControlHand.h>
 #include <Black/Game.h>
+#include <Black/HelpSystem.h>
+#include <Black/Script.h>
 #include <Black/Interface.h>
 #include <Black/LiquidParticle.h>
 #include <Lionhead/LH3DLib/development/Leash.h>
@@ -139,4 +141,44 @@ void GInterface::SetupHand()
 		new_hand->SetActive();
 		new_hand->UpdateLeftRightFromPlayer(player);
 	}
+}
+
+// BW1W120 0054a770 BW1M119 0107d6c0
+void SetTurnOffMouseMove(bool turn_off);
+
+namespace
+{
+// BW1W120 00d18854
+uint32_t PlayBackFramesRead;
+// BW1W120 00d18858
+uint32_t PlayBackFileSize;
+} // namespace
+
+// BW1W120 005db3f0 BW1M119 01373720
+void GInterface::EndPlayBack()
+{
+	if (IsSpecificPlayback != 0)
+	{
+		if (GGame::g_game->help_system->HelpSystemOn)
+		{
+			GGame::g_game->MyInterface()->SetActive(false);
+		}
+		file.Close();
+		PlayBackFileSize = 0;
+		PlayBackFramesRead = 0;
+		IsSpecificPlayback = 0;
+		IsAnyPlayback = 0;
+		SetTurnOffMouseMove(false);
+		GGame::g_game->script->HandDemoWithPause = false;
+	}
+}
+
+// BW1W120 005db710 BW1M119 01074d00
+bool32_t GInterface::IsPlayBack(unsigned long task) const
+{
+	if (task != 0 && task != IsAnyPlayback)
+	{
+		return false;
+	}
+	return IsSpecificPlayback;
 }
