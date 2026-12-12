@@ -1,0 +1,129 @@
+// Native, non-matching implementations of the map classes (GMap, MapCell) that upstream has not
+// decompiled yet.
+#include <Black/Map.h>
+
+#include <Black/GameArea.h>
+#include <Black/Object.h>
+
+// BW1W120 00601080 BW1M119 015697d0
+GMap::GMap()
+{
+	for (int z = 0; z < 0x200; z++)
+	{
+		for (int x = 0; x < 0x200; x++)
+		{
+			cells[z][x].FirstObjectMobile = NULL;
+			cells[z][x].FirstObjectFixed = NULL;
+		}
+	}
+	Areas.Clear();
+	Dirty = 1;
+}
+
+// BW1W120 006010c0 BW1M119 01568da0
+GMap::~GMap()
+{
+	// Delete the game areas, then everything still standing on the map.
+	GameArea* area = Areas.head;
+	while (area != NULL)
+	{
+		GameArea* next_area = area->next.Get();
+		delete area;
+		area = next_area;
+	}
+	Areas.Clear();
+
+	for (int z = 0; z < 0x200; z++)
+	{
+		for (int x = 0; x < 0x200; x++)
+		{
+			MapCell& cell = cells[z][x];
+			while (cell.FirstObjectMobile != NULL)
+				cell.FirstObjectMobile->ToBeDeleted(false);
+			while (cell.FirstObjectFixed != NULL)
+				cell.FirstObjectFixed->ToBeDeleted(false);
+		}
+	}
+}
+
+// BW1W120 006013d0 BW1M119 01562a20
+void GMap::Clean()
+{
+	for (uint32_t z = 0; z < CellExtentZx[0]; z++)
+	{
+		for (uint32_t x = 0; x < CellExtentZx[1]; x++)
+			ToMap(x, z)->Clean();
+	}
+}
+
+// BW1W120 006014c0 BW1M119 011c6cb0
+bool32_t GMap::Init(unsigned long x_size, unsigned long z_size, unsigned long flags)
+{
+	CellExtentZx[0] = x_size;
+	field_0x14[0] = x_size;
+	field_0x40 = flags;
+	BlockSize[0] = 0x2000;
+	BlockSize[1] = 0x2000;
+	BlockSize[2] = 0x2000;
+	field_0x14[3] = 0x10000;
+	field_0x14[2] = 0x10000;
+	field_0x14[4] = 0x10000;
+	CellExtentZx[1] = z_size;
+	field_0x14[1] = z_size;
+	BlocksPerCell = 8;
+	field_0x38 = 0x10;
+	return 1;
+}
+
+// BW1W120 00601770 BW1M119 0155b960
+void GMap::Dump() {}
+
+// BW1W120 00601380 BW1M119 0156aec0
+void MapCell::Clean()
+{
+	SetFirstObjectFixed(NULL);
+	SetFirstObjectMobile(NULL);
+}
+
+// Whether objects of this type live on the fixed list of their cell rather than the mobile one.
+// BW1W120 00601510 BW1M119 0100cb60
+bool32_t MapCell::DoesObjectTypeCountAsFixed(OBJECT_TYPE type)
+{
+	switch (type)
+	{
+	case OBJECT_TYPE_ABODE:
+	case OBJECT_TYPE_FOREST_TREE:
+	case OBJECT_TYPE_FIREWALL_SECTION:
+	case OBJECT_TYPE_CITADEL:
+	case OBJECT_TYPE_TERRAIN:
+	case OBJECT_TYPE_WALL_SECTION:
+	case OBJECT_TYPE_FAKE_WALL_SECTION:
+	case OBJECT_TYPE_BOUNDRY:
+	case OBJECT_TYPE_FIELD:
+	case OBJECT_TYPE_FEATURE:
+	case OBJECT_TYPE_POT:
+	case OBJECT_TYPE_FOOTBALL:
+	case OBJECT_TYPE_GROUND:
+	case OBJECT_TYPE_PRAYER:
+	case OBJECT_TYPE_SHOW_NEED:
+	case OBJECT_TYPE_PFOOTBALL:
+	case OBJECT_TYPE_MOBILE_STATIC:
+	case OBJECT_TYPE_DUMMY:
+	case OBJECT_TYPE_TOTEM_STATUE:
+	case OBJECT_TYPE_BIG_FOREST:
+	case OBJECT_TYPE_FISH_FARM:
+	case OBJECT_TYPE_REWARD:
+	case OBJECT_TYPE_SCRIPT_HIGHLIGHT:
+	case OBJECT_TYPE_WATERFALL:
+	case OBJECT_TYPE_HELP_ORB:
+	case OBJECT_TYPE_LEASH_SELECTOR:
+	case OBJECT_TYPE_ONE_OFF_SPELL:
+	case OBJECT_TYPE_FURNITURE:
+	case OBJECT_TYPE_FLOWERS:
+	case OBJECT_TYPE_ARENA_SPELL_ICON:
+	case OBJECT_TYPE_MAP_SHIELD:
+		return 1;
+	default:
+		return 0;
+	}
+}
