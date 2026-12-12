@@ -47,10 +47,7 @@ public:
 	LHReleasedFile            file;
 	LHPoint                   position;
 	float                     Heading;
-	uint8_t                   field_0x88;
-	uint8_t                   field_0x89;
-	uint8_t                   field_0x8a;
-	uint8_t                   field_0x8b;
+	int32_t                   field_0x88;
 	float                     MeshSize;
 	float                     Size1;
 	float                     Size2;
@@ -110,6 +107,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 006177e0 BW1M119 01112010
+	void SetActive();
 	// BW1W120 00617310 BW1M119 01112440
 	void MorphInit(LHPoint& point, long param_3, void* param_4);
 	// BW1W120 00617470 BW1M119 01112360
