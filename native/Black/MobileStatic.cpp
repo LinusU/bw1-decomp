@@ -79,3 +79,25 @@ void MobileStatic::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		Game3dObject->SetPosition(Pos, GetXAngle(), GetYAngle(), GetZAngle(), GetScale());
 	}
 }
+
+// BW1W120 00608d60 BW1M119 013c7ad0
+void MobileStatic::SetXYZAnglesAndScale(float x_angle, float y_angle, float z_angle, float scale)
+{
+	bool32_t in_map = IsObjectInMap();
+	if (in_map)
+	{
+		RemoveMapObject();
+	}
+	XAngle = x_angle;
+	SetYJustAngle(y_angle);
+	ZAngle = z_angle;
+	SetJustScale(scale);
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->SetPosition(Pos, x_angle, y_angle, z_angle, scale);
+	}
+	if (in_map)
+	{
+		InsertMapObject();
+	}
+}
