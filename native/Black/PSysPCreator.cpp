@@ -581,3 +581,53 @@ RenderParticle* ParticlePointCreator::CreateParticle(AtomCore* core)
 	return NEW(132) Particle3DPnt();
 }
 
+// BW1W120 006a8a40 BW1M119 014489a0
+void ParticleMeshCreator::PreLoadData()
+{
+	if (MeshEnum != MSH_INVALID)
+	{
+		Mesh = LH3DMesh::GetPackedMesh(MeshEnum);
+		if (MeshChangeMaterialProps)
+		{
+			GJUtils::SetMaterialProperties(Mesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+		}
+	}
+	else
+	{
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+	}
+}
+
+// BW1W120 006a8aa0 BW1M119 01448890
+LH3DObject* ParticleMeshCreator::CreateLH3DObject()
+{
+	LH3DObject* object = LH3DObject::Create(LH3DObject::STATIC);
+	object->SetMesh(Mesh, NULL, NULL);
+	object->SetDynamicLighting(UseDynamicLighting);
+	object->SetCastDynamicShadow(field_0x54);
+	object->SetShadowOnTexture(field_0x54);
+	object->SetDisappear(!NeverClip);
+	return object;
+}
+
+// BW1W120 006a8b00 BW1M119 01448580
+RenderParticle* ParticleMeshCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	Particle3DObj* particle = NEW(215) Particle3DObj();
+	if (Mesh == NULL)
+	{
+		PreLoadData();
+	}
+	if (Mesh != NULL)
+	{
+		particle->Object3D = CreateLH3DObject();
+		particle->Creator = this;
+		particle->Shadow = CastHumanShadow ? NEW(226) PSysShadow() : NULL;
+		particle->DrawWithLandscapeColor = DrawWithLandscapeColor;
+		particle->DrawCutByPlane = DrawCutByPlane;
+	}
+	return particle;
+}
+
