@@ -77,7 +77,9 @@ public:
 	LHReleasedOSFile       file;               /* 0x50 */
 	uint32_t               IsSpecificPlayback; /* 0x15c */
 	uint32_t               IsAnyPlayback;      /* 0x160 */
-	uint8_t                field_0x164[0x14];
+	uint32_t               PlayBackFirstTurn;  /* 0x164 */
+	uint32_t               PlayBackStartTime;  /* 0x168 */
+	uint8_t                field_0x16c[0xc];
 	uint32_t               SpellSelectionGesture; /* 0x178 */
 	bool                   SpellGestureReady; /* 0x17c */
 	uint8_t                field_0x17d[3];
@@ -285,6 +287,8 @@ public:
 	void UpdateHandRenderCollide();
 	// BW1W120 005d7e40 BW1M119 01077010
 	void CalculateHandState();
+	// BW1W120 005daee0 BW1M119 01373800
+	uint32_t NextPlayBack(bool32_t first, bool32_t* processed);
 	// BW1W120 005d7f20 BW1M119 01077820
 	HAND_STATE CalculateHandStateNormal();
 	// BW1W120 005d8090 BW1M119 010a2800

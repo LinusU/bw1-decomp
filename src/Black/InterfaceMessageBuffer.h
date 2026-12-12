@@ -51,6 +51,8 @@ public:
 	bool Add(INTERFACE_MESSAGE_TYPES param_1, GInterfaceCollide* param_2);
 	// BW1W120 005d9f10 BW1M119 0109e1e0
 	bool Add(INTERFACE_MESSAGE_TYPES param_1, GInterfaceCollide* param_2, LHCoord* param_3);
+	// BW1W120 005db4d0 BW1M119 01013c00
+	void RecordCheck(GInterfaceMessage* message);
 };
 
 #endif /* BW1_DECOMP_INTERFACE_MESSAGE_BUFFER_INCLUDED_H */

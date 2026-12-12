@@ -50,7 +50,9 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 GInterface::GInterface()
 {
 	Limits.Clear();
-	memset(field_0x164, 0, sizeof(field_0x164));
+	PlayBackFirstTurn = 0;
+	PlayBackStartTime = 0;
+	memset(field_0x16c, 0, sizeof(field_0x16c));
 	SpellSelectionGesture = 0;
 	SpellGestureReady = false;
 	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);
@@ -198,46 +200,6 @@ void GInterface::SetupHand()
 		new_hand->SetActive();
 		new_hand->UpdateLeftRightFromPlayer(player);
 	}
-}
-
-// BW1W120 0054a770 BW1M119 0107d6c0
-void SetTurnOffMouseMove(bool turn_off);
-
-namespace
-{
-// BW1W120 00d18854
-uint32_t PlayBackFramesRead;
-// BW1W120 00d18858
-uint32_t PlayBackFileSize;
-} // namespace
-
-// BW1W120 005db3f0 BW1M119 01373720
-void GInterface::EndPlayBack()
-{
-	if (IsSpecificPlayback != 0)
-	{
-		if (GGame::g_game->help_system->HelpSystemOn)
-		{
-			GGame::g_game->MyInterface()->SetActive(false);
-		}
-		file.Close();
-		PlayBackFileSize = 0;
-		PlayBackFramesRead = 0;
-		IsSpecificPlayback = 0;
-		IsAnyPlayback = 0;
-		SetTurnOffMouseMove(false);
-		GGame::g_game->script->HandDemoWithPause = false;
-	}
-}
-
-// BW1W120 005db710 BW1M119 01074d00
-bool32_t GInterface::IsPlayBack(unsigned long task) const
-{
-	if (task != 0 && task != IsAnyPlayback)
-	{
-		return false;
-	}
-	return IsSpecificPlayback;
 }
 
 // The interface of the player who owns the game, as opposed to the other members of a team.
@@ -642,7 +604,7 @@ void GInterface::ProcessMessageBuffer()
 
 	if (IsPlayBack(0))
 	{
-		BW1_UNIMPLEMENTED("replaying recorded interface messages");
+		NextPlayBack(false, &processed);
 	}
 	else
 	{
@@ -650,10 +612,7 @@ void GInterface::ProcessMessageBuffer()
 		{
 			PreMessageProcess();
 			GInterfaceMessage* message = &MessageBuffers.Messages[index];
-			if (MessageBuffers.IsRecording)
-			{
-				BW1_UNIMPLEMENTED("recording interface messages");
-			}
+			MessageBuffers.RecordCheck(message);
 			processed |= ProcessMessage(message);
 		}
 	}
