@@ -65,10 +65,7 @@ public:
 	float                     ThinFat;
 	float                     field_0xa8;
 	float                     WeakStrong;
-	uint8_t                   field_0xb0;
-	uint8_t                   field_0xb1;
-	uint8_t                   field_0xb2;
-	uint8_t                   field_0xb3;
+	float                     field_0xb0;
 	LH3DMesh*                 meshes[0x8];
 	Name                      names[0x8];
 	LH3DAnimSet               AnimSets[MORPHABLE_ANIM_SET_COUNT];
@@ -149,6 +146,8 @@ public:
 	long AdvanceSimple(long anim, long time, long delta);
 	// BW1W120 00618c40 BW1M119 0107bcd0
 	void UpdateMorphing();
+	// BW1W120 00618d10 BW1M119 01110080
+	void MorphVertices();
 	// BW1W120 00619650 BW1M119 01086c40
 	CAnim* GetAnim(long anim_index, long param_3);
 	// BW1W120 00619690 BW1M119 01086830

@@ -116,9 +116,6 @@ void Morphable::MorphInit(LHPoint& point, long param_3, void* param_4)
 	field_0xa8 = 0;
 	ThinFat = 0;
 	field_0xb0 = 0;
-	field_0xb1 = 0;
-	field_0xb2 = 0;
-	field_0xb3 = 0;
 	WeakStrong = 0;
 	MeshSize = 0;
 	field_0x4824 = 1;
@@ -795,4 +792,118 @@ uint32_t LH3DAnimSet::ReadBinaryNew(LHFile* param_2, AnimInfo* param_3, AnimInfo
 	param_2->GetSegmentData(&end_offset, sizeof(end_offset), -1);
 	SeekToAnimData(*param_2, end_offset);
 	return 1;
+}
+
+#define MORPH_UPDATE_THRESHOLD 0.03f
+
+namespace
+{
+enum MORPH_TARGET_MESH
+{
+	MORPH_TARGET_MESH_WORKING = 0,
+	MORPH_TARGET_MESH_NEUTRAL = 1,
+	MORPH_TARGET_MESH_EVIL = 2,
+	MORPH_TARGET_MESH_GOOD = 3,
+	MORPH_TARGET_MESH_THIN = 4,
+	MORPH_TARGET_MESH_FAT = 5,
+	MORPH_TARGET_MESH_WEAK = 6,
+	MORPH_TARGET_MESH_STRONG = 7,
+};
+
+// The mesh that the value morphs towards, or the neutral one when the artist has not made it.
+int PickMorphTarget(LH3DMesh* const* meshes, float value, MORPH_TARGET_MESH negative, MORPH_TARGET_MESH positive)
+{
+	MORPH_TARGET_MESH target = value < 0.0f ? negative : positive;
+	return meshes[target] != NULL ? target : MORPH_TARGET_MESH_NEUTRAL;
+}
+
+float MorphVertexComponent(float base, float evil_good, float thin_fat, float weak_strong, float evil_good_weight,
+                           float thin_fat_weight, float weak_strong_weight)
+{
+	return (evil_good - base) * evil_good_weight + (thin_fat - base) * thin_fat_weight +
+	       (weak_strong - base) * weak_strong_weight + base;
+}
+
+void MorphVertex(LH3DVertex* out, const LH3DVertex* base, const LH3DVertex* evil_good, const LH3DVertex* thin_fat,
+                 const LH3DVertex* weak_strong, float evil_good_weight, float thin_fat_weight, float weak_strong_weight)
+{
+	const float*     base_floats = &base->position.x;
+	const float*     evil_good_floats = &evil_good->position.x;
+	const float*     thin_fat_floats = &thin_fat->position.x;
+	const float*     weak_strong_floats = &weak_strong->position.x;
+	float*           out_floats = &out->position.x;
+	static const int MORPHED_COMPONENTS[] = {0, 1, 2, 5, 6, 7};
+	for (int i = 0; i < 6; i++)
+	{
+		int c = MORPHED_COMPONENTS[i];
+		out_floats[c] =
+			MorphVertexComponent(base_floats[c], evil_good_floats[c], thin_fat_floats[c], weak_strong_floats[c],
+			                     evil_good_weight, thin_fat_weight, weak_strong_weight);
+	}
+	float length = sqrtf(out->normal.x * out->normal.x + out->normal.y * out->normal.y + out->normal.z * out->normal.z);
+	float inverse_length = 1.0f / length;
+	out->normal.x *= inverse_length;
+	out->normal.y *= inverse_length;
+	out->normal.z *= inverse_length;
+}
+} // namespace
+
+// BW1W120 00618d10 BW1M119 01110080
+void Morphable::MorphVertices()
+{
+	int       evil_good_mesh = PickMorphTarget(meshes, EvilGood, MORPH_TARGET_MESH_EVIL, MORPH_TARGET_MESH_GOOD);
+	int       thin_fat_mesh = PickMorphTarget(meshes, ThinFat, MORPH_TARGET_MESH_THIN, MORPH_TARGET_MESH_FAT);
+	int       weak_strong_mesh = PickMorphTarget(meshes, WeakStrong, MORPH_TARGET_MESH_WEAK, MORPH_TARGET_MESH_STRONG);
+	float     evil_good_weight = fabsf(EvilGood);
+	float     thin_fat_weight = fabsf(ThinFat);
+	float     weak_strong_weight = fabsf(WeakStrong);
+	LH3DMesh* working = meshes[MORPH_TARGET_MESH_WORKING];
+	for (int i = 0; i < working->SubmeshCount; i++)
+	{
+		LH3DSubMesh* submesh = working->submeshes[i];
+		LH3DSubMesh* base_submesh = meshes[MORPH_TARGET_MESH_NEUTRAL]->submeshes[i];
+		LH3DSubMesh* evil_good_submesh = meshes[evil_good_mesh]->submeshes[i];
+		LH3DSubMesh* thin_fat_submesh = meshes[thin_fat_mesh]->submeshes[i];
+		LH3DSubMesh* weak_strong_submesh = meshes[weak_strong_mesh]->submeshes[i];
+		for (int j = 0; j < submesh->NumPrimitives; j++)
+		{
+			LH3DPrimitive* primitive = submesh->primitives_[j];
+			LH3DPrimitive* base = base_submesh->primitives_[j];
+			LH3DPrimitive* evil_good_primitive = evil_good_submesh->primitives_[j];
+			LH3DPrimitive* thin_fat_primitive = thin_fat_submesh->primitives_[j];
+			LH3DPrimitive* weak_strong_primitive = weak_strong_submesh->primitives_[j];
+			for (int k = 0; k < primitive->NumVertices; k++)
+			{
+				MorphVertex(&primitive->Vertices[k], &base->Vertices[k], &evil_good_primitive->Vertices[k],
+				            &thin_fat_primitive->Vertices[k], &weak_strong_primitive->Vertices[k], evil_good_weight,
+				            thin_fat_weight, weak_strong_weight);
+			}
+		}
+	}
+}
+
+// BW1W120 00618c40 BW1M119 0107bcd0
+void Morphable::UpdateMorphing()
+{
+	if (fabsf(EvilGood - field_0xa0) >= MORPH_UPDATE_THRESHOLD)
+	{
+		field_0xa0 = EvilGood;
+		field_0xa8 = ThinFat;
+		field_0xb0 = WeakStrong;
+		MorphTexture();
+		MorphAnims();
+		MorphVertices();
+	}
+	else if (fabsf(ThinFat - field_0xa8) >= MORPH_UPDATE_THRESHOLD)
+	{
+		field_0xa8 = ThinFat;
+		field_0xb0 = WeakStrong;
+		MorphAnims();
+		MorphVertices();
+	}
+	else if (fabsf(WeakStrong - field_0xb0) >= MORPH_UPDATE_THRESHOLD)
+	{
+		field_0xb0 = WeakStrong;
+		MorphVertices();
+	}
 }
