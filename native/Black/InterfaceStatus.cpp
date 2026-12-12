@@ -3,6 +3,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+#include <Black/Game.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/LeashStatus.h>
@@ -93,4 +94,10 @@ bool32_t GInterfaceStatus::IsSpaceInHands()
 		return true;
 	}
 	return !magic_hand[HandHoldingSomething - 1].HasObjectInHand;
+}
+
+// BW1W120 005dbc20 BW1M119 0105b400
+GPlayer* GInterfaceStatus::GetPlayer()
+{
+	return GGame::g_game->GetPlayer(player_number);
 }
