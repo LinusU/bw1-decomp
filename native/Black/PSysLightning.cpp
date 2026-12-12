@@ -70,9 +70,87 @@ void PSysGlobal::ClearLightningStrikes()
 	LightningStrikes.SetSize(0);
 }
 
+#define LIGHTNING_STRIKE_MAX_ATOMS     50
+#define LIGHTNING_STRIKE_MIN_DURATION  0.4f
+#define LIGHTNING_STRIKE_MAX_DURATION  0.8f
+#define LIGHTNING_STRIKE_LOUD_CHANCE   0.3f
+#define LIGHTNING_STRIKE_MEDIUM_CHANCE 0.75f
+#define LIGHTNING_STRIKE_LOUD_LEVEL    3
+#define LIGHTNING_STRIKE_MEDIUM_LEVEL  2
+#define LIGHTNING_STRIKE_QUIET_LEVEL   1
+
+// BW1W120 00d4ec88
+long UR_LightningStrike::AtomData::NumInstances = 0;
+
+// BW1W120 inlined BW1M119 inlined
+UR_LightningStrike::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), Position(0.0f, 0.0f, 0.0f)
+{
+	NumInstances++;
+}
+
+// BW1W120 00693a40 BW1M119 inlined
+UR_LightningStrike::AtomData::~AtomData()
+{
+	NumInstances--;
+}
+
 // BW1W120 006914b0 BW1M119 inlined
 bool UR_Lightning::ModifyAtomCollection(AtomCollection* collection) const
 {
 	return ActualModify(collection);
 }
 
+// BW1W120 006937a0 BW1M119 01082da0
+bool UR_LightningStrike::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	while (LightningStrikes.Size != 0)
+	{
+		LightningStrikeEntry strike = LightningStrikes[LightningStrikes.Size - 1];
+		LightningStrikes.SetSize(LightningStrikes.Size - 1);
+		if (AtomData::NumInstances < LIGHTNING_STRIKE_MAX_ATOMS)
+		{
+			AtomCore* atom = AtomCore::Create();
+			collection->InitNewAtom(atom, NextGroups);
+			atom->Particle = PCreator->CreateParticle(atom);
+			AtomData* data;
+			atom->GetModifierData(this, data);
+			data->Position = strike.Position;
+			data->Duration = PSysManager::PSysFloatRand(LIGHTNING_STRIKE_MIN_DURATION, LIGHTNING_STRIKE_MAX_DURATION);
+			atom->LocalPos = strike.Position;
+			PSysSoundAction sound = SoundLightning;
+			float           roll = PSysManager::PSysFloatRand(1.0f);
+			if (roll < LIGHTNING_STRIKE_LOUD_CHANCE)
+			{
+				sound.Level = LIGHTNING_STRIKE_LOUD_LEVEL;
+			}
+			else if (roll < LIGHTNING_STRIKE_MEDIUM_CHANCE)
+			{
+				sound.Level = LIGHTNING_STRIKE_MEDIUM_LEVEL;
+			}
+			else
+			{
+				sound.Level = LIGHTNING_STRIKE_QUIET_LEVEL;
+			}
+			sound.Flag1 = 1;
+			sound.Flag5 = 1;
+			atom->StartSound(sound);
+		}
+	}
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (atom->GetAtomAge() > data->Duration)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+	}
+	return true;
+}

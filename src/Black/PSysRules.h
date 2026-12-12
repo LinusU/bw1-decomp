@@ -4012,6 +4012,12 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		// BW1W120 00d4ec88
+		static long NumInstances;
+
+		LHPoint Position;
+		float   Duration;
+
 		// BW1W120 00693a40 BW1M119 inlined
 		virtual ~AtomData();
 
