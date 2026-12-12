@@ -32,6 +32,30 @@ void PlaceBaseDrawObject(const MapCoords& coords)
 	BaseDrawObject->scale = UNIT_SCALE;
 	BaseDrawObject->y_angle = NO_ROTATION;
 }
+
+// Gives back the footprint of the base and takes the base out of the list of all bases.
+// BW1W120 006094a0
+void ReleaseBase(GBaseOnly* base)
+{
+	if (base->FootPrint != NULL)
+	{
+		base->FootPrint->Release();
+		base->FootPrint = NULL;
+	}
+	if (GBaseOnly::AllBases.Get() == base)
+	{
+		GBaseOnly::AllBases.Set(base->next);
+		return;
+	}
+	for (GBaseOnly* previous = GBaseOnly::AllBases.Get(); previous != NULL; previous = previous->next)
+	{
+		if (previous->next == base)
+		{
+			previous->next = base->next;
+			return;
+		}
+	}
+}
 } // namespace
 
 // BW1W120 00608710 BW1M119 013c8c20
@@ -195,4 +219,23 @@ void GBaseOnly::Draw()
 	Game3dObject = BaseDrawObject;
 	PlaceBaseDrawObject(Pos);
 	BaseDrawObject->AddForDrawing(this);
+}
+
+// BW1W120 006095c0 BW1M119 013c6660
+void GBaseOnly::ToBeDeleted(int delete_now)
+{
+	ReleaseBase(this);
+	Game3dObject = NULL;
+	Object::ToBeDeleted(delete_now);
+}
+
+// BW1W120 006094e0 BW1M119 013c67f0
+void GBaseOnly::ReleaseAll()
+{
+	for (GBaseOnly* base = AllBases.Get(); base != NULL;)
+	{
+		GBaseOnly* following = base->next;
+		ReleaseBase(base);
+		base = following;
+	}
 }
