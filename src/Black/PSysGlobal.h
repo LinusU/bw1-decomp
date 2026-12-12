@@ -62,6 +62,8 @@ public:
 	static bool32_t UpdateParticles;
 	// BW1W120 00c029dc
 	static bool32_t AnimateAtoms;
+	// BW1W120 00d4ec0c
+	static long SpellEventMode;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08

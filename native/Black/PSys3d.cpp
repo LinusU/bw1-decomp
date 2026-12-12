@@ -503,7 +503,7 @@ bool32_t PSysManager::SpellEvent(const SpellEventInfo& info) const
 		static_cast<Spell*>(OwnerSpell)->SpellEvent(info);
 		return true;
 	}
-	return true;
+	return PSysGlobal::SpellEventMode != 1;
 }
 
 // BW1W120 00673540 BW1M119 0101bb40

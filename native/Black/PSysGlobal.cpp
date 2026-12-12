@@ -39,6 +39,8 @@ bool32_t PSysGlobal::UpdateParticles = true;
 bool32_t PSysGlobal::AnimateAtoms = true;
 // BW1W120 00d4ec00
 bool32_t PSysGlobal::WireframeMeshes = false;
+// BW1W120 00d4ec0c
+long PSysGlobal::SpellEventMode = 0;
 // BW1W120 00d4ec08
 bool32_t PSysGlobal::FadeMeshEdges = false;
 // BW1W120 00d4ec14
