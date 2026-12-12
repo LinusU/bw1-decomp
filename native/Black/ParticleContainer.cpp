@@ -131,3 +131,16 @@ void GParticleContainer::SetScale(float scale)
 		psys->SetMagnitude(scale);
 	}
 }
+
+// BW1W120 0063e1d0 BW1M119 0111a0d0
+void GParticleContainer::ToBeDeleted(int delete_now)
+{
+	GGame::g_game->GameLists.ParticleContainers.Remove(this);
+	Reaction::RemoveAllReactionsInitiatedByObject(this);
+	if (psys != NULL)
+	{
+		delete psys;
+		psys = NULL;
+	}
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
