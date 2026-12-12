@@ -34,7 +34,8 @@ class GGuidance : public Base
 public:
 	enum GUIDANCE_SFX_TYPE
 	{
-		GUIDANCE_SFX_TYPE_0 = 0
+		GUIDANCE_SFX_TYPE_0 = 0,
+		GUIDANCE_SFX_TYPE_HEART_BEAT = 6
 	};
 
 	enum ONE_OFF_GUIDANCE_TYPE
@@ -61,16 +62,16 @@ public:
 	uint32_t                  field_0x98;
 	uint32_t                  field_0x9c;
 	uint32_t                  field_0xa0;
-	uint32_t                  field_0xa4;
-	float                     field_0xa8;
+	uint32_t                  HeartBeatValue;
+	float                     HeartBeatPitch;
 	float                     NonInterpedHeartBeatPulseValue;
 	float                     PreviousHeartBeatPulseValue;
-	uint32_t                  field_0xb4;
+	uint32_t                  HeartBeatPhase;
 	float                     HeartBeatSFXFrequencyPerSecond;
 	uint32_t                  field_0xbc;
 	uint32_t                  field_0xc0;
-	uint32_t                  field_0xc4;
-	uint32_t                  field_0xc8;
+	uint32_t                  SmoothedBelief;
+	uint32_t                  SmoothedInfluence;
 	GInterfaceStatus*         InterfaceStatus;
 	uint32_t                  field_0xd0[0x7];
 
@@ -137,6 +138,14 @@ public:
 	void HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE type);
 	// BW1W120 0071cc40 BW1M119 01515fe0
 	void HelpSpritesVillagerUnhappy(Town& town, float strength);
+	// BW1W120 0071c190 BW1M119 01072600
+	void ProcessHeartBeatSFX();
+	// BW1W120 0071c460 BW1M119 01072360
+	void HeartBeatSFX(float value);
+	// BW1W120 0071c6f0 BW1M119 01072920
+	void PlaySample(int positional, unsigned long sample, unsigned long object, GUIDANCE_SFX_TYPE type,
+	                unsigned long volume, unsigned long pitch, unsigned long pan, const MapCoords& pos, float range,
+	                int use_table);
 	// BW1W120 0071c3f0 BW1M119 01516e00
 	void SetHeartBeatSFXFrequencyPerSecond(float frequency);
 	// BW1W120 0071c450 BW1M119 01516cf0

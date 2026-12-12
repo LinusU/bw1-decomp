@@ -6,10 +6,20 @@
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h> /* For class LH_SamplePlayOptions */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                  /* For NEW */
 
+#include <math.h>
+
 #include <Black/Audio.h>
+#include <Black/Citadel.h>
+#include <Black/CitadelHeart.h>
+#include <Black/Creature.h>
 #include <Black/Game.h>
+#include <Black/GameInfo.h>
 #include <Black/Global.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/Player.h>
 #include <Black/Rand.h>
+#include <Black/Town.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 
 // BW1W120 00980188 BW1M119 01699580
 extern const float DestroyBuildingGuidanceFraction = 0.4f;
@@ -29,11 +39,11 @@ static const struct
 	int field_0x4;
 	int field_0x8;
 } OneOffGuidanceInfos[33] = {
-    {50, 1, 0},    {25, 1, 0},    {40, 1, 1},    {50, 1, 0},    {0, 0, 1},     {30, 1, 1},    {0, 1, 1},
-    {0, 1, 1},     {100, 1, 1},   {1000, 2, 0},  {1500, 2, 0},  {2000, 3, 0},  {1000, 2, 0},  {1000, 3, 1},
-    {2500, 3, 0},  {2500, 3, 0},  {1000, 4, 0},  {2500, 2, 0},  {3000, 3, 0},  {1000, 2, 0},  {1000, 2, 0},
-    {200, 1, 1},   {1000, 2, 0},  {1000, 2, 0},  {500, 2, 0},   {5000, 2, 1},  {5000, 2, 1},  {600, 1, 0},
-    {10000, 2, 0}, {10000, 2, 0}, {1000, 3, 1},  {0, 0, 1},     {0, 0, 1},
+	{50, 1, 0},    {25, 1, 0},    {40, 1, 1},   {50, 1, 0},   {0, 0, 1},    {30, 1, 1},   {0, 1, 1},
+	{0, 1, 1},     {100, 1, 1},   {1000, 2, 0}, {1500, 2, 0}, {2000, 3, 0}, {1000, 2, 0}, {1000, 3, 1},
+	{2500, 3, 0},  {2500, 3, 0},  {1000, 4, 0}, {2500, 2, 0}, {3000, 3, 0}, {1000, 2, 0}, {1000, 2, 0},
+	{200, 1, 1},   {1000, 2, 0},  {1000, 2, 0}, {500, 2, 0},  {5000, 2, 1}, {5000, 2, 1}, {600, 1, 0},
+	{10000, 2, 0}, {10000, 2, 0}, {1000, 3, 1}, {0, 0, 1},    {0, 0, 1},
 };
 
 // BW1W120 0071ac70 BW1M119 01519d90
@@ -62,15 +72,184 @@ void GGuidance::Init(GInterfaceStatus& status)
 	field_0x9c = 0;
 	field_0xa0 = 0;
 	HeartBeatSFXFrequencyPerSecond = 0;
-	field_0xb4 = 0;
+	HeartBeatValue = 0;
+	HeartBeatPhase = 0;
 	NonInterpedHeartBeatPulseValue = 0;
 	PreviousHeartBeatPulseValue = 0;
-	field_0xc4 = 0;
-	field_0xc8 = 0;
+	SmoothedBelief = 0;
+	SmoothedInfluence = 0;
 	field_0xbc = 0;
 	field_0xc0 = 0;
-	field_0xa8 = 30.0f;
+	HeartBeatPitch = 30.0f;
 	InterfaceStatus = &status;
 	memset(field_0xd0, 0, sizeof(field_0xd0));
 	CreatureInTemple = true;
+}
+
+#define HEART_BEAT_DEBUG_CATEGORY 4
+
+// The heart beat value is recomputed every this many game turns.
+static const uint32_t HEART_BEAT_UPDATE_INTERVAL = 10;
+// Keeps the ratios of smoothed to current values finite.
+static const float HEART_BEAT_RATIO_EPSILON = 0.001f;
+static const float HEART_BEAT_SMOOTHING = 0.1f;
+// A creature this close to one of the player's towns raises the heart beat.
+static const float HEART_BEAT_CREATURE_NEAR_DISTANCE = 100.0f;
+static const float HEART_BEAT_CREATURE_FAR_DISTANCE = 400.0f;
+// Beats per second for a pulse value of zero and the extra for each unit of it.
+static const float         HEART_BEAT_PITCH_BASE = 30.0f;
+static const float         HEART_BEAT_PITCH_RANGE = 70.0f;
+static const float         HEART_BEAT_PITCH_SMOOTHING = 0.1f;
+static const float         HEART_BEAT_PITCH_PER_FREQUENCY = 100.0f * 0.4f;
+static const float         HEART_BEAT_PHASE_PER_PITCH = 0.025f;
+static const float         MILLISECONDS_PER_SECOND = 1000.0f;
+static const float         HEART_BEAT_SOUND_RANGE = 500.0f;
+static const unsigned long HEART_BEAT_SAMPLE = 0x2d;
+static const unsigned long HEART_BEAT_VOLUME = 0x7f;
+static const unsigned long HEART_BEAT_PAN = 0x5a;
+static const float         SOUND_MIN_DISTANCE_FRACTION = 0.333f;
+static const unsigned long SOUND_OVERRIDE_FLAGS = 0x180;
+static const float         MAP_UNITS_TO_METRES = 10.0f / 65536.0f;
+
+// BW1W120 0071c6f0 BW1M119 01072920
+void GGuidance::PlaySample(int positional, unsigned long sample, unsigned long object, GUIDANCE_SFX_TYPE type,
+                           unsigned long volume, unsigned long pitch, unsigned long pan, const MapCoords& pos,
+                           float range, int use_table)
+{
+	PlayOptions->Volume = volume;
+	PlayOptions->Pitch = pitch;
+	PlayOptions->Pan = pan;
+	if (use_table)
+	{
+		BW1_UNIMPLEMENTED("GGuidance::PlaySample of a sample looked up in the sound table");
+	}
+	PlayOptions->SampleNumber = sample;
+	PlayOptions->AttachedObject = (Base*)(uintptr_t)object;
+	if (positional)
+	{
+		PlayOptions->Positional = true;
+		PlayOptions->XPos = pos.x * MAP_UNITS_TO_METRES;
+		PlayOptions->YPos = LH3DIsland::GetAltitude(pos) + pos.altitude;
+		PlayOptions->ZPos = pos.z * MAP_UNITS_TO_METRES;
+		PlayOptions->MinDistance = range * SOUND_MIN_DISTANCE_FRACTION;
+		PlayOptions->MaxDistance = range;
+		PlayOptions->OverrideFlags = SOUND_OVERRIDE_FLAGS;
+		PlayOptions->Follow = false;
+	}
+	else
+	{
+		PlayOptions->Positional = false;
+	}
+	GGlobal::Global.audio->PlaySoundEffect(PlayOptions);
+	if (type < 33)
+	{
+		field_0xc[type] = GGame::g_game->GetGameTurn();
+	}
+}
+
+// BW1W120 0071c460 BW1M119 01072360
+void GGuidance::HeartBeatSFX(float value)
+{
+	if (HeartBeatSFXFrequencyPerSecond != 0.0f)
+	{
+		HeartBeatPitch = HeartBeatSFXFrequencyPerSecond * HEART_BEAT_PITCH_PER_FREQUENCY;
+	}
+	else
+	{
+		float target = value * HEART_BEAT_PITCH_RANGE + HEART_BEAT_PITCH_BASE;
+		HeartBeatPitch += (target - HeartBeatPitch) * HEART_BEAT_PITCH_SMOOTHING;
+	}
+
+	HeartBeatPhase +=
+		HeartBeatPitch * HEART_BEAT_PHASE_PER_PITCH * GGameInfo::Info.MillisecondsPerGameTurn / MILLISECONDS_PER_SECOND;
+	while (HeartBeatPhase > 1.0f)
+	{
+		HeartBeatPhase -= 1.0f;
+	}
+	PreviousHeartBeatPulseValue = NonInterpedHeartBeatPulseValue;
+	NonInterpedHeartBeatPulseValue = (1.0f - cosf(HeartBeatPhase * (2.0f * (float)M_PI))) * 0.5f;
+
+	if (InterfaceStatus != GGame::g_game->MyInterfaceStatus())
+	{
+		return;
+	}
+	Citadel* citadel = InterfaceStatus->GetPlayer()->GetCitadel();
+	if (citadel == NULL)
+	{
+		return;
+	}
+	CitadelHeart* heart = citadel->GetCitadelHeart();
+	if (heart == NULL || !heart->IsBuilt() || !(heart->GetLife() > 0.0f))
+	{
+		return;
+	}
+
+	unsigned long player_number = InterfaceStatus->GetPlayer()->GetPlayerNumber();
+	unsigned long pitch = (unsigned long)HeartBeatPitch;
+	GAudio*       audio = GGlobal::Global.audio;
+	PlayOptions->Bank = audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+	PlayOptions->LoopCount = LH_SAMPLE_LOOP_FOREVER;
+	PlayOptions->PlayType = LH_SAMPLE_PLAY_TYPE_ONCE;
+	PlaySample(true, HEART_BEAT_SAMPLE, player_number, GUIDANCE_SFX_TYPE_HEART_BEAT, HEART_BEAT_VOLUME, pitch,
+	           HEART_BEAT_PAN, citadel->Pos, HEART_BEAT_SOUND_RANGE, false);
+	PlayOptions->Bank = audio->AudioBanks[AUDIO_SFX_BANK_TYPE_GUIDANCE];
+	PlayOptions->LoopCount = 0;
+	audio->SampleSetPitch(audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME], player_number, HEART_BEAT_SAMPLE, pitch);
+}
+
+// BW1W120 0071c190 BW1M119 01072600
+void GGuidance::ProcessHeartBeatSFX()
+{
+	if (GGame::g_game->GetGameTurn() % HEART_BEAT_UPDATE_INTERVAL == 0)
+	{
+		HeartBeatValue = 0;
+		for (Town* town = InterfaceStatus->GetPlayer()->GetNextTown(NULL); town != NULL;
+		     town = InterfaceStatus->GetPlayer()->GetNextTown(town))
+		{
+			HeartBeatValue += town->GetRawDesire(TOWN_DESIRE_INFO_FOR_PROTECTION);
+		}
+
+		float belief = InterfaceStatus->GetPlayer()->GetProportionOfWorldPopulationWhoBelieveInMe();
+		float influence = InterfaceStatus->GetPlayer()->GetProportionOfAllPlayersInfluence();
+		float influence_change =
+			(SmoothedInfluence + HEART_BEAT_RATIO_EPSILON) / (influence + HEART_BEAT_RATIO_EPSILON) - 1.0f;
+		float belief_change = (SmoothedBelief + HEART_BEAT_RATIO_EPSILON) / (belief + HEART_BEAT_RATIO_EPSILON) - 1.0f;
+		HeartBeatValue += influence_change + belief_change;
+		SmoothedBelief += (belief - SmoothedBelief) * HEART_BEAT_SMOOTHING;
+		SmoothedInfluence += (influence - SmoothedInfluence) * HEART_BEAT_SMOOTHING;
+
+		for (GPlayer* player = GGame::g_game->GetNextPlayerAndNeutral(NULL); player != NULL;
+		     player = GGame::g_game->GetNextPlayerAndNeutral(player))
+		{
+			Creature* creature = player->GetCreature();
+			if (creature == NULL || player->GetTempFirstInterfaceStatus() == InterfaceStatus)
+			{
+				continue;
+			}
+			Town*         town = NULL;
+			unsigned long distance = 0;
+			if (creature->Pos.GetNearestTown(&town, &distance, NULL, TRIBE_TYPE_NONE) &&
+			    town->GetPlayer()->GetTempFirstInterfaceStatus() == InterfaceStatus &&
+			    (float)distance < HEART_BEAT_CREATURE_FAR_DISTANCE)
+			{
+				float nearness = (float)distance - HEART_BEAT_CREATURE_NEAR_DISTANCE;
+				if (nearness < 0.0f)
+				{
+					nearness = 0.0f;
+				}
+				HeartBeatValue += 1.0f - nearness / HEART_BEAT_CREATURE_FAR_DISTANCE;
+			}
+		}
+
+		if (HeartBeatValue < 0.0f)
+		{
+			HeartBeatValue = 0;
+		}
+		else if (HeartBeatValue > 1.0f)
+		{
+			HeartBeatValue = 1.0f;
+		}
+	}
+	HeartBeatSFX(HeartBeatValue);
+	GGlobal::Global.debug.SetMessage(HEART_BEAT_DEBUG_CATEGORY, "HeartBeatvalue: %.2f", (double)HeartBeatValue);
 }
