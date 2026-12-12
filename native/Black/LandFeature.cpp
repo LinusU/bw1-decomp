@@ -37,7 +37,183 @@ const float NEAR_CLIPPING_PER_METRE = 0.05f * 3.2f;
 const float NEAR_CLIPPING_GROWS_BELOW_HEIGHT = 20.0f;
 const float FIXED_POINT_ONE = 65536.0f;
 const float METRES_TO_MAP_UNITS_SCALE = 0.1f;
+
+// A big square is this many map cells across, and is looked at with a margin of a few cells around it.
+const int BIG_SQUARE_CELLS = 16;
+const int BIG_SQUARE_MARGIN = 4;
+const int BIG_SQUARE_SPAN = BIG_SQUARE_CELLS + 2 * BIG_SQUARE_MARGIN;
+const int BIG_SQUARE_COUNT_MASK = 0x1f;
+const int LAST_MAP_CELL = 0x1ff;
+
+enum BIG_SQUARE_ENUM_STATE
+{
+	BIG_SQUARE_ENUM_STATE_START_CELL,
+	BIG_SQUARE_ENUM_STATE_FIXED,
+	BIG_SQUARE_ENUM_STATE_MOBILE,
+	BIG_SQUARE_ENUM_STATE_DONE,
+};
+
+// BW1W120 00bf34dc
+BIG_SQUARE_ENUM_STATE BigSquareEnumState = BIG_SQUARE_ENUM_STATE_DONE;
+// BW1W120 00d1a2d0
+int BigSquareLastColumn;
+// BW1W120 00d1a2d4
+int BigSquareFirstColumn;
+// BW1W120 00d1a2d8
+int BigSquareLastRow;
+// BW1W120 00d1a2dc
+int BigSquareFirstRow;
+// BW1W120 00d1a304
+int BigSquareRow;
+// BW1W120 00d1a308
+int BigSquareColumn;
+// BW1W120 00d1a314
+MapCell* BigSquareCell;
+// BW1W120 00d1a318
+Object* BigSquareObject;
+
+// Moves on to the next cell of the square, which is none after the last one.
+// BW1W120 005e2ba0
+void NextBigSquareCell()
+{
+	BigSquareColumn++;
+	if (BigSquareColumn > BigSquareLastColumn)
+	{
+		BigSquareColumn = BigSquareFirstColumn;
+		BigSquareRow++;
+	}
+	if (BigSquareRow > BigSquareLastRow)
+	{
+		BigSquareCell = NULL;
+		return;
+	}
+	BigSquareObject = NULL;
+	GMap& map = GGame::g_game->map;
+	if ((uint32_t)BigSquareRow >= map.CellExtentZx[1] || (uint32_t)BigSquareColumn >= map.CellExtentZx[0])
+	{
+		BigSquareCell = NULL;
+		return;
+	}
+	BigSquareCell = &map.cells[0][0] + (map.CellExtentZx[0] * BigSquareRow + BigSquareColumn);
+}
+
+// Hands out the 3D object of the object in the cell, and moves on to the next object of the cell.
+LH3DObject* TakeObjectOfBigSquare()
+{
+	Object*     object = BigSquareObject;
+	LH3DObject* result = object->Game3dObject;
+	BigSquareObject = object->GetMapChild(*BigSquareCell);
+	return result;
+}
 } // namespace
+
+// Starts going through the 3D objects near a big square of the land. The objects start out as not yet enumerated.
+// BW1W120 005e2a90 BW1M119 01380900
+void __fastcall EnumLH3DObjectOnBigSquare::Init(unsigned long x, unsigned long z)
+{
+	int row = (int)(x & BIG_SQUARE_COUNT_MASK) * BIG_SQUARE_CELLS - BIG_SQUARE_MARGIN;
+	int column = (int)(z & BIG_SQUARE_COUNT_MASK) * BIG_SQUARE_CELLS - BIG_SQUARE_MARGIN;
+	BigSquareFirstColumn = column;
+	BigSquareFirstRow = row;
+	BigSquareLastColumn = column + BIG_SQUARE_SPAN;
+	BigSquareLastRow = row + BIG_SQUARE_SPAN;
+	if (column < 0)
+	{
+		column = BigSquareFirstColumn = 0;
+	}
+	if (row < 0)
+	{
+		row = BigSquareFirstRow = 0;
+	}
+	if (BigSquareLastColumn > LAST_MAP_CELL)
+	{
+		BigSquareLastColumn = LAST_MAP_CELL;
+	}
+	if (BigSquareLastRow > LAST_MAP_CELL)
+	{
+		BigSquareLastRow = LAST_MAP_CELL;
+	}
+
+	for (int pass = 0; pass < 2; pass++)
+	{
+		GMap& map = GGame::g_game->map;
+		BigSquareEnumState = BIG_SQUARE_ENUM_STATE_START_CELL;
+		BigSquareObject = NULL;
+		BigSquareRow = row;
+		BigSquareColumn = column;
+		if ((uint32_t)row < map.CellExtentZx[1] && (uint32_t)column < map.CellExtentZx[0])
+		{
+			BigSquareCell = &map.cells[0][0] + (map.CellExtentZx[0] * row + column);
+		}
+		else
+		{
+			BigSquareCell = NULL;
+		}
+		if (pass == 0)
+		{
+			for (LH3DObject* object = GetNext(); object != NULL; object = GetNext())
+			{
+				object->SetEnumFlag(false);
+			}
+			row = BigSquareFirstRow;
+			column = BigSquareFirstColumn;
+		}
+	}
+}
+
+// The next 3D object near the big square, going over the fixed and then the mobile objects of every cell.
+// BW1W120 005e2c30 BW1M119 013805f0
+LH3DObject* EnumLH3DObjectOnBigSquare::GetNext()
+{
+	for (;;)
+	{
+		switch (BigSquareEnumState)
+		{
+		case BIG_SQUARE_ENUM_STATE_START_CELL:
+			if (BigSquareCell == NULL)
+			{
+				BigSquareEnumState = BIG_SQUARE_ENUM_STATE_DONE;
+				break;
+			}
+			BigSquareObject = BigSquareCell->FirstObjectFixed;
+			BigSquareEnumState = BIG_SQUARE_ENUM_STATE_FIXED;
+			break;
+		case BIG_SQUARE_ENUM_STATE_FIXED:
+			if (BigSquareObject == NULL || (BigSquareObject->Flags & GAME_THING_FLAG_UNAVAILABLE) != 0)
+			{
+				BigSquareObject = BigSquareCell->FirstObjectMobile;
+				BigSquareEnumState = BIG_SQUARE_ENUM_STATE_MOBILE;
+			}
+			else if (BigSquareObject->Game3dObject != NULL)
+			{
+				return TakeObjectOfBigSquare();
+			}
+			else
+			{
+				BigSquareObject = BigSquareObject->GetMapChild(*BigSquareCell);
+			}
+			break;
+		case BIG_SQUARE_ENUM_STATE_MOBILE:
+			if (BigSquareObject != NULL)
+			{
+				if (BigSquareObject->Game3dObject != NULL)
+				{
+					return TakeObjectOfBigSquare();
+				}
+				BigSquareObject = BigSquareObject->GetMapChild(*BigSquareCell);
+			}
+			else
+			{
+				NextBigSquareCell();
+				BigSquareEnumState =
+					BigSquareCell == NULL ? BIG_SQUARE_ENUM_STATE_DONE : BIG_SQUARE_ENUM_STATE_START_CELL;
+			}
+			break;
+		default:
+			return NULL;
+		}
+	}
+}
 
 // BW1W120 005e2ff0 BW1M119 01380310
 void RequestChangeTexture(Object* object)
