@@ -1,6 +1,8 @@
 // Native definitions of the MobileStatic functions and statics that upstream has not decompiled yet.
 #include <Black/MobileStatic.h>
 
+#include <chlasm/AllMeshes.h> /* For MSH_B_*_FENCE */
+
 #include <Black/Bonfire.h>
 #include <Black/Game3DObject.h>
 #include <Black/MobileStaticInfo.h>
@@ -121,4 +123,11 @@ void MobileStatic::SetXYZAngles(float x_angle, float y_angle, float z_angle)
 	{
 		InsertMapObject();
 	}
+}
+
+// BW1W120 00609110 BW1M119 0104fe20
+bool32_t MobileStatic::IsFence()
+{
+	MESH_LIST mesh = info->GetMesh();
+	return mesh == MSH_B_AMCN_FENCE || (mesh >= MSH_B_CELT_FENCE_SHORT && mesh <= MSH_B_CELT_FENCE_TALL);
 }
