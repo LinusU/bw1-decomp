@@ -130,6 +130,17 @@ uint32_t StoragePit::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterface
 	return DoResourceAdding(type, added, status, poisoned, *coords, from_other_player);
 }
 
+// BW1W120 00732f30 BW1M119 0115aeb0
+void StoragePit::MakeFunctional()
+{
+	Abode::MakeFunctional();
+	Town* owner = GetTown();
+	if (owner != NULL)
+	{
+		GetTown()->SetStoragePit(this);
+	}
+}
+
 // BW1W120 00732e80 BW1M119 0115b080
 void StoragePit::CallVirtualFunctionsForCreation(const MapCoords&)
 {
