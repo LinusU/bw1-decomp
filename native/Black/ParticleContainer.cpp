@@ -62,3 +62,15 @@ GParticleContainer* GParticleContainer::Create(const MapCoords& coords, GameThin
 	}
 	return container;
 }
+
+// BW1W120 0063e540 BW1M119 01001ee0
+GParticleContainer* GParticleContainer::CreateSpotVisual(const MapCoords& pos, SPOT_VISUAL_TYPE type, float scale,
+                                                         GameThingWithPos* thing)
+{
+	if (type >= SPOT_VISUAL_TYPE_LAST)
+	{
+		return NULL;
+	}
+	const GSpotVisualInfo* info = &GSpotVisualInfo::Infos[type];
+	return Create(pos, thing, info, scale, info->DefaultDuration);
+}
