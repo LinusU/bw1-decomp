@@ -122,3 +122,17 @@ Object* FishFarm::GetMapChild(const MapCell& cell)
 	return NULL;
 }
 
+// BW1W120 0052cb70 BW1M119 010e0ef0
+void FishFarm::SetMapChild(Object* child, MapCell* cell)
+{
+	MapCoords pos;
+	uint32_t  index = 0;
+	while (GetNextPos(pos, index))
+	{
+		if (pos.MapX() == cell->GetX() && pos.MapZ() == cell->GetZ())
+		{
+			MultiChildrenArray.array[index - 1].object.Set(child);
+			return;
+		}
+	}
+}
