@@ -202,3 +202,60 @@ Particle3DSprite* ParticleSpriteCreator::CreateParticle3DSprite(AtomCore* core)
 	}
 	return particle;
 }
+
+#define PARTICLE_LIGHT_MAP_DEFAULT_PITCH 12
+
+// BW1W120 006a9b60 BW1M119 01445e70
+ParticleLightMapCreator::ParticleLightMapCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	Pitch = PARTICLE_LIGHT_MAP_DEFAULT_PITCH;
+	NumFramesInFile = 1;
+	NumFramesInUse = 1;
+	RandJitter = 0.0f;
+	UseRandJitter = true;
+	FrameRate = 1.0f;
+	PlayAnim = false;
+	ShiftX = 0.0f;
+	ShiftZ = 0.0f;
+}
+
+// BW1W120 006a9d40 BW1M119 01445c90
+GJBitmap* ParticleLightMapCreator::GetBitmap()
+{
+	if (Bitmap.Data == NULL)
+	{
+		Bitmap.LoadBitmapFromFile((char*)TextureFileName.c_str(), Pitch, GJ_BITMAP_RGB_DEPTH, NumFramesInFile,
+		                          NumFramesInUse);
+		if (Bitmap.Data == NULL)
+		{
+			return NULL;
+		}
+	}
+	return &Bitmap;
+}
+
+// BW1W120 006a9d80 BW1M119 014459d0
+ParticleLightMap* ParticleLightMapCreator::CreateParticleLightMap(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	ParticleLightMap* particle = NEW(698) ParticleLightMap();
+	particle->Creator = this;
+	if (particle->LightMap.Bitmap == NULL)
+	{
+		particle->LightMap.Bitmap = GetBitmap();
+	}
+	particle->RandJitter = RandJitter;
+	particle->UseRandJitter = UseRandJitter;
+	particle->ShiftX = ShiftX;
+	particle->ShiftZ = ShiftZ;
+
+	if (core != NULL)
+	{
+		core->AnimInfo.FrameRate = FrameRate;
+		core->AnimInfo.FrameCount = NumFramesInUse;
+		core->AnimInfo.Loop = PlayAnim;
+		core->AnimInfo.LoopAnim = LoopAnim;
+	}
+	return particle;
+}
