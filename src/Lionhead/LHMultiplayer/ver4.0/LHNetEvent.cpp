@@ -87,6 +87,29 @@ char* LHNetEvent::UserFileDirectory;
 typedef LHLinkedList<LHPacketisableObject*> LHPacketisableObjectList;
 typedef LHPacketisableObject* (*LHPacketisableObjectFactory)();
 
+#if defined(BW1_NATIVE)
+// Encoded as 32 bits on the wire, as on x86.
+inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
+{
+	uint32_t encoded = (uint32_t)value;
+	memcpy(buffer, &encoded, sizeof(encoded));
+	return buffer + sizeof(encoded);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, uint32_t* value)
+{
+	memcpy(value, buffer, sizeof(*value));
+	return buffer + sizeof(*value);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
+{
+	uint32_t decoded;
+	buffer = LHNetDecodeULONG(buffer, &decoded);
+	*value = decoded;
+	return buffer;
+}
+#else
 inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
 {
 	memcpy(buffer, &value, sizeof(value));
@@ -98,6 +121,7 @@ inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* val
 	memcpy(value, buffer, sizeof(*value));
 	return buffer + sizeof(*value);
 }
+#endif
 
 LH_RETURN LHNetEvent::SetPacketHeader(LH_NETEVENT_TYPE type, LH_USER_ID user_id)
 {
@@ -237,7 +261,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'U':
 			va_arg(sizeArgs, unsigned long);
+#if defined(BW1_NATIVE)
+			length += sizeof(uint32_t); // Encoded as 32 bits.
+#else
 			length += sizeof(unsigned long);
+#endif
 			break;
 		case 'S': {
 			char* string = va_arg(sizeArgs, char*);
@@ -256,7 +284,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		case 'D': {
 			unsigned long dataLength = va_arg(sizeArgs, unsigned long);
 			va_arg(sizeArgs, void*);
+#if defined(BW1_NATIVE)
+			length += dataLength + sizeof(uint32_t);
+#else
 			length += dataLength + sizeof(unsigned long);
+#endif
 			break;
 		}
 		case 'E':
@@ -340,7 +372,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 #endif
 			break;
 		case 'U': {
+#if defined(BW1_NATIVE)
+			uint32_t value = (uint32_t)va_arg(args, unsigned long);
+#else
 			unsigned long value = va_arg(args, unsigned long);
+#endif
 			memcpy(buffer, &value, sizeof(value));
 			buffer += sizeof(value);
 			break;
@@ -380,10 +416,18 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		}
 		case 'D': {
+#if defined(BW1_NATIVE)
+			unsigned long dataLength = va_arg(args, unsigned long);
+			void*         data = va_arg(args, void*);
+			uint32_t      encodedLength = (uint32_t)dataLength;
+			memcpy(buffer, &encodedLength, sizeof(encodedLength));
+			buffer += sizeof(encodedLength);
+#else
 			unsigned long dataLength = va_arg(args, unsigned long);
 			void*         data = va_arg(args, void*);
 			memcpy(buffer, &dataLength, sizeof(dataLength));
 			buffer += sizeof(dataLength);
+#endif
 			if (dataLength != 0)
 			{
 				if (data != NULL)
@@ -484,11 +528,20 @@ LH_RETURN LHNetEvent::RawDecode(char* format, va_list args)
 		case '*':
 			break;
 		case 'I':
-			buffer = LHNetDecodeULONG(buffer, va_arg(args, unsigned long*));
+			buffer = LHNetDecodeULONG(buffer, va_arg(args, uint32_t*));
 			break;
 		case 'U':
+#if defined(BW1_NATIVE)
+		{
+			uint32_t value;
+			memcpy(&value, buffer, sizeof(value));
+			*va_arg(args, unsigned long*) = value;
+			buffer += sizeof(value);
+		}
+#else
 			memcpy(va_arg(args, unsigned long*), buffer, sizeof(unsigned long));
 			buffer += sizeof(unsigned long);
+#endif
 			break;
 		case 'F':
 			memcpy(va_arg(args, double*), buffer, sizeof(double));
@@ -533,8 +586,17 @@ LH_RETURN LHNetEvent::RawDecode(char* format, va_list args)
 		case 'D': {
 			unsigned long* dataLength = va_arg(args, unsigned long*);
 			void**         data = va_arg(args, void**);
+#if defined(BW1_NATIVE)
+			{
+				uint32_t encodedLength;
+				memcpy(&encodedLength, buffer, sizeof(encodedLength));
+				*dataLength = encodedLength;
+				buffer += sizeof(encodedLength);
+			}
+#else
 			memcpy(dataLength, buffer, sizeof(*dataLength));
 			buffer += sizeof(*dataLength);
+#endif
 			if (*dataLength != 0)
 			{
 				*data = buffer;

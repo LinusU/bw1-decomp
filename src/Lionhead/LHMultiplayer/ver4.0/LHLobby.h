@@ -249,7 +249,11 @@ public:
 	// BW1W120 1000c790 BW1M119 010f0a00 (LHCombined Release)
 	static void CloseLibrary();
 	// BW1W120 1000c7a0 BW1M119 010f0920 (LHCombined Release)
+#if defined(BW1_NATIVE)
+	static void RequestOnlineStatus(unsigned long count, int32_t* user_ids, LHTransportInfo* transport_info);
+#else
 	static void RequestOnlineStatus(unsigned long count, long* user_ids, LHTransportInfo* transport_info);
+#endif
 	// BW1W120 1000c7f0 BW1M119 010f0830 (LHCombined Release)
 	static void Chat(LH_USER_ID user_id, LHTransportInfo* transport_info, void* data, unsigned long length);
 	// BW1W120 1000c840 BW1M119 010f0780 (LHCombined Release)

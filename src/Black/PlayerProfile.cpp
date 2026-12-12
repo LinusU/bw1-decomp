@@ -146,41 +146,41 @@ void PlayerProfile::GetProfileByName(wchar_t* name, PlayerProfile& profile)
 		DecryptPassword(password, profile.LoginPassword);
 	}
 	profile.PlayerSymbol = 0;
-	LHNetGetCurrentProfileUlong("player symbol", (unsigned long*)&profile.PlayerSymbol);
+	LHNetGetCurrentProfileUlong("player symbol", (LHNetUlong32*)&profile.PlayerSymbol);
 	profile.stuff = 0;
-	LHNetGetCurrentProfileUlong("stuff", (unsigned long*)&profile.stuff);
-	if (LHNetGetCurrentProfileUlong("timestarted", (unsigned long*)&profile.timestarted) != LH_OK)
+	LHNetGetCurrentProfileUlong("stuff", (LHNetUlong32*)&profile.stuff);
+	if (LHNetGetCurrentProfileUlong("timestarted", (LHNetUlong32*)&profile.timestarted) != LH_OK)
 	{
 		profile.timestarted = 0;
 	}
 #ifdef VERSION_BW1WCI
-	if (LHNetGetCurrentProfileUlong("timestarted_creatureisle", (unsigned long*)&profile.timestarted_creatureisle) !=
+	if (LHNetGetCurrentProfileUlong("timestarted_creatureisle", (LHNetUlong32*)&profile.timestarted_creatureisle) !=
 	    LH_OK)
 	{
 		profile.timestarted_creatureisle = 0;
 	}
 #endif
-	if (LHNetGetCurrentProfileUlong("numberofsaves", (unsigned long*)&profile.numberofsaves) != LH_OK)
+	if (LHNetGetCurrentProfileUlong("numberofsaves", (LHNetUlong32*)&profile.numberofsaves) != LH_OK)
 	{
 		profile.numberofsaves = 0;
 	}
-	if (LHNetGetCurrentProfileUlong("numberofloads", (unsigned long*)&profile.numberofloads) != LH_OK)
+	if (LHNetGetCurrentProfileUlong("numberofloads", (LHNetUlong32*)&profile.numberofloads) != LH_OK)
 	{
 		profile.numberofloads = 0;
 	}
-	if (LHNetGetCurrentProfileUlong("pitchaboutcentre", (unsigned long*)&profile.pitchaboutcentre) != LH_OK)
+	if (LHNetGetCurrentProfileUlong("pitchaboutcentre", (LHNetUlong32*)&profile.pitchaboutcentre) != LH_OK)
 	{
 		profile.pitchaboutcentre = 0;
 	}
-	if (LHNetGetCurrentProfileUlong("pushscroll", (unsigned long*)&profile.pushscroll) != LH_OK)
+	if (LHNetGetCurrentProfileUlong("pushscroll", (LHNetUlong32*)&profile.pushscroll) != LH_OK)
 	{
 		profile.pushscroll = 0;
 	}
-	if (LHNetGetCurrentProfileUlong((char*)HandOrientationKey, (unsigned long*)&profile.HAND_ORIENTATION) != LH_OK)
+	if (LHNetGetCurrentProfileUlong((char*)HandOrientationKey, (LHNetUlong32*)&profile.HAND_ORIENTATION) != LH_OK)
 	{
 		profile.HAND_ORIENTATION = 0;
 	}
-	if (LHNetGetCurrentProfileUlong("IMMERSION_KEY", (unsigned long*)&profile.IMMERSION_KEY) != LH_OK)
+	if (LHNetGetCurrentProfileUlong("IMMERSION_KEY", (LHNetUlong32*)&profile.IMMERSION_KEY) != LH_OK)
 	{
 		profile.IMMERSION_KEY = PLAYER_PROFILE_DEFAULT_IMMERSION_LEVEL;
 	}

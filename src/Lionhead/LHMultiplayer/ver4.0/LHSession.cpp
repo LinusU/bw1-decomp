@@ -637,8 +637,12 @@ LH_RETURN LHSession::ProcessMServeGameFile(LHNetEvent* net_event)
 
 LH_RETURN LHSession::ProcessMServeChallengeKey(LHNetEvent* net_event)
 {
+#if defined(BW1_NATIVE)
+	uint32_t challenge; // Sent as 32 bits.
+#else
 	unsigned long challenge;
-	char          response[CHALLENGE_RESPONSE_SIZE];
+#endif
+	char response[CHALLENGE_RESPONSE_SIZE];
 
 	memcpy(&challenge, net_event->GetDataPtr(), sizeof(challenge));
 	gcd_compute_response(GAMESPY_CD_KEY, LHSPrintf("%d", challenge).Text, response);
@@ -886,7 +890,7 @@ LHMessageServer* LHSession::GetMessageServer()
 
 bool32_t LHSession::MessageServerRunningHere()
 {
-	return (bool32_t)LobbyChannel->InternalMessageServer;
+	return LobbyChannel->InternalMessageServer != NULL;
 }
 
 LHLobby* LHSession::GetLobby()
