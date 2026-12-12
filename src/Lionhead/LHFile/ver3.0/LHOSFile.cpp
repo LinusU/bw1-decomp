@@ -196,7 +196,11 @@ LH_FILE_RESULT LHFileLength(const char* path, uint32_t* out_length)
 	LH_FILE_RESULT   result;
 
 	sprintf(name, "%s" LH_FILE_COMPRESSED_EXTENSION, path);
+#if defined(BW1_NATIVE)
+	for (int i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#else
 	for (char i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#endif
 	{
 		if (name[i] == '.')
 		{
@@ -336,7 +340,11 @@ uint32_t LHLoadData(char* path, void* buffer, uint32_t length, uint32_t* out_rea
 	LH_FILE_RESULT   result = LH_FILE_RESULT_ERROR;
 
 	sprintf(name, "%s" LH_FILE_COMPRESSED_EXTENSION, path);
+#if defined(BW1_NATIVE)
+	for (int i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#else
 	for (char i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#endif
 	{
 		if (name[i] == '.')
 		{
@@ -388,8 +396,15 @@ uint32_t LHLoadData(char* path, void* buffer, uint32_t length, uint32_t* out_rea
 					result = LH_FILE_RESULT_NOT_FOUND;
 				else
 				{
+#if defined(BW1_NATIVE)
+					uLongf uncompressed_length = length;
+					if (uncompress((Bytef*)buffer, &uncompressed_length, (Bytef*)data, compressed_length) != Z_OK)
+						LH_ASSERT_FAIL(515, LHSPrintf("Tim: File %s could not be loaded", path));
+					length = (uint32_t)uncompressed_length;
+#else
 					if (uncompress((Bytef*)buffer, (uLongf*)&length, (Bytef*)data, compressed_length) != Z_OK)
 						LH_ASSERT_FAIL(515, LHSPrintf("Tim: File %s could not be loaded", path));
+#endif
 					result = LH_FILE_RESULT_OK;
 					if (out_read)
 						*out_read = read;
@@ -439,7 +454,11 @@ uint32_t LHLoadDataToMemory(char* path, void** out_buffer, uint32_t* out_length)
 	char             name[256];
 
 	sprintf(name, "%s" LH_FILE_COMPRESSED_EXTENSION, path);
+#if defined(BW1_NATIVE)
+	for (int i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#else
 	for (char i = strlen(name) - sizeof(LH_FILE_COMPRESSED_EXTENSION); i; i--)
+#endif
 	{
 		if (name[i] == '.')
 		{
@@ -497,10 +516,20 @@ uint32_t LHLoadDataToMemory(char* path, void** out_buffer, uint32_t* out_length)
 						if (read != compressed_length)
 							result = LH_FILE_RESULT_NOT_FOUND;
 						else
+#if defined(BW1_NATIVE)
+						{
+							uLongf uncompressed_length = length;
+							result = uncompress((Bytef*)memory, &uncompressed_length, (Bytef*)data, compressed_length) != Z_OK
+								? LH_FILE_RESULT_NOT_FOUND
+								: LH_FILE_RESULT_OK;
+							length = (uint32_t)uncompressed_length;
+						}
+#else
 							result =
 								uncompress((Bytef*)memory, (uLongf*)&length, (Bytef*)data, compressed_length) != Z_OK
 									? LH_FILE_RESULT_NOT_FOUND
 									: LH_FILE_RESULT_OK;
+#endif
 						if (out_length)
 							*out_length = length;
 						*out_buffer = memory;
