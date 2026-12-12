@@ -39,6 +39,16 @@ const float         SKY_DOME_CENTRE = 2560.0f;
 const float         SKY_DOME_SCALE = 5.0f;
 const unsigned long SKY_TEXTURE_FLAGS = LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_HI_COLOUR;
 
+const float         SKY_BRIGHTEN_DIVISOR_BASE = 200.0f;
+const float         SKY_BRIGHTEN_DIVISOR_BOOST_SCALE = 130.0f;
+const unsigned long SKY_CHANNEL_MAX = 0xff;
+
+// BW1W120 00869770 BW1M119 inlined
+unsigned int ClampSkyChannel(unsigned int channel)
+{
+	return channel > SKY_CHANNEL_MAX ? SKY_CHANNEL_MAX : channel;
+}
+
 void SetMeshMaterials(LH3DMesh* mesh, LH3DTexture* texture, bool sun)
 {
 	for (int i = 0; i < mesh->SubmeshCount; i++)
@@ -76,6 +86,21 @@ LH3DObject* CreateStaticObject(LH3DMesh* mesh)
 	return object;
 }
 } // namespace
+
+// BW1W120 00869790 BW1M119 01038270 (LHCombined Release)
+unsigned long BRIGHTENINTERP(unsigned long from, unsigned long to, unsigned long amount)
+{
+	unsigned long divisor = (unsigned long)(SKY_BRIGHTEN_DIVISOR_BASE -
+	                                        LH3DLevelOfDetail::g_colour_boost * SKY_BRIGHTEN_DIVISOR_BOOST_SCALE);
+	unsigned long result = from & 0xff000000;
+	for (int shift = 0; shift < 24; shift += 8)
+	{
+		unsigned long blended =
+			(((from >> shift) & 0xff) * (SKY_CHANNEL_MAX - amount) + ((to >> shift) & 0xff) * amount) / divisor;
+		result |= ClampSkyChannel(blended) << shift;
+	}
+	return result;
+}
 
 // BW1W120 00869670 BW1M119 inlined
 bool UseBlendedSkyTextures()
