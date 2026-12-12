@@ -11,17 +11,20 @@
 
 class Base;
 
+#define SPELL_SYSTEM_LEASH_GESTURE_COUNT 6
+
 class GSpellSystemInfo : public GBaseInfo
 {
 public:
 	uint32_t PreviousSpellGesture;
 	uint32_t SpellGesture;
 	uint32_t AlternateSpellGesture;
-	uint8_t  field_0x1c[0xc];
+	float    SpellSelectionTimeout;
+	uint8_t  field_0x20[0x8];
 	uint32_t SpecialMoveGesture;
-	uint32_t field_0x2c;
+	float    LeashSelectionTimeout;
 	uint32_t LeashGesture;
-	uint8_t  field_0x34[0x18];
+	uint32_t LeashTypeGestures[SPELL_SYSTEM_LEASH_GESTURE_COUNT];
 
 	// Override methods
 
@@ -41,7 +44,7 @@ public:
 	static GSpellSystemInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in SpellSeedInfo.h.
-	INFO_DATA_BLOCK(PreviousSpellGesture, field_0x34)
+	INFO_DATA_BLOCK(PreviousSpellGesture, LeashTypeGestures)
 	INFO_ROOT_LOADERS(21, "SpellSeedInfo.h")
 };
 

@@ -3,7 +3,14 @@
 #include <Black/FrontEnd.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
+#include <Black/Citadel.h>
 #include <Black/HelpSystem.h>
+#include <Black/DisplayGesture.h>
+#include <Black/PSysHandFX.h>
+#include <Black/Script.h>
+#include <Black/SpellSystemInfo.h>
+#include <Black/WorshipSite.h>
+#include <Black/WorshipSpellIcon.h>
 #include <Black/Influence.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceActionStateTable.h>
@@ -1009,4 +1016,305 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 		SplashHandInWater(handPos);
 	}
 	return true;
+}
+
+// What the interface looks for in a gesture, as shown to the player.
+enum INTERFACE_GESTURE_ORDER
+{
+	INTERFACE_GESTURE_ORDER_NONE = 0,
+	INTERFACE_GESTURE_ORDER_SPECIAL_MOVE = 1,
+	INTERFACE_GESTURE_ORDER_LEASH_TYPE = 3,
+	INTERFACE_GESTURE_ORDER_NEXT_SPELL_GESTURE = 11,
+	INTERFACE_GESTURE_ORDER_CANCEL_POWER_UP = 13,
+	INTERFACE_GESTURE_ORDER_POWER_UP = 14,
+	INTERFACE_GESTURE_ORDER_FIGHT_SPELL = 11,
+};
+
+// Seconds the gesture for the hidden script has to be drawn in, and the land and gesture that start it.
+#define INTERFACE_HIDDEN_SCRIPT_LAND    1
+#define INTERFACE_HIDDEN_SCRIPT_GESTURE GESTURE_TYPE_SQUARE_WAVE
+#define INTERFACE_HIDDEN_SCRIPT_NAME    "HiddenScript"
+
+// The hand effects are declared as the opaque HandFX; PHandFX is the class that implements them.
+static void RemoveHandEffectFromHand(CHand* hand)
+{
+	reinterpret_cast<PHandFX*>(hand->HandFx)->DoRemoveFromHandVisual();
+}
+
+bool32_t GInterface::InitSpellSelectionSystem(long gesture)
+{
+	memset(GestureWanted, 0, sizeof(GestureWanted));
+	for (long spell = 0; spell < GINTERFACE_SPELL_COUNT; spell++)
+	{
+		SpellRequestable[spell] = false;
+		for (long step = 0; step < GINTERFACE_SPELL_GESTURE_COUNT; step++)
+		{
+			SpellGestures[spell].Gestures[step] = GESTURE_TYPE_NONE;
+		}
+	}
+	bool32_t found = false;
+	Citadel* citadel = GGame::g_game->MyPlayer()->citadel.Get();
+	if (citadel != NULL)
+	{
+		for (unsigned long i = 0; i < MAX_WORSHIP_SITES; i++)
+		{
+			WorshipSite* site = citadel->WorshipSites[i];
+			if (site != NULL)
+			{
+				for (WorshipSpellIcon* icon = site->IconList.head; icon != NULL; icon = icon->next)
+				{
+					const GSpellSeedInfo* info = icon->seed_info.Get();
+					SPELL_SEED_TYPE       type = icon->GetSpellSeedType();
+					if (info->Gesture != GESTURE_TYPE_NONE && info->Gesture == gesture &&
+					    icon->ValidForRequestSpell(status, POWER_UP_TYPE_NONE, true) == 1)
+					{
+						SpellGestures[type].Gestures[0] = info->Gesture;
+						SpellGestures[type].Gestures[1] = info->SecondGesture;
+						SpellGestures[type].Gestures[2] = info->ThirdGesture;
+						SpellRequestable[type] = true;
+						GestureWanted[info->SecondGesture] = true;
+						found = true;
+					}
+				}
+			}
+		}
+	}
+	field_0x360 = 1;
+	field_0x364 = found;
+	SpellGestureSelectionTime = 0.0f;
+	field_0x36c = gesture;
+	SpellSelectionGesture = 0;
+	if (found)
+	{
+		field_0x371 = false;
+	}
+	return found;
+}
+
+bool32_t GInterface::DoPowerUpSystem(LookingForArray& looking_for)
+{
+	if (!GGame::g_game->InGameTurn)
+	{
+		SpellGestureSelectionTime += LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+	}
+	if (SpellGestureSelectionTime > GSpellSystemInfo::GetInfo()->SpellSelectionTimeout)
+	{
+		field_0x364 = false;
+	}
+	looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = INTERFACE_GESTURE_ORDER_NONE;
+	if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+	{
+		RemoveHandEffectFromHand(hand.Get());
+		FinishGesture(false);
+		GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_21);
+		field_0x364 = false;
+		SpellGesturePacket.Gesture = 0;
+		return true;
+	}
+
+	for (long gesture = 0; gesture < GESTURE_TYPE_LAST; gesture++)
+	{
+		if (gesture != GESTURE_TYPE_NONE && GestureWanted[gesture])
+		{
+			looking_for.Entries[gesture].Order = INTERFACE_GESTURE_ORDER_NEXT_SPELL_GESTURE;
+		}
+	}
+	bool32_t wanted = false;
+	long     recognised = GESTURE_TYPE_NONE;
+	for (long gesture = 0; gesture < GESTURE_TYPE_LAST; gesture++)
+	{
+		if (gesture != GESTURE_TYPE_NONE && GestureWanted[gesture])
+		{
+			wanted = true;
+			if (IsGestureRecognised(gesture))
+			{
+				recognised = gesture;
+				break;
+			}
+		}
+	}
+	if (recognised != GESTURE_TYPE_NONE)
+	{
+		bool32_t advanced = false;
+		for (long spell = 0; spell < GINTERFACE_SPELL_COUNT; spell++)
+		{
+			if (!SpellRequestable[spell])
+			{
+				continue;
+			}
+			if (SpellGestures[spell].Gestures[field_0x360] == recognised &&
+			    GGame::g_game->MyPlayer()->ValidForRequestSpell(status, (SPELL_SEED_TYPE)spell) == 1)
+			{
+				if (!advanced)
+				{
+					advanced = true;
+					FinishGesture(true);
+					GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_16);
+					SpellGesturePacket.Gesture = 0;
+					SpellGestureSelectionTime = 0.0f;
+				}
+				SpellRequestable[spell] = true;
+				if (field_0x360 + 1 == GINTERFACE_SPELL_GESTURE_COUNT ||
+				    SpellGestures[spell].Gestures[field_0x360 + 1] == GESTURE_TYPE_NONE)
+				{
+					field_0x364 = false;
+					GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_17);
+					GGame::g_game->SetPacket(PACKET_TYPE_REQUEST_SPELL, spell, 0L);
+					return true;
+				}
+			}
+			else
+			{
+				SpellRequestable[spell] = false;
+			}
+		}
+		field_0x360++;
+		memset(GestureWanted, 0, sizeof(GestureWanted));
+		bool32_t remaining = false;
+		for (long spell = 0; spell < GINTERFACE_SPELL_COUNT; spell++)
+		{
+			if (SpellRequestable[spell])
+			{
+				if (GGame::g_game->MyPlayer()->ValidForRequestSpell(status, (SPELL_SEED_TYPE)spell) == 1)
+				{
+					GestureWanted[SpellGestures[spell].Gestures[field_0x360]] = true;
+					remaining = true;
+				}
+				else
+				{
+					SpellRequestable[spell] = false;
+				}
+			}
+		}
+		if (!remaining)
+		{
+			field_0x364 = false;
+		}
+	}
+	else if (!wanted)
+	{
+		field_0x364 = false;
+		return false;
+	}
+	for (long spell = 0; spell < GINTERFACE_SPELL_COUNT; spell++)
+	{
+		if (SpellRequestable[spell])
+		{
+			looking_for.Entries[SpellGestures[spell].Gestures[field_0x360]].SpellSeed = spell;
+		}
+	}
+	return false;
+}
+
+bool32_t GInterface::DoSpellSelectionSystem(LookingForArray& looking_for)
+{
+	SpellSeed* seed = GetSpellSeedInHand();
+	long       type = seed->GetSpellSeedInfo() - GSpellSeedInfo::Infos;
+	if (SpellSelectionGesture != GESTURE_TYPE_NONE)
+	{
+		looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = INTERFACE_GESTURE_ORDER_CANCEL_POWER_UP;
+		looking_for.Entries[GESTURE_TYPE_SCRIBBLE].PowerUp = POWER_UP_TYPE_NONE;
+		looking_for.Entries[GESTURE_TYPE_SCRIBBLE].SpellSeed = type;
+		if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+		{
+			RemoveHandEffectFromHand(hand.Get());
+			FinishGesture(false);
+			SpellGesturePacket.Gesture = 0;
+			InitPowerUpSystem();
+			GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_20);
+			GGame::g_game->SetPacket(PACKET_TYPE_REQUEST_POWER_UP, (unsigned long)seed->Icon.Get()->GetIndexOffset(),
+			                         (unsigned long)POWER_UP_TYPE_NONE);
+			return true;
+		}
+	}
+	else
+	{
+		looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = INTERFACE_GESTURE_ORDER_NONE;
+		if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+		{
+			RemoveHandEffectFromHand(hand.Get());
+			FinishGesture(false);
+			SpellGesturePacket.Gesture = 0;
+			GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_22);
+			InterfaceActionSetEmptyHandPacket();
+			return true;
+		}
+	}
+	for (long power_up = 0; power_up < POWER_UP_TYPE_LAST; power_up++)
+	{
+		uint32_t gesture = PowerUpGestures[power_up];
+		if (gesture != GESTURE_TYPE_NONE && gesture != SpellSelectionGesture)
+		{
+			looking_for.Entries[gesture].Order = INTERFACE_GESTURE_ORDER_POWER_UP + power_up;
+			looking_for.Entries[gesture].PowerUp = power_up;
+			looking_for.Entries[gesture].SpellSeed = type;
+			if (IsGestureRecognised(gesture) && seed->Icon.Get() != NULL)
+			{
+				FinishGesture(true);
+				InitPowerUpSystem();
+				GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_18);
+				SpellSelectionGesture = gesture;
+				GGame::g_game->SetPacket(PACKET_TYPE_REQUEST_POWER_UP,
+				                         (unsigned long)seed->Icon.Get()->GetIndexOffset(), (unsigned long)power_up);
+				SpellGesturePacket.Gesture = gesture;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool32_t GInterface::DoLeashSelectionSystem(LookingForArray& looking_for)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL)
+	{
+		field_0x371 = false;
+		return true;
+	}
+	if (!GGame::g_game->InGameTurn)
+	{
+		field_0x374 += LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+	}
+	if (field_0x374 > GSpellSystemInfo::GetInfo()->LeashSelectionTimeout)
+	{
+		field_0x371 = false;
+	}
+	if (creature->GetInterfaceStatusLeashOn() != status)
+	{
+		return false;
+	}
+	looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = INTERFACE_GESTURE_ORDER_NONE;
+	if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+	{
+		RemoveHandEffectFromHand(hand.Get());
+		FinishGesture(false);
+		field_0x371 = false;
+		SpellGesturePacket.Gesture = 0;
+		return true;
+	}
+	if (GGame::g_game->LandNumber == INTERFACE_HIDDEN_SCRIPT_LAND && !GGame::g_game->IsMultiplayerGame() &&
+	    !GGame::g_game->SkirmishGame && IsGestureRecognised(INTERFACE_HIDDEN_SCRIPT_GESTURE))
+	{
+		GGame::g_game->gesture_system->Reset();
+		GGame::g_game->script->StartScript(INTERFACE_HIDDEN_SCRIPT_NAME);
+	}
+	for (long leash = LEASH_TYPE_EVIL; leash <= LEASH_TYPE_LAST; leash++)
+	{
+		uint32_t gesture = GSpellSystemInfo::GetInfo()->LeashTypeGestures[leash];
+		if (status->LeashStatus->LeashType != leash && creature->LeashEnabled[leash] && gesture != GESTURE_TYPE_NONE)
+		{
+			looking_for.Entries[gesture].Order = INTERFACE_GESTURE_ORDER_LEASH_TYPE + leash;
+			looking_for.Entries[gesture].Leash = leash;
+			if (IsGestureRecognised(gesture))
+			{
+				FinishGesture(true);
+				SpellGesturePacket.Gesture = 0;
+				GGame::g_game->SetPacket(PACKET_TYPE_TEMPLE_LEASH, (unsigned short)leash, (unsigned short)0);
+				field_0x371 = false;
+				return true;
+			}
+		}
+	}
+	return false;
 }
