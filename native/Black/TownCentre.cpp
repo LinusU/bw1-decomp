@@ -3,6 +3,8 @@
 
 #include <Black/Game.h>
 #include <Black/Game3DObject.h>
+#include <Black/BuildingSite.h>
+#include <Black/Scaffold.h>
 #include <Black/GJUtils.h>
 #include <Black/PSysGlobal.h>
 #include <Black/SpellSeedInfo.h>
@@ -128,4 +130,33 @@ void TownCentre::MakeFunctional()
 MapCoords TownCentre::GetDoorPos()
 {
 	return MapCoords(Game3dObject->matrix * LHPoint(TOWN_CENTRE_DOOR_OFFSET_X, 0.0f, TOWN_CENTRE_DOOR_OFFSET_Z));
+}
+
+// BW1W120 00743df0 BW1M119 01072f00
+uint32_t TownCentre::Process()
+{
+	Abode::Process();
+	if (totem_statue.Get() != NULL)
+	{
+		totem_statue->Process();
+	}
+	Town* town = GetTown();
+	if (town != NULL && town->ZeroBaseInfluence != 0)
+	{
+		bool scaffold_placeable = false;
+		if (building_site != NULL)
+		{
+			LHLinkedNode<Scaffold*>* node = building_site->ScaffoldList.GetStart();
+			if (node != NULL && node->payload != NULL)
+			{
+				scaffold_placeable = node->payload->ValidForPlaceInHand(NULL) == 1;
+			}
+		}
+		if (!scaffold_placeable)
+		{
+			town->ZeroBaseInfluence = 0;
+			GGame::g_game->ForceNeedUpdateInfluence();
+		}
+	}
+	return true;
 }
