@@ -29,7 +29,12 @@ public:
 	static Whale* Create(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle,
 	                     float scale);
 
-	uint8_t           field_0x68[0x8];
+#if defined(BW1_NATIVE)
+	uint32_t field_0x68;
+	float    field_0x6c;
+#else
+	uint8_t field_0x68[0x8];
+#endif
 	LHListNode<Whale> next;
 
 	// Override methods
@@ -61,6 +66,10 @@ public:
 
 	// BW1W120 00561250 BW1M119 inlined
 	Whale() {}
+#if defined(BW1_NATIVE)
+	// BW1W120 00774ba0 BW1M119 inlined
+	Whale(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle, float scale);
+#endif
 };
 
 #endif /* BW1_DECOMP_WHALE_INCLUDED_H */
