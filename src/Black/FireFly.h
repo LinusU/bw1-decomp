@@ -110,6 +110,10 @@ public:
 	static void SetSpellRewardProbability(MAGIC_TYPE type, float probability);
 	// BW1W120 0052b670 BW1M119 010dc900
 	static void SaveSpellRewardProbs(LHOSFile& file);
+	// BW1W120 0052b6f0 BW1M119 010dc730
+	static void CreateRandomSpell(const MapCoords& coords);
+	// BW1W120 0052b600 BW1M119 010dcb20
+	static void CheckForFireFly(const MapCoords& coords);
 	// BW1W120 0052a5d0 BW1M119 010de580
 	static void FindLightToMillAt(const MapCoords& pos, MapCoords* result);
 	// BW1W120 0052a670 BW1M119 010de360

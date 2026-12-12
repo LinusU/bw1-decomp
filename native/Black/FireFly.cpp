@@ -14,7 +14,10 @@
 #include <Black/GJUtils.h>
 #include <Black/MapCoords.h>
 #include <Black/Rand.h>
+#include <Black/MagicInfo.h>
+#include <Black/OneOffSpellSeed.h>
 #include <Black/SingleMapFixedInfo.h>
+#include <Black/SpellSeedInfo.h>
 #include <Black/SpriteBank.h>
 #include <Black/Tree.h>
 #include <Black/Utils.h>
@@ -35,6 +38,68 @@ void FireFly::SetSpellRewardProbability(MAGIC_TYPE type, float probability)
 	{
 		total += SpellRewardProbabilities[index];
 		SpellRewardCumulativeProbabilities[index] = total;
+	}
+}
+
+#define FIREFLY_SPELL_REWARD_LINE 670
+
+// BW1W120 0052b5a0 BW1M119 inlined
+static FireFly* FindFireFlyAt(const MapCoords& coords)
+{
+	for (Object* object = coords.FindType(OBJECT_TYPE_ANY, NULL); object != NULL;
+	     object = coords.FindType(OBJECT_TYPE_ANY, object))
+	{
+		if (coords == object->Pos)
+		{
+			FireFly* fly = dynamic_cast<FireFly*>(object);
+			if (fly != NULL)
+			{
+				return fly;
+			}
+		}
+	}
+	return NULL;
+}
+
+// BW1W120 0052b6f0 BW1M119 010dc730
+void FireFly::CreateRandomSpell(const MapCoords& coords)
+{
+	float roll = GAME_FLOAT_RAND(FIREFLY_SPELL_REWARD_LINE, SpellRewardCumulativeProbabilities[MAGIC_TYPE_LAST - 1]);
+	if (roll == 0.0f)
+	{
+		return;
+	}
+	int type = 0;
+	while (roll > SpellRewardCumulativeProbabilities[type])
+	{
+		type++;
+		if (type == MAGIC_TYPE_LAST)
+		{
+			return;
+		}
+	}
+	if (type == 0)
+	{
+		return;
+	}
+	GSpellSeedInfo* info = GMagicInfo::Infos[type]->GetSpellSeedInfo();
+	SPELL_SEED_TYPE seed_type = GSpellSeedInfo::GetTypeFromInfo(info);
+	POWER_UP_TYPE   power_up = info->GetPowerUpFromMagicType((MAGIC_TYPE)type);
+	if (info->Enabled)
+	{
+		OneOffSpellSeed::Create(coords, seed_type, power_up, 1.0f);
+	}
+}
+
+// Fireflies at a spot give way to the spell that they were guarding.
+// BW1W120 0052b600 BW1M119 010dcb20
+void FireFly::CheckForFireFly(const MapCoords& coords)
+{
+	FireFly* fly = FindFireFlyAt(coords);
+	if (fly != NULL)
+	{
+		fly->ToBeDeleted(false);
+		CreateRandomSpell(coords);
 	}
 }
 
