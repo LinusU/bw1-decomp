@@ -144,3 +144,20 @@ void GParticleContainer::ToBeDeleted(int delete_now)
 	}
 	GameThingWithPos::ToBeDeleted(delete_now);
 }
+
+// BW1W120 0063e240 BW1M119 01029870
+void GParticleContainer::Draw()
+{
+	if (psys == NULL)
+	{
+		return;
+	}
+	if (DeferredDrawing)
+	{
+		psys->AddDrawing(GGame::g_game->TurnFraction, *psys->GetOrigin());
+	}
+	else
+	{
+		psys->Draw(true);
+	}
+}
