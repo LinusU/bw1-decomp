@@ -21,6 +21,7 @@ class Base;
 class GPlayer;
 class GameOSFile;
 class GameThing;
+class PSysFileData;
 class Persistent;
 class Spell;
 struct SpellEventInfo;
@@ -59,7 +60,7 @@ public:
 	bool                          UseZSorter;
 	uint8_t                       field_0xaf;
 	float                         DrawInterpolation;
-	Persistent*                   field_0xb4;
+	PSysFileData*                 FileData;
 	SpellTargets                  Targets;
 
 	// Override methods
@@ -79,8 +80,26 @@ public:
 
 	// BW1W120 00672c10 BW1M119 013e5670
 	PSysManager();
+	// BW1W120 00672ce0 BW1M119 01008520
+	PSysManager(const PSysFileData& file_data);
 
 	// Static methods
+
+	// The generators PSysRand and PSysFloatRand call. DoOneUpdate points them at the game's or the local
+	// generator, and back at ones that return zero when it is done.
+	// BW1W120 00d4e0bc
+	static long (*RandFunction)(long range);
+	// BW1W120 00d4e0c0
+	static float (*FloatRandFunction)(float range);
+
+	// BW1W120 00672af0 BW1M119 01022fe0
+	static long Rand(long range);
+	// BW1W120 00672ab0 BW1M119 0102d3a0
+	static float FloatRand(float range);
+	// BW1W120 00672b40 BW1M119 013e5820
+	static long LocalRand(long range);
+	// BW1W120 00672b10 BW1M119 013e5870
+	static float LocalFloatRand(float range);
 
 	// BW1W120 006729b0 BW1M119 0102d340
 	static float PSysFloatRand(float range);
@@ -103,6 +122,16 @@ public:
 	void SetState(const unsigned long& state);
 	// BW1W120 00673050 BW1M119 01070800
 	bool IsInState(const unsigned long& state) const;
+	// BW1W120 00672ec0 BW1M119 0109d500
+	void SetInitialVelocity(const LHPoint& velocity);
+	// BW1W120 00673070 BW1M119 0109d650
+	void Start();
+	// BW1W120 00673110 BW1M119 0109b110
+	AtomCollection* CreateCollection(long group, AtomCore* parent_atom);
+	// BW1W120 00673180 BW1M119 013e4df0
+	AtomCollection* FindBaseCollection(long group);
+	// BW1W120 006731b0 BW1M119 013e4d10
+	AtomCore* CreateAtomInBaseGroup(long group, long next_group);
 	// BW1W120 006731f0 BW1M119 013e4c30
 	AtomCore* CreateAtomInBaseGroup(long group, const GJArray<long>& next_groups);
 	// BW1W120 006734c0 BW1M119 013e4b20
@@ -119,6 +148,9 @@ public:
 	float GetCurrentGestureAngularVel();
 	// BW1W120 inlined BW1M119 inlined
 	float GetInitialSpeed() const { return InitialSpeed; }
+	// Returns 5 once the particle system is over and 1 while it carries on.
+	// BW1W120 00673300 BW1M119 01058e80
+	uint32_t DoOneUpdate(const PSysProcessInfo& info, unsigned long milliseconds);
 	// BW1W120 006797d0 BW1M119 010299d0
 	void AddDrawing(float interpolation, const LHPoint& pos);
 	// BW1W120 00679840 BW1M119 01069f50
