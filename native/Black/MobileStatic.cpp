@@ -1,8 +1,9 @@
-// Native definitions of statics whose storage the original linked into this unit and that upstream has not
-// defined yet.
+// Native definitions of the MobileStatic functions and statics that upstream has not decompiled yet.
 #include <Black/MobileStatic.h>
 
+#include <Black/Bonfire.h>
 #include <Black/MobileStaticInfo.h>
+#include <Black/Rock.h>
 
 // BW1W120 00d3ee54
 LHListHead<GBaseOnly> GBaseOnly::AllBases;
@@ -13,4 +14,33 @@ MobileStatic::MobileStatic(const MapCoords& coords, const GMobileStaticInfo* inf
 	: MultiMapFixed(coords, (const GMultiMapFixedInfo*)info, y_angle, scale, 0.0f, 0), Parent(parent), XAngle(0.0f),
 	  ZAngle(0.0f)
 {
+}
+
+// BW1W120 00608770 BW1M119 013c88d0
+MobileStatic* MobileStatic::Create(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent,
+                                   GPlayer* player, float y_angle, float scale)
+{
+	if (info == &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_BONFIRE])
+	{
+		return (MobileStatic*)Bonfire::Create(coords, MOBILE_STATIC_BONFIRE_TEMPERATURE, y_angle, scale);
+	}
+
+	MobileStatic* mobile_static;
+	if (info->BaseOnlyType == MOBILE_STATIC_INFO_ROCK)
+	{
+		mobile_static = NEW(88) Rock(coords, info, parent, player, y_angle, scale);
+	}
+	else if (info == &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_SINGING_STONE_BASE])
+	{
+		return NULL;
+	}
+	else
+	{
+		mobile_static = NEW(97) MobileStatic(coords, info, parent, y_angle, scale);
+	}
+	if (mobile_static != NULL)
+	{
+		mobile_static->CallVirtualFunctionsForCreation(coords);
+	}
+	return mobile_static;
 }

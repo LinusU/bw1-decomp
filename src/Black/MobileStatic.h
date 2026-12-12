@@ -30,6 +30,8 @@ struct MapCoords;
 class PhysicsObject;
 struct RPHolder;
 
+#define MOBILE_STATIC_BONFIRE_TEMPERATURE 100.0f
+
 class MobileStatic : public MultiMapFixed
 {
 public:
