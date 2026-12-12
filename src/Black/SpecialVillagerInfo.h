@@ -20,6 +20,8 @@ public:
 	static GSpecialVillagerInfo* InfoList;
 	// BW1W120 0071f930 BW1M119 0114e750
 	static void OnClearMap();
+	// BW1W120 0071f4b0 BW1M119 0114f0c0
+	static GSpecialVillagerInfo* GetRandomName(int sex, int job, int param_3);
 	char        name[0x30]; /* 0x10 */
 	uint32_t    field_0x40;
 	uint32_t    field_0x44;
