@@ -40,7 +40,11 @@ void LHSPrintfSetString(void* self, const char* fmt, ...);
 void LHPixel16Set(uint16_t value);
 
 // Fixed-address globals (MEMORY[...] in the dump).
+#if defined(BW1_NATIVE)
+extern int LHAssertIgnoreAllAsserts;
+#else
 __declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
+#endif
 extern int                dword_C3132C;             // 0xC3132C one-time DDraw-init guard
 
 // Device enumeration state.
