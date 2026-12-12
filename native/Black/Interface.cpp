@@ -5,6 +5,8 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
 #include <Black/Interface.h>
+#include <Black/LiquidParticle.h>
+#include <Lionhead/LH3DLib/development/Leash.h>
 #include <Black/InterfaceStatus.h>
 
 // BW1W120 005ce130 BW1M119 01363f90
@@ -68,4 +70,52 @@ void GInterface::SetToZero()
 	liquid_particle_group = NULL;
 	player = NULL;
 	StopAllImmersion();
+}
+
+// BW1W120 005ce2e0 BW1M119 01076df0
+bool32_t GInterface::IsActive() const
+{
+	return !Limits.Inactive;
+}
+
+// BW1W120 005ce2d0 BW1M119 0135fdf0
+const char* GInterface::GetText()
+{
+	return "Interface";
+}
+
+// BW1W120 005ce7f0 BW1M119 01363560
+void GInterface::InitLeash()
+{
+	Leash* leash = NEW(225) Leash;
+	leash->Material = NULL;
+	Leash0x198 = leash;
+	leash = NEW(227) Leash;
+	leash->Material = NULL;
+	Leash0x19c = leash;
+	leash = NEW(229) Leash;
+	leash->Material = NULL;
+	Leash0x1a0 = leash;
+}
+
+// BW1W120 005ce670 BW1M119 013637d0
+void GInterface::Init(uint8_t player_number)
+{
+	SetToZero();
+	status->Init(player_number, this);
+	SetupHand();
+	InitLeash();
+	if (liquid_particle_group == NULL)
+	{
+		LiquidParticleGroup* group = NEW(196) LiquidParticleGroup;
+		group->sparkle_func = NULL;
+		group->iface = NULL;
+		group->next = LiquidParticleGroup::first;
+		LiquidParticleGroup::first = group;
+		group->point = LHPoint(0.0f, 0.0f, 0.0f);
+		group->ParticleCount = 0;
+		liquid_particle_group = group;
+		group->iface = this;
+		group->sparkle_func = sparklecbstub__FP19LiquidParticleGroupUl;
+	}
 }
