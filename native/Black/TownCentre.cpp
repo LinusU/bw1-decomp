@@ -5,8 +5,10 @@
 #include <Black/Game3DObject.h>
 #include <Black/GJUtils.h>
 #include <Black/PSysGlobal.h>
+#include <Black/SpellSeedInfo.h>
 #include <Black/TotemStatue.h>
 #include <Black/Town.h>
+#include <Black/WorshipSite.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 
@@ -69,4 +71,39 @@ bool TownCentre::CreateTotemIfNecessary()
 		totem_statue = TotemStatue::Create(this);
 	}
 	return totem_statue.Get() != NULL;
+}
+
+// BW1W120 00743e80 BW1M119 01564790
+void TownCentre::MakeFunctional()
+{
+	Abode::MakeFunctional();
+	Town* owner = GetTown();
+	if (owner == NULL)
+	{
+		return;
+	}
+	CreateTotemIfNecessary();
+	if (owner->town_centre == NULL)
+	{
+		owner->town_centre = this;
+	}
+	for (int magic = 0; magic < MAGIC_TYPE_LAST; magic++)
+	{
+		if (owner->IsMagicTypeHeld((MAGIC_TYPE)magic))
+		{
+			SPELL_SEED_TYPE seed = GSpellSeedInfo::GetFirstSpellSeedForMagicType((MAGIC_TYPE)magic);
+			AddSpell(seed);
+			POWER_UP_TYPE power_up = GSpellSeedInfo::GetInfo()[seed].GetPowerUpFromMagicType((MAGIC_TYPE)magic);
+			if (power_up != -1)
+			{
+				AddPowerUp(seed, power_up);
+			}
+		}
+	}
+	WorshipSite* worship_site = owner->GetWorshipSite();
+	if (worship_site != NULL)
+	{
+		worship_site->AddTownSpells(owner);
+	}
+	CreatePSys();
 }
