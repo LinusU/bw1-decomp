@@ -107,3 +107,18 @@ bool32_t FishFarm::IsObjectInMap()
 	return true;
 }
 
+// BW1W120 0052cad0 BW1M119 0109c180
+Object* FishFarm::GetMapChild(const MapCell& cell)
+{
+	MapCoords pos;
+	uint32_t  index = 0;
+	while (GetNextPos(pos, index))
+	{
+		if (pos.MapX() == cell.GetX() && pos.MapZ() == cell.GetZ())
+		{
+			return MultiChildrenArray.array[index - 1].object.Get();
+		}
+	}
+	return NULL;
+}
+
