@@ -28,6 +28,7 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #include <Black/CameraMode.h>
 #include <Black/ControlMap.h>
 #include <Black/Creature.h>
+#include <Black/ParticleContainer.h>
 #include <Black/DisplayGesture.h>
 #include <Black/PSysHandFX.h>
 #include <Black/GestureSystem.h>
@@ -1142,4 +1143,32 @@ void GInterface::PostDrawProcess()
 	UpdateAllLeashes();
 	UpdateInterfaceCollide();
 	UpdateCollideImmersion();
+}
+
+// Starts the fight of the creature that is fighting with the spot on the land, or shows that it cannot.
+// BW1W120 005da4d0 BW1M119 01371ec0
+bool32_t GInterface::SelectMapCoordToFight(const MapCoords& coords)
+{
+	Creature* fighter = GetFightingObject();
+	InterfaceActionApplyRecievedPacket();
+	if (fighter != NULL && fighter->IsAvailable() && fighter->ValidToSelectFightThisToMapCoord(status, coords) == 1)
+	{
+		return fighter->SelectFightThisToMapCoord(status, coords) == 1;
+	}
+	GParticleContainer::CreateSpotVisual(coords, SPOT_VISUAL_COMMAND_FAIL, 1.0f, fighter);
+	return true;
+}
+
+// Fights with the spot on the land that was selected, or shows that it cannot.
+// BW1W120 005da590 BW1M119 01371d30
+bool32_t GInterface::ApplyMapCoordToFight(const MapCoords& coords)
+{
+	Creature* fighter = GetFightingObject();
+	InterfaceActionApplyRecievedPacket();
+	if (fighter != NULL && fighter->IsAvailable() && fighter->ValidToApplyFightThisToMapCoord(status, coords) == 1)
+	{
+		return fighter->ApplyFightThisToMapCoord(status, coords) == 1;
+	}
+	GParticleContainer::CreateSpotVisual(coords, SPOT_VISUAL_COMMAND_FAIL, 1.0f, fighter);
+	return true;
 }
