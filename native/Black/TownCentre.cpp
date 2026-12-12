@@ -60,3 +60,13 @@ TownCentre* TownCentre::Create(const MapCoords& coords, const GAbodeInfo* info, 
 	}
 	return town_centre;
 }
+
+// BW1W120 00743da0 BW1M119 015649b0
+bool TownCentre::CreateTotemIfNecessary()
+{
+	if (town.Get() != NULL && town.Get()->IsAvailable() && totem_statue.Get() == NULL && IsBuilt())
+	{
+		totem_statue = TotemStatue::Create(this);
+	}
+	return totem_statue.Get() != NULL;
+}
