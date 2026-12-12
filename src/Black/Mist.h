@@ -21,7 +21,8 @@ class LHOSFile;
 struct MapCoords;
 struct MistListNode;
 
-#define MIST_OPACITY_RANGE 255.0f
+#define MIST_OPACITY_RANGE         255.0f
+#define MIST_FADE_TURNS_PER_SECOND 10.0f
 
 class Mist : public GameThingWithPos
 {
@@ -30,7 +31,11 @@ public:
 	float            Scale;
 	uint32_t         Colour;
 	float            HeightScale;
-	uint8_t          field_0x38[0x14];
+	float            ScaleStep;
+	float            AlphaStep;
+	float            FadeDuration;
+	float            FadeTime;
+	float            Alpha;
 	uint32_t         field_0x4c;
 	LHListNode<Mist> next;
 

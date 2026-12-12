@@ -11,6 +11,7 @@
 #define MIST_ALPHA_SHIFT          24
 #define MIST_DEFAULT_HEIGHT_SCALE 1.0f
 #define MIST_VISIBLE_FLAG         0x1
+#define MIST_FADING_FLAG          0x1
 
 // BW1W120 00606270 BW1M119 0110f140
 Mist::Mist(const MapCoords& coords, float scale, uint32_t colour, float height_scale)
@@ -70,4 +71,52 @@ void Mist::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		MistObject->Ratio = HeightScale;
 		MistObject->Flags |= LH3D_MIST_FLAG_ANIMATED;
 	}
+}
+
+// BW1W120 00606800 BW1M119 0110e630
+void Mist::SetFade(float start_scale, float end_scale, float start_alpha, float end_alpha, float duration)
+{
+	FadeDuration = duration * MIST_FADE_TURNS_PER_SECOND;
+	field_0x4c |= MIST_FADING_FLAG;
+	Scale = start_scale;
+	FadeTime = 0.0f;
+	MistObject->Scale = start_scale;
+	ScaleStep = (end_scale - Scale) / FadeDuration;
+	MistObject->Alpha = (uint32_t)start_alpha;
+	AlphaStep = (end_alpha - start_alpha) / FadeDuration;
+	Alpha = start_alpha;
+}
+
+// BW1W120 00606870 BW1M119 0110e5f0
+float Mist::GetFadePercentage()
+{
+	return FadeTime / FadeDuration;
+}
+
+// BW1W120 00606880 BW1M119 01065070
+void Mist::Process()
+{
+	if (!(field_0x4c & MIST_FADING_FLAG))
+	{
+		return;
+	}
+	float time = FadeTime + 1.0f;
+	if (time > FadeDuration)
+	{
+		field_0x4c &= ~MIST_FADING_FLAG;
+		return;
+	}
+	FadeTime = time;
+	Scale += ScaleStep;
+	MistObject->Scale = Scale;
+	Alpha += AlphaStep;
+	if (Alpha < 0.0f)
+	{
+		Alpha = 0.0f;
+	}
+	if (Alpha > MIST_OPACITY_RANGE)
+	{
+		Alpha = MIST_OPACITY_RANGE;
+	}
+	MistObject->Alpha = (uint32_t)Alpha;
 }
