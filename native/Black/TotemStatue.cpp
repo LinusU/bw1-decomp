@@ -13,8 +13,12 @@
 #include <Black/Utils.h>
 #include <Black/WorshipSite.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LHLib/ver5.0/LHTimer.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+
+#include <windows.h> /* For GetTickCount */
 
 #include <float.h>
 #include <math.h>
@@ -22,6 +26,9 @@
 // How long, in game turns, the statue takes to rise or sink across the whole worship range.
 static const float TOTEM_STATUE_ZOOM_TURNS_PER_PERCENTAGE = 5200.0f;
 static const float TOTEM_STATUE_MIN_ZOOM_TURNS = 0.001f;
+
+// The statue has settled once it is this close to where it is heading.
+static const float TOTEM_STATUE_SETTLED_DISTANCE = 0.005f;
 
 static MapCoords GetTotemCoords(TownCentre* town_centre)
 {
@@ -157,4 +164,30 @@ GPlayer* TotemStatue::GetPlayer()
 		return GetTown()->GetPlayer();
 	}
 	return GameThing::GetPlayer();
+}
+
+// BW1W120 00737f40 BW1M119 0107a4d0
+uint32_t TotemStatue::Process()
+{
+	int now = (int)((float)(GetTickCount() - LH3DTech::g_timer.TickCount) * LH3DTech::g_timer.SpeedUpFactor +
+	                (float)LH3DTech::g_timer.ElapsedTime);
+	zoomer.Update((float)(uint32_t)(now - field_0xd0));
+	field_0xd0 = now;
+	if (fabsf(zoomer.GetCurrentValue() - zoomer.GetDestination()) < TOTEM_STATUE_SETTLED_DISTANCE && field_0xcc != 0)
+	{
+		field_0xcc = 0;
+		SoundTag::Remove(this, LH_SAMPLE_G_TOTUMMOVE, AUDIO_SFX_BANK_TYPE_IN_GAME, true);
+		LH_SamplePlayOptions options;
+		LHPoint              pos = GetPos().GetLHPoint();
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.SampleNumber = LH_SAMPLE_G_VILLAGEBELL;
+		options.AttachedObject = this;
+		options.Positional = true;
+		options.XPos = pos.x;
+		options.YPos = pos.y;
+		options.ZPos = pos.z;
+		options.Follow = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+	return true;
 }
