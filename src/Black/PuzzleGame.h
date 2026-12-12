@@ -9,7 +9,7 @@
 #include <chlasm/ScriptEnums.h> /* For enum SCRIPT_PUZZLE_GAME_TYPE */
 #include <re_common.h>          /* For bool32_t */
 
-#include <LH3DDivers.h>                                 /* For class FishRush */
+#include <LHALL/Released/Headers/LH3DDivers.h>          /* For class FishRush */
 #include <Lionhead/LH3DLib/development/LH3DMapCoords.h> /* For struct LH3DMapCoords */
 #include <Lionhead/LHLib/ver5.0/LHListHead.h>           /* For struct LHListHead */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h>           /* For struct LHListNode */
@@ -82,6 +82,8 @@ public:
 	static LH3DMapCoords AppliedMapPos;
 	// BW1W120 00d4ef14
 	static int field_0xd4ef14;
+	// BW1W120 006dcb90 BW1M119 0112a2b0
+	static void InterfaceClickForChess(const MapCoords& coords);
 	// BW1W120 006d6680 BW1M119 011366f0
 	static PuzzleGame* Create(const MapCoords& coords, SCRIPT_PUZZLE_GAME_TYPE type, uint16_t y_angle, float scale);
 
