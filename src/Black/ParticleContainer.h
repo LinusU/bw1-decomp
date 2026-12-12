@@ -22,6 +22,9 @@ class GameThing;
 struct LHPoint;
 struct MapCoords;
 
+// Value Process returns once the particle system has finished.
+#define GPARTICLE_CONTAINER_PROCESS_FINISHED 5
+
 class GParticleContainer : public GameThingWithPos
 {
 public:
