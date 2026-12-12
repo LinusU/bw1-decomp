@@ -79,7 +79,7 @@ void GGuidance::Init(GInterfaceStatus& status)
 	SmoothedBelief = 0;
 	SmoothedInfluence = 0;
 	field_0xbc = 0;
-	field_0xc0 = 0;
+	SmoothedAlignmentChange = 0.0f;
 	HeartBeatPitch = 30.0f;
 	InterfaceStatus = &status;
 	memset(field_0xd0, 0, sizeof(field_0xd0));
@@ -264,4 +264,21 @@ void GGuidance::HelpSpritesLowOnFood(Town& town, float strength)
 void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
 {
 	BW1_UNIMPLEMENTED("help sprites warning that a town is low on wood");
+}
+
+// How much of the smoothed alignment change survives each game turn.
+static const float ALIGNMENT_CHANGE_SMOOTHING = 0.95f;
+// How many times the player's maximum alignment change per turn the smoothed change must exceed to be noticed.
+static const float ALIGNMENT_CHANGE_NOTICE_MULTIPLE = 2.0f;
+
+// BW1W120 0071ceb0 BW1M119 010257a0
+void GGuidance::HelpSpritesAlignmentProcess(float change)
+{
+	SmoothedAlignmentChange = ALIGNMENT_CHANGE_SMOOTHING * SmoothedAlignmentChange + change;
+	GPlayer* player = InterfaceStatus->GetPlayer();
+	if (fabsf(SmoothedAlignmentChange) <= ALIGNMENT_CHANGE_NOTICE_MULTIPLE * player->GetMaxAlignmentChangePerGameTurn())
+	{
+		return;
+	}
+	BW1_UNIMPLEMENTED("help sprites commenting on a large alignment change");
 }

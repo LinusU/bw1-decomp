@@ -69,7 +69,7 @@ public:
 	uint32_t                  HeartBeatPhase;
 	float                     HeartBeatSFXFrequencyPerSecond;
 	uint32_t                  field_0xbc;
-	uint32_t                  field_0xc0;
+	float                     SmoothedAlignmentChange;
 	uint32_t                  SmoothedBelief;
 	uint32_t                  SmoothedInfluence;
 	GInterfaceStatus*         InterfaceStatus;
