@@ -16,6 +16,7 @@
 class Base;
 struct HandFX;
 class LH3DCreature;
+struct LH3DMesh;
 struct LHMatrix;
 struct LHPoint;
 
@@ -79,9 +80,41 @@ public:
 class PHandFX : public PSysHandFX
 {
 public:
-	uint8_t  field_0x4[0x44];
-	uint32_t PowerUpLevel; /* 0x48 */
-	uint8_t  field_0x4c[0x28];
+	LH3DMesh* BandMesh; /* 0x4 */
+	uint32_t  field_0x8;
+	float     field_0xc;
+	float     field_0x10;
+	float     field_0x14;
+	float     field_0x18;
+	float     field_0x1c;
+	uint8_t   field_0x20;
+	uint8_t   field_0x21;
+	uint8_t   field_0x22;
+	uint8_t   field_0x23;
+	float     field_0x24;
+	float     field_0x28;
+	float     field_0x2c;
+	float     field_0x30;
+	uint8_t   field_0x34;
+	uint8_t   field_0x35;
+	uint8_t   field_0x36;
+	uint8_t   field_0x37;
+	float     field_0x38;
+	float     field_0x3c;
+	float     field_0x40;
+	uint32_t  field_0x44;
+	uint32_t  PowerUpLevel; /* 0x48 */
+	uint32_t  field_0x4c;
+	uint32_t  field_0x50;
+	uint32_t  field_0x54;
+	uint32_t  field_0x58;
+	float     field_0x5c;
+	uint8_t   field_0x60;
+	uint32_t  field_0x64;
+	uint32_t  field_0x68;
+	uint32_t  field_0x6c;
+	uint8_t   field_0x70;
+	uint8_t   field_0x71;
 
 	// Override methods
 
