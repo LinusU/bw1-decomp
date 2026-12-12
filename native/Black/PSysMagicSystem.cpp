@@ -1,11 +1,18 @@
 // Native implementation of the town centre particle system that upstream has not decompiled yet.
+#include <math.h>
+
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 
 #include <Lionhead/LH3DLib/development/LH3DGJAnimVolFX.h>
+#include <Lionhead/LH3DLib/development/InfluenceCircle.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 
 #include <Black/Game.h>
+#include <Black/Game3DObject.h>
+#include <Black/Player.h>
 #include <Black/GJAnimVolFX.h>
 #include <Black/GJBaseUtils.h>
 #include <Black/GJUtils.h>
@@ -16,6 +23,9 @@
 #include <Black/PSysRules.h>
 #include <Black/PSysProcessInfo.h>
 #include <Black/TownCentre.h>
+
+#define TOWN_CENTRE_BEAM_SCALE 3.0f
+#define TOWN_CENTRE_BEAM_ALPHA 0x14000000
 
 // BW1W120 0069bc10 BW1M119 0142fd70
 void TownCentre::CreatePSys()
@@ -41,6 +51,32 @@ void TownCentre::ProcessPSys()
 	{
 		PSysProcessInfo info;
 		psys->Process(info);
+	}
+}
+
+// BW1W120 0069bd60 BW1M119 01068850
+void TownCentre::DrawPSys()
+{
+	GPlayer* player = GetPlayer();
+	if (player != NULL && InfluenceCircle::g_b_valid[player->GetPlayerNumber()])
+	{
+		LHPoint  centre = Game3dObject->GetMesh()->BoundingBox.centre;
+		LHPoint  pos = Game3dObject->matrix * centre;
+		LHPoint  delta = LH3DTech::g_camera.pos - pos;
+		float    angle = (float)atan2(delta.z, delta.x) + HALF_PI_F;
+		LHMatrix matrix;
+		matrix.SetRotationY(angle);
+		matrix.PreScale(1.0f, TOWN_CENTRE_BEAM_SCALE, 1.0f);
+		matrix.SetTranslateOnly(pos);
+		GameObject->matrix = matrix;
+		GameObject->scale = TOWN_CENTRE_BEAM_SCALE;
+		GameObject->SetColorSpecular((player->GetPlayerColour() & 0xffffff) | TOWN_CENTRE_BEAM_ALPHA, 0);
+		GameObject->SetDrawWithGlobalAlpha(true);
+		GameObject->AddDrawing();
+	}
+	if (psys != NULL)
+	{
+		psys->Draw(true);
 	}
 }
 
