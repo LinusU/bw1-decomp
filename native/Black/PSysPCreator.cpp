@@ -3,10 +3,14 @@
 
 #include <Black/GJUtils.h>
 #include <Black/Chain.h>
+#include <Black/Particle3DObj.h>
+#include <Black/Particle3DPnt.h>
 #include <Black/Particle3DSprite.h>
+#include <Black/PSysLightMaps.h>
 #include <Black/ParticleChainJoint.h>
 #include <Black/PSysPCreator.h>
 #include <Black/Rand.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DMist.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Black/ParticleLightMap.h>
@@ -285,7 +289,7 @@ ParticleBaseMeshCreator::ParticleBaseMeshCreator(PersistentOwner* owner) : Parti
 	FaceCamera = false;
 	UseScriptHightlightPulse = false;
 	field_0x4f = 0;
-	field_0x50 = 0;
+	Mesh = NULL;
 }
 
 // BW1W120 006a8960 BW1M119 01448b50
@@ -569,3 +573,11 @@ ParticleAnimWithCameraCreator::ParticleAnimWithCameraCreator(PersistentOwner* ow
 	Camera = NULL;
 	PauseBeforePlay = PARTICLE_ANIM_CAMERA_DEFAULT_PAUSE;
 }
+
+// BW1W120 006a8770 BW1M119 0109cff0
+RenderParticle* ParticlePointCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+	return NEW(132) Particle3DPnt();
+}
+

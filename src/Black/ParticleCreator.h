@@ -104,7 +104,7 @@ public:
 	bool        FaceCamera;
 	bool        UseScriptHightlightPulse;
 	uint8_t     field_0x4f;
-	uint32_t    field_0x50;
+	LH3DMesh*   Mesh;
 };
 static_assert(sizeof(ParticleBaseMeshCreator) == 0x54, "Data type is of wrong size");
 
