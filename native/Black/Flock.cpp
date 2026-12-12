@@ -59,3 +59,47 @@ bool32_t Flock::AddLivingToFlock(Living* living)
 	return true;
 }
 
+// BW1W120 0052fb50 BW1M119 010ea6c0
+void Flock::RemoveLivingFromFlock(Living* living, bool32_t delete_if_empty)
+{
+	SLLNode<Living>* node = Members.First;
+	while (node != NULL && node->Data != living)
+	{
+		node = node->Next;
+	}
+	if (node != NULL)
+	{
+		if (node == Members.First)
+		{
+			Members.First = node->Next;
+			if (Members.First != NULL)
+			{
+				Members.First->Prev = NULL;
+			}
+			else
+			{
+				Members.Last = NULL;
+			}
+			Members.Current = Members.First;
+		}
+		else if (node == Members.Last)
+		{
+			Members.Last = node->Prev;
+			Members.Last->Next = NULL;
+			Members.Current = Members.Last;
+		}
+		else
+		{
+			node->Prev->Next = node->Next;
+			node->Next->Prev = node->Prev;
+			Members.Current = node->Prev;
+		}
+		delete node;
+		Members.Size--;
+	}
+	living->flock.Clear();
+	if (node != NULL && Members.Size == 0 && delete_if_empty)
+	{
+		ToBeDeleted(false);
+	}
+}
