@@ -7,6 +7,7 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/LeashStatus.h>
 #include <Black/SoundGuidance.h>
+#include <Black/VirtualInfluence.h>
 
 // BW1W120 005db860 BW1M119 01377130
 GInterfaceStatus::GInterfaceStatus()
@@ -52,4 +53,20 @@ void GInterfaceStatus::SetToZero(GInterface* param_1)
 	LastPickedUpObject = NULL;
 	MultiPickupPlayer = NULL;
 	iface = param_1;
+}
+
+// BW1W120 005dd1a0 BW1M119 013746a0
+void GInterfaceStatus::Init(uint8_t player_number, GInterface* iface)
+{
+	SetToZero(iface);
+	this->player_number = player_number;
+	if (LeashStatus != NULL)
+	{
+		LeashStatus->player_number = player_number;
+	}
+	guidance->Init(*this);
+	if (influence == NULL)
+	{
+		influence = NEW(869) GVirtualInfluence(this);
+	}
 }
