@@ -107,6 +107,8 @@ public:
 
 	// BW1W120 0071ac70 BW1M119 01519d90
 	void Init(GInterfaceStatus& status);
+	// BW1W120 0071abf0 BW1M119 0151a060
+	void Close();
 	// BW1W120 0071c960 BW1M119 015167f0
 	void HelpSpritesCreatureAttackingThem(Creature* creature, EffectValues& values);
 	// BW1W120 0071c9f0 BW1M119 01516560

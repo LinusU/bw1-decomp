@@ -49,6 +49,17 @@ static const struct
 	{10000, 2, 0}, {10000, 2, 0}, {1000, 3, 1}, {0, 0, 1},    {0, 0, 1},
 };
 
+// BW1W120 0071abf0 BW1M119 0151a060
+void GGuidance::Close()
+{
+	if (PlayOptions != NULL)
+	{
+		delete PlayOptions;
+		PlayOptions = NULL;
+	}
+	lastThings.RemoveAll();
+}
+
 // BW1W120 0071ac70 BW1M119 01519d90
 void GGuidance::Init(GInterfaceStatus& status)
 {
