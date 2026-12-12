@@ -55,6 +55,16 @@ LivingAction::LivingAction()
 	TurnsSinceStateChange = 0;
 }
 
+// BW1W120 005ecc90 BW1M119 010749a0
+void LivingAction::SetState(uint32_t index, uint8_t state)
+{
+	states[index] = state;
+	if (index == 0)
+	{
+		TurnsSinceStateChange = 0;
+	}
+}
+
 // BW1W120 005ec000 (inlined)
 MobileWallHug::MobileWallHug(const MapCoords& coords, const GMobileWallHugInfo* info) : Mobile(coords, info)
 {
