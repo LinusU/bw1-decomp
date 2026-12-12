@@ -342,6 +342,12 @@ public:
 	bool32_t InterfaceStateIsCollideObjectRelated();
 	// BW1W120 005d1120 BW1M119 01031930
 	void InterfaceActionProcess();
+	// BW1W120 005d3700 BW1M119 inlined
+	bool32_t InterfaceActionProcessLastRClicked();
+	// BW1W120 005d2a70 BW1M119 01028300
+	int InterfaceActionProcessFirstGUIFeatures();
+	// BW1W120 005cf300 BW1M119 0106bef0
+	void ProcessPowerUpSystem();
 	// BW1W120 005d2980 BW1M119 01367fc0
 	void SetActionState(INTERFACE_ACTION_STATE state);
 	// BW1W120 005d2990 BW1M119 010272e0
