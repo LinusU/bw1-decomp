@@ -3,15 +3,19 @@
 
 #include <Black/Audio.h>
 #include <Black/Game3DObject.h>
+#include <Black/Game.h>
 #include <Black/Global.h>
+#include <Black/HelpSystem.h>
 #include <Black/Landscape.h>
 #include <Black/Player.h>
 #include <Black/SoundTag.h>
+#include <Black/ToolTips.h>
 #include <Black/TotemStatueInfo.h>
 #include <Black/Town.h>
 #include <Black/TownCentre.h>
 #include <Black/Utils.h>
 #include <Black/WorshipSite.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LHLib/ver5.0/LHTimer.h>
@@ -22,6 +26,7 @@
 
 #include <float.h>
 #include <math.h>
+#include <string.h>
 
 // How long, in game turns, the statue takes to rise or sink across the whole worship range.
 static const float TOTEM_STATUE_ZOOM_TURNS_PER_PERCENTAGE = 5200.0f;
@@ -190,4 +195,114 @@ uint32_t TotemStatue::Process()
 		GGlobal::Global.audio->PlaySoundEffect(&options);
 	}
 	return true;
+}
+
+// How far the statue rises out of the ground, in metres, when the whole worship range is filled.
+static const float TOTEM_STATUE_RISE_METRES_PER_PERCENTAGE = 8.0f;
+
+// The player's creature totem stands this far above the base of the statue.
+static const float TOTEM_STATUE_CREATURE_TOTEM_HEIGHT = 2.729f;
+
+// Worship percentages are shown to the player as a percentage of the whole range.
+static const float TOTEM_STATUE_PERCENTAGE_SCALE = 100.0f;
+
+// Opacity used while the statue is drawn as it moves.
+static const uint32_t TOTEM_STATUE_MOVING_ALPHA = 0x80;
+static const int      TOTEM_STATUE_ALPHA_SHIFT = 24;
+
+namespace
+{
+void SetColorAlpha(Game3DObject* object, uint32_t alpha)
+{
+	object->color = (object->color & ~(0xffu << TOTEM_STATUE_ALPHA_SHIFT)) | (alpha << TOTEM_STATUE_ALPHA_SHIFT);
+}
+
+// The header stores the rise the objects were last placed at as raw bits.
+float BaseRiseOf(const TotemStatue* statue)
+{
+	float rise;
+	memcpy(&rise, &statue->field_0x98, sizeof(rise));
+	return rise;
+}
+
+// Puts the statue and its creature totem on the landscape under pos, moved up by the given amount.
+void PlaceStatueObjects(TotemStatue* statue, LHPoint& pos, float rise_change)
+{
+	pos.y += rise_change;
+	MapCoords coords(pos);
+	SetPositionOnMap(statue->Game3dObject, coords, statue->GetYAngle(), statue->GetScale());
+	coords.SetAltitude(coords.Altitude() + TOTEM_STATUE_CREATURE_TOTEM_HEIGHT);
+	SetPositionOnMap(statue->Object::Game3dObject, coords, statue->GetYAngle(), statue->GetScale());
+}
+
+void DrawTranslucent(Game3DObject* object)
+{
+	object->SetDrawWithGlobalAlpha(true);
+	SetColorAlpha(object, TOTEM_STATUE_MOVING_ALPHA);
+	object->AddForDrawing(NULL);
+	object->SetDrawWithGlobalAlpha(false);
+}
+} // namespace
+
+// BW1W120 00738960 BW1M119 01027750
+void TotemStatue::Draw()
+{
+	int now = (int)((float)(GetTickCount() - LH3DTech::g_timer.TickCount) * LH3DTech::g_timer.SpeedUpFactor +
+	                (float)LH3DTech::g_timer.ElapsedTime);
+	zoomer.Update((float)(uint32_t)(now - field_0xd0));
+	field_0xd0 = now;
+	if (!IsBuilt() || GetLife() <= 0.0f)
+	{
+		return;
+	}
+
+	float rise = WorshipSpeed2 * TOTEM_STATUE_RISE_METRES_PER_PERCENTAGE;
+	float current_rise = zoomer.GetCurrentValue() * TOTEM_STATUE_RISE_METRES_PER_PERCENTAGE;
+	if (Flags & GAME_THING_WITH_POS_FLAG_INTERACTING)
+	{
+		float swapped = rise;
+		rise = current_rise;
+		current_rise = swapped;
+	}
+
+	Game3DObject* creature_totem = Game3dObject;
+	Game3DObject* statue = Object::Game3dObject;
+	LHPoint       pos = creature_totem->matrix.GetPos();
+	bool          moved = false;
+
+	if (rise != current_rise)
+	{
+		float base_y = pos.y;
+		PlaceStatueObjects(this, pos, rise - BaseRiseOf(this));
+		field_0x94 = current_rise;
+		Object::Game3dObject = creature_totem;
+		DrawTranslucent(Object::Game3dObject);
+		Object::Game3dObject = statue;
+		DrawTranslucent(Object::Game3dObject);
+		pos.y = base_y;
+		moved = true;
+	}
+
+	if (current_rise != field_0x90 || moved)
+	{
+		if (field_0xd4 == 0 && GetPlayer() == GGame::g_game->MyPlayer())
+		{
+			ToolTips::ForceToolTips(HELP_TEXT_TOOLTIP_PEOPLE_WORSHIPPING,
+			                        WorshipSpeed2 * TOTEM_STATUE_PERCENTAGE_SCALE);
+		}
+		field_0xd4 = 0;
+		PlaceStatueObjects(this, pos, current_rise - BaseRiseOf(this));
+		memcpy(&field_0x98, &current_rise, sizeof(field_0x98));
+		field_0x90 = current_rise;
+	}
+
+	Object::Game3dObject = creature_totem;
+	LH3DIsland::GetColorAndSpecularWithFog(&creature_totem->matrix.GetPos(), &creature_totem->color,
+	                                       &creature_totem->specular);
+	creature_totem->AddForDrawing(this);
+	bool32_t on_screen = LH3DObject::g_b_last_on_screen;
+	Object::Game3dObject = statue;
+	LH3DIsland::GetColorAndSpecularWithFog(&statue->matrix.GetPos(), &statue->color, &statue->specular);
+	statue->AddForDrawing(this);
+	LH3DObject::g_b_last_on_screen |= on_screen;
 }
