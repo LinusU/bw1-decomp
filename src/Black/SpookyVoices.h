@@ -4,6 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include <re_common.h> /* For bool32_t */
+
 #include "Base.h" /* For struct Base */
 
 #define SOUNDEX_CHARACTER_MASK 0x60
@@ -19,9 +21,18 @@ enum SOUNDEX_CODE
 	SOUNDEX_CODE_R,
 };
 
+class LH_AudioBank;
+class LH_SamplePlayOptions;
+
 class GSpookyVoices : public Base
 {
 public:
+	LH_AudioBank*         Bank;
+	LH_SamplePlayOptions* Options;
+	uint32_t              Sample;
+	uint32_t              TimesPlayed;
+	int                   Countdown;
+
 	// BW1W120 0072e870 BW1M119 01150520
 	static void GetPlayerName();
 	// BW1W120 0072e2a0 BW1M119 01150d90
@@ -34,6 +45,14 @@ public:
 	// BW1W120 0072e250 BW1M119 01150ea0
 	virtual ~GSpookyVoices();
 
+	// BW1W120 0072e740 BW1M119 01150680
+	uint32_t GetName();
+	// BW1W120 0072e7e0 BW1M119 01150590
+	bool32_t TrySoundex(wchar_t* name, uint32_t& sample);
+	// BW1W120 0072e3b0 BW1M119 01150cb0
+	bool32_t RightTime();
+	// BW1W120 0072e3f0 BW1M119 01150b30
+	void Play();
 	// BW1W120 0072e4e0 BW1M119 01150a80
 	int SoundExCode(wchar_t* text);
 	// BW1W120 0072e5c0 BW1M119 011509a0
