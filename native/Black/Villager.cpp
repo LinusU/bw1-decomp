@@ -1,8 +1,10 @@
 // Native, non-matching implementations of the Villager functions that upstream has not decompiled yet.
 #include <Black/Villager.h>
 
+#include <Black/Abode.h>
 #include <Black/Creature.h>
 #include <Black/Football.h>
+#include <Black/Town.h>
 #include <Black/VillagerInfo.h>
 #include <Black/VillagerStateTableInfo.h>
 #include <Black/VillagerStates.h>
@@ -67,4 +69,34 @@ bool32_t Villager::IsPlayingFootballAndOtherSideHasJustScored(Creature* creature
 	Football* football = GetFootball();
 	return football != NULL && football->PlayState == Football::FOOTBALL_STATES_3 &&
 	       football->ScoringSide == !creature->IsOnHomeTeam();
+}
+
+// BW1W120 00757f90
+bool32_t Villager::CheckNeedNewAbode()
+{
+	if (IsChild())
+		return false;
+	Abode* current = GetAbode();
+	if (current != NULL && !current->IsTooCrowded())
+		return false;
+	if (GetTown() == NULL)
+	{
+		VagrantStart();
+		return true;
+	}
+	float  score = current != NULL ? current->CalculateScoreForAddingVillagerToAbode(this) : 0.0f;
+	Abode* found = GetTown()->FindAbodeWithSpaceInTown(this, score);
+	if (found != NULL)
+	{
+		MoveVillagerToAbode(found);
+		if (GetAbode() == found)
+		{
+			if (IsVillagerAvailable())
+				SetTopState(VILLAGER_STATE_GO_HOME);
+			return true;
+		}
+	}
+	if (!GetTown()->IsVillagerInHomelessList(this))
+		MakeHomeless();
+	return true;
 }
