@@ -14,6 +14,7 @@
 #include "CameraHelpTypes.h"        /* For enum KEYALIGN */
 #include "GameReturns.h"            /* For enum GAME_RETURNS */
 #include "GameThingWithPos.h"       /* For struct GameThingWithPos */
+#include "GestureSystemPacketData.h" /* For struct GestureSystemPacketData */
 #include "InterfaceActionState.h"   /* For enum INTERFACE_ACTION_STATE */
 #include "InterfaceCollide.h"       /* For struct GInterfaceCollide */
 #include "InterfaceFlags.h"         /* For struct GInterfaceFlags */
@@ -32,6 +33,7 @@ class Base;
 class CHand;
 class Creature;
 class GInterfaceStatus;
+struct LookingForArray;
 class GPlayer;
 class GameOSFile;
 class GameThing;
@@ -74,17 +76,17 @@ public:
 	LHReleasedOSFile       file;               /* 0x50 */
 	uint32_t               IsSpecificPlayback; /* 0x15c */
 	uint32_t               IsAnyPlayback;      /* 0x160 */
-	uint8_t                field_0x164[0x30];
-	uint32_t               field_0x194;
+	uint8_t                field_0x164[0x18];
+	bool                   SpellGestureReady; /* 0x17c */
+	uint8_t                field_0x17d[3];
+	LHPoint                SpellGesturePos;
+	float                  SpellGestureSize;
+	uint32_t               SpellGestureType;
+	float                  SpellGestureTime;
 	Leash*                 LocalLeash;
 	Leash*                 Leash0x19c;
 	Leash*                 Leash0x1a0;
-	uint32_t               field_0x1a4;
-	uint32_t               field_0x1a8;
-	uint32_t               field_0x1ac;
-	uint32_t               field_0x1b0;
-	uint32_t               field_0x1b4;
-	uint32_t               field_0x1b8;
+	GestureSystemPacketData SpellGesturePacket; /* 0x1a4 */
 	LHPlayer*              player;
 	uint8_t                field_0x1c0[0x1a0];
 	uint32_t               field_0x360;
@@ -354,6 +356,34 @@ public:
 	void InterfaceActionDoubleApply();
 	// BW1W120 005cf300 BW1M119 0106bef0
 	void ProcessPowerUpSystem();
+	// BW1W120 005cef50 BW1M119 010210b0
+	bool32_t IsSpellSelectionSystem();
+	// BW1W120 005cf1c0 BW1M119 01077c70
+	bool32_t IsPowerUpSystem();
+	// BW1W120 005cefb0 BW1M119 0107c1d0
+	bool32_t IsLeashSelectionSystem();
+	// BW1W120 005cf2d0 BW1M119 01081940
+	bool32_t CanPlayerGestureWhenCameraMoving();
+	// BW1W120 005cf220 BW1M119 inlined
+	bool32_t IsGestureRecognised(long gesture);
+	// BW1W120 005ce420 BW1M119 inlined
+	void FinishGesture(bool recognised);
+	// BW1W120 005cef80 BW1M119 inlined
+	void StartLeashTypeSelection();
+	// BW1W120 005cf010 BW1M119 013620e0
+	bool32_t StartSpellSelectionSystem(long gesture);
+	// BW1W120 005cf040 BW1M119 01361da0
+	bool32_t InitSpellSelectionSystem(long gesture);
+	// BW1W120 005d30d0 BW1M119 inlined
+	void ProcessSpellSeedOnFireBall();
+	// BW1W120 005d0000 BW1M119 013612e0
+	bool32_t DoSpellSelectionSystem(LookingForArray& looking_for);
+	// BW1W120 005cfae0 BW1M119 01360c10
+	bool32_t DoPowerUpSystem(LookingForArray& looking_for);
+	// BW1W120 005d01f0 BW1M119 013608a0
+	bool32_t DoLeashSelectionSystem(LookingForArray& looking_for);
+	// BW1W120 005cfde0 BW1M119 01360f80
+	bool32_t DoCreatureFightSelectionSystem(LookingForArray& looking_for);
 	// BW1W120 005d2980 BW1M119 01367fc0
 	void SetActionState(INTERFACE_ACTION_STATE state);
 	// BW1W120 005d2990 BW1M119 010272e0

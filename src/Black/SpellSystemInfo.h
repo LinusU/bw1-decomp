@@ -14,9 +14,14 @@ class Base;
 class GSpellSystemInfo : public GBaseInfo
 {
 public:
-	uint8_t  field_0x10[0x18];
+	uint32_t PreviousSpellGesture;
+	uint32_t SpellGesture;
+	uint32_t AlternateSpellGesture;
+	uint8_t  field_0x1c[0xc];
 	uint32_t SpecialMoveGesture;
-	uint8_t  field_0x2c[0x20];
+	uint32_t field_0x2c;
+	uint32_t LeashGesture;
+	uint8_t  field_0x34[0x18];
 
 	// Override methods
 
@@ -36,7 +41,7 @@ public:
 	static GSpellSystemInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in SpellSeedInfo.h.
-	INFO_DATA_BLOCK(field_0x10, field_0x2c)
+	INFO_DATA_BLOCK(PreviousSpellGesture, field_0x34)
 	INFO_ROOT_LOADERS(21, "SpellSeedInfo.h")
 };
 

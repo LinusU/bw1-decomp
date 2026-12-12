@@ -21,6 +21,20 @@
 #include <Black/Packet.h>
 #include <Black/Player.h>
 #include <Black/Spell.h>
+#include <Black/Camera.h>
+#include <Black/CameraMode.h>
+#include <Black/ControlMap.h>
+#include <Black/Creature.h>
+#include <Black/DisplayGesture.h>
+#include <Black/PSysHandFX.h>
+#include <Black/GestureSystem.h>
+#include <Black/GestureSystemData.h>
+#include <Black/GestureSystemDataList.h>
+#include <Black/SpellSeed.h>
+#include <Black/SpellSeedInfo.h>
+#include <Black/SpellSystemInfo.h>
+#include <Black/alexmfc.h>
+#include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHPlayer.h>
 
@@ -31,9 +45,12 @@ GInterface::GInterface()
 {
 	Limits.Clear();
 	memset(field_0x164, 0, sizeof(field_0x164));
-	field_0x194 = 0;
-	field_0x1a4 = 0;
-	field_0x1a8 = 0;
+	SpellGestureReady = false;
+	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);
+	SpellGestureSize = 0.0f;
+	SpellGestureType = 0;
+	SpellGestureTime = 0.0f;
+	SpellGesturePacket.Clear();
 	interface_collide.object = NULL;
 	Collide.object = NULL;
 	MessageBuffers.Messages = NULL;
@@ -637,4 +654,354 @@ void GInterface::AddToRSystem(LHCoord* coord)
 	{
 		GGame::g_game->gesture_system->RepeatPoint(coord);
 	}
+}
+
+// Bit of GInterfaceFlags::ClickFlags set while a spell is being chosen.
+static const uint8_t SPELL_SELECTION_CLICK_FLAG = 0x1;
+
+// Seconds a recognised spell gesture stays valid for.
+static const float SPELL_GESTURE_TIMEOUT_SECONDS = 5.0f;
+// Seconds after a recognised gesture before the next one is read.
+static const float GESTURE_COOLDOWN_SECONDS = 0.4f;
+static const float SECONDS_PER_MILLISECOND = 0.001f;
+
+enum GESTURE_DISPLAY_ORDER
+{
+	GESTURE_DISPLAY_ORDER_NONE = 0,
+	GESTURE_DISPLAY_ORDER_LEASH = 2,
+	GESTURE_DISPLAY_ORDER_SPELL = 8,
+	GESTURE_DISPLAY_ORDER_ALTERNATE_SPELL = 9,
+	GESTURE_DISPLAY_ORDER_PREVIOUS_SPELL = 10,
+	GESTURE_DISPLAY_ORDER_HAND_EFFECT = 12,
+};
+
+// The hand effects are declared as the opaque HandFX; PHandFX is the class that implements them.
+static void RemoveFromHandVisual(CHand* hand)
+{
+	reinterpret_cast<PHandFX*>(hand->HandFx)->DoRemoveFromHandVisual();
+}
+
+// BW1W120 005cef50 BW1M119 010210b0
+bool32_t GInterface::IsSpellSelectionSystem()
+{
+	SpellSeed* seed = GetSpellSeedInHand();
+	return seed != NULL && seed->DrawnInHand && seed->HandDrawDelay == 0 && seed->Icon.Get() != NULL;
+}
+
+// BW1W120 005cf1c0 BW1M119 01077c70
+bool32_t GInterface::IsPowerUpSystem()
+{
+	field_0x364 = field_0x364 && status->IsHandReadyForObject();
+	return field_0x364;
+}
+
+// BW1W120 005cefb0 BW1M119 0107c1d0
+bool32_t GInterface::IsLeashSelectionSystem()
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL || (!SelectingLeashType && creature->GetInterfaceStatusLeashOn() != status))
+	{
+		field_0x371 = false;
+	}
+	return field_0x371;
+}
+
+// BW1W120 005cf2d0 BW1M119 01081940
+bool32_t GInterface::CanPlayerGestureWhenCameraMoving()
+{
+	CameraMode* mode = GGame::g_game->GetCamera()->GetCurrentMode();
+	return mode != NULL && mode->CanPlayerGestureWhenCameraMoving();
+}
+
+// BW1W120 005cf220 BW1M119 inlined
+bool32_t GInterface::IsGestureRecognised(long gesture)
+{
+	GGame::g_game->gesture_system_data->CalculateContent(GGame::g_game->gesture_system);
+	return GGame::g_game->gesture_system_data_list->MatchGestureForResult(gesture, GGame::g_game->gesture_system_data,
+	                                                                      GGame::g_game->gesture_system_result) != 0;
+}
+
+// BW1W120 005ce420 BW1M119 inlined
+void GInterface::FinishGesture(bool recognised)
+{
+	if (recognised)
+	{
+		BW1_UNIMPLEMENTED("GInterface::FinishGesture showing the recognised gesture");
+		StartImmersion(IMMERSION_EFFECT_TYPE_GESTURE_SUCCESS, IMM_EFFECT_DONT_CHANGE);
+	}
+	GGame::g_game->gesture_system->Reset();
+	PowerUpCooldown = GESTURE_COOLDOWN_SECONDS;
+}
+
+// BW1W120 005cef80 BW1M119 inlined
+void GInterface::StartLeashTypeSelection()
+{
+	field_0x374 = 0;
+	field_0x364 = 0;
+	field_0x371 = true;
+}
+
+// BW1W120 005cf010 BW1M119 013620e0
+bool32_t GInterface::StartSpellSelectionSystem(long gesture)
+{
+	if (!InitSpellSelectionSystem(gesture))
+	{
+		return false;
+	}
+	flags.field_0x10_3 |= SPELL_SELECTION_CLICK_FLAG;
+	return true;
+}
+
+// BW1W120 005cf300 BW1M119 0106bef0
+void GInterface::ProcessPowerUpSystem()
+{
+	GGame*                 game = GGame::g_game;
+	GestureSystem*         gesture_system = game->gesture_system;
+	GestureSystemDataList* gesture_list = game->gesture_system_data_list;
+
+	if (game->ViewMode == GAME_VIEW_MODE_INSIDE_CITADEL || (status->Flags & GAME_THING_WITH_POS_FLAG_LOCKED_SELECT) ||
+	    !IsActive() || status->ObjectInteract != NULL || SetupBox::Showing)
+	{
+		gesture_system->Reset();
+		return;
+	}
+
+	Object* hand_object = status->GetFirstObjectInCurrentHand();
+	Object* hovered = Collide.object;
+	if (hand_object != NULL && hovered != NULL)
+	{
+		SpellSeed* hand_seed = hand_object->IsSpellSeed();
+		bool       over_fire_ball = hovered->IsMagicFireBall();
+		if (hand_seed != NULL &&
+		    GSpellSeedInfo::GetTypeFromInfo(hand_seed->GetSpellSeedInfo()) == SPELL_SEED_TYPE_FIRE && over_fire_ball)
+		{
+			ProcessSpellSeedOnFireBall();
+		}
+	}
+
+	if (game->GetCamera()->IsMoving() && (LH3DCameraChecker::g_first == NULL || !LH3DCameraChecker::g_activated) &&
+	    !CanPlayerGestureWhenCameraMoving())
+	{
+		gesture_system->Reset();
+	}
+
+	if (!game->InGameTurn && PowerUpCooldown > 0.0f)
+	{
+		PowerUpCooldown -= LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+	}
+
+	LookingForArray looking_for;
+	for (long i = 0; i < LOOKING_FOR_COUNT; i++)
+	{
+		looking_for.Entries[i].Order = GESTURE_DISPLAY_ORDER_NONE;
+		looking_for.Entries[i].SpellSeed = -1;
+		looking_for.Entries[i].Leash = -1;
+		looking_for.Entries[i].PowerUp = -1;
+	}
+
+	if (SpellGestureReady)
+	{
+		if (!game->InGameTurn)
+		{
+			SpellGestureTime += LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+		}
+		if (SpellGestureTime > SPELL_GESTURE_TIMEOUT_SECONDS)
+		{
+			SpellGestureReady = false;
+		}
+	}
+
+	Creature* creature = game->MyPlayer()->GetCreature();
+
+	if (flags.Apply)
+	{
+		SpellSeed* seed = GetSpellSeedInHand();
+		if (seed != NULL)
+		{
+			long gesture = seed->GetSpellSeedInfo()->HandEffect;
+			if (gesture != 0 && !SpellGestureReady)
+			{
+				looking_for.Entries[gesture].Order = GESTURE_DISPLAY_ORDER_HAND_EFFECT;
+				if (IsGestureRecognised(gesture))
+				{
+					gesture_list->CalculateGesturePacket(gesture_system, game->gesture_system_data,
+					                                     game->gesture_system_result, &SpellGesturePacket);
+					SpellGesturePos = SpellGesturePacket.Position;
+					SpellGestureSize = SpellGesturePacket.Size;
+					SpellGestureType = gesture;
+					SpellGesturePacket.Gesture = gesture;
+					SpellGestureReady = true;
+					SpellGestureTime = 0.0f;
+					FinishGesture(true);
+				}
+			}
+		}
+	}
+
+	bool fighting = false;
+	bool handled = false;
+	if (creature != NULL && creature->IsFighting())
+	{
+		fighting = true;
+		if (ActionState == INTERFACE_ACTION_STATE_FIGHTING)
+		{
+			if (game->control_map->IsActionPerformed(BINDABLE_ACTION_MOVE))
+			{
+				gesture_system->Reset();
+				return;
+			}
+			field_0x371 = false;
+			field_0x364 = 0;
+			handled = DoCreatureFightSelectionSystem(looking_for);
+		}
+	}
+	if (!fighting || ActionState != INTERFACE_ACTION_STATE_FIGHTING)
+	{
+		if (IsSpellSelectionSystem())
+		{
+			field_0x371 = false;
+			field_0x364 = 0;
+			handled = DoSpellSelectionSystem(looking_for);
+		}
+		else if (IsPowerUpSystem())
+		{
+			field_0x371 = false;
+			handled = DoPowerUpSystem(looking_for);
+		}
+		else if (IsLeashSelectionSystem())
+		{
+			handled = DoLeashSelectionSystem(looking_for);
+		}
+	}
+	if (handled)
+	{
+		return;
+	}
+
+	if (!IsSpellSelectionSystem())
+	{
+		if (status->ObjectHeldInHand())
+		{
+			Object* held = status->GetFirstObjectInCurrentHand();
+			if (InInfluence && held != NULL && held->ValidToShakeFromHand() == 1)
+			{
+				looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+				if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+				{
+					RemoveFromHandVisual(hand.Get());
+					FinishGesture(false);
+					InterfaceActionSetEmptyHandPacket();
+					return;
+				}
+			}
+		}
+		else if (status->LeashStatus->Activated && status->LeashStatus->ObjectAttachedTo == NULL)
+		{
+			looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+			if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+			{
+				RemoveFromHandVisual(hand.Get());
+				FinishGesture(false);
+				game->SetPacket(PACKET_TYPE_TOGGLE_LEASH);
+				return;
+			}
+		}
+		else if (GetPlayer()->GetHasSpellCharging(status))
+		{
+			looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+			if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+			{
+				RemoveFromHandVisual(hand.Get());
+				FinishGesture(false);
+				game->SetPacket(PACKET_TYPE_CANCEL_SPELL_CHARGING);
+				return;
+			}
+		}
+	}
+
+	GSpellSystemInfo& system_info = GSpellSystemInfo::Infos[0];
+	long              spell_gesture = system_info.SpellGesture;
+	long              alternate_gesture = system_info.AlternateSpellGesture;
+	long              previous_gesture = system_info.PreviousSpellGesture;
+	if (!fighting && status->IsHandReadyForObject())
+	{
+		long recognised = 0;
+		if (GetPlayer()->ValidForRequestSpell(status, (GESTURE_TYPE)spell_gesture) == 1 &&
+		    (!field_0x364 || field_0x36c != spell_gesture))
+		{
+			looking_for.Entries[spell_gesture].Order = GESTURE_DISPLAY_ORDER_SPELL;
+			if (IsGestureRecognised(spell_gesture))
+			{
+				recognised = spell_gesture;
+			}
+		}
+		if (recognised == 0 && GetPlayer()->ValidForRequestSpell(status, (GESTURE_TYPE)alternate_gesture) == 1 &&
+		    (!field_0x364 || field_0x36c != alternate_gesture))
+		{
+			looking_for.Entries[alternate_gesture].Order = GESTURE_DISPLAY_ORDER_ALTERNATE_SPELL;
+			if (IsGestureRecognised(alternate_gesture))
+			{
+				recognised = alternate_gesture;
+			}
+		}
+		if (recognised != 0)
+		{
+			if (!StartSpellSelectionSystem(recognised))
+			{
+				return;
+			}
+			FinishGesture(true);
+			game->help_profile->Trigger(HELP_EVENT_TYPE_15);
+			SpellGesturePacket.Gesture = 0;
+			return;
+		}
+	}
+
+	if (!fighting && previous_gesture != 0 && !IsPowerUpSystem() && status->IsHandReadyForObject() &&
+	    GetPlayer()->ValidForRequestSpellPrevious(status))
+	{
+		looking_for.Entries[previous_gesture].Order = GESTURE_DISPLAY_ORDER_PREVIOUS_SPELL;
+		looking_for.Entries[previous_gesture].SpellSeed = status->GetLastSpellGained();
+		if (IsGestureRecognised(previous_gesture))
+		{
+			FinishGesture(true);
+			game->help_profile->Trigger(HELP_EVENT_TYPE_14);
+			SpellGesturePacket.Gesture = 0;
+			game->SetPacket(PACKET_TYPE_REQUEST_SPELL_PREVIOUS, 0L, 0L);
+			return;
+		}
+	}
+
+	long leash_gesture = system_info.LeashGesture;
+	if (creature != NULL && !fighting && !IsLeashSelectionSystem() && !IsPowerUpSystem())
+	{
+		GInterfaceStatus* leash_on = creature->GetInterfaceStatusLeashOn();
+		int               leashes = creature->GetNumLeashesKnowsAbout();
+		if (((leash_on == status && leashes > 1) || (leash_on == NULL && leashes >= 1)) && leash_gesture != 0)
+		{
+			looking_for.Entries[leash_gesture].Order = GESTURE_DISPLAY_ORDER_LEASH;
+			looking_for.Entries[leash_gesture].Leash = status->LeashStatus->LeashType;
+			if (IsGestureRecognised(leash_gesture))
+			{
+				FinishGesture(true);
+				SpellGesturePacket.Gesture = 0;
+				if (creature->GetInterfaceStatusLeashOn() == NULL)
+				{
+					game->SetPacket(PACKET_TYPE_TOGGLE_LEASH);
+					if (creature->GetNumLeashesKnowsAbout() > 1)
+					{
+						SelectingLeashType = true;
+						StartLeashTypeSelection();
+					}
+				}
+				else if (creature->GetNumLeashesKnowsAbout() > 1)
+				{
+					SelectingLeashType = false;
+					StartLeashTypeSelection();
+				}
+			}
+		}
+	}
+
+	DisplayGestures::SetLookingFor(looking_for);
 }
