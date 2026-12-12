@@ -133,6 +133,40 @@ bool32_t MapCell::DoesObjectTypeCountAsFixed(OBJECT_TYPE type)
 	}
 }
 
+// Walks the fixed objects of the cell and then its mobile ones for OBJECT_TYPE_ANY, otherwise only the list the type
+// lives on.
+// BW1W120 006015e0 BW1M119 01014dc0
+Object* MapCell::FindTypeOnMap(OBJECT_TYPE type, Object* object) const
+{
+	if (type == OBJECT_TYPE_ANY)
+	{
+		if (object == NULL)
+		{
+			return FirstObjectFixed != NULL ? FirstObjectFixed : FirstObjectMobile;
+		}
+		Object* next = object->GetMapChild(*this);
+		if (next == NULL && DoesObjectTypeCountAsFixed(object->info->type))
+		{
+			return FirstObjectMobile;
+		}
+		return next;
+	}
+	Object* found;
+	if (object == NULL)
+	{
+		found = DoesObjectTypeCountAsFixed(type) ? FirstObjectFixed : FirstObjectMobile;
+	}
+	else
+	{
+		found = object->GetMapChild(*this);
+	}
+	while (found != NULL && found->info->type != type)
+	{
+		found = found->GetMapChild(*this);
+	}
+	return found;
+}
+
 // BW1W120 00601b80 BW1M119 01056e70
 uint32_t MapCell::GetX() const
 {
