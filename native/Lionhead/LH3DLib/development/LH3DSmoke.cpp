@@ -15,6 +15,7 @@
 #include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DSmoke.h>
+#include <Lionhead/LH3DLib/development/LH3DSprite.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 #include <Lionhead/LH3DLib/development/LHRandom.h>
@@ -223,4 +224,58 @@ void LH3DMist::Draw()
 	color = saved_color;
 	LH3DMaterial::g_b_force_double_sided = false;
 	LH3DRender::SetDoUpdateMaterial(true);
+}
+
+namespace
+{
+enum
+{
+	SMOKE_PUFF_COUNT = 10,
+	SMOKE_STRUCT_SIZE = 0x110,
+};
+
+const float    SMOKE_PUFF_SPACING = 0.5f;
+const float    SMOKE_PUFF_DELAY_STEP = 90.0f;
+const float    SMOKE_PUFF_MAX_ANGLE = 3.14159274f;
+const uint32_t SMOKE_START_COLOUR = 0xffffff;
+const LHPoint  SMOKE_START_OFFSET(0.0f, 1.0f, 0.0f);
+} // namespace
+
+// BW1W120 007f8b60 BW1M119 010b32f0 (LHCombined Release)
+LH3DSmoke* LH3DSmoke::Create(const LHPoint* position)
+{
+	LHPoint origin(0.0f, 0.0f, 0.0f);
+	if (position != NULL)
+	{
+		origin = *position;
+	}
+	LH3DSmoke* smoke = (LH3DSmoke*)LH3DMem::Alloc(SMOKE_STRUCT_SIZE);
+	if (smoke != NULL)
+	{
+		memset(smoke, 0, SMOKE_STRUCT_SIZE);
+	}
+	smoke->color = LH3DColor(SMOKE_START_COLOUR);
+	smoke->sprite = LH3DSprite::Create(SMOKE_PUFF_COUNT, false);
+	smoke->pos = origin;
+	smoke->offset = SMOKE_START_OFFSET;
+	smoke->field_0x104 = 1.0f;
+	for (int i = 0; i < SMOKE_PUFF_COUNT; i++)
+	{
+		LH3DSprite* puff = &smoke->sprite[i];
+		puff->pos.x = 0.0f;
+		puff->pos.z = 0.0f;
+		puff->pos.y = (float)i * SMOKE_PUFF_SPACING;
+		puff->pos.x += origin.x;
+		puff->pos.y += origin.y;
+		puff->pos.z += origin.z;
+		puff->Flags &= ~LH3D_SPRITE_FRAME_MASK;
+		smoke->field_0x14[i] = 1;
+		smoke->field_0x20[i] = (int)((float)i * SMOKE_PUFF_DELAY_STEP);
+		smoke->field_0x48[i] = Random(0.0f, SMOKE_PUFF_MAX_ANGLE);
+		smoke->field_0x70[i] = (uint8_t)(int)Random(0.0f, 1.0f) & 1;
+		smoke->field_0x7c[i] = LHPoint(0.0f, 0.0f, 0.0f);
+	}
+	smoke->State = LH3D_SMOKE_STATE_EMITTING;
+	smoke->material = g_smoke_mat;
+	return smoke;
 }
