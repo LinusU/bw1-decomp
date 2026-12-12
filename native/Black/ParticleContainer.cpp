@@ -122,3 +122,12 @@ void GParticleContainer::SetPlayer(GPlayer* player)
 		psys->SetPlayer(player);
 	}
 }
+
+// BW1W120 0063e3f0 BW1M119 01119d70
+void GParticleContainer::SetScale(float scale)
+{
+	if (psys != NULL)
+	{
+		psys->SetMagnitude(scale);
+	}
+}
