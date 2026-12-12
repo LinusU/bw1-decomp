@@ -442,3 +442,25 @@ void GClimate::AttachTempInfo(TempInfo& info, long id)
 		climate->Temp = info;
 	}
 }
+
+// BW1W120 007732d0 BW1M119 015a71e0
+void GClimate::AttachWindInfo(WindInfo& info, long id)
+{
+	GClimate* climate;
+	if (id == 0)
+	{
+		if (GetGlobalClimate() == NULL)
+		{
+			GGame::g_game->climate = Create(MapCoords(), NULL, 0.0f, 0.0f, 0.0f, 0);
+		}
+		climate = GetGlobalClimate();
+	}
+	else
+	{
+		climate = GetClimateWithId(id);
+	}
+	if (climate != NULL)
+	{
+		climate->Wind = info;
+	}
+}
