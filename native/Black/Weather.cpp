@@ -398,3 +398,25 @@ GClimate* GClimate::GetClimateWithId(long id)
 	}
 	return NULL;
 }
+
+// BW1W120 00773200 BW1M119 015a7350
+void GClimate::AttachRainInfo(RainInfo& info, long id)
+{
+	GClimate* climate;
+	if (id == 0)
+	{
+		if (GetGlobalClimate() == NULL)
+		{
+			GGame::g_game->climate = Create(MapCoords(), NULL, 0.0f, 0.0f, 0.0f, 0);
+		}
+		climate = GetGlobalClimate();
+	}
+	else
+	{
+		climate = GetClimateWithId(id);
+	}
+	if (climate != NULL)
+	{
+		climate->Rain = info;
+	}
+}
