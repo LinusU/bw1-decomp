@@ -1264,3 +1264,41 @@ bool32_t Living::RemoveFromFlock()
 	flock->RemoveLivingFromFlock(this, true);
 	return was_member;
 }
+
+// BW1W120 005ec0a0 BW1M119 0138b460
+void Living::ToBeDeleted(int delete_now)
+{
+	if (reaction.Get() != NULL)
+	{
+		StopReacting();
+	}
+	GGame::g_game->GameLists.LivingList.Remove(this);
+	if (data_path != NULL)
+	{
+		data_path->ToBeDeleted(false);
+		data_path = NULL;
+	}
+	if (data_for_script_remind != NULL)
+	{
+		data_for_script_remind->ToBeDeleted(false);
+		data_for_script_remind = NULL;
+	}
+	if (IsDancing())
+	{
+		RemoveFromDance(true);
+	}
+	if (flock.Get() != NULL)
+	{
+		flock->RemoveLivingFromFlock(this, true);
+		SetFlock(NULL);
+	}
+	Object::ToBeDeleted(delete_now);
+	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL;)
+	{
+		LHLinkedNode<ReactionDoneWhen*>* following = node->next.Get();
+		delete node->payload;
+		delete node;
+		node = following;
+	}
+	reaction_done_when.Head.Set(NULL);
+}
