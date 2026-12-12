@@ -4,6 +4,8 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+#include <Black/ControlHand.h>
+#include <Black/Game.h>
 #include <Black/Interface.h>
 #include <Black/LiquidParticle.h>
 #include <Lionhead/LH3DLib/development/Leash.h>
@@ -117,5 +119,24 @@ void GInterface::Init(uint8_t player_number)
 		liquid_particle_group = group;
 		group->iface = this;
 		group->sparkle_func = sparklecbstub__FP19LiquidParticleGroupUl;
+	}
+}
+
+// BW1W120 005ce920 BW1M119 01363380
+void GInterface::SetupHand()
+{
+	CHand* old_hand = hand.Get();
+	if (old_hand != NULL)
+	{
+		delete old_hand;
+		hand.Clear();
+	}
+	if (GGame::g_game->MyInterface() == this)
+	{
+		CHand* new_hand = NEW(273) CHand(LHPoint(10.0f, 10.0f, 10.0f), GGame::g_game->MyInterfaceStatus());
+		hand.Set(new_hand);
+		new_hand->LoadBinary("Data\\CTR\\hh.hbn", false);
+		new_hand->SetActive();
+		new_hand->UpdateLeftRightFromPlayer(player);
 	}
 }
