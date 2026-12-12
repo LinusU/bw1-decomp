@@ -44,6 +44,10 @@ CPUCheck::~CPUCheck()
 bool CPUCheck::IsEarlyPentium()
 {
 	bool result = false;
+#if defined(BW1_NATIVE)
+	// No CPUID natively; the reported CPU is never an early Pentium.
+	result = false;
+#else
 	__asm
 	{
 		mov eax, CPU_CHECK_CPUID_SIGNATURE_FUNCTION
@@ -53,6 +57,7 @@ bool CPUCheck::IsEarlyPentium()
 		sete al
 		mov result, al
 	}
+#endif
 	return result;
 }
 
@@ -100,6 +105,16 @@ void CPUCheck::GetProcessorInfo()
 	ModelString = new char[CPU_CHECK_MODEL_STRING_SIZE];
 
 	int signature;
+	int vendorEbx;
+	int vendorEdx;
+	int vendorEcx;
+#if defined(BW1_NATIVE)
+	// No CPUID natively: report a Pentium III (family 6, model 8, stepping 3) from GenuineIntel.
+	signature = 0x683 & CPU_CHECK_SIGNATURE_MASK;
+	vendorEbx = 0x756e6547; // "Genu"
+	vendorEdx = 0x49656e69; // "ineI"
+	vendorEcx = 0x6c65746e; // "ntel"
+#else
 	__asm
 		{
 		mov eax, CPU_CHECK_CPUID_SIGNATURE_FUNCTION
@@ -107,11 +122,6 @@ void CPUCheck::GetProcessorInfo()
 		and eax, CPU_CHECK_SIGNATURE_MASK
 		mov signature, eax
 	    }
-	Signature = signature;
-
-	int vendorEbx;
-	int vendorEdx;
-	int vendorEcx;
 	__asm
 		{
 		mov eax, CPU_CHECK_CPUID_VENDOR_FUNCTION
@@ -120,6 +130,8 @@ void CPUCheck::GetProcessorInfo()
 		mov vendorEdx, edx
 		mov vendorEcx, ecx
 	    }
+#endif
+	Signature = signature;
 	*(int*)&Vendor[0 * sizeof(int)] = vendorEbx;
 	*(int*)&Vendor[1 * sizeof(int)] = vendorEdx;
 	*(int*)&Vendor[2 * sizeof(int)] = vendorEcx;
@@ -425,6 +437,10 @@ void CPUCheck::GetProcessorInfo()
 bool CPUCheck::HasCPUID()
 {
 	bool result;
+#if defined(BW1_NATIVE)
+	// CPUID is always present on the native host.
+	result = true;
+#else
 	__asm
 	{
 		pushfd
@@ -439,6 +455,7 @@ bool CPUCheck::HasCPUID()
 		setne al
 		mov result, al
 	}
+#endif
 	return result;
 }
 
@@ -491,6 +508,12 @@ BOOL WINAPI DisplayEnumCallback(GUID* guid, LPSTR description, LPSTR name, LPVOI
 
 int CPUCheck::GetCPUSpeed()
 {
+#if defined(BW1_NATIVE)
+	// rdtsc is x86-only, so the speed is not measured natively; report a fixed 3 GHz.
+	int speed = 3000;
+	Report3D("CPU SPEED %d\n", speed);
+	return speed;
+#else
 	__int64 start;
 	__int64 end;
 	__asm
@@ -511,4 +534,5 @@ int CPUCheck::GetCPUSpeed()
 	int speed = (int)((end - start) / (endTime - startTime) / CPU_CHECK_KHZ_PER_MHZ);
 	Report3D("CPU SPEED %d\n", speed);
 	return speed;
+#endif
 }
