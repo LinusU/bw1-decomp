@@ -170,3 +170,9 @@ StoragePit* StoragePit::Create(const MapCoords& coords, const GAbodeInfo* info, 
 	pit->InitDesireFlags();
 	return pit;
 }
+
+// BW1W120 00733400 BW1M119 inlined
+MapCoords StoragePit::GetResourceNearestEdge(RESOURCE_TYPE, Object*, int)
+{
+	return GetArrivePos();
+}
