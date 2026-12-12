@@ -75,3 +75,15 @@ void FishFarm::InsertMapObject()
 	Flags |= GAME_THING_WITH_POS_FLAG_IN_MAP;
 }
 
+// BW1W120 0052ca70 BW1M119 010e1230
+void FishFarm::RemoveMapObject()
+{
+	MapCoords pos;
+	uint32_t  index = 0;
+	while (GetNextPos(pos, index))
+	{
+		RemoveMapObjectFromCell(pos.ToMap());
+	}
+	Flags &= ~GAME_THING_WITH_POS_FLAG_IN_MAP;
+}
+
