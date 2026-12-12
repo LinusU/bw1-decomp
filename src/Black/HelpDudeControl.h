@@ -6,6 +6,7 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <chlasm/HelpDudeAnim.h>                  /* For enum ANIMLIST */
 #include <Lionhead/LH3DLib/development/LHCoord.h> /* For struct LHCoord */
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
@@ -68,6 +69,38 @@ struct HelpDudeControl
 	void Uninit();
 	// BW1W120 005c2e90 BW1M119 01352390
 	LHCoord GetHomePos(HELPDUDE_ENUM dude);
+	// BW1W120 005c2fb0 BW1M119 01352200
+	void ClingDude(HELPDUDE_ENUM dude, float x, float y);
+	// BW1W120 005c3120 BW1M119 01352160
+	float GetPosX(HELPDUDE_ENUM dude);
+	// BW1W120 005c3160 BW1M119 013520c0
+	float GetPosY(HELPDUDE_ENUM dude);
+	// BW1W120 005c31b0 BW1M119 01351f90
+	void PlayAnimAtPos(HELPDUDE_ENUM dude, float x, float y, ANIMLIST anim, float speed);
+	// BW1W120 005c3250 BW1M119 01351ee0
+	void FlyToPos(HELPDUDE_ENUM dude, float x, float y);
+	// BW1W120 005c32a0 BW1M119 01351e70
+	bool32_t IsHome(HELPDUDE_ENUM dude);
+	// BW1W120 005c32c0 BW1M119 01351b00
+	void MakeAppear(HELPDUDE_ENUM dude);
+	// BW1W120 005c3400 BW1M119 01351ca0
+	void EmitDude(HELPDUDE_ENUM dude);
+	// BW1W120 005c3540 BW1M119 01351a30
+	void MakeDisappear(HELPDUDE_ENUM dude);
+	// BW1W120 005c3590 BW1M119 01351950
+	void SendHome(HELPDUDE_ENUM dude);
+	// BW1W120 005c3780 BW1M119 01351570
+	void InterruptTalking(HELPDUDE_ENUM dude, int force_comment);
+	// BW1W120 005c3960 BW1M119 01351400
+	void SetPoint(HELPDUDE_ENUM dude, const LHPoint& pos, int fly_to, float side_offset, float height_offset);
+	// BW1W120 005c39b0 BW1M119 01351340
+	void SetPoint(HELPDUDE_ENUM dude, const LHCoord& pos);
+	// BW1W120 005c39e0 BW1M119 013512e0
+	void ClearPoint(HELPDUDE_ENUM dude);
+	// BW1W120 005c39f0 BW1M119 01351260
+	void SetLookPoint(HELPDUDE_ENUM dude, const LHPoint& pos);
+	// BW1W120 005c3a20 BW1M119 01351200
+	void ClearLookPoint(HELPDUDE_ENUM dude);
 	// BW1W120 005c2e10 BW1M119 010181f0
 	static void __stdcall DrawCallbackStub(void* control);
 	// BW1W120 005c2e30 BW1M119 01021040

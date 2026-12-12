@@ -3,6 +3,10 @@
 #include <math.h>   /* For exp, fabsf */
 #include <string.h> /* For memset */
 
+#include <Black/Game.h>
+#include <Black/HelpSpirit.h>
+#include <Black/HelpTextSamples.h>
+#include <Black/Rand.h>
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For class LH3DComplexObject */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>      /* For struct LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DRender.h>        /* For struct LH3DRender */
@@ -21,16 +25,6 @@
 
 static LH3DTexture*  TrailTexture;
 static LH3DMaterial* TrailMaterial;
-
-static float GetScreenX(HelpDude* dude)
-{
-	return (float)(LHSys::GetScreen().width >> 1) * (dude->HoverX.CurrentValue + 1.0f);
-}
-
-static float GetScreenY(HelpDude* dude)
-{
-	return dude->HoverY.CurrentValue * (float)(LHSys::GetScreen().width >> 1) + (float)(LHSys::GetScreen().height >> 1);
-}
 
 int HelpDudeControl::Init(const char* good_file, const char* evil_file, LH_AudioSystem* audio_system)
 {
@@ -87,8 +81,8 @@ LHCoord HelpDudeControl::GetHomePos(HELPDUDE_ENUM dude)
 {
 	int width = LHSys::GetScreen().width;
 	int height = LHSys::GetScreen().height;
-	int x = (int)GetScreenX(Dudes[dude]);
-	int y = (int)GetScreenY(Dudes[dude]);
+	int x = (int)GetPosX(dude);
+	int y = (int)GetPosY(dude);
 	int bestDistance = 10000;
 
 	LHCoord best(width, height);
@@ -285,4 +279,220 @@ void HelpDudeControl::Update(float time_inc, float fade_speed)
 			Dudes[i]->Update2(time_inc, FrontDude == i, 0.0f, true, true);
 		}
 	}
+}
+
+float HelpDudeControl::GetPosX(HELPDUDE_ENUM dude)
+{
+	return (float)(LHSys::GetScreen().width >> 1) * (Dudes[dude]->HoverX.CurrentValue + 1.0f);
+}
+
+float HelpDudeControl::GetPosY(HELPDUDE_ENUM dude)
+{
+	return Dudes[dude]->HoverY.CurrentValue * (float)(LHSys::GetScreen().width >> 1) +
+	       (float)(LHSys::GetScreen().height >> 1);
+}
+
+void HelpDudeControl::ClingDude(HELPDUDE_ENUM dude, float x, float y)
+{
+	Dudes[dude]->TargetVisibility = 1.0f;
+	bool jump = false;
+	if (Visible[dude] != 3)
+	{
+		if (Visible[dude] == 0)
+		{
+			jump = true;
+		}
+		Visible[dude] = 3;
+		Timer[dude] = 0.0f;
+		Dudes[dude]->SetEmotion(0, 1.0f);
+	}
+	float halfWidth = (float)(LHSys::GetScreen().width >> 1);
+	if (x == 0.0f && y == 0.0f)
+	{
+		y = 0.0f;
+		x = dude == HELPDUDE_GOOD ? 1.0f : -1.0f;
+	}
+	else
+	{
+		x = x / halfWidth - 1.0f;
+		y = (y - (float)(LHSys::GetScreen().height >> 1)) / halfWidth;
+	}
+	Dudes[dude]->SetCling(x, y, jump);
+}
+
+void HelpDudeControl::PlayAnimAtPos(HELPDUDE_ENUM dude, float x, float y, ANIMLIST anim, float speed)
+{
+	if (Visible[dude] == 0)
+	{
+		return;
+	}
+	if (anim == ANIM_STAND)
+	{
+		if (Dudes[dude]->IsAnimPlaying())
+		{
+			Dudes[dude]->SetState(HELPDUDESTATE_HOVER, false);
+		}
+		return;
+	}
+	float halfWidth = (float)(LHSys::GetScreen().width >> 1);
+	float halfHeight = (float)(LHSys::GetScreen().height >> 1);
+	Dudes[dude]->PlayAnimAtPos((x - halfWidth) / halfWidth, (y - halfHeight) / halfWidth, anim, speed);
+}
+
+void HelpDudeControl::FlyToPos(HELPDUDE_ENUM dude, float x, float y)
+{
+	if (Visible[dude] != 0)
+	{
+		Dudes[dude]->FlyTo2D(LHCoord((int)x, (int)y), 1.0f, true);
+	}
+}
+
+bool32_t HelpDudeControl::IsHome(HELPDUDE_ENUM dude)
+{
+	return Visible[dude] == 0 || Visible[dude] == 1;
+}
+
+void HelpDudeControl::MakeAppear(HELPDUDE_ENUM dude)
+{
+	HelpDude* appearing = Dudes[dude];
+	int       width = LHSys::GetScreen().width;
+	int       height = LHSys::GetScreen().height;
+	appearing->TargetVisibility = 1.0f;
+	if (Visible[dude] == 0 || Visible[dude] == 1)
+	{
+		Visible[dude] = 2;
+		Timer[dude] = 0.0f;
+		appearing->SetPos(GetHomePos(dude));
+		int x = GRand::LocalRand(width / 2) + width / 4;
+		int y = GRand::LocalRand(height / 2) + height / 4;
+		appearing->FlyTo2D(LHCoord(x, y), 1.0f, true);
+		appearing->SetEmotion(0, 1.0f);
+	}
+	else if (Visible[dude] == 3)
+	{
+		int x = GRand::LocalRand(width / 3) + width / 3;
+		int y = GRand::LocalRand(height / 3) + height / 3;
+		appearing->FlyTo2D(LHCoord(x, y), 1.0f, true);
+		appearing->SetEmotion(0, 1.0f);
+	}
+	appearing->ResetTrail();
+}
+
+void HelpDudeControl::EmitDude(HELPDUDE_ENUM dude)
+{
+	HelpDude* emitted = Dudes[dude];
+	int       width = LHSys::GetScreen().width;
+	int       height = LHSys::GetScreen().height;
+	LHCoord   pos(dude == HELPDUDE_GOOD ? width / 4 : width * 3 / 4, height / 2);
+	if (Visible[dude] == 0 || Visible[dude] == 1)
+	{
+		Visible[dude] = 2;
+		Timer[dude] = 0.0f;
+		emitted->SetPos(pos);
+		emitted->Visibility = 0.0f;
+		emitted->TriggerSmoke();
+		emitted->TargetVisibility = 1.0f;
+		emitted->SetEmotion(0, 1.0f);
+		emitted->PointBlend = 0.0f;
+		emitted->FlyToPoint = 0.0f;
+	}
+	else if (Visible[dude] == 3)
+	{
+		emitted->FlyTo2D(pos, 1.0f, true);
+		emitted->SetEmotion(0, 1.0f);
+		emitted->PointBlend = 0.0f;
+		emitted->FlyToPoint = 0.0f;
+	}
+	emitted->ResetTrail();
+}
+
+void HelpDudeControl::MakeDisappear(HELPDUDE_ENUM dude)
+{
+	if (Visible[dude] != 0 && Visible[dude] != 1)
+	{
+		ClearPoint(dude);
+		ClearLookPoint(dude);
+		Dudes[dude]->TriggerSmoke();
+		Dudes[dude]->TargetVisibility = 0.0f;
+		Visible[dude] = 1;
+		Timer[dude] = 0.0f;
+	}
+}
+
+void HelpDudeControl::SendHome(HELPDUDE_ENUM dude)
+{
+	if (Visible[dude] != 0 && Visible[dude] != 1)
+	{
+		ClearPoint(dude);
+		ClearLookPoint(dude);
+		Dudes[dude]->FlyTo2D(GetHomePos(dude), 1.0f, false);
+		Visible[dude] = 1;
+		Timer[dude] = 0.0f;
+	}
+}
+
+void HelpDudeControl::InterruptTalking(HELPDUDE_ENUM dude, int force_comment)
+{
+	if (!Talking[dude] || !Dudes[dude]->IsTalking() || InterruptCough[dude])
+	{
+		return;
+	}
+	HELP_SPIRIT_TYPE type = (HELP_SPIRIT_TYPE)(dude + 1);
+	uint32_t         text;
+	bool             comment;
+	if (!force_comment && GRand::LocalRand(2) == 0)
+	{
+		text = HelpSpirit::GetInterruptCough(type);
+		comment = false;
+	}
+	else
+	{
+		text = HelpSpirit::GetBitterInterruptComment(type);
+		comment = true;
+	}
+	if (text >= sizeof(HelpTextSamples) / sizeof(HelpTextSamples[0]))
+	{
+		text = 0;
+	}
+	uint32_t sample = HelpTextSamples[text].Sample;
+	DontTalk(dude);
+	if (!GGame::g_game->IsInCitadel() && Dudes[dude]->GetTalkedPercentage() < 0.9)
+	{
+		Talk(dude, sample, 0);
+		InterruptCough[dude] = comment;
+	}
+}
+
+void HelpDudeControl::SetPoint(HELPDUDE_ENUM dude, const LHPoint& pos, int fly_to, float side_offset,
+                               float height_offset)
+{
+	PointMode[dude] = HELPDUDE_POINT_3D;
+	PointPos[dude] = pos;
+	PointFlyTo[dude] = fly_to == 1;
+	PointSideOffset[dude] = side_offset;
+	PointHeightOffset[dude] = height_offset;
+}
+
+void HelpDudeControl::SetPoint(HELPDUDE_ENUM dude, const LHCoord& pos)
+{
+	PointMode[dude] = HELPDUDE_POINT_2D;
+	PointPos[dude].x = (float)pos.x;
+	PointPos[dude].y = (float)pos.y;
+	PointFlyTo[dude] = false;
+}
+
+void HelpDudeControl::ClearPoint(HELPDUDE_ENUM dude)
+{
+	PointMode[dude] = HELPDUDE_POINT_NONE;
+}
+
+void HelpDudeControl::SetLookPoint(HELPDUDE_ENUM dude, const LHPoint& pos)
+{
+	HasLookPos[dude] = true;
+	LookPos[dude] = pos;
+}
+
+void HelpDudeControl::ClearLookPoint(HELPDUDE_ENUM dude)
+{
+	HasLookPos[dude] = false;
 }
