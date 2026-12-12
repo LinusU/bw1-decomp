@@ -11,6 +11,31 @@
 #include <Black/LeashStatus.h>
 #include <Black/ControlHand.h>
 #include <Black/Object.h>
+#include <Black/OneOffSpellSeed.h>
+#include <Black/Packet.h>
+#include <Black/ParticleContainer.h>
+#include <Black/PuzzleGame.h>
+#include <Black/SoundTag.h>
+#include <Black/SpellSeed.h>
+#include <Black/SpellSeedInfo.h>
+#include <Black/Villager.h>
+#include <Black/FishFarm.h>
+#include <Black/GlobalGameLists.h>
+#include <Black/Landscape.h>
+#include <LHALL/Released/Headers/LH3DDivers.h>
+#include <Black/GestureSystem.h>
+#include <Black/GestureSystemPacketData.h>
+#include <Black/HandPhysicsInfo.h>
+#include <Black/HelpProfile.h>
+#include <Black/Player.h>
+#include <Black/Creature.h>
+#include <Black/Audio.h>
+#include <Black/CreatureAction.h>
+#include <Black/CreatureMental.h>
+#include <Black/Global.h>
+#include <Lionhead/LH3DLib/development/Leash.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <chlasm/LHSample.h>
 #include <Black/PSysEditor.h>
 #include <Black/alexmfc.h>
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
@@ -139,4 +164,683 @@ void GInterface::InterfaceActionProcess()
 	}
 	ProcessPowerUpSystem();
 	CalculateHandState();
+}
+
+// How many packet send times are kept to work out the latency of the packets that are answered.
+static const uint32_t PACKET_SEND_TIME_COUNT_MASK = 0x1f;
+
+// How much faster than the local leash the leash to the creature moves.
+static const float INTERFACE_LEASH_FORCE_SCALE = 1.5f;
+// The rest, taut and maximum lengths of the leash from the creature to the object it is led to.
+static const float INTERFACE_LEASH_TO_OBJECT_REST_LENGTH = 5.0f;
+static const float INTERFACE_LEASH_TO_OBJECT_TAUT_LENGTH = 2.0f;
+static const float INTERFACE_LEASH_TO_OBJECT_MAX_LENGTH = 100.0f;
+
+// Map units in half a cell, and the shift that turns a map unit into the cell it is in.
+static const int CHECK_POS_HALF_CELL = 0x8000;
+static const int CHECK_POS_CELL_SHIFT = 16;
+// The furthest that an object can be from the hand and still be picked for an apply.
+static const float CHECK_POS_MAX_DISTANCE = 5.0f;
+
+extern uint32_t PacketSendTimes[];
+extern bool32_t HandIsOverLand;
+extern LHPoint  HandPosOnLand;
+extern float    HandRadius;
+
+static uint32_t InterfaceActionPacketSendIndex;
+
+// Records when a packet went out, so that the latency can be measured when it comes back.
+static uint32_t InterfaceActionStartPacketSequence()
+{
+	uint32_t sequence = InterfaceActionPacketSendIndex;
+	PacketSendTimes[sequence] = GetTickCount();
+	InterfaceActionPacketSendIndex = (InterfaceActionPacketSendIndex + 1) & PACKET_SEND_TIME_COUNT_MASK;
+	return sequence;
+}
+
+// A creature that is being teleported ignores what the leash tells it to do.
+static bool32_t IsCreatureBeingTeleported(Creature* creature)
+{
+	CreatureSubActionAgenda&   agenda = creature->mind->agenda.SubActionAgenda;
+	CREATURE_SUB_STATE_ACTIONS action = CREATURE_SUB_STATE_ACTIONS_LAST;
+	if (agenda.NumSubActions > 0)
+	{
+		action = agenda.SubActions[agenda.CurrentSubAction].Action;
+	}
+	return action == CREATURE_SUB_STATE_ACTIONS_TRANSPORTED_BY_TELEPORT;
+}
+
+// Only the gesture that the spell seed in the hand asks for can be cast with it.
+static bool32_t IsGestureForSpellSeed(SpellSeed* seed, uint8_t gesture)
+{
+	uint32_t wanted = seed->GetSpellSeedInfo()->HandEffect;
+	return wanted == 0 || wanted == gesture;
+}
+
+bool32_t GInterface::InterfaceActionFailed(Object* object, const MapCoords& coords)
+{
+	GGame::g_game->SetPacket(PACKET_TYPE_CREATE_SPOT_VISUAL, coords, (unsigned long)SPOT_VISUAL_COMMAND_FAIL);
+	GGlobal::Global.audio->PlaySoundEffect(NULL, LH_SAMPLE_G_SPELLCASTFAILURE, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false,
+	                                       false, AUDIO_SFX_BANK_TYPE_IN_GAME);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionApply()
+{
+	if (status->ObjectHeldInHand())
+	{
+		return InterfaceActionApplyObjectInHand();
+	}
+	Object* object = NULL;
+	if (!Limits.NoEmptyHandApply || Collide.bubble)
+	{
+		if (Collide.bubble)
+		{
+			return InterfaceActionSetBubbleGrip();
+		}
+		if (Collide.leash)
+		{
+			return InterfaceActionStartLeashInteract();
+		}
+		object = Collide.object;
+		if (!object)
+		{
+			object = InterfaceActionCheckPosForApplyObject(Collide.pos);
+		}
+		if (object && object->ValidForLockedSelectProcess(status) == 1 && !object->IsCannotBePickedUp() &&
+		    !object->IsInHandInteract())
+		{
+			bool32_t selectable;
+			if (object->IsCreature())
+			{
+				GPlayer* object_player = object->GetPlayer();
+				selectable = object_player == GetPlayer() || (object_player && object_player->IsAllied(GetPlayer()));
+			}
+			else
+			{
+				selectable = InInfluence || !object->InterfaceMustBeInInfluenceForInteraction();
+			}
+			if (selectable)
+			{
+				return InterfaceActionStartLockedSelect(object);
+			}
+		}
+	}
+	if (!object)
+	{
+		object = Collide.object;
+		if (!object)
+		{
+			object = InterfaceActionCheckPosForApplyObject(Collide.pos);
+		}
+	}
+	if (!status->IsSpaceInHands())
+	{
+		return true;
+	}
+	if (Limits.OnlyInteractWithHighlights && (!object || !object->IsScriptHighlight()))
+	{
+		return true;
+	}
+	if (object)
+	{
+		GLeashStatus* leash_status = status->LeashStatus;
+		if ((object->ValidForPlaceInHand(status) == 1 && !object->IsCannotBePickedUp()) ||
+		    object->InterfaceValidToTap(status) || (leash_status->Activated && !leash_status->ObjectAttachedTo))
+		{
+			return InterfaceActionWaitHandPluck(object);
+		}
+	}
+	return InterfaceActionApplyMapPos(Collide.pos);
+}
+
+bool32_t GInterface::InterfaceActionApplyObjectInHand()
+{
+	Creature* creature_to_give_to = hand.Get()->GetCreatureToGiveTo();
+	Object*   held = status->GetFirstObjectInCurrentHand();
+	Object*   target = creature_to_give_to;
+	if (!target)
+	{
+		target = Collide.object;
+	}
+	if (target && target->ValidAsInterfaceTarget())
+	{
+		if (target->InterfaceValidToGiveObject(status, held) == 1 &&
+		    !(target->Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) &&
+		    !(target->Flags & GAME_THING_WITH_POS_FLAG_LOCKED_SELECT))
+		{
+			return InterfaceActionGiveHandObjectToObject(held, target);
+		}
+		if (InInfluence || !target->InterfaceMustBeInInfluenceForInteraction())
+		{
+			SpellSeed* seed = held->IsSpellSeed();
+			if (held->ValidToApplyThisToObject(status, target) == 1)
+			{
+				if (held->ApplyOnlyAfterRecSystem() == 1)
+				{
+					OBJECT_TYPE type = held->info->type;
+					if ((type != OBJECT_TYPE_MAGIC && type != OBJECT_TYPE_MAGIC_LIVING && !held->IsSpellSeed()) ||
+					    !target->IsSpellSeedReturnPoint())
+					{
+						return InterfaceActionStartUsingRSystem(INTERFACE_ACTION_STATE_USING_CONT_REC_SYSTEM);
+					}
+				}
+				if (held->ValidForLockedApplyProcess(status) == 1)
+				{
+					flags.SetApplyLock();
+					SetActionState(INTERFACE_ACTION_STATE_HAND_OBJECT_LOCKED_APPLY_TO_OBJECT);
+				}
+				return InterfaceActionHandObjectApplyToObject();
+			}
+			if (!seed)
+			{
+				if (held->ApplyOnlyAfterReleased() == 1)
+				{
+					return InterfaceActionStartApplyOnRelease();
+				}
+				return InterfaceActionFailed(held, target->Pos);
+			}
+		}
+	}
+	if (InInfluence)
+	{
+		if (held->ApplyOnlyAfterRecSystem() == 1)
+		{
+			if (Collide.pos.InBounds() && held->ValidToApplyThisToMapCoord(status, Collide.pos) == 1)
+			{
+				return InterfaceActionStartUsingRSystem(INTERFACE_ACTION_STATE_USING_REC_SYSTEM);
+			}
+			return InterfaceActionFailed(held, Collide.pos);
+		}
+		if (held->ApplyOnlyAfterReleased() == 1)
+		{
+			return InterfaceActionStartApplyOnRelease();
+		}
+		InterfaceActionApplyHandObjectToMapCoord();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionWaitHandPluck(Object* object)
+{
+	field_0x450 = 0;
+	field_0x454 = LH3DTech::g_current_time;
+	field_0x458 = GGame::g_game->data.GetGameTurn();
+	if (!(object->Flags & GAME_THING_WITH_POS_FLAG_LOCKED_SELECT) && object->ValidForPlaceInHand(status) == 1 &&
+	    !object->IsCannotBePickedUp() && (InInfluence || !object->InterfaceMustBeInInfluenceForInteraction()))
+	{
+		Collide.SetObject(object, 0.0f);
+		flags.Locked = 1;
+		SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_HAND_PLUCK);
+		if (!object->IsTuggable() && object->Game3dObject)
+		{
+			hand.Get()->Tugging = true;
+			field_0x450 = 1;
+		}
+		else
+		{
+			hand.Get()->PickUpObject(object, true);
+		}
+		StartImmersion(IMMERSION_EFFECT_TYPE_GRIP_FORCE, IMM_EFFECT_DONT_CHANGE);
+		return true;
+	}
+	return InterfaceActionTappedObject(object);
+}
+
+bool32_t GInterface::InterfaceActionApplyHandObjectToMapCoord()
+{
+	Object* held = status->GetFirstObjectInCurrentHand();
+	if (!held)
+	{
+		return false;
+	}
+	if (held->ValidToApplyThisToMapCoord(status, Collide.pos) == 1)
+	{
+		if (held->ValidForLockedApplyProcess(status) == 1)
+		{
+			flags.SetApplyLock();
+			SetActionState(INTERFACE_ACTION_STATE_HAND_OBJECT_LOCKED_APPLY_TO_POS);
+		}
+		else
+		{
+			ResetActionState();
+		}
+		SpellGesturePacket.SetCastPosition(Collide.pos);
+		return InterfaceActionHandObjectApplyToPos();
+	}
+	bool32_t result = InterfaceActionFailed(held, Collide.pos);
+	ResetActionState();
+	return result;
+}
+
+bool32_t GInterface::InterfaceActionBeginStartLockedSelect(Object* object)
+{
+	if (!object)
+	{
+		return false;
+	}
+	flags.SetApplyLock();
+	object->NetworkUnfriendlyStartLockedSelect();
+	GGame::g_game->SetPacket(PACKET_TYPE_START_LOCKED_SELECT, (unsigned long)object->GetIndexOffset());
+	SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_SELECT_LOCKED);
+	if (object->info->type == OBJECT_TYPE_CREATURE && object->GetPlayer() != GetPlayer() && object->GetPlayer())
+	{
+		uint32_t player_number = object->GetPlayer()->GetPlayerNumber() & 0xffff;
+		(&field_0x37c)[player_number] = !(&field_0x37c)[player_number];
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStartLockedSelect(Object* object)
+{
+	if (flags.ApplyLock)
+	{
+		return false;
+	}
+	if (!object)
+	{
+		return false;
+	}
+	field_0x454 = LH3DTech::g_current_time;
+	field_0x458 = GGame::g_game->data.GetGameTurn();
+	if (!object->IsInHandInteract())
+	{
+		GLeashStatus* leash_status = status->LeashStatus;
+		if (!object->InterfaceValidToTap(status) && (!leash_status->Activated || leash_status->ObjectAttachedTo) &&
+		    leash_status->ObjectAttachedTo != object)
+		{
+			InterfaceActionBeginStartLockedSelect(object);
+			return true;
+		}
+		SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_START_LOCKED_SELECT);
+		flags.SetApplyLock();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionPlaceInHand(Object* object)
+{
+	if (object->ValidForPlaceInHand(status) != 1 || object->IsCannotBePickedUp() ||
+	    (!InInfluence && object->InterfaceMustBeInInfluenceForInteraction()))
+	{
+		return false;
+	}
+	GGame::g_game->SetPacket(PACKET_TYPE_PLACE_OBJECT_IN_HAND, (unsigned long)object->GetIndexOffset());
+	SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_PLACE_IN_HAND);
+	flags.Flags = 0;
+	flags.Locked = 1;
+	if (object->IsTree() || object->IsForest())
+	{
+		if (!(object->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS))
+		{
+			return true;
+		}
+	}
+	SoundTag::Create(object->Pos, LH_SAMPLE_G_PICKUPOBJECT, false, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false, true,
+	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+	if (object->IsVillager(NULL))
+	{
+		Villager*     villager = dynamic_cast<Villager*>(object);
+		LH_SAMPLE     first;
+		unsigned long count;
+		if (villager->IsChild() && villager->IsAlive())
+		{
+			first = LH_SAMPLE_G_PICKUPCHILD_01;
+			count = 7;
+		}
+		else if (villager->IsWoman() && villager->IsAlive())
+		{
+			first = LH_SAMPLE_G_PICKUPWOMAN_01;
+			count = 7;
+		}
+		else if (villager->IsAlive())
+		{
+			first = LH_SAMPLE_G_PICKUPMAN_01;
+			count = 7;
+		}
+		else
+		{
+			return true;
+		}
+		SoundTag::Create(object->Pos, SoundTag::GetRandomSample(first, count), false, LH_SAMPLE_PLAY_TYPE_RESTART, 0,
+		                 false, true, AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionGiveHandObjectToObject(Object* held_object, Object* target)
+{
+	if (!AppliedTurn)
+	{
+		GGame::g_game->SetPacket(PACKET_TYPE_GIVE_HAND_OBJECT, (unsigned long)target->GetIndexOffset(),
+		                         (unsigned long)hand.Get()->HandOrientation);
+		InterfaceActionAppliedTurn();
+		SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_GIVE);
+		flags.WaitForGive = 1;
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionHandObjectApplyToObject()
+{
+	Object* held = status->GetFirstObjectInCurrentHand();
+	Object* target = Collide.object;
+	if (!target || !status->ObjectHeldInHand() || !target->ValidAsInterfaceTarget() ||
+	    held->ValidToApplyThisToObject(status, target) != 1)
+	{
+		return false;
+	}
+	if (!AppliedTurn)
+	{
+		SpellSeed* seed = held->IsSpellSeed();
+		if (seed)
+		{
+			if (IsGestureForSpellSeed(seed, SpellGesturePacket.Gesture))
+			{
+				GGame::g_game->gesture_system->Reset();
+				if (seed->IsInterfacePowerUpWhenInHand())
+				{
+					uint32_t power_up = GetPowerUpResult();
+					if (power_up)
+					{
+						InitPowerUpSystem();
+						SpellGesturePacket.Gesture = power_up;
+						GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_23);
+					}
+				}
+			}
+			else if (!target->IsSpellSeedReturnPoint())
+			{
+				return InterfaceActionFailed(held, target->Pos);
+			}
+			GGame::g_game->SetPacket(PACKET_TYPE_SET_HAND_PHYSICS,
+			                         GGame::g_game->MyInterface()->hand.Get()->HandPhysics);
+		}
+		GGame::g_game->SetPacket(PACKET_TYPE_APPLY_OBJECT_TO_HAND_OBJECT, (unsigned long)target->GetIndexOffset(),
+		                         &SpellGesturePacket);
+		InterfaceActionAppliedTurn();
+	}
+	SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_APPLY_RELEASE_NO_ACTION);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionHandObjectApplyToPos()
+{
+	Object*   held = status->GetFirstObjectInCurrentHand();
+	MapCoords pos = Collide.pos;
+	if (AppliedTurn)
+	{
+		return true;
+	}
+	SpellSeed* seed = held->IsSpellSeed();
+	if (seed)
+	{
+		if (SpellGestureReady)
+		{
+			SpellGesturePacket.Position = SpellGesturePos;
+			SpellGesturePacket.Size = SpellGestureSize;
+			SpellGesturePacket.Gesture = SpellGestureType;
+			if (seed->GetSpellSeedInfo()->HandEffect)
+			{
+				pos = MapCoords(SpellGesturePos.x, SpellGesturePos.z);
+			}
+		}
+		else
+		{
+			SpellGesturePacket.Gesture = 0;
+		}
+	}
+	if (!pos.InBounds() || held->ValidToApplyThisToMapCoord(status, pos) != 1 || !InInfluence)
+	{
+		return InterfaceActionFailed(held, pos);
+	}
+	if (seed)
+	{
+		if (!IsGestureForSpellSeed(seed, SpellGesturePacket.Gesture))
+		{
+			return InterfaceActionFailed(held, pos);
+		}
+		GGame::g_game->gesture_system->Reset();
+		SpellGestureReady = false;
+		if (seed->IsInterfacePowerUpWhenInHand())
+		{
+			uint32_t power_up = GetPowerUpResult();
+			if (power_up)
+			{
+				InitPowerUpSystem();
+				SpellGesturePacket.Gesture = power_up;
+				GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_23);
+			}
+		}
+		HandPhysicsInfo physics = GGame::g_game->MyInterface()->hand.Get()->HandPhysics;
+		GGame::g_game->SetPacket(PACKET_TYPE_SET_HAND_PHYSICS, physics);
+		GGame::g_game->SetPacket(PACKET_TYPE_UPDATE_HAND_POSITION, pos, &physics.HandPos,
+		                         (unsigned char)InterfaceActionStartPacketSequence());
+	}
+	SpellGesturePacket.SetCastPosition(pos);
+	GGame::g_game->SetPacket(PACKET_TYPE_APPLY_COORD_TO_HAND_OBJECT, &SpellGesturePacket);
+	InterfaceActionAppliedTurn();
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionTappedObject(Object* object)
+{
+	if (object)
+	{
+		GLeashStatus* leash_status = status->LeashStatus;
+		if (!leash_status->Activated || leash_status->ObjectAttachedTo || !object->IsReward())
+		{
+			SetRClickedObject(object);
+		}
+	}
+	GLeashStatus* leash_status = status->LeashStatus;
+	if (leash_status->Activated && !leash_status->ObjectAttachedTo && object->ValidAsInterfaceTarget() == 1 &&
+	    object->ValidAsInterfaceLeashTarget() && InterfaceActionApplyLeash(object) == 1)
+	{
+		flags.Flags = 0;
+		ResetActionState();
+		return true;
+	}
+	return InterfaceActionActualTap(object);
+}
+
+bool32_t GInterface::InterfaceActionActualTap(Object* object)
+{
+	if (status->LeashStatus->ObjectAttachedTo != object)
+	{
+		if ((InInfluence || !object->InterfaceMustBeInInfluenceForInteraction()) &&
+		    object->InterfaceValidToTap(status) == 1 && !object->IsCannotBePickedUp())
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_TAP_OBJECT, (unsigned long)object->GetIndexOffset());
+		}
+		flags.Flags = 0;
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionApplyLeash(Object* object)
+{
+	if (!object)
+	{
+		return false;
+	}
+	Creature* creature = GetPlayer()->GetCreature();
+	if (!creature || creature->GetInterfaceStatusLeashOn() != status || IsCreatureBeingTeleported(creature))
+	{
+		return false;
+	}
+	GGame::g_game->SetPacket(PACKET_TYPE_LEASH_ACT_ON_OBJECT, (unsigned long)object->GetIndexOffset());
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionApplyMapPos(const MapCoords& coords)
+{
+	if (coords.x == 0 && coords.z == 0 && coords.altitude == 0.0f)
+	{
+		return true;
+	}
+	GLeashStatus* leash_status = status->LeashStatus;
+	if (leash_status->Activated && !leash_status->ObjectAttachedTo)
+	{
+		Creature* creature = GetPlayer()->GetCreature();
+		if (creature && !IsCreatureBeingTeleported(creature))
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_LEASH_ACT_ON_MAP_COORD, coords);
+			flags.Flags = 0;
+			return true;
+		}
+	}
+	if (GGame::g_game->GameLists.puzzle_game.Get())
+	{
+		PuzzleGame::InterfaceClickForChess(coords);
+	}
+	PuzzleGame::AppliedMapPos = coords;
+	return true;
+}
+
+Object* GInterface::InterfaceActionCheckPosForApplyObject(const MapCoords& coords)
+{
+	if (!HandIsOverLand)
+	{
+		return NULL;
+	}
+	MapCoords handPos(HandPosOnLand);
+	if (handPos.x == 0 && handPos.z == 0 && handPos.altitude == 0.0f)
+	{
+		return NULL;
+	}
+	if (handPos.IsWater())
+	{
+		LHPoint   fishPos = Collide.pos.ConvertToLHPoint();
+		FishRush* fish = FishRush::CollideWithFish(&fishPos);
+		if (fish)
+		{
+			FOREACH_LH_LIST_HEAD(FishFarm, farm, GGame::g_game->GameLists.FishFarms)
+			{
+				if ((void*)farm->field_0x88 == (void*)fish)
+				{
+					Collide.SetObject(farm, FLT_MAX);
+					return farm;
+				}
+			}
+		}
+	}
+	int16_t firstX = (int16_t)((handPos.x - CHECK_POS_HALF_CELL) >> CHECK_POS_CELL_SHIFT);
+	int16_t lastX = (int16_t)((handPos.x + CHECK_POS_HALF_CELL) >> CHECK_POS_CELL_SHIFT);
+	int16_t firstZ = (int16_t)((handPos.z - CHECK_POS_HALF_CELL) >> CHECK_POS_CELL_SHIFT);
+	int16_t lastZ = (int16_t)((handPos.z + CHECK_POS_HALF_CELL) >> CHECK_POS_CELL_SHIFT);
+	Object* nearest = NULL;
+	float   nearestDistance = CHECK_POS_MAX_DISTANCE;
+	for (int cellX = firstX; cellX <= lastX; cellX++)
+	{
+		for (int cellZ = firstZ; cellZ <= lastZ; cellZ++)
+		{
+			MapCoords cellCoords;
+			cellCoords.SetupMapXZ(cellX, cellZ);
+			if (!cellCoords.InBounds())
+			{
+				continue;
+			}
+			for (MapCellIterator it = cellCoords.GetFirstIterator(); it.object != NULL;)
+			{
+				Object* object = it.object;
+				if (!dynamic_cast<Fragment*>(object))
+				{
+					float distance = handPos.GetDistance(object->Pos);
+					if (distance < nearestDistance)
+					{
+						nearestDistance = distance;
+						nearest = object;
+					}
+				}
+				it.object = object->GetMapChild(*it.cell);
+				it.MoveToMobileObsIfNeededAndPoss();
+			}
+		}
+	}
+	HandRadius = coords.GetDistance(handPos);
+	if (nearest && nearestDistance <= HandRadius)
+	{
+		Collide.SetObject(nearest, FLT_MAX);
+		return nearest;
+	}
+	return NULL;
+}
+
+bool32_t GInterface::InterfaceActionDoubleApply()
+{
+	Object* object = Collide.object;
+	if (!object)
+	{
+		object = InterfaceActionCheckPosForApplyObject(Collide.pos);
+	}
+	if (object)
+	{
+		Creature* creature = GetPlayer()->GetCreature();
+		if (creature && creature->GetPlayer() == GetPlayer())
+		{
+			GInterfaceStatus* other = GetPlayer()->GetNextInterfaceStatus(NULL);
+			while (other && !other->LeashStatus->ObjectAttachedTo)
+			{
+				other = GetPlayer()->GetNextInterfaceStatus(other);
+			}
+			if (other)
+			{
+				GameThingWithPos* attached = other->LeashStatus->ObjectAttachedTo;
+				if (attached == object || object == creature)
+				{
+					GGame::g_game->SetPacket(PACKET_TYPE_LEASH_TO_OBJECT, 0UL);
+				}
+			}
+			else if (object != creature && object->ValidAsInterfaceTarget() == 1 &&
+			         creature->GetInterfaceStatusLeashOn() == status)
+			{
+				if (dynamic_cast<OneOffSpellSeed*>(object))
+				{
+					InterfaceActionActualTap(object);
+				}
+				else if (object->ValidAsInterfaceLeashTarget())
+				{
+					GGame::g_game->SetPacket(PACKET_TYPE_LEASH_TO_OBJECT, (unsigned long)object->GetIndexOffset());
+				}
+			}
+		}
+	}
+	flags.Flags = 0;
+	ResetActionState();
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStartLeashInteract()
+{
+	CHand*            my_hand = GGame::g_game->MyInterface()->hand.Get();
+	LHPoint           hand_pos = my_hand->position;
+	LH3DCreature*     creature3d = GGame::g_game->MyPlayer()->GetCreature()->GetCreature3D();
+	GameThingWithPos* attached = status->LeashStatus->ObjectAttachedTo;
+	if (attached)
+	{
+		Leash0x19c->Init(creature3d->GetBonePos(creature3d->HeadGrowBone), &hand_pos);
+		Leash0x19c->Radius = LocalLeash->Radius;
+		Leash0x19c->TextureV0 = LocalLeash->TextureV0;
+		Leash0x19c->TextureV1 = LocalLeash->TextureV1;
+		Leash0x19c->UnusedStyleFlag = LocalLeash->UnusedStyleFlag;
+		Leash0x19c->TextureScale = LocalLeash->TextureScale;
+		Leash0x19c->RestLength = LocalLeash->RestLength * INTERFACE_LEASH_FORCE_SCALE;
+		Leash0x19c->TautLength = LocalLeash->TautLength * INTERFACE_LEASH_FORCE_SCALE;
+		Leash0x19c->MaxLength = LocalLeash->MaxLength * INTERFACE_LEASH_FORCE_SCALE;
+
+		LHPoint attached_pos = attached->Pos.ConvertToLHPoint();
+		Leash0x1a0->Init(&attached_pos, &hand_pos);
+		Leash0x1a0->Radius = LocalLeash->Radius;
+		Leash0x1a0->TextureV0 = LocalLeash->TextureV0;
+		Leash0x1a0->TextureV1 = LocalLeash->TextureV1;
+		Leash0x1a0->UnusedStyleFlag = LocalLeash->UnusedStyleFlag;
+		Leash0x1a0->TextureScale = LocalLeash->TextureScale;
+		Leash0x1a0->RestLength = INTERFACE_LEASH_TO_OBJECT_REST_LENGTH;
+		Leash0x1a0->TautLength = INTERFACE_LEASH_TO_OBJECT_TAUT_LENGTH;
+		Leash0x1a0->MaxLength = INTERFACE_LEASH_TO_OBJECT_MAX_LENGTH;
+		SetActionState(INTERFACE_ACTION_STATE_LEASH_INTERACT);
+	}
+	return true;
 }
