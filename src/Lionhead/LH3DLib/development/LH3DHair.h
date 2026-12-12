@@ -37,6 +37,8 @@ struct LH3DHair
 
 	// BW1W120 00847890 BW1M119 01040b30 (LHCombined Release)
 	void ReadBinary(LHFile* file, uint32_t param_3, uint32_t point_count, HairGroup* group);
+	// BW1W120 00847060 BW1M119 inlined (LHCombined Release)
+	void Draw();
 };
 
 #endif /* BW1_DECOMP_LH3D_HAIR_INCLUDED_H */

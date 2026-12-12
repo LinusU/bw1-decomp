@@ -37,6 +37,8 @@ struct HairGroup
 	void Init(long param_1);
 	// BW1W120 00848180 BW1M119 01138420 (LHCombined Release)
 	void ReadBinary(LHFile* file);
+	// BW1W120 00847ce0 BW1M119 inlined (LHCombined Release)
+	void Draw();
 	// BW1W120 00848040 BW1M119 011399c0 (LHCombined Release)
 	void WriteBinary(LHFile* file);
 };

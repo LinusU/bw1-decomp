@@ -89,3 +89,24 @@ void HairGroup::ReadBinary(LHFile* file)
 	}
 	field_0x0 = Count0x5c != 0;
 }
+
+// BW1W120 00847ce0 BW1M119 inlined
+void HairGroup::Draw()
+{
+	if (field_0x0 && Count0x5c != 0)
+	{
+		for (int i = 0; i < HairCount; i++)
+		{
+			hairs[i].Draw();
+		}
+	}
+}
+
+// BW1W120 00848390 BW1M119 0103e910
+void LH3DObjectHair::Draw() const
+{
+	for (long i = 0; i < HairCount; i++)
+	{
+		hairs[i]->Draw();
+	}
+}
