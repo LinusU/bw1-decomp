@@ -161,3 +161,13 @@ void GParticleContainer::Draw()
 		psys->Draw(true);
 	}
 }
+
+// BW1W120 0063e0d0 BW1M119 01029870
+void GParticleContainer::DrawParticleContainers()
+{
+	for (GParticleContainer* container = GGame::g_game->GameLists.ParticleContainers.head; container != NULL;
+	     container = container->next)
+	{
+		container->Draw();
+	}
+}
