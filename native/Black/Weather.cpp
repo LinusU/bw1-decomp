@@ -379,3 +379,22 @@ void GClimate::MoveStormByWind(LH3DStorm* storm, float time)
 	storm->Info.Pos.x += (float)weather.WindX * time;
 	storm->Info.Pos.z += (float)weather.WindZ * time;
 }
+
+// BW1W120 007731b0 BW1M119 015a7480
+GClimate* GClimate::GetClimateWithId(long id)
+{
+	for (LHLinkedNode<GClimate*>* node = GGame::g_game->GameLists.climates.GetStart(); node != NULL;
+	     node = node->next.Get())
+	{
+		GClimate* climate = node->payload;
+		if (climate == NULL)
+		{
+			return NULL;
+		}
+		if (climate->Id == id)
+		{
+			return climate;
+		}
+	}
+	return NULL;
+}
