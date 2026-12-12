@@ -127,6 +127,12 @@ void GInterface::SetActive(bool32_t active)
 	StopAllImmersion();
 }
 
+// BW1W120 005cee20 BW1M119 01362470
+bool32_t GInterface::InGameEditor() const
+{
+	return false;
+}
+
 // BW1W120 005ce2e0 BW1M119 01076df0
 bool32_t GInterface::IsActive() const
 {
