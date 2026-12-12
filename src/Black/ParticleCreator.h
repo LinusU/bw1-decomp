@@ -8,6 +8,7 @@
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST */
 #include <re_common.h>        /* For bool32_t */
 
+#include "GJBitmap.h"   /* For class GJBitmap */
 #include "Persistent.h" /* For class Persistent */
 
 // Forward Declares
@@ -19,7 +20,7 @@ class ParticleLightMap;
 class AtomCore;
 class Chain;
 class FloatProvider;
-class GJBitmap;
+struct LH3DTexture;
 struct LH3DCamera;
 struct LH3DMesh;
 class LH3DObject;
@@ -65,6 +66,9 @@ public:
 	virtual GJBitmap* GetBitmap() { return NULL; }
 	// BW1W120 006a88f0 BW1M119 013e7f10
 	virtual bool32_t IsParticleBaseChainCreator() { return false; }
+
+	// BW1W120 006a85e0 BW1M119 inlined
+	void InitAtomColour(AtomCore* core);
 
 	bool  LoopAnim;
 	bool  UsePlayerColor;
@@ -288,14 +292,7 @@ public:
 	// BW1W120 006aa5a0 BW1M119 01444760
 	LH3DMist* CreateLH3DMist();
 
-	uint32_t    field_0x34;
-	uint32_t    field_0x38;
-	uint32_t    field_0x3c;
-	uint32_t    field_0x40;
-	uint32_t    field_0x44;
-	uint32_t    field_0x48;
-	uint32_t    field_0x4c;
-	uint32_t    field_0x50;
+	GJBitmap    Bitmap;
 	long        Pitch;
 	long        NumFramesInFile;
 	long        NumFramesInUse;
@@ -411,35 +408,35 @@ public:
 	// BW1W120 006aa070 BW1M119 0101d0b0
 	virtual LH3DSprite* CreateSprite();
 
-	uint32_t    field_0x34;
-	uint32_t    field_0x38;
-	std::string TextureFileName;
-	long        NumFrames;
-	bool        UseAdditiveAlpha;
-	bool        MaterialUpdateZBuffer;
-	bool        MaterialSetDoubleSided;
-	uint8_t     field_0x53;
-	uint32_t    field_0x54;
-	float       FrameRate;
-	float       StretchVertically;
-	float       SpriteOriginX;
-	float       SpriteOriginY;
-	long        NumSpritesPerRow;
-	long        ScaleAlpha;
-	long        InitFrame;
-	long        FileOffset;
-	bool        PlayAnim;
-	bool        UseLandscapeColor;
-	bool        RandomiseScale;
-	bool        RandomiseInitFrame;
-	bool        SetHorozontal;
-	bool        SetVertical;
-	bool        CentreAtBase;
-	bool        RandomiseFrameDirection;
-	uint8_t     field_0x80;
-	bool        IgnoreRotation;
-	uint8_t     field_0x82;
-	uint8_t     field_0x83;
+	LH3DTexture*  Texture;
+	LH3DMaterial* Material;
+	std::string   TextureFileName;
+	long          NumFrames;
+	bool          UseAdditiveAlpha;
+	bool          MaterialUpdateZBuffer;
+	bool          MaterialSetDoubleSided;
+	uint8_t       field_0x53;
+	uint32_t      field_0x54;
+	float         FrameRate;
+	float         StretchVertically;
+	float         SpriteOriginX;
+	float         SpriteOriginY;
+	long          NumSpritesPerRow;
+	long          ScaleAlpha;
+	long          InitFrame;
+	long          FileOffset;
+	bool          PlayAnim;
+	bool          UseLandscapeColor;
+	bool          RandomiseScale;
+	bool          RandomiseInitFrame;
+	bool          SetHorozontal;
+	bool          SetVertical;
+	bool          CentreAtBase;
+	bool          RandomiseFrameDirection;
+	uint8_t       field_0x80;
+	bool          IgnoreRotation;
+	uint8_t       field_0x82;
+	uint8_t       field_0x83;
 	// BW1W120 006aa0d0 BW1M119 0101e9f0
 	Particle3DSprite* CreateParticle3DSprite(AtomCore* core);
 };
@@ -471,14 +468,7 @@ public:
 	// BW1W120 006a9d40 BW1M119 01445c90
 	virtual GJBitmap* GetBitmap();
 
-	uint32_t    field_0x34;
-	uint32_t    field_0x38;
-	uint32_t    field_0x3c;
-	uint32_t    field_0x40;
-	uint32_t    field_0x44;
-	uint32_t    field_0x48;
-	uint32_t    field_0x4c;
-	uint32_t    field_0x50;
+	GJBitmap    Bitmap;
 	std::string TextureFileName;
 	long        Pitch;
 	long        NumFramesInFile;
