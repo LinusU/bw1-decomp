@@ -47,6 +47,8 @@ public:
 		}
 		Messages = NULL;
 	}
+	// BW1W120 005d9fb0 BW1M119 0109e0a0
+	bool Add(INTERFACE_MESSAGE_TYPES param_1, GInterfaceCollide* param_2);
 	// BW1W120 005d9f10 BW1M119 0109e1e0
 	bool Add(INTERFACE_MESSAGE_TYPES param_1, GInterfaceCollide* param_2, LHCoord* param_3);
 };
