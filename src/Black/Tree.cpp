@@ -82,8 +82,14 @@ GTreeInfo GTreeInfo::Infos[TREE_INFO_LAST];
 static int   SwayTimer;
 static float SwayPhase[TREE_NUM_ANGLES];
 static float SwaySpeed[TREE_NUM_ANGLES];
+#ifdef BW1_NATIVE
+// Field::Draw reads these tables as well.
+float SwayX[TREE_NUM_ANGLES];
+float SwayZ[TREE_NUM_ANGLES];
+#else
 static float SwayX[TREE_NUM_ANGLES];
 static float SwayZ[TREE_NUM_ANGLES];
+#endif
 static int   Brightness = -1;
 static float ForestSearchRadius = 25.0f;
 static float FireAlpha;
