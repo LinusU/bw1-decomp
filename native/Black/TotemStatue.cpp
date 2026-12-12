@@ -93,3 +93,9 @@ void TotemStatue::CallVirtualFunctionsForCreation(const MapCoords&)
 	field_0x94 = WorshipSpeed2;
 }
 
+// BW1W120 00737a70 BW1M119 0154c6e0
+MESH_LIST GTotemStatueInfo::GetMesh() const
+{
+	return (MESH_LIST)field_0x120;
+}
+
