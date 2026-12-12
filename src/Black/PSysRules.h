@@ -1141,7 +1141,7 @@ public:
 	float    BlendTimeVel;
 	float    YParam_YOffset;
 	float    YParam_RZeroHeight;
-	uint32_t field_0x4c;
+	float    field_0x4c;
 };
 static_assert(sizeof(UR_VortexAttract::AtomData) == 0x3c, "Data type is of wrong size");
 static_assert(sizeof(UR_VortexAttract) == 0x50, "Data type is of wrong size");
@@ -4279,7 +4279,7 @@ public:
 	uint8_t     field_0x5f;
 	float       MaxUVChange;
 	float       MaxVertexChange;
-	uint32_t    field_0x68;
+	float       field_0x68;
 	bool        ClampToLandscape;
 	bool        DoRaiseAboveLandscape;
 	uint8_t     field_0x6e;
@@ -4288,7 +4288,7 @@ public:
 	float       RaiseAboveLandscapeRadius;
 	float       AlphaFadeIn;
 	float       AlphaFadeOut;
-	uint32_t    field_0x80;
+	float       field_0x80;
 	float       Scale;
 	bool        UseLighting;
 	uint8_t     field_0x89;
