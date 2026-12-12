@@ -529,6 +529,12 @@ bool PSysManager::NetUnsafeIsMyInterfaceCasting()
 	return static_cast<Spell*>(OwnerSpell)->NetUnsafeIsMyInterfaceCasting() == 1;
 }
 
+// BW1W120 006735d0 BW1M119 inlined
+LHPoint PSysManager::GetNetUnsafePos()
+{
+	return GGame::g_game->MyInterface()->hand.Get()->position;
+}
+
 // BW1W120 00673560 BW1M119 inlined
 bool PSysManager::IsCreatureCasting()
 {
