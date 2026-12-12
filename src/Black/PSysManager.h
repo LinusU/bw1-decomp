@@ -138,8 +138,12 @@ public:
 	bool32_t SpellEvent(const SpellEventInfo& info) const;
 	// BW1W120 00673540 BW1M119 0101bb40
 	bool NetUnsafeIsMyInterfaceCasting();
+	// BW1W120 00673560 BW1M119 inlined
+	bool IsCreatureCasting();
 	// BW1W120 00673580 BW1M119 013e4190
 	bool IsHumanPlayerCasting();
+	// BW1W120 006735a0 BW1M119 inlined
+	bool IsScriptCasting();
 	// BW1W120 006735d0 BW1M119 013e4040
 	LHPoint GetNetUnsafePos();
 	// BW1W120 00673600 BW1M119 0101bae0

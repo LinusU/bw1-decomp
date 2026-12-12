@@ -529,6 +529,26 @@ bool PSysManager::NetUnsafeIsMyInterfaceCasting()
 	return static_cast<Spell*>(OwnerSpell)->NetUnsafeIsMyInterfaceCasting() == 1;
 }
 
+// BW1W120 00673560 BW1M119 inlined
+bool PSysManager::IsCreatureCasting()
+{
+	if (OwnerSpell == NULL)
+	{
+		return false;
+	}
+	return static_cast<Spell*>(OwnerSpell)->IsCreatureCasting() == 1;
+}
+
+// BW1W120 006735a0 BW1M119 inlined
+bool PSysManager::IsScriptCasting()
+{
+	if (OwnerSpell == NULL)
+	{
+		return false;
+	}
+	return static_cast<Spell*>(OwnerSpell)->IsScriptCasting() == 1;
+}
+
 // BW1W120 00673580 BW1M119 013e4190
 bool PSysManager::IsHumanPlayerCasting()
 {
