@@ -553,6 +553,77 @@ uint32_t Morphable::LoadMesh(char* param_2, int param_3)
 	return 1;
 }
 
+namespace
+{
+// The texture of the mesh blends between the neutral mesh and the good or evil one, in 256ths.
+const float MORPH_TEXTURE_BLEND_SCALE = 256.0f;
+const int   MORPH_MESH_NEUTRAL = 1;
+const int   MORPH_MESH_EVIL = 2;
+const int   MORPH_MESH_GOOD = 3;
+// How far to either side the creature has to be before its hair changes to the extreme style.
+const double HAIR_EXTREME_EVIL_GOOD = 0.95;
+enum
+{
+	HAIR_STYLE_NORMAL = 0,
+	HAIR_STYLE_EVIL = 1,
+	HAIR_STYLE_GOOD = 2,
+};
+} // namespace
+
+// BW1W120 00619500 BW1M119 0110f960
+void Morphable::MorphTexture()
+{
+	int   target_mesh;
+	float evil_good_amount;
+	if (EvilGood < 0.0f)
+	{
+		target_mesh = meshes[MORPH_MESH_EVIL] != NULL ? MORPH_MESH_EVIL : MORPH_MESH_NEUTRAL;
+		evil_good_amount = -EvilGood;
+	}
+	else
+	{
+		target_mesh = meshes[MORPH_MESH_GOOD] != NULL ? MORPH_MESH_GOOD : MORPH_MESH_NEUTRAL;
+		evil_good_amount = EvilGood;
+	}
+
+	LH3DMesh* mesh = meshes[0];
+	if (mesh->SkinCount > 0)
+	{
+		unsigned long blend = (unsigned long)(int)(evil_good_amount * MORPH_TEXTURE_BLEND_SCALE);
+		for (int skin = 0; skin < mesh->SkinCount; skin = skin + 1, mesh = meshes[0])
+		{
+			LH3DTexture* texture = mesh->skins[skin];
+			LH3DSRAMTex* dest = texture->GetSRamTex();
+			LH3DSRAMTex* from = meshes[MORPH_MESH_NEUTRAL]->skins[skin]->GetSRamTex();
+			LH3DSRAMTex* to = meshes[target_mesh]->skins[skin]->GetSRamTex();
+			dest->Blend(blend, from, to);
+			uint32_t type = texture->Flags & LH3D_TEXTURE_FLAGS_TYPE_MASK;
+			if (type == LH3D_TEXTURE_TYPE_NAMED || type == LH3D_TEXTURE_TYPE_SYSTEM_MEMORY)
+			{
+				texture->ReloadPending = true;
+			}
+		}
+	}
+
+	for (int group = 0; group < HairGroupCount; group++)
+	{
+		HairGroup* hair_group = HairGroups[group];
+		hair_group->EvilGood = EvilGood;
+		if (EvilGood < -HAIR_EXTREME_EVIL_GOOD)
+		{
+			hair_group->Style = HAIR_STYLE_EVIL;
+		}
+		else if (EvilGood > HAIR_EXTREME_EVIL_GOOD)
+		{
+			hair_group->Style = HAIR_STYLE_GOOD;
+		}
+		else
+		{
+			hair_group->Style = HAIR_STYLE_NORMAL;
+		}
+	}
+}
+
 // BW1W120 00619100 BW1M119 0110fba0
 void Morphable::MorphAnims()
 {

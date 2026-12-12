@@ -22,9 +22,9 @@ struct HairGroup
 	float     field_0x50[0x3];
 	uint32_t  Count0x5c;
 	uint32_t  field_0x60;
-	uint32_t  field_0x64;
+	float     EvilGood;
 	uint32_t  field_0x68;
-	uint32_t  field_0x6c;
+	int       Style;
 	uint32_t  field_0x70;
 	LH3DHair* hairs;
 	uint32_t  field_0x78;

@@ -60,8 +60,8 @@ void HairGroup::Init(long param_1)
 		field_0x44[i] = 0.5f;
 		field_0x50[i] = 0.05f;
 	}
-	field_0x6c = 0;
-	field_0x64 = 0;
+	Style = 0;
+	EvilGood = 0;
 }
 
 // BW1W120 00848180 BW1M119 01138420
