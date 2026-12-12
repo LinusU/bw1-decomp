@@ -12,6 +12,8 @@
 #include <Black/LiquidParticle.h>
 #include <Lionhead/LH3DLib/development/Leash.h>
 #include <Black/InterfaceStatus.h>
+#include <Black/Player.h>
+#include <Lionhead/LHMultiplayer/ver4.0/LHPlayer.h>
 
 // BW1W120 005ce130 BW1M119 01363f90
 GInterface::GInterface()
@@ -181,4 +183,19 @@ bool32_t GInterface::IsPlayBack(unsigned long task) const
 		return false;
 	}
 	return IsSpecificPlayback;
+}
+
+// The interface of the player who owns the game, as opposed to the other members of a team.
+// BW1W120 005d0690 BW1M119 0135ffe0
+bool32_t GInterface::IsLeaderInterface()
+{
+	if (player == NULL && GetPlayer()->GetHumanNumberInPlayer() == 0)
+	{
+		return true;
+	}
+	if (player == NULL)
+	{
+		return false;
+	}
+	return player->TeamMemberNumber == 1;
 }
