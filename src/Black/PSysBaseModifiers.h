@@ -38,6 +38,10 @@ public:
 	// BW1W120 00675b80 BW1M119 013ef070
 	virtual void ModifyAtomCore(AtomCore* core) const {}
 
+	// Applies the modifier unless its condition rules the collection out. False asks for the modifier to be dropped.
+	// BW1W120 00675ad0 BW1M119 inlined
+	bool ApplyToCollection(AtomCollection* collection) const;
+
 	mutable short    ReferenceCount;
 	uint16_t         field_0xe;
 	uint32_t         Flags;
