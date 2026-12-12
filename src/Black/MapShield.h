@@ -59,6 +59,9 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* param_1);
 	// BW1W120 0072c020 BW1M119 0153cb40
 	virtual uint32_t SaveObject(LHOSFile& param_1, const MapCoords* param_2);
+	virtual void     ProcessShield() = 0;
+	virtual void     DrawShield() = 0;
+	virtual bool     IsPointDefinietlyWithinShieldVolume(const MapCoords& pos) = 0;
 
 	// Constructors
 

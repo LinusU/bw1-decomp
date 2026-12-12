@@ -31,6 +31,8 @@ class SpellShield : public SpellWithObjects
 public:
 	// BW1W120 0072ba00 BW1M119 0153b560
 	static Spell* IsPointInAShield(const MapCoords& pos, SHIELD_TYPE type);
+	// BW1W120 0072b990 BW1M119 0100f6e0
+	static bool IsThingShieldedFromReactionInitiator(GameThingWithPos* thing, GameThingWithPos* initiator);
 
 	uint8_t field_0xf4[0x18];
 
