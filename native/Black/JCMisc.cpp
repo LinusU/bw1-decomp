@@ -84,3 +84,13 @@ void Intro::SetPosKiddos(LHPoint* pos)
 		bw1_trap_missing_function("Intro::SetPosKiddos placing the kiddos on the intro hand [BW1W120 005dfce0]");
 	}
 }
+
+// Only the case without a running intro is native so far; running the intro scenes traps.
+// BW1W120 005df640 BW1M119 01018e00
+void Intro::Process()
+{
+	if (IntroState != INTRO_STATE_NONE)
+	{
+		bw1_trap_missing_function("Intro::Process running the intro scenes [BW1W120 005df640]");
+	}
+}
