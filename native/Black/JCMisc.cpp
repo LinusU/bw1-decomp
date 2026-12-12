@@ -17,6 +17,8 @@ LH3DTexture* PlayerSymbol::TattooTexture;
 // BW1W120 00d19c3c
 LH3DTexture* PlayerSymbol::SymbolsTexture;
 
+extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
+
 namespace
 {
 enum
@@ -71,4 +73,14 @@ void Intro::ReleaseAll()
 	IntroBoat = NULL;
 	g_b_grosse_merde = GROSSE_MERDE_OFF;
 	IntroState = INTRO_STATE_NONE;
+}
+
+// Only the case without the intro hand is native so far; placing the kiddos on the intro hand traps.
+// BW1W120 005dfce0 BW1M119 01091e20
+void Intro::SetPosKiddos(LHPoint* pos)
+{
+	if (IntroHandObject != NULL && IntroBoat != NULL)
+	{
+		bw1_trap_missing_function("Intro::SetPosKiddos placing the kiddos on the intro hand [BW1W120 005dfce0]");
+	}
 }
