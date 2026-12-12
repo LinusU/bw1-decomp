@@ -1,6 +1,8 @@
 #ifndef BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 #define BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 
+#include <chlasm/Enum.h> /* For enum DYK_CATEGORY */
+
 #include "PictureRoom.h"
 
 struct CallbackData;
@@ -12,6 +14,8 @@ public:
 	// TODO: Instance members are not recovered. Do not instantiate using this partial declaration.
 	// BW1W120 00e01e44
 	static int HistoryPage;
+	// BW1W120 00e01e6c
+	static uint32_t DidYouKnowCount[DYK_LAST];
 	// BW1W120 0078ce70 BW1M119 012a79e0
 	static void DYKSave(GameOSFile& file);
 	// BW1W120 0078d150 BW1M119 012a7540
