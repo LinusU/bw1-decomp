@@ -29,3 +29,15 @@ GParticleContainer::GParticleContainer(const MapCoords& coords, GameThingWithPos
 	}
 	DeferredDrawing = info->DeferredDrawing == 1;
 }
+
+// BW1W120 0063e410 BW1M119 01011210
+bool32_t GParticleContainer::Init(const MapCoords& coords, PARTICLE_TYPE type, float scale, long duration)
+{
+	Pos = coords;
+	LHPoint position(GUtils::ConvertWholeDistanceToMeters(coords.x), LH3DIsland::GetAltitude(coords) + coords.altitude,
+	                 GUtils::ConvertWholeDistanceToMeters(coords.z));
+	LHPoint velocity(0.0f, 0.0f, 0.0f);
+	TurnsRemaining = duration;
+	psys = PSysInterface::Create(NULL, type, position, velocity, scale, PSysInterface::NET_GAME_TYPE_GAME);
+	return psys != NULL;
+}
