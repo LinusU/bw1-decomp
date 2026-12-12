@@ -5,7 +5,9 @@
 #include <Black/Game.h>
 #include <Black/GameArea.h>
 #include <Black/Object.h>
+#include <Black/ObjectInfo.h>
 #include <Black/Utils.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>
 
 // BW1W120 00601080 BW1M119 015697d0
@@ -155,6 +157,30 @@ bool32_t MapCell::InBounds() const
 bool32_t MapCell::IsFixed()
 {
 	return FirstObjectFixed != NULL && (FirstObjectFixed->Flags & GAME_THING_WITH_POS_FLAG_FIXED) != 0;
+}
+
+// BW1W120 00601bd0 BW1M119 010345f0
+int MapCell::Collide()
+{
+	LandCell* land_cell = LH3DIsland::GetCell(GetX(), GetZ());
+	bool32_t  is_water = land_cell == NULL || land_cell->IsWater();
+	if (!InBounds())
+	{
+		return COLLIDE_TYPE_OFF_MAP;
+	}
+	int result = is_water ? COLLIDE_TYPE_WATER : COLLIDE_TYPE_LAND;
+	for (Object* object = FirstObjectFixed; object != NULL; object = object->GetMapChild(*this))
+	{
+		if (object->info->type == OBJECT_TYPE_FOREST_TREE)
+		{
+			result |= COLLIDE_TYPE_TREE;
+		}
+		else if (object->info->type == OBJECT_TYPE_FIELD)
+		{
+			result |= COLLIDE_TYPE_FIELD;
+		}
+	}
+	return result;
 }
 
 // Radius of the probe used to test a position against the collide data of the fixed objects in a cell.
