@@ -197,3 +197,18 @@ uint32_t GParticleContainer::Process()
 	psys->SetOrigin(Pos.GetLHPoint());
 	return psys->Process(info, GGameInfo::Info.MillisecondsPerGameTurn);
 }
+
+// BW1W120 0063e090 BW1M119 0106ac90
+void GParticleContainer::ProcessParticleContainers()
+{
+	GParticleContainer* next;
+	for (GParticleContainer* container = GGame::g_game->GameLists.ParticleContainers.head; container != NULL;
+	     container = next)
+	{
+		next = container->next;
+		if (container->IsAvailable() && container->Process() == GPARTICLE_CONTAINER_PROCESS_FINISHED)
+		{
+			container->ToBeDeleted(0);
+		}
+	}
+}
