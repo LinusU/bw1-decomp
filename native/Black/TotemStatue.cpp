@@ -133,3 +133,19 @@ void TotemStatue::SetPlayersCreature()
 	field_0xd4 = 1;
 }
 
+// BW1W120 00738130 BW1M119 0154e590
+void TotemStatue::AddToPlayer()
+{
+	if (GetTown() == NULL)
+	{
+		SetWorshipPercentage(0.0f);
+		return;
+	}
+	if (GetTown()->GetWorshipSite() != NULL)
+	{
+		SetYAngle(GUtils::Get3DAngleFromXZ(Pos, GetTown()->GetWorshipSite()->Pos) + HALF_PI_F);
+	}
+	SetPlayersCreature();
+	GetTown()->SetWorshipPercentage(0.0f);
+}
+
