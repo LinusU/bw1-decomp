@@ -15,6 +15,20 @@ public:
 };
 extern __declspec(dllimport) LHLogger LHSyslog;
 
+// A token is three 32-bit words, the last of them pointing at its text. Natively that word holds the offset of the
+// text from the parser instead, as the text is always in the token buffer.
+#if defined(BW1_NATIVE)
+#define LH_TOKEN_WORD(text)     ((int)((char*)(text) - (char*)this))
+#define LH_TOKEN_TEXT(word)     ((word) != 0 ? (const char*)this + (word) : (const char*)NULL)
+#define LH_TOKEN_PUSHBACK(word) ((char*)(intptr_t)(word))
+
+#else
+#define LH_TOKEN_WORD(text)     ((int)(text))
+#define LH_TOKEN_TEXT(word)     (word)
+#define LH_TOKEN_PUSHBACK(word) ((char*)(word))
+typedef const char* LHTokenText;
+#endif
+
 // Size of one LHEnumPair: 8 bytes on x86; natively the name pointer widens it.
 #if defined(BW1_NATIVE)
 #define LH_ENUM_PAIR_SIZE sizeof(LHEnumPair)
@@ -141,9 +155,16 @@ uint32_t LHParseFile::ParseEnumListInternal()
 	int         v7;
 	int         v19;
 	int         v20;
+#if defined(BW1_NATIVE)
+	int  token[3];
+	int& v21 = token[0];
+	int& v22 = token[1];
+	int& v23 = token[2];
+#else
 	int         v21;
 	int         v22;
-	const char* v23;
+	LHTokenText v23;
+#endif
 
 	v1 = 0;
 	v21 = 0;
@@ -161,7 +182,7 @@ uint32_t LHParseFile::ParseEnumListInternal()
 			v3 = v21;
 			if (v21 != 9)
 				break;
-			strcpy(EnumName, v23);
+			strcpy(EnumName, LH_TOKEN_TEXT(v23));
 			if (!GetNextTokenIgnoreComments(&v21))
 				return 0;
 			v3 = v21;
@@ -183,10 +204,10 @@ uint32_t LHParseFile::ParseEnumListInternal()
 		if (v21 != 9)
 			return 0;
 		v6 = v5 + 1;
-		((LHEnumPair*)EnumPairs)[v1].name = (char*)malloc(strlen(v23) + 1);
+		((LHEnumPair*)EnumPairs)[v1].name = (char*)malloc(strlen(LH_TOKEN_TEXT(v23)) + 1);
 		((LHEnumPair*)EnumPairs)[v1].value = v6;
 		v19 = v6;
-		strcpy(((LHEnumPair*)EnumPairs)[v1].name, v23);
+		strcpy(((LHEnumPair*)EnumPairs)[v1].name, LH_TOKEN_TEXT(v23));
 		if (!GetNextTokenIgnoreComments(&v21))
 			return 0;
 		v7 = v21;
@@ -201,7 +222,7 @@ uint32_t LHParseFile::ParseEnumListInternal()
 			{
 				Pushback.Type = v21;
 				Pushback.Value = v22;
-				Pushback.Text = (char*)v23;
+				Pushback.Text = LH_TOKEN_PUSHBACK(v23);
 			}
 			break;
 		case 4:
@@ -227,7 +248,7 @@ uint32_t LHParseFile::ParseEnumListInternal()
 				{
 					Pushback.Type = v21;
 					Pushback.Value = v22;
-					Pushback.Text = (char*)v23;
+					Pushback.Text = LH_TOKEN_PUSHBACK(v23);
 					if (!GetNextTokenIgnoreComments(&v21))
 						return 0;
 					v7 = v21;
@@ -241,7 +262,7 @@ uint32_t LHParseFile::ParseEnumListInternal()
 			if (v21 != 9)
 				return 0;
 		LABEL_26:
-			if (!FindEnumValLinear(v23, (uint32_t*)&v20))
+			if (!FindEnumValLinear(LH_TOKEN_TEXT(v23), (uint32_t*)&v20))
 				return 0;
 			((LHEnumPair*)EnumPairs)[v1].value += v20;
 			v19 = ((LHEnumPair*)EnumPairs)[v1].value;
@@ -344,7 +365,7 @@ uint32_t LHParseFile::GetNextToken(int* token_out)
 			} while (n);
 		}
 		token[v10] = 0;
-		token_out[2] = (int)token;
+		token_out[2] = LH_TOKEN_WORD(token);
 		token_out[1] = 0;
 		if (!strcmp("enum", token))
 			token_out[0] = 6;
@@ -402,7 +423,7 @@ uint32_t LHParseFile::GetNextToken(int* token_out)
 		char* v30 = token;
 		v30[v24] = 0;
 		long v31 = strtol(v30, &v39, v17_hex != 0 ? 16 : 10);
-		token_out[2] = (int)v30;
+		token_out[2] = LH_TOKEN_WORD(v30);
 		token_out[1] = v31;
 		token_out[0] = 8;
 		return 1;
@@ -487,7 +508,7 @@ uint32_t LHParseFile::GetNextToken(int* token_out)
 		token[1] = 0;
 		token[0] = v38;
 		token_out[1] = 0;
-		token_out[2] = (int)token;
+		token_out[2] = LH_TOKEN_WORD(token);
 		token_out[0] = 9;
 		return 1;
 	}
