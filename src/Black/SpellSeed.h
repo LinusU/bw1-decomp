@@ -18,6 +18,7 @@ class Base;
 class EffectValues;
 class GInterfaceStatus;
 class GMagicInfo;
+class GSpellSeedInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
@@ -36,13 +37,15 @@ class SpellSeed : public Object
 {
 public:
 	uint8_t                 SpellSeedFlags; /* 0x54 */
-	uint8_t                 field_0x55[0x7];
-	LHPTR<WorshipSpellIcon> Icon; /* 0x5c */
+	uint8_t                 field_0x55[0x3];
+	const GSpellSeedInfo*   SeedInfo; /* 0x58 */
+	LHPTR<WorshipSpellIcon> Icon;     /* 0x5c */
 	uint8_t                 field_0x60[0x28];
 	float                   DurationMultiplier; /* 0x88 */
 	float                   PSysPower;          /* 0x8c */
 	uint8_t                 DrawnInHand;        /* 0x90 */
-	uint8_t                 field_0x91[0xb];
+	uint8_t                 field_0x91[0x7];
+	uint32_t                HandDrawDelay; /* 0x98 */
 	LHListNode<SpellSeed>   next; /* 0x9c */
 
 	// Override methods
@@ -165,6 +168,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 007290e0 BW1M119 inlined
+	const GSpellSeedInfo* GetSpellSeedInfo() const { return SeedInfo; }
 	// BW1W120 007290f0 BW1M119 015327e0
 	GMagicInfo* GetMagicInfo() const;
 	// BW1W120 007285e0 BW1M119 01534330
