@@ -31,6 +31,9 @@ public:
 	// BW1W120 005ce2a0 BW1M119 01370590
 	virtual ~GInterfaceMessageBuffer();
 
+	// BW1W120 inlined BW1M119 inlined
+	GInterfaceMessageBuffer() : Messages(NULL), Capacity(0), Count(0), field_0x10(0) {}
+
 	// Non-virtual methods
 
 	// BW1W120 005d9e80 BW1M119 01370430
