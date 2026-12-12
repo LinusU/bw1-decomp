@@ -1,6 +1,12 @@
 // Native, non-matching implementations of the GInterface action states that upstream has not decompiled yet.
+#include <Black/ControlHand.h>
 #include <Black/Game.h>
+#include <Black/HandStateHolding.h>
 #include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/Object.h>
+#include <Black/PSysGlobal.h>
+#include <Black/Packet.h>
 
 // The lock bits in the first byte of GInterfaceFlags::Flags.
 static const uint32_t LOCK_FLAGS_MASK = 0xff;
@@ -51,6 +57,265 @@ bool32_t GInterface::InterfaceActionStateNormal()
 		{
 			InterfaceActionSetLandscapeMovement();
 		}
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateLockedSelect()
+{
+	if (flags.ApplyLockOff)
+	{
+		Object* object = Collide.object;
+		if (!object)
+		{
+			InterfaceActionForceToNormal();
+			return true;
+		}
+		flags.Flags = 0;
+		flags.Locked = 1;
+		object->GetReadyForNetworkUnfriendlyEndLockedSelect();
+		return InterfaceActionStateWaitForSelectLockOff();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateCleanLockedSelect()
+{
+	Object* object = Collide.object;
+	if (object && !(object->GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		object->GetReadyForNetworkUnfriendlyEndLockedSelect();
+		object->NetworkUnfriendlyEndLockedSelect();
+		GGame::g_game->SetPacket(PACKET_TYPE_END_LOCKED_SELECT, (unsigned long)object->GetIndexOffset());
+	}
+	PSysGlobal::StopMultiPickup(status);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateUsingRecSystem()
+{
+	if (!flags.SelectLockOff && !flags.ApplyLockOff)
+	{
+		return true;
+	}
+	flags.Flags = 0;
+	StopUsingRSystem();
+	bool32_t result;
+	if (ActionState == INTERFACE_ACTION_STATE_USING_REC_SYSTEM)
+	{
+		result = InterfaceActionHandObjectApplyToPos();
+	}
+	else if (ActionState == INTERFACE_ACTION_STATE_USING_CONT_REC_SYSTEM)
+	{
+		result = InterfaceActionHandObjectApplyToObject();
+	}
+	else
+	{
+		result = InterfaceActionStateNormal();
+	}
+	ResetActionState();
+	return result;
+}
+
+bool32_t GInterface::InterfaceActionStateCleanRSystem()
+{
+	flags.Flags = 0;
+	StopUsingRSystem();
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForSelectLocked()
+{
+	Object* object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	if (object->IsInHandInteract())
+	{
+		SetActionState(INTERFACE_ACTION_STATE_LOCKED_SELECT);
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForGive()
+{
+	if (!flags.WaitForGive)
+	{
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateCleanGive()
+{
+	flags.ClearWaitForGive();
+	ResetActionState();
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForSelectLockOff()
+{
+	Object* object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	if (object->IsInHandInteract() && object->IsReadyForNetworkUnfriendlyEndLockedSelect() == 1)
+	{
+		InterfaceActionEndLockedSelect(object);
+		SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_SELECT_LOCK_OFF_COMPLETION);
+		return true;
+	}
+	SetActionState(INTERFACE_ACTION_STATE_WAIT_FOR_SELECT_LOCK_OFF);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForSelectLockOffCompletion()
+{
+	Object* object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	if (!object->IsInHandInteract())
+	{
+		flags.Flags = 0;
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateLandscape()
+{
+	if (flags.SelectLockOff)
+	{
+		flags.SelectLockOff = 0;
+		flags.Select = 0;
+	}
+	if (flags.ApplyLockOff)
+	{
+		flags.ApplyLockOff = 0;
+		flags.Apply = 0;
+	}
+	if (!flags.Select && !flags.Apply)
+	{
+		flags.Flags = 0;
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForPlaceInHand()
+{
+	Object* object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	if (object->IsInMagicHand())
+	{
+		flags.Flags = 0;
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateCleanApplyRelease()
+{
+	CHand* hand = this->hand.Get();
+	if (hand && hand->CurrentState == HAND_STATES_HOLDING)
+	{
+		hand->HandStates.named.holding->InThrow = false;
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForApplyReleaseNoAction()
+{
+	if (flags.ApplyLockOff)
+	{
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateBubbleGrip()
+{
+	if (flags.ApplyLockOff)
+	{
+		flags.Flags = 0;
+		ResetActionState();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateFightSelect()
+{
+	if (flags.SelectLockOff)
+	{
+		return InterfaceActionEndFightAction();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateFightApply()
+{
+	if (flags.ApplyLockOff)
+	{
+		return InterfaceActionEndFightAction();
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateCleanLockedApply()
+{
+	Object* object = status->GetFirstObjectInCurrentHand();
+	if (object && !(object->GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		GGame::g_game->SetPacket(PACKET_TYPE_APPLY_UNLOCK_PROCESS, (unsigned long)object->GetIndexOffset(),
+		                         (unsigned long)(GGame::g_game->data.GetGameTurn() - flags.field_0xc));
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateHandObjectLockedApplyToObject()
+{
+	if (flags.ApplyLockOff)
+	{
+		Object* object = status->GetFirstObjectInCurrentHand();
+		if (!object)
+		{
+			return false;
+		}
+		GGame::g_game->SetPacket(PACKET_TYPE_APPLY_UNLOCK_PROCESS, (unsigned long)object->GetIndexOffset(),
+		                         (unsigned long)(GGame::g_game->data.GetGameTurn() - flags.field_0xc));
+		flags.Flags = 0;
+		ResetActionState();
+		return true;
+	}
+	return InterfaceActionHandObjectApplyToObject();
+}
+
+bool32_t GInterface::InterfaceActionStateHandObjectLockedApplyToPos()
+{
+	Object* object = status->GetFirstObjectInCurrentHand();
+	if (!object)
+	{
+		return false;
+	}
+	if (flags.ApplyLockOff)
+	{
+		GGame::g_game->SetPacket(PACKET_TYPE_APPLY_UNLOCK_PROCESS, (unsigned long)object->GetIndexOffset(),
+		                         (unsigned long)(GGame::g_game->data.GetGameTurn() - flags.field_0xc));
+		flags.Flags = 0;
+		ResetActionState();
+		return true;
+	}
+	SpellGesturePacket.SetCastPosition(Collide.pos);
+	if (Collide.pos.InBounds() && object->ValidToApplyThisToMapCoord(status, Collide.pos) == 1)
+	{
+		return InterfaceActionHandObjectApplyToPos();
 	}
 	return true;
 }
