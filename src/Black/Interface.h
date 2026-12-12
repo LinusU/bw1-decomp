@@ -346,6 +346,12 @@ public:
 	bool32_t InterfaceActionProcessLastRClicked();
 	// BW1W120 005d2a70 BW1M119 01028300
 	int InterfaceActionProcessFirstGUIFeatures();
+	// BW1W120 005d1330 BW1M119 01369420
+	void InterfaceActionApply();
+	// BW1W120 005d1560 BW1M119 013690a0
+	void InterfaceActionApplyObjectInHand();
+	// BW1W120 005d4210 BW1M119 01364cb0
+	void InterfaceActionDoubleApply();
 	// BW1W120 005cf300 BW1M119 0106bef0
 	void ProcessPowerUpSystem();
 	// BW1W120 005d2980 BW1M119 01367fc0
