@@ -4,16 +4,72 @@
 #include <Black/GlobalGameLists.h>
 #include <Black/Landscape.h>
 #include <Black/Whale.h>
+#include <Lionhead/LH3DLib/development/ExtraBone.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DDivers.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LH3DLib/development/LHPlane.h>
+#include <Lionhead/LH3DLib/development/Water.h>
 
 // Index of the whale's mesh and animation in the mesh and animation packs.
 #define WHALE_MESH_PACK_INDEX 0x1f
 #define WHALE_ANIM_PACK_INDEX 0x81
 
+// How far a whale travels, in metres, for each unit of map coordinate.
+static const float WHALE_MAP_UNITS_TO_METRES = 10.0f * (1.0f / 65536.0f);
+
 // Whales are drawn this much larger than the scale they were created with.
 static const float WHALE_SCALE_MULTIPLIER = 2.0f;
+
+// The part of a whale that is under the water is drawn in this colour.
+#define WHALE_UNDERWATER_COLOUR 0xff303070
+
+// A ripple is started at the whale's blowhole this often, in milliseconds.
+#define WHALE_RIPPLE_INTERVAL 50
+
+// How the ripple a whale makes looks.
+static const float WHALE_RIPPLE_GROWTH = 10.0f;
+static const float WHALE_RIPPLE_SIZE = 1.0f;
+static const float WHALE_RIPPLE_ASPECT = 0.5f;
+static const float WHALE_RIPPLE_AGE_SPEED = 0.5f;
+static const long  WHALE_RIPPLE_FRAME = 0x31;
+static const long  WHALE_RIPPLE_COLOUR = 0x90ffffff;
+
+// BW1W120 00dcb984 BW1M119 inlined
+static int g_whale_ripple_timer;
+
+// BW1W120 00775170 BW1M119 inlined
+static void StartWhaleRipple(const Whale* whale, const LHPoint& blowhole)
+{
+	if (g_whale_ripple_timer > WHALE_RIPPLE_INTERVAL)
+	{
+		g_whale_ripple_timer %= WHALE_RIPPLE_INTERVAL;
+		for (int i = 0; i < GWATER_MAX_CIRCLES; i++)
+		{
+			GWater::Circle& circle = GWater::g_circle[i];
+			if (circle.IsValid())
+			{
+				continue;
+			}
+			circle.SetValid(true);
+			circle.Pos = LHPoint(blowhole.x, 0.0f, blowhole.z);
+			circle.Age = 0;
+			circle.Growth = WHALE_RIPPLE_GROWTH;
+			circle.Angle = whale->field_0x6c;
+			circle.Size = WHALE_RIPPLE_SIZE;
+			circle.Aspect = WHALE_RIPPLE_ASPECT;
+			circle.AgeSpeed = WHALE_RIPPLE_AGE_SPEED;
+			circle.Frame = WHALE_RIPPLE_FRAME;
+			circle.Colour = WHALE_RIPPLE_COLOUR;
+			GWater::g_count_activated_circle++;
+			break;
+		}
+	}
+	g_whale_ripple_timer += GGame::g_game->RenderTimeInc;
+}
 
 // BW1W120 00774ba0 BW1M119 inlined
 Whale::Whale(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle, float scale)
@@ -103,4 +159,56 @@ void Whale::PreDrawAll()
 	{
 		whale->PreDraw();
 	}
+}
+
+// BW1W120 00774e30 BW1M119 01168680
+void Whale::PreDraw()
+{
+	long      cycle_time = Game3dObject->GetCurrentCycleTime() + LH3DTech::g_game_time_inc;
+	LH3DAnim* anim = Game3dObject->GetCurrentAnim();
+	if (anim->Flags & LH3D_ANIM_FLAG_CYCLIC)
+	{
+		cycle_time %= anim->Duration;
+	}
+	else if (cycle_time > anim->Duration - 1)
+	{
+		cycle_time = anim->Duration - 1;
+	}
+	Game3dObject->SetCurrentCycleTime(cycle_time);
+
+	float heading;
+	if (coords == Pos)
+	{
+		heading = field_0x6c;
+	}
+	else
+	{
+		LHPoint travelled;
+		travelled.x = Pos.WholeX() * WHALE_MAP_UNITS_TO_METRES - coords.WholeX() * WHALE_MAP_UNITS_TO_METRES;
+		travelled.y = 0.0f;
+		travelled.z = Pos.WholeZ() * WHALE_MAP_UNITS_TO_METRES - coords.WholeZ() * WHALE_MAP_UNITS_TO_METRES;
+		heading = LH3DMath::GetYAngle(&travelled);
+	}
+
+	LHPoint previous;
+	LHPoint current;
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, previous);
+	GLandscape::ConvertMapCoordToLandscapePoint(Pos, current);
+	float   turn_fraction = GGame::g_game->TurnFraction;
+	LHPoint position = previous * (1.0f - turn_fraction) + current * turn_fraction;
+	Game3dObject->LH3DObject::SetPosition(position, heading, GetScale());
+	field_0x6c = heading;
+
+	LHPlane water_surface(LHPoint(0.0f, -1.0f, 0.0f), 0.0f);
+	UpdateClippingPlane(&water_surface);
+	Game3dObject->SetColorSpecular(WHALE_UNDERWATER_COLOUR, 0);
+	Game3dObject->DrawCutByPlane();
+
+	ExtraBone* bone = (ExtraBone*)Game3dObject->GetMesh()->GetEBoneData();
+	LHMatrix   blowhole_matrix = LH3DMesh::g_current_list_matrix[bone->BoneIndex[0]];
+	blowhole_matrix.PreMultiply(bone->Matrix[0]);
+	StartWhaleRipple(this, blowhole_matrix.GetPos());
+
+	water_surface = LHPlane(LHPoint(0.0f, 1.0f, 0.0f), 0.0f);
+	UpdateClippingPlane(&water_surface);
 }
