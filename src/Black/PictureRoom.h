@@ -20,6 +20,15 @@ enum PICTURE_ROOM_SCROLL_TEXT_SIZE
 
 #define PICTURE_ROOM_NO_HI_RES_PICTURE 0xffffffff
 
+// The textures a room packs its pictures into.
+#define PICTURE_ROOM_PICTURE_TEXTURE_COUNT 3
+#define PICTURE_ROOM_CAMERA_POINT_COUNT    4
+
+// Forward Declares
+
+struct LH3DMaterial;
+struct LH3DTexture;
+
 class PictureRoomBase : public TempleRoom
 {
 public:
@@ -27,6 +36,17 @@ public:
 	static uint32_t HiResPictureIndex;
 	// BW1W120 00e01ee8
 	static bool32_t HiResPictureShown;
+	// BW1W120 00e01ed4
+	static LH3DTexture* PictureTextures[PICTURE_ROOM_PICTURE_TEXTURE_COUNT];
+	// BW1W120 00e01ec8
+	static LH3DMaterial* PictureMaterials[PICTURE_ROOM_PICTURE_TEXTURE_COUNT];
+	// BW1W120 00e01ee0
+	static LH3DTexture* HiResPictureTexture;
+	// BW1W120 00e01ee4
+	static LH3DMaterial* HiResPictureMaterial;
+
+	// BW1W120 0078f620
+	static void DestroyHiResPicture();
 
 	LH3DMesh*   DomeMesh;
 	LH3DObject* DomeObject;
@@ -43,7 +63,7 @@ public:
 	char*       FloorMeshName;
 	int32_t     RoomType;
 	uint8_t     CameraFlag;
-	LHPoint     CameraPoints[4];
+	LHPoint     CameraPoints[PICTURE_ROOM_CAMERA_POINT_COUNT];
 
 	// Override methods
 
