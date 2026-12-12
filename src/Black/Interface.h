@@ -283,6 +283,14 @@ public:
 	void UpdateHandRenderCollide();
 	// BW1W120 005d7e40 BW1M119 01077010
 	void CalculateHandState();
+	// BW1W120 005d7f20 BW1M119 01077820
+	HAND_STATE CalculateHandStateNormal();
+	// BW1W120 005d8090 BW1M119 010a2800
+	HAND_STATE CalculateHandLandscapeState();
+	// BW1W120 005d80c0 BW1M119 inlined
+	HAND_STATE CalculateHandStateLockedSelect();
+	// BW1W120 005d8100 BW1M119 0136d4a0
+	HAND_STATE CalculateHandStateIntOff();
 	// BW1W120 005ce3f0 BW1M119 01363de0
 	static void SetupStatics();
 	// BW1W120 005ce410 BW1M119 01363d80
