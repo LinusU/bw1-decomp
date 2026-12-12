@@ -1,9 +1,21 @@
 // Native, non-matching implementations of the hand effects that upstream has not decompiled yet.
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For struct MaterialProperties */
+#include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech::g_game_time_inc */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>               /* For NEW */
 
+#include <Black/Game.h>
 #include <Black/GJUtils.h>
+#include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/Object.h>
+#include <Black/Player.h>
 #include <Black/PSysHandFX.h>
+
+#define MILLISECONDS_TO_SECONDS  0.001f
+#define HAND_FX_HELD_OBJECT_GLOW 0.8f
+#define HAND_FX_GLOW_VISIBLE     0.01f
+
+extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 // BW1W120 0068cb10 BW1M119 01417680
 PHandFX::PHandFX()
@@ -55,4 +67,56 @@ HandFX* PSysHandFX::CreateHandFX()
 		fx->BandMesh = GJUtils::GetSharedMesh(".\\data\\spells\\meshes\\Power_Up_Band.L3d", props);
 	}
 	return (HandFX*)fx;
+}
+
+// Only the plain hand is native so far; the glow, the charging of a spell and the bands round the hand trap.
+// BW1W120 0068d0c0 BW1M119 0107cc90
+void PHandFX::Draw(float time)
+{
+	GInterface*       my_interface = GGame::g_game->MyInterface();
+	GInterfaceStatus* status = my_interface->status;
+	GPlayer*          player = status->GetPlayer();
+
+	field_0x54 = 0;
+	if (status->HandHoldingSomething)
+	{
+		Object* object = status->GetFirstObjectInCurrentHand();
+		if (object->info->type == OBJECT_TYPE_MAGIC || object->info->type == OBJECT_TYPE_MAGIC_LIVING ||
+		    object->IsSpellSeed() != NULL)
+		{
+			field_0x54 = HAND_FX_HELD_OBJECT_GLOW;
+		}
+	}
+
+	field_0x70 = field_0x71;
+	field_0x71 = player->GetHasSpellCharging(status);
+	if (field_0x70 && !field_0x71)
+	{
+		my_interface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
+	}
+	if (field_0x71)
+	{
+		bw1_trap_missing_function("PHandFX::Draw while a spell charges [BW1W120 0068d0c0]");
+	}
+	if (field_0x54 > HAND_FX_GLOW_VISIBLE)
+	{
+		bw1_trap_missing_function("PHandFX::Draw glow of the hand [BW1W120 0068d0c0]");
+	}
+	if (BandMesh == NULL || field_0x44 != 0 || field_0x4c != 0)
+	{
+		bw1_trap_missing_function("PHandFX::Draw bands round the hand [BW1W120 0068d0c0]");
+	}
+}
+
+// BW1W120 0068dd60 BW1M119 0101e350
+void PHandFX::DrawHandFX()
+{
+	if (GGame::g_game->GameFlags & GAME_FLAG_PAUSED)
+	{
+		Draw(0.0f);
+	}
+	else
+	{
+		Draw(LH3DTech::g_game_time_inc * MILLISECONDS_TO_SECONDS);
+	}
 }

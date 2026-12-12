@@ -143,6 +143,11 @@ public:
 
 	// BW1W120 0068cb10 BW1M119 01417680
 	PHandFX();
+
+	// Non-virtual methods
+
+	// BW1W120 0068d0c0 BW1M119 0107cc90
+	void Draw(float time);
 };
 
 class PHandFX__Band : public PSysBase
