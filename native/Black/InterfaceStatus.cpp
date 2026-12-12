@@ -9,7 +9,9 @@
 #include <Black/GameInfo.h>
 #include <Black/Influence.h>
 #include <Black/MapCoords.h>
+#include <Black/Interface.h>
 #include <Black/Object.h>
+#include <Black/SpellSeed.h>
 #include <Black/Player.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
@@ -244,4 +246,48 @@ void GInterfaceStatus::ProcessHands()
 	{
 		TidyHands();
 	}
+}
+
+// BW1W120 005dc890 BW1M119 0107d920
+bool32_t GInterfaceStatus::IsHandReadyForObject()
+{
+	return IsSpaceInHands() && !(Flags & GAME_THING_WITH_POS_FLAG_LOCKED_SELECT);
+}
+
+// BW1W120 005dc830 BW1M119 01096240
+SpellSeed* GInterfaceStatus::GetSpellSeedInMagicHand()
+{
+	if (!HandHoldingSomething)
+	{
+		return NULL;
+	}
+	Object* object = GetFirstObjectInCurrentHand();
+	if (object->info->type != OBJECT_TYPE_MAGIC && object->info->type != OBJECT_TYPE_MAGIC_LIVING &&
+	    !object->IsSpellSeed())
+	{
+		return NULL;
+	}
+	return static_cast<SpellSeed*>(GetFirstObjectInCurrentHand());
+}
+
+// BW1W120 005dc870 BW1M119 01375b90
+void GInterfaceStatus::PlaceObjectInMagicHand(Object* object)
+{
+	GetInterface()->PlaceObjectInMagicHand(object);
+}
+
+// BW1W120 005dc8d0 BW1M119 01375a50
+MapCoords GInterfaceStatus::GetHandMapCoords()
+{
+	return MapCoords(ReportedHandPos);
+}
+
+// BW1W120 005dc060 BW1M119 01097ae0
+void GInterfaceStatus::UpdateHandInfo(const MapCoords& coords, const LHPoint& point)
+{
+	CurrentHandPos = point;
+	Pos = coords;
+	HandMoveDuration = HandMoveTime;
+	HandMoveTime = 0;
+	HandMoveStart = ReportedHandPos;
 }
