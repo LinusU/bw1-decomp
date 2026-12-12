@@ -5,6 +5,4 @@
 #include <Black/PSysRules.h>
 
 // BW1W120 00693650 BW1M119 01419b50
-UR_LightningStrike::UR_LightningStrike(PersistentOwner* owner) : AtomCreateRule(owner)
-{
-}
+UR_LightningStrike::UR_LightningStrike(PersistentOwner* owner) : AtomCreateRule(owner) {}
