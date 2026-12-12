@@ -253,3 +253,15 @@ void GGuidance::ProcessHeartBeatSFX()
 	HeartBeatSFX(HeartBeatValue);
 	GGlobal::Global.debug.SetMessage(HEART_BEAT_DEBUG_CATEGORY, "HeartBeatvalue: %.2f", (double)HeartBeatValue);
 }
+
+// BW1W120 0071ca60 BW1M119 null
+void GGuidance::HelpSpritesLowOnFood(Town& town, float strength)
+{
+	BW1_UNIMPLEMENTED("help sprites warning that a town is low on food");
+}
+
+// BW1W120 0071caf0 BW1M119 null
+void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
+{
+	BW1_UNIMPLEMENTED("help sprites warning that a town is low on wood");
+}

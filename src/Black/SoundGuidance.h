@@ -138,6 +138,10 @@ public:
 	void HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE type);
 	// BW1W120 0071cc40 BW1M119 01515fe0
 	void HelpSpritesVillagerUnhappy(Town& town, float strength);
+	// BW1W120 0071ca60 BW1M119 null
+	void HelpSpritesLowOnFood(Town& town, float strength);
+	// BW1W120 0071caf0 BW1M119 null
+	void HelpSpritesLowOnWood(Town& town, float strength);
 	// BW1W120 0071c190 BW1M119 01072600
 	void ProcessHeartBeatSFX();
 	// BW1W120 0071c460 BW1M119 01072360
