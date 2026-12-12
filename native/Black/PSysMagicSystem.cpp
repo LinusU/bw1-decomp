@@ -1,5 +1,9 @@
 // Native implementation of the town centre particle system that upstream has not decompiled yet.
+#include <Lionhead/LH3DLib/development/LHPoint.h>
+
 #include <Black/PSysInterface.h>
+#include <Black/PSysModifiers.h>
+#include <Black/PSysRules.h>
 #include <Black/PSysProcessInfo.h>
 #include <Black/TownCentre.h>
 
@@ -28,4 +32,20 @@ void TownCentre::ProcessPSys()
 		PSysProcessInfo info;
 		psys->Process(info);
 	}
+}
+
+// BW1W120 0069cda0 BW1M119 0142f170
+UR_VolFXOnObject::UR_VolFXOnObject(PersistentOwner* owner) : AtomCreateRule(owner)
+{
+	Flags &= ~ATOM_COLLECTION_MODIFIER_CREATES_ATOMS;
+	UsePlayerColor = false;
+	SetAlphaFromStrength = false;
+	MatInd = 2;
+	AnimSpeedU = 0.25f;
+	AnimSpeedV = 0.16f;
+	ZoomProportionMin = 0.1f;
+	ZoomProportionMax = 1.0f;
+	TextFracU = 0.18f;
+	TextFracV = 0.16f;
+	Alpha = 207;
 }
