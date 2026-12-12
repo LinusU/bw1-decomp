@@ -171,3 +171,29 @@ void GParticleContainer::DrawParticleContainers()
 		container->Draw();
 	}
 }
+
+// BW1W120 0063e280 BW1M119 0105b480
+uint32_t GParticleContainer::Process()
+{
+	if (thing.Get() != NULL && !thing->IsAvailable())
+	{
+		thing = NULL;
+		CloseDown();
+	}
+	if (TurnsRemaining >= 0)
+	{
+		TurnsRemaining--;
+		if (TurnsRemaining <= 0)
+		{
+			CloseDown();
+		}
+	}
+	if (psys == NULL)
+	{
+		return GPARTICLE_CONTAINER_PROCESS_FINISHED;
+	}
+	PSysProcessInfo info;
+	info.Strength = ParticleStrength;
+	psys->SetOrigin(Pos.GetLHPoint());
+	return psys->Process(info, GGameInfo::Info.MillisecondsPerGameTurn);
+}
