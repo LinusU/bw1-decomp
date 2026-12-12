@@ -128,6 +128,20 @@ const LHPoint* AtomCollection::GetCurrentParentVel()
 	return &ParentAtom->Velocity;
 }
 
+// BW1W120 00674b10 BW1M119 013eaa50
+void AtomCollection::GetCurrentParentPosInLocals(LHPoint* pos)
+{
+	if (ParentAtom == NULL)
+	{
+		*pos = *Manager->GetOrigin();
+		GlobalToLocal(pos);
+		return;
+	}
+	*pos = ParentAtom->LocalPos;
+	ParentAtom->LocalToGlobal(pos);
+	GlobalToLocal(pos);
+}
+
 // BW1W120 00674ed0 BW1M119 01079960
 float AtomCollection::GetAge()
 {

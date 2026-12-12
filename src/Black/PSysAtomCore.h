@@ -85,6 +85,8 @@ public:
 	const LHPoint* GetCurrentParentPos();
 	// BW1W120 00674bb0 BW1M119 0108c7a0
 	const LHPoint* GetCurrentParentVel();
+	// BW1W120 00674b10 BW1M119 013eaa50
+	void GetCurrentParentPosInLocals(LHPoint* pos);
 	// BW1W120 006751d0 BW1M119 013e8b70
 	void LocalToGlobal(LHPoint* pos) const;
 	// BW1W120 00675410 BW1M119 0101bd00
