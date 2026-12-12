@@ -214,3 +214,73 @@ uint32_t StoragePit::RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterf
 	}
 	return removed;
 }
+
+namespace
+{
+bool IsPilePoisoned(Pot* pile)
+{
+	return pile != NULL && pile->IsAvailable() && pile->IsPoisoned();
+}
+
+void PoisonPile(Pot* pile, RESOURCE_TYPE type, int poisoned)
+{
+	if (pile != NULL && pile->IsAvailable())
+	{
+		pile->SetPoisonedResource(type, poisoned || pile->IsPoisoned());
+	}
+}
+} // namespace
+
+// BW1W120 00733550 BW1M119 inlined
+bool StoragePit::IsPoisonedResource(RESOURCE_TYPE type)
+{
+	if (type == RESOURCE_TYPE_FOOD)
+	{
+		for (int i = 0; i < MAX_FOOD_PILES; i++)
+		{
+			if (IsPilePoisoned(FoodPiles[i]))
+			{
+				return true;
+			}
+		}
+	}
+	else if (type == RESOURCE_TYPE_WOOD)
+	{
+		for (int i = 0; i < MAX_WOOD_PILES; i++)
+		{
+			if (IsPilePoisoned(WoodPiles[i]))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// BW1W120 007336b0 BW1M119 0115a140
+bool StoragePit::IsPoisoned()
+{
+	return IsPoisonedResource(RESOURCE_TYPE_FOOD) || IsPoisonedResource(RESOURCE_TYPE_WOOD);
+}
+
+// BW1W120 007335f0 BW1M119 0115a1f0
+void StoragePit::SetPoisonedResource(RESOURCE_TYPE type, int poisoned)
+{
+	if (type == RESOURCE_TYPE_FOOD)
+	{
+		PoisonPile(FoodPiles[0], type, poisoned);
+	}
+	else if (type == RESOURCE_TYPE_WOOD)
+	{
+		for (int i = 0; i < MAX_WOOD_PILES; i++)
+		{
+			PoisonPile(WoodPiles[i], type, poisoned);
+		}
+	}
+}
+
+// BW1W120 007335d0 BW1M119 0115a370
+void StoragePit::SetPoisoned(bool32_t poisoned)
+{
+	SetPoisonedResource(RESOURCE_TYPE_FOOD, poisoned);
+}
