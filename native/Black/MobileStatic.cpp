@@ -44,3 +44,27 @@ MobileStatic* MobileStatic::Create(const MapCoords& coords, const GMobileStaticI
 	}
 	return mobile_static;
 }
+
+// BW1W120 00608840 BW1M119 013c8700
+MobileStatic* MobileStatic::Create(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent,
+                                   GPlayer* player, float x_angle, float y_angle, float z_angle, float scale)
+{
+	MobileStatic* mobile_static = NULL;
+	if (info == &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_SINGING_STONE_BASE])
+	{
+		mobile_static = (MobileStatic*)GBaseOnly::Create(coords, (const GObjectInfo*)info);
+	}
+	else if (info == &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_STREET_LANTERN])
+	{
+		return NULL;
+	}
+	else
+	{
+		mobile_static = Create(coords, info, parent, player, y_angle, scale);
+	}
+	if (mobile_static != NULL)
+	{
+		mobile_static->SetXYZAnglesAndScale(x_angle, y_angle, z_angle, scale);
+	}
+	return mobile_static;
+}
