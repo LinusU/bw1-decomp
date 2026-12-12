@@ -23,6 +23,7 @@
 #include "InterfaceMessageBuffer.h" /* For struct GInterfaceMessageBuffer */
 
 enum HELP_EVENT_TYPE;
+enum PACKET_TYPE;
 
 // Immersion Foundation Classes: keep an effect's current iteration count
 #define IMM_EFFECT_DONT_CHANGE 0x80000000
@@ -387,11 +388,47 @@ public:
 	// BW1W120 005d2a70 BW1M119 01028300
 	int InterfaceActionProcessFirstGUIFeatures();
 	// BW1W120 005d1330 BW1M119 01369420
-	void InterfaceActionApply();
+	bool32_t InterfaceActionApply();
 	// BW1W120 005d1560 BW1M119 013690a0
-	void InterfaceActionApplyObjectInHand();
+	bool32_t InterfaceActionApplyObjectInHand();
 	// BW1W120 005d4210 BW1M119 01364cb0
-	void InterfaceActionDoubleApply();
+	bool32_t InterfaceActionDoubleApply();
+	// BW1W120 005d1740 BW1M119 01368e90
+	bool32_t InterfaceActionWaitHandPluck(Object* object);
+	// BW1W120 005d1850 BW1M119 01368cd0
+	bool32_t InterfaceActionApplyHandObjectToMapCoord();
+	// BW1W120 005d18f0 BW1M119 01368b80
+	bool32_t InterfaceActionFailed(Object* object, const MapCoords& coords);
+	// BW1W120 005d1950 BW1M119 01368870
+	bool32_t InterfaceActionBeginStartLockedSelect(Object* object);
+	// BW1W120 005d1a00 BW1M119 01368a00
+	bool32_t InterfaceActionStartLockedSelect(Object* object);
+	// BW1W120 005d2800 BW1M119 01368020
+	bool32_t InterfaceActionPlaceInHand(Object* object);
+	// BW1W120 005d2c40 BW1M119 01366bf0
+	bool32_t InterfaceActionSelectInterfacePosToFight(const MapCoords& coords);
+	// BW1W120 005d2e60 BW1M119 013668e0
+	bool32_t InterfaceActionApplyInterfacePosToFight(const MapCoords& coords);
+	// BW1W120 005d3080 BW1M119 013667e0
+	bool32_t InterfaceActionGiveHandObjectToObject(Object* held_object, Object* target);
+	// BW1W120 005d3340 BW1M119 013660f0
+	bool32_t InterfaceActionHandObjectApplyToPos();
+	// BW1W120 005d38a0 BW1M119 01365ce0
+	bool32_t InterfaceActionActualTap(Object* object);
+	// BW1W120 005d3930 BW1M119 01365b40
+	bool32_t InterfaceActionTappedObject(Object* object);
+	// BW1W120 005d39e0 BW1M119 013656b0
+	Object* InterfaceActionCheckPosForApplyObject(const MapCoords& coords);
+	// BW1W120 005d3d10 BW1M119 01365520
+	bool32_t InterfaceActionApplyMapPos(const MapCoords& coords);
+	// BW1W120 005d3dd0 BW1M119 01365360
+	bool32_t InterfaceActionFightSpecialMove(Creature* creature, long move);
+	// BW1W120 005d3ef0 BW1M119 01365000
+	bool32_t InterfaceActionFightToObject(Object* object, PACKET_TYPE type, int apply);
+	// BW1W120 005d4180 BW1M119 01364ed0
+	bool32_t InterfaceActionApplyLeash(Object* object);
+	// BW1W120 005d4440 BW1M119 01364780
+	bool32_t InterfaceActionStartLeashInteract();
 	// BW1W120 005cf300 BW1M119 0106bef0
 	void ProcessPowerUpSystem();
 	// BW1W120 005cef50 BW1M119 010210b0
@@ -412,8 +449,8 @@ public:
 	bool32_t StartSpellSelectionSystem(long gesture);
 	// BW1W120 005cf040 BW1M119 01361da0
 	bool32_t InitSpellSelectionSystem(long gesture);
-	// BW1W120 005d30d0 BW1M119 inlined
-	void ProcessSpellSeedOnFireBall();
+	// BW1W120 005d30d0 BW1M119 01366520
+	bool32_t InterfaceActionHandObjectApplyToObject();
 	// BW1W120 005d0000 BW1M119 013612e0
 	bool32_t DoSpellSelectionSystem(LookingForArray& looking_for);
 	// BW1W120 005cfae0 BW1M119 01360c10
@@ -435,7 +472,7 @@ public:
 	// BW1W120 005cedc0 BW1M119 01362540
 	void SetActive(bool32_t active);
 	// BW1W120 005d1ab0 BW1M119 01097d30
-	void InterfaceActionSetLandscapeMovement();
+	bool32_t InterfaceActionSetLandscapeMovement();
 	// BW1W120 005d1320 BW1M119 010020f0
 	void InterfaceActionSelect();
 	// BW1W120 005d2c20 BW1M119 01366f00

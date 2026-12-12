@@ -808,7 +808,7 @@ void GInterface::ProcessPowerUpSystem()
 		if (hand_seed != NULL &&
 		    GSpellSeedInfo::GetTypeFromInfo(hand_seed->GetSpellSeedInfo()) == SPELL_SEED_TYPE_FIRE && over_fire_ball)
 		{
-			ProcessSpellSeedOnFireBall();
+			InterfaceActionHandObjectApplyToObject();
 		}
 	}
 
