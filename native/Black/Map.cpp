@@ -220,6 +220,23 @@ int MapCell::Collide()
 	return result;
 }
 
+// BW1W120 00601bc0 BW1M119 0111edf0
+int MapCell::Collide(COLLIDE_TYPE type)
+{
+	return Collide() & type;
+}
+
+// BW1W120 00601ce0 BW1M119 01028fe0
+int MapCell::Collide(const MapCoords& coords)
+{
+	int result = Collide();
+	if (result & COLLIDE_TYPE_FIXED)
+	{
+		result |= CollideWithFixe(coords);
+	}
+	return result;
+}
+
 // Radius of the probe used to test a position against the collide data of the fixed objects in a cell.
 #define MAP_CELL_FIXED_COLLIDE_PROBE_RADIUS 0.5f
 
