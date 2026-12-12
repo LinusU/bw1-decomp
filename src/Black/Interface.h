@@ -92,6 +92,7 @@ public:
 	uint32_t               field_0x368;
 	uint32_t               field_0x36c;
 	bool                   SelectingLeashType;
+	bool                   field_0x371;
 	uint32_t               field_0x374;
 	uint32_t               field_0x378;
 	uint32_t               field_0x37c;
