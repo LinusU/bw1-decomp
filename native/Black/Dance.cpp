@@ -1,6 +1,8 @@
 // Native definitions of statics whose storage the original linked into this unit and that upstream has not
 // defined yet.
+#include <Black/Dance.h>
 #include <Black/DanceAnimEntry.h>
+#include <Black/DanceInfo.h>
 
 // BW1W120 00be68f0
 DanceAnimEntry DanceAnimEntry::Table[DANCE_ANIM_ENTRY_COUNT] = {
@@ -53,3 +55,11 @@ DanceAnimEntry DanceAnimEntry::Table[DANCE_ANIM_ENTRY_COUNT] = {
 	{"Sad2", ANM_P_CROWD_LOST_2, ANM_P_CROWD_LOST_2}, //
 	{"WaitImpatiently", ANM_P_WAITING_IMPATEINTLY, ANM_P_WAITING_IMPATEINTLY}, //
 };
+
+// BW1W120 0050b6a0 BW1M119 012ad5a0
+Dance::Dance(const MapCoords& pos, const GDanceInfo* info, const GameThingWithPos* target, uint32_t duration,
+             bool32_t follow_target, Town* town)
+{
+	Initialise(info->FileName, (DANCE_INFO)(info - GDanceInfo::Infos), pos, (GameThingWithPos*)target, duration,
+	           follow_target, town);
+}
