@@ -1,12 +1,20 @@
 // Native, non-matching implementations of the route-plan holder basics that upstream has not decompiled
 // yet. The holder buckets avoid circles into 8x8 map squares: `field_0x50028` has one entry per bucket
 // (x = squares searched flag, y = first node), `field_0x54028` the nodes (x = avoid index, y = next node).
+#include <Lionhead/LH3DLib/development/LHPoint.h>
 #include <Lionhead/LHLib/ver5.0/RPHolder.h>
+#include <Lionhead/LHLib/ver5.0/Route.h>
 
-#define RPHOLDER_BUCKETS_PER_ROW 64
-#define RPHOLDER_BUCKET_COUNT 0x1000
-#define RPHOLDER_BUCKET_SIZE 8
-#define RPHOLDER_NO_NODE 0xffff
+#define RPHOLDER_BUCKETS_PER_ROW   64
+#define RPHOLDER_BUCKET_COUNT      0x1000
+#define RPHOLDER_BUCKET_SIZE       8
+#define RPHOLDER_NO_NODE           0xffff
+#define RPHOLDER_METRES_PER_BUCKET 80.0f
+#define RPHOLDER_MIN_RAY_LENGTH_SQ 0.0001f
+#define RPHOLDER_MIN_MARGIN_LENGTH 0.001f
+#define RPHOLDER_END_BACKOFF       0.005f
+#define RPHOLDER_HIT_SLACK         0.001f
+#define RPHOLDER_RADIUS_SLACK      0.002f
 
 // BW1W120 00eddd14 BW1M119 012d1f60 (LHCombined Release)
 void(__cdecl* RPHolder::SearchSquare)(int x, int z, RPHolder* holder) = NULL;
@@ -14,7 +22,8 @@ void(__cdecl* RPHolder::SearchSquare)(int x, int z, RPHolder* holder) = NULL;
 void(__cdecl* RPHolder::AddSpecialObjects)(RPHolder* holder) = NULL;
 
 // BW1W120 0083b300 BW1M119 1061e7c4
-void RPHolder::InitialiseSystem(void(__cdecl* search_square)(int, int, RPHolder*), void(__cdecl* add_special_objects)(RPHolder*))
+void RPHolder::InitialiseSystem(void(__cdecl* search_square)(int, int, RPHolder*),
+                                void(__cdecl* add_special_objects)(RPHolder*))
 {
 	SearchSquare = search_square;
 	AddSpecialObjects = add_special_objects;
@@ -72,4 +81,138 @@ bool32_t RPHolder::SquareDoesNotContain(RPHandle object_id, int x, int z)
 		node = entry.y;
 	}
 	return true;
+}
+
+namespace
+{
+int Sign(int value)
+{
+	return value > 0 ? 1 : (value < 0 ? -1 : 0);
+}
+} // namespace
+
+// Walks the buckets from start to end and returns the avoid circle that the line enters first, or
+// ROUTE_NODE_NO_AVOID. The line is cut short by margin (and end is moved back to where it now ends); hit gets the
+// point where the circle is entered and hit_side which side of the circle the line passes.
+// BW1W120 0083bb60 BW1M119 010a9930 (LHCombined Release)
+int RPHolder::GetFirstObject(const Point2D& start, Point2D& end, int ignore_avoid, Point2D& hit, int& hit_side,
+                             float margin)
+{
+	Point2D direction(end.x - start.x, end.y - start.y);
+	if (direction.x * direction.x + direction.y * direction.y < RPHOLDER_MIN_RAY_LENGTH_SQ)
+	{
+		return ROUTE_NODE_NO_AVOID;
+	}
+	float length = direction.MakeUnit();
+	if (margin > 0.0f)
+	{
+		length -= margin;
+		if (length < RPHOLDER_MIN_MARGIN_LENGTH)
+		{
+			end = start;
+			return ROUTE_NODE_NO_AVOID;
+		}
+		float reach = length - RPHOLDER_END_BACKOFF;
+		end = Point2D(start.x + reach * direction.x, start.y + reach * direction.y);
+	}
+	Point2D normal(-direction.y, direction.x);
+	int     found = ROUTE_NODE_NO_AVOID;
+	float   found_distance = 0.0f;
+
+	int     bucket_x = (int)(start.x / RPHOLDER_METRES_PER_BUCKET);
+	int     bucket_z = (int)(start.y / RPHOLDER_METRES_PER_BUCKET);
+	int     end_bucket_x = (int)(end.x / RPHOLDER_METRES_PER_BUCKET);
+	int     end_bucket_z = (int)(end.y / RPHOLDER_METRES_PER_BUCKET);
+	int     step_x = Sign(end_bucket_x - bucket_x);
+	int     step_z = Sign(end_bucket_z - bucket_z);
+	Point2D position = start;
+
+	while (bucket_x > 0 && bucket_x < RPHOLDER_BUCKETS_PER_ROW && bucket_z > 0 && bucket_z < RPHOLDER_BUCKETS_PER_ROW)
+	{
+		vec2u16* bucket = &field_0x50028[bucket_z * RPHOLDER_BUCKETS_PER_ROW + bucket_x];
+		if (bucket->x == 0)
+		{
+			SearchRPSquare(bucket_x, bucket_z);
+		}
+		for (uint16_t node = bucket->y; node != RPHOLDER_NO_NODE; node = field_0x54028[(int16_t)node].y)
+		{
+			int      index = (int16_t)field_0x54028[(int16_t)node].x;
+			RPAvoid* avoid = &AvoidArray[index];
+			if (!avoid->Active || index == ignore_avoid)
+			{
+				continue;
+			}
+			Point2D to_centre(avoid->Centre.x - start.x, avoid->Centre.y - start.y);
+			float   along = to_centre.y * direction.y + to_centre.x * direction.x;
+			if (along <= 0.0f || length + avoid->Radius <= along)
+			{
+				continue;
+			}
+			float across = normal.x * to_centre.y + to_centre.x * normal.y;
+			float reduced_radius = avoid->Radius - RPHOLDER_RADIUS_SLACK;
+			if (!(-reduced_radius < across && across < reduced_radius))
+			{
+				continue;
+			}
+			float linear = along * -2.0f;
+			float constant = to_centre.GetSizeSq() - avoid->Radius * avoid->Radius;
+			float discriminant = linear * linear - constant * 4.0f;
+			if (discriminant < 0.0f)
+			{
+				continue;
+			}
+			float distance = (sqrt(discriminant) + linear) * -0.5f;
+			if (distance <= -RPHOLDER_HIT_SLACK || length - RPHOLDER_HIT_SLACK <= distance)
+			{
+				continue;
+			}
+			if (found == ROUTE_NODE_NO_AVOID || distance < found_distance)
+			{
+				found = index;
+				found_distance = distance;
+				hit_side = across > 0.0f ? ROUTE_NODE_SIDE_ANTICLOCKWISE : ROUTE_NODE_SIDE_CLOCKWISE;
+			}
+		}
+		if (found != ROUTE_NODE_NO_AVOID)
+		{
+			hit.x = found_distance * direction.x + start.x;
+			hit.y = found_distance * direction.y + start.y;
+			return found;
+		}
+		bool reached_x = step_x == 0 ? true : (step_x > 0 ? bucket_x >= end_bucket_x : bucket_x <= end_bucket_x);
+		bool reached_z = step_z == 0 ? true : (step_z > 0 ? bucket_z >= end_bucket_z : bucket_z <= end_bucket_z);
+		if (reached_x && reached_z)
+		{
+			break;
+		}
+		if (step_z == 0)
+		{
+			bucket_x += step_x;
+		}
+		else if (step_x == 0)
+		{
+			bucket_z += step_z;
+		}
+		else
+		{
+			float boundary_x = (step_x > 0 ? bucket_x + 1 : bucket_x) * RPHOLDER_METRES_PER_BUCKET;
+			float boundary_z = (step_z > 0 ? bucket_z + 1 : bucket_z) * RPHOLDER_METRES_PER_BUCKET;
+			float x_distance = (boundary_x - position.x) / direction.x;
+			float z_distance = (boundary_z - position.y) / direction.y;
+			if (x_distance <= z_distance)
+			{
+				position.x = boundary_x;
+				position.y += x_distance * direction.y;
+				bucket_x += step_x;
+			}
+			else
+			{
+				position.y = boundary_z;
+				position.x += z_distance * direction.x;
+				bucket_z += step_z;
+			}
+		}
+	}
+	hit = start;
+	return ROUTE_NODE_NO_AVOID;
 }
