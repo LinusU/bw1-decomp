@@ -1204,3 +1204,10 @@ bool32_t Living::ExitDanceInScript(uint8_t state)
 	circle_hug_info.Reset(this);
 	return ExitNoChangeState(state);
 }
+
+// BW1W120 inlined BW1M119 010e8380
+bool Living::FlockOrder(Living* a, Living* b)
+{
+	return a->field_0xd4 >= b->field_0xd4;
+}
+
