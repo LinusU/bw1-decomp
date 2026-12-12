@@ -190,7 +190,7 @@ public:
 	GFootpath*              footpath;
 	GFootpathNode*          footpath_node;
 	LH3DColor               SpecularColor;
-	uint8_t                 field_0xd4;
+	uint8_t                 FlockRank;
 	LHPTR<DanceGroup>       dance_group;
 	uint8_t                 DanceIndex;
 

@@ -76,7 +76,7 @@ MobileWallHug::MobileWallHug(const MapCoords& coords, const GMobileWallHugInfo* 
 void Living::SetToZero()
 {
 	StructureMovingOn = NULL;
-	field_0xd4 = 0;
+	FlockRank = 0;
 	field_0x9c = 0;
 	SetLife(0.0f);
 	reaction = NULL;
@@ -690,7 +690,7 @@ bool32_t Living::Save(GameOSFile& file)
 	file.WritePtr((GameThing*)footpath);
 	file.WriteIt(field_0xc4);
 	file.WriteIt(SpecularColor);
-	file.WriteIt(field_0xd4);
+	file.WriteIt(FlockRank);
 	file.WritePtr((GameThing*)dance_group.Get());
 	file.WriteIt(DanceIndex);
 	uint32_t count = 0;
@@ -726,7 +726,7 @@ bool32_t Living::Load(GameOSFile& file)
 	file.ReadPtr((GameThing**)&footpath);
 	file.ReadIt(field_0xc4);
 	file.ReadIt(SpecularColor);
-	file.ReadIt(field_0xd4);
+	file.ReadIt(FlockRank);
 	file.ReadPtr((GameThing**)&dance_group);
 	file.ReadIt(DanceIndex);
 	uint32_t count = 0;
@@ -1260,7 +1260,7 @@ bool32_t Living::ExitDanceInScript(uint8_t state)
 // BW1W120 inlined BW1M119 010e8380
 bool Living::FlockOrder(Living* a, Living* b)
 {
-	return a->field_0xd4 >= b->field_0xd4;
+	return a->FlockRank >= b->FlockRank;
 }
 
 // BW1W120 005ecfe0 BW1M119 01388a00
