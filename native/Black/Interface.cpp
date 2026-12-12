@@ -113,6 +113,20 @@ void GInterface::SetToZero()
 	StopAllImmersion();
 }
 
+// BW1W120 005cedc0 BW1M119 01362540
+void GInterface::SetActive(bool32_t active)
+{
+	if (GGame::g_game->help_system != NULL)
+	{
+		GGame::g_game->help_system->SkipNextClick = flags.Select == 1;
+	}
+	Limits.Inactive = !active;
+	flags.ClearDoubleClicked();
+	InterfaceActionForceToNormal();
+	ResetActionState();
+	StopAllImmersion();
+}
+
 // BW1W120 005ce2e0 BW1M119 01076df0
 bool32_t GInterface::IsActive() const
 {
