@@ -104,6 +104,18 @@ Archive& Archive::operator<<(short value)
 
 Archive& Archive::operator<<(unsigned long value)
 {
+#if defined(BW1_NATIVE)
+	// Serialised as 32 bits, as the game's data files expect.
+	uint32_t data = (uint32_t)value;
+	Size += sizeof(data);
+	if (BufferPos + sizeof(data) > sizeof(Buffer))
+	{
+		Flush();
+	}
+	*(uint32_t*)&Buffer[BufferPos] = data;
+	BufferPos += sizeof(data);
+	return *this;
+#else
 	Size += sizeof(value);
 	if (BufferPos + sizeof(value) > sizeof(Buffer))
 	{
@@ -112,10 +124,23 @@ Archive& Archive::operator<<(unsigned long value)
 	*(unsigned long*)&Buffer[BufferPos] = value;
 	BufferPos += sizeof(value);
 	return *this;
+#endif
 }
 
 Archive& Archive::operator<<(long value)
 {
+#if defined(BW1_NATIVE)
+	// Serialised as 32 bits, as the game's data files expect.
+	int32_t data = (int32_t)value;
+	Size += sizeof(data);
+	if (BufferPos + sizeof(data) > sizeof(Buffer))
+	{
+		Flush();
+	}
+	*(int32_t*)&Buffer[BufferPos] = data;
+	BufferPos += sizeof(data);
+	return *this;
+#else
 	Size += sizeof(value);
 	if (BufferPos + sizeof(value) > sizeof(Buffer))
 	{
@@ -124,6 +149,7 @@ Archive& Archive::operator<<(long value)
 	*(long*)&Buffer[BufferPos] = value;
 	BufferPos += sizeof(value);
 	return *this;
+#endif
 }
 
 Archive& Archive::operator<<(int value)
@@ -208,6 +234,18 @@ Archive& Archive::operator>>(short& value)
 
 Archive& Archive::operator>>(unsigned long& value)
 {
+#if defined(BW1_NATIVE)
+	// Serialised as 32 bits, as the game's data files expect.
+	uint32_t data;
+	if (BufferPos + sizeof(data) > sizeof(Buffer))
+	{
+		Refill();
+	}
+	data = *(uint32_t*)&Buffer[BufferPos];
+	value = data;
+	BufferPos += sizeof(data);
+	return *this;
+#else
 	if (BufferPos + sizeof(value) > sizeof(Buffer))
 	{
 		Refill();
@@ -215,10 +253,23 @@ Archive& Archive::operator>>(unsigned long& value)
 	value = *(unsigned long*)&Buffer[BufferPos];
 	BufferPos += sizeof(value);
 	return *this;
+#endif
 }
 
 Archive& Archive::operator>>(long& value)
 {
+#if defined(BW1_NATIVE)
+	// Serialised as 32 bits, as the game's data files expect.
+	int32_t data;
+	if (BufferPos + sizeof(data) > sizeof(Buffer))
+	{
+		Refill();
+	}
+	data = *(int32_t*)&Buffer[BufferPos];
+	value = data;
+	BufferPos += sizeof(data);
+	return *this;
+#else
 	if (BufferPos + sizeof(value) > sizeof(Buffer))
 	{
 		Refill();
@@ -226,6 +277,7 @@ Archive& Archive::operator>>(long& value)
 	value = *(long*)&Buffer[BufferPos];
 	BufferPos += sizeof(value);
 	return *this;
+#endif
 }
 
 Archive& Archive::operator>>(int& value)
@@ -291,8 +343,16 @@ void Archive::Serialise(JustWholeMapXZ& coords)
 		*this << (long)coords.z;
 		break;
 	case ARCHIVE_DIRECTION_LOAD:
+#if defined(BW1_NATIVE)
+		*this >> coords.x;
+#else
 		*this >> (long&)coords.x;
+#endif
+#if defined(BW1_NATIVE)
+		*this >> coords.z;
+#else
 		*this >> (long&)coords.z;
+#endif
 		break;
 	}
 }
@@ -321,8 +381,16 @@ void Archive::Serialise(LHCoord& coord)
 		*this << coord.Y();
 		break;
 	case ARCHIVE_DIRECTION_LOAD:
+#if defined(BW1_NATIVE)
+		*this >> coord.x;
+#else
 		*this >> (long&)coord.x;
+#endif
+#if defined(BW1_NATIVE)
+		*this >> coord.y;
+#else
 		*this >> (long&)coord.y;
+#endif
 		break;
 	}
 }
