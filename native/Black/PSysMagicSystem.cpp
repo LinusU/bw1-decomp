@@ -20,3 +20,12 @@ void TownCentre::CreatePSys()
 	ProcessPSys();
 }
 
+// BW1W120 0069bcc0 BW1M119 0102fe40
+void TownCentre::ProcessPSys()
+{
+	if (psys != NULL)
+	{
+		PSysProcessInfo info;
+		psys->Process(info);
+	}
+}
