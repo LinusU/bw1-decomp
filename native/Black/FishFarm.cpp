@@ -51,3 +51,15 @@ float FishFarm::GetFoodValue(FOOD_TYPE type)
 	return 0.0f;
 }
 
+// BW1W120 0052c940 BW1M119 01007120
+bool32_t FishFarm::GetNextPos(MapCoords& pos, uint32_t& index)
+{
+	if (index != 0)
+	{
+		return false;
+	}
+	index = 1;
+	pos = Pos;
+	return true;
+}
+
