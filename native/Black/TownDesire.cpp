@@ -14,7 +14,13 @@
 #include <Black/Utils.h>
 #include <Black/Town.h>
 #include <Black/TownInfo.h>
+#include <Black/TownDesireFlags.h>
+#include <Black/TownDesireInfo.h>
 #include <Black/Villager.h>
+#include <Black/Game3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LH3DLib/development/Zoomer.h>
 
 // How many pots a town keeps for resources waiting to be stored.
 static const int TEMPORARY_RESOURCE_STORE_POT_COUNT = 2;
@@ -479,4 +485,77 @@ void TownDesire::LogDesiresForNetworkDebug()
 		return;
 	}
 	BW1_UNIMPLEMENTED("logging the town desires for network debugging");
+}
+
+// A flag grows to its full size while the desire is shown, and tilts towards the camera.
+#define TOWN_DESIRE_FLAG_SNOW_LEVEL           45
+#define TOWN_DESIRE_FLAG_MAX_DESIRE           1.0f
+#define TOWN_DESIRE_FLAG_ZOOM_TIME            1.0f
+#define TOWN_DESIRE_FLAG_ZOOM_SPEED           0.0f
+#define TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK   0.001f
+#define TOWN_DESIRE_FLAG_RISE_PER_ZOOM_METRES 4.4f
+#define TOWN_DESIRE_FLAG_SHRINK_FRACTION      0.2f
+#define TOWN_DESIRE_FLAG_FACE_CAMERA_ANGLE    1.5707964f
+#define TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT  (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)
+
+// BW1W120 00746d50 BW1M119 01038850
+bool32_t TownDesireFlags::IsShowing()
+{
+	StoragePit* storage_pit = ParentTown.Get()->GetStoragePit();
+	if (storage_pit != NULL && storage_pit->IsAvailable() && storage_pit->IsFunctional())
+	{
+		float shown = HeightZoomer.CurrentValue;
+		return !(shown < GetDesireInfo()->ShowsAfterPercent);
+	}
+	return false;
+}
+
+// BW1W120 00746a30 BW1M119 01038e10
+void TownDesireFlags::Draw()
+{
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->MaxSnowLevel = TOWN_DESIRE_FLAG_SNOW_LEVEL;
+		Game3dObject->SnowLevelScale = TOWN_DESIRE_FLAG_SNOW_LEVEL;
+	}
+	bool32_t showing = IsShowing();
+	if (!showing)
+	{
+		HeightZoomer.SetPosition(Desire);
+		return;
+	}
+	if (!(Desire < TOWN_DESIRE_FLAG_MAX_DESIRE))
+	{
+		Desire = TOWN_DESIRE_FLAG_MAX_DESIRE;
+	}
+	HeightZoomer.SetDestinationWithSpeedAndTime(Desire, TOWN_DESIRE_FLAG_ZOOM_SPEED, TOWN_DESIRE_FLAG_ZOOM_TIME);
+	HeightZoomer.Update(LH3DTech::g_game_time_inc * TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK);
+	float height = HeightZoomer.CurrentValue;
+
+	MapCoords raised = Pos;
+	raised.altitude = height * TOWN_DESIRE_FLAG_RISE_PER_ZOOM_METRES + Pos.altitude;
+	LHPoint position((float)raised.x * TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT,
+	                 LH3DIsland::GetAltitude(raised) + raised.altitude,
+	                 (float)raised.z * TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT);
+	float   to_camera_x = LH3DTech::g_camera.pos.x - position.x;
+	float   to_camera_z = LH3DTech::g_camera.pos.z - position.z;
+	((LH3DObject*)Game3dObject)
+		->SetPosition(position, atan2f(to_camera_z, to_camera_x) + TOWN_DESIRE_FLAG_FACE_CAMERA_ANGLE, 1.0f);
+	LH3DIsland::GetColorAndSpecularWithFog((const LHPoint*)&Game3dObject->matrix._41, &Game3dObject->color,
+	                                       &Game3dObject->specular);
+
+	float shows_after = GetDesireInfo()->ShowsAfterPercent;
+	float shrink_below = (1.0f - shows_after) * TOWN_DESIRE_FLAG_SHRINK_FRACTION;
+	if (height < shrink_below)
+	{
+		float    scale = (height - shows_after) / (shrink_below - shows_after);
+		LHMatrix saved_matrix = Game3dObject->matrix;
+		Game3dObject->matrix.ScaleMatrixOnly(scale);
+		Game3dObject->AddForDrawing(this);
+		Game3dObject->matrix = saved_matrix;
+	}
+	else
+	{
+		Game3dObject->AddForDrawing(this);
+	}
 }
