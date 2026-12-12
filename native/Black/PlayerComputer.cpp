@@ -14,8 +14,8 @@ static void InitialiseComputerPlayer(GComputerPlayer* computer)
 	// The decision tree (CPDecisionPlayer) is not built: only an active computer player consults it.
 	if (computer->ActionState == NULL)
 	{
-		computer->ActionState = NEW(804) PlayerActionState(computer, computer->Player->GetPlayerNumber(),
-		                                                   computer->HandSpeed);
+		computer->ActionState =
+			NEW(804) PlayerActionState(computer, computer->Player->GetPlayerNumber(), computer->HandSpeed);
 	}
 	memset(computer->field_0x1bc, 0, sizeof(computer->field_0x1bc));
 	int one = 1;
@@ -62,4 +62,35 @@ void GComputerPlayer::NewProcess()
 	{
 		BW1_UNIMPLEMENTED("GComputerPlayer::NewProcess for an active computer player");
 	}
+}
+
+// BW1W120 006572c0 BW1M119 inlined
+static void ClearComputerPlayer(GComputerPlayer* computer)
+{
+	computer->Active = 0;
+	memset(&computer->field_0x5c[8], 0, sizeof(uint32_t));
+	memset(&computer->field_0x120[0x94], 0, sizeof(uint32_t));
+	if (computer->Player != NULL && computer->Player->type == PLAYER_TYPE_COMPUTER)
+	{
+		computer->Player->type = PLAYER_TYPE_0;
+	}
+	if (computer->ActionState != NULL)
+	{
+		computer->ActionState->OnClearMap();
+	}
+	computer->Seen.ToBeDeletedAll();
+	computer->SpellCasts.ToBeDeletedAll();
+	if (computer->LookAndLearn.head != NULL)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::OnEndOfClearMap with look and learn records");
+	}
+	computer->Queue.ToBeDeletedAvailable();
+	computer->Queue.Clear();
+}
+
+// BW1W120 006588d0 BW1M119 014ace40
+void GComputerPlayer::OnEndOfClearMap()
+{
+	ClearComputerPlayer(this);
+	InitialiseComputerPlayer(this);
 }
