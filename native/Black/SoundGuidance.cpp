@@ -16,6 +16,7 @@
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
 #include <Black/Global.h>
+#include <Black/HelpSystem.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 #include <Black/Rand.h>
@@ -334,4 +335,71 @@ void GGuidance::HelpSpritesCheckMoonPhase()
 		return;
 	}
 	MoonPhaseCheckDelay = (long)(moonRot * moonRot * moonRot * MOON_PHASE_GUIDANCE_DELAY_SCALE);
+}
+
+#define TOWN_DESIRE_SFX_MIN_STRENGTH 0.3f
+#define TOWN_DESIRE_SFX_RANDOM_SCALE 0.5f
+#define TOWN_DESIRE_SFX_RANGE_SCALE  200.0f
+#define TOWN_DESIRE_SFX_VOLUME       0x7f
+#define TOWN_DESIRE_SFX_PITCH        0x64
+#define TOWN_DESIRE_SFX_PAN          0x5a
+#define PLAY_NOW_REPEAT_DELAY_SPREAD 5
+#define PLAY_NOW_FIRST_LAND          1
+
+// BW1W120 0071aee0
+static uint32_t GetRandomRepeatDelay(GGuidance::GUIDANCE_SFX_TYPE type)
+{
+	float random = GRand::LocalFloatRand(1.0f);
+	float random_cubed = random * random * random;
+	long  delay = OneOffGuidanceInfos[type].RepeatDelay;
+	return delay + GRand::LocalRand((long)((1.0f - random_cubed) * (delay * PLAY_NOW_REPEAT_DELAY_SPREAD)));
+}
+
+// BW1W120 0071af50 BW1M119 01099d00
+bool32_t GGuidance::PlayNow(GUIDANCE_SFX_TYPE type)
+{
+	if (OneOffGuidanceInfos[type].field_0x8 == 0 && GGame::g_game->LandNumber == PLAY_NOW_FIRST_LAND &&
+	    !GGame::g_game->IsMultiplayerGame() && !GGame::g_game->SkirmishGame)
+	{
+		return false;
+	}
+	if (GGame::g_game->help_system->GetHelpLevel() < OneOffGuidanceInfos[type].field_0x4)
+	{
+		return false;
+	}
+	uint32_t delay = GetRandomRepeatDelay(type);
+	return GGame::g_game->GetGameTurn() - field_0xc[type] > delay;
+}
+
+// BW1W120 0071b020 BW1M119 01084710
+void GGuidance::ProcessTownDesireSFX(GInterfaceStatus& status)
+{
+	if (GGame::g_game->GetGameTurn() % HEART_BEAT_UPDATE_INTERVAL != 0)
+	{
+		return;
+	}
+	GGuidance* guidance = status.guidance;
+	if (!guidance->PlayNow(GUIDANCE_SFX_TYPE_0))
+	{
+		return;
+	}
+	uint32_t          desire_type = 0;
+	float             strength = 0.0f;
+	GameThingWithPos* thing = NULL;
+	guidance->CheckTownDesiresSFX(&desire_type, &strength, &thing);
+	guidance->CheckWorshipSiteDesiresSFX(&desire_type, &strength, &thing);
+	if (strength <= TOWN_DESIRE_SFX_MIN_STRENGTH)
+	{
+		return;
+	}
+	float range = (strength - GRand::LocalFloatRand(strength * TOWN_DESIRE_SFX_RANDOM_SCALE));
+	if (thing == NULL)
+	{
+		return;
+	}
+	range *= TOWN_DESIRE_SFX_RANGE_SCALE;
+	status.guidance->PlaySample(true, desire_type, status.GetPlayer()->player_number, GUIDANCE_SFX_TYPE_0,
+	                            TOWN_DESIRE_SFX_VOLUME, TOWN_DESIRE_SFX_PITCH, TOWN_DESIRE_SFX_PAN, thing->Pos, range,
+	                            true);
+	status.guidance->field_0x98 = desire_type;
 }
