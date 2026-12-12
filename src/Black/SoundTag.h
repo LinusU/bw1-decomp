@@ -74,6 +74,9 @@ public:
 	                        AUDIO_SFX_BANK_TYPE bank_type, int delay);
 	// BW1W120 0071ebe0 BW1M119 0151b7f0
 	static void Remove(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_BANK_TYPE bank_type);
+	// BW1W120 0071ec30 BW1M119 null
+	static void Remove(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_BANK_TYPE bank_type,
+	                   bool32_t stop_playing);
 	// BW1W120 0071ed40 BW1M119 010a05d0
 	static LH_SAMPLE GetRandomSample(LH_SAMPLE first, unsigned long count);
 

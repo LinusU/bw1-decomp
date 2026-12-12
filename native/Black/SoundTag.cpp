@@ -94,6 +94,24 @@ void SoundTag::Remove(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_B
 	}
 }
 
+// BW1W120 0071ec30 BW1M119 null
+void SoundTag::Remove(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_BANK_TYPE bank_type,
+                      bool32_t stop_playing)
+{
+	FOREACH_LH_LIST_HEAD_SAFE(SoundTag, tag, GGame::g_game->GameLists.SoundTags)
+	{
+		if (IsTagFor(tag, thing, sample, bank_type))
+		{
+			if (stop_playing)
+			{
+				GGlobal::Global.audio->StopPlayingSoundEffect(sample, (uint32_t)(uintptr_t)tag,
+				                                              (AUDIO_SFX_BANK_TYPE)tag->BankIndex);
+			}
+			tag->ToBeDeleted(0);
+		}
+	}
+}
+
 // BW1W120 0071ecb0 BW1M119 0151b5d0
 void SoundTag::ToBeDeleted(int param_1)
 {
