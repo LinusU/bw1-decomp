@@ -111,7 +111,9 @@ public:
 	uint8_t field_0x1bc[0x14];
 #endif
 	int8_t  CreatureSizeMode;
-	uint8_t field_0x1d1[0x2b];
+	uint8_t field_0x1d1[7];
+	GComputerAttitudeToPlayer* AttitudeToPlayer[8]; /* 0x1d8 */
+	uint8_t                    field_0x1f8[4];
 
 	// BW1W120 00656d40 BW1M119 014b0ad0
 	GComputerPlayer(GPlayer* player, float param_2, float param_3, unsigned long param_4);
