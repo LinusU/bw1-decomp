@@ -7,6 +7,8 @@
 #include <Lionhead/LH3DLib/development/LH3DStorm.h> /* For LH3DStorm::g_forkcallback */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>            /* For NEW */
 
+#include <stdio.h>  /* For fprintf */
+#include <stdlib.h> /* For getenv */
 #include <string.h> /* For memset */
 
 #define PSYS_FILE_DATA_PATH ".\\Data\\Spells\\ZSpellFiles\\"
@@ -109,7 +111,8 @@ void GJPSysInterface::InitFileNames()
 	FileNames[PARTICLE_TYPE_CREATURE_SPELL_FREEZE] = PSYS_FILE_DATA_PATH "SF_CreatureSpellFreeze.txt";
 	FileNames[PARTICLE_TYPE_CREATURE_SPELL_FREEZE_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_CreatureSpellFreezeOnHolder.txt";
 	FileNames[PARTICLE_TYPE_CREATURE_SPELL_COMPASSION] = PSYS_FILE_DATA_PATH "SF_CreatureSpellCompassion.txt";
-	FileNames[PARTICLE_TYPE_CREATURE_SPELL_COMPASSION_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_CreatureSpellCompassionOnHolder.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_COMPASSION_ON_HOLDER] =
+		PSYS_FILE_DATA_PATH "SF_CreatureSpellCompassionOnHolder.txt";
 	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_GOLD_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsGold.txt";
 	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_SILVER_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsSilver.txt";
 	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_BRONZE_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsBronze.txt";
@@ -169,4 +172,29 @@ void PSysGlobal::InitializeOneTimeOnly()
 	if (PSysUtilityPSys::Instance == NULL)
 		PSysUtilityPSys::Instance = NEW(64) PSysUtilityPSys();
 	PSysUtilityPSys::Instance->InitialiseOneTimeOnly();
+}
+
+PSysInterface* PSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
+                                     const LHPoint& velocity, float strength, NET_GAME_TYPE game_type)
+{
+	return GJPSysInterface::Create(spell, particle_type, position, velocity, strength, game_type);
+}
+
+GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
+                                         const LHPoint& velocity, float strength,
+                                         PSysInterface::NET_GAME_TYPE game_type)
+{
+	// The particle engine is not reconstructed yet. BW1_NO_PSYS=1 lets a test run go on without particles, as the
+	// original does when a particle type has no file data.
+	static int noParticles = -1;
+	if (noParticles < 0)
+	{
+		noParticles = getenv("BW1_NO_PSYS") != NULL;
+		if (noParticles)
+			fprintf(stderr, "BW1_NO_PSYS: particle systems are disabled\n");
+	}
+	if (noParticles)
+		return NULL;
+	BW1_UNIMPLEMENTED("GJPSysInterface::Create (the particle engine)");
+	return NULL;
 }
