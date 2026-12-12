@@ -9,6 +9,7 @@
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
 #include "Base.h"      /* For struct Base */
+#include "Influence.h" /* For enum INFL_CALC_TYPE */
 #include "MapCoords.h" /* For struct MapCoords */
 
 // Forward Declares
@@ -47,6 +48,12 @@ public:
 
 	// BW1W120 0076cd40 BW1M119 01052220
 	void Process();
+	// BW1W120 0076d330 BW1M119 0104cf50
+	float GetInterfaceStatusInfluence(const MapCoords& coords, INFL_CALC_TYPE type);
+	// BW1W120 0076d310 BW1M119 inlined
+	float GetClampedStrength();
+	// BW1W120 0076d420 BW1M119 inlined
+	float GetEffectiveRadius();
 	// BW1W120 0076d230 BW1M119 01067490
 	float GetRadius();
 	// BW1W120 0076d240 BW1M119 010698c0

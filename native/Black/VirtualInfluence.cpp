@@ -5,6 +5,7 @@
 #include <Black/CitadelInfo.h>
 #include <Black/Game.h>
 #include <Black/Influence.h>
+#include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 #include <Black/Utils.h>
@@ -110,4 +111,38 @@ void GVirtualInfluence::Process()
 	{
 		Strength = 0.0f;
 	}
+}
+
+// BW1W120 0076d310 BW1M119 inlined
+float GVirtualInfluence::GetClampedStrength()
+{
+	return min(Strength, 1.0f);
+}
+
+// BW1W120 0076d420 BW1M119 inlined
+float GVirtualInfluence::GetEffectiveRadius()
+{
+	return GetClampedStrength() * field_0x34;
+}
+
+// BW1W120 0076d330 BW1M119 0104cf50
+float GVirtualInfluence::GetInterfaceStatusInfluence(const MapCoords& coords, INFL_CALC_TYPE type)
+{
+	if (Influence::IsInAntiInfluence(coords, InterfaceStatus->GetPlayer()))
+	{
+		return 0.0f;
+	}
+	MapCoords hand_pos = InterfaceStatus->Pos;
+	MapCoords query_pos = coords;
+	bool      include_hand =
+		type == INFL_CALC_TYPE_ALWAYS_INCLUDE_HAND || (type == INFL_CALC_TYPE_DEFAULT && !GGame::g_game->InGameTurn);
+	if (include_hand && InterfaceStatus == GGame::g_game->MyInterfaceStatus())
+	{
+		query_pos += hand_pos - InterfaceStatus->GetInterface()->Collide.pos;
+	}
+	if (GetEffectiveRadius() > hand_pos.GetDistance(query_pos))
+	{
+		return GetClampedStrength();
+	}
+	return 0.0f;
 }
