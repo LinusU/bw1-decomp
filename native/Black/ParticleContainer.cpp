@@ -227,3 +227,18 @@ bool32_t GParticleContainer::Save(GameOSFile& file)
 	file.WriteIt(ParticleStrength);
 	return true;
 }
+
+// BW1W120 0063e6d0 BW1M119 011196e0
+bool32_t GParticleContainer::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(DeferredDrawing);
+	file.ReadPtr((GameThing**)&thing);
+	file.ReadSafe((PSysBase*&)psys);
+	file.ReadIt(TurnsRemaining);
+	file.ReadIt(ParticleStrength);
+	return true;
+}
