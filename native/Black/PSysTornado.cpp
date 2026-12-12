@@ -40,3 +40,11 @@ UR_CloudGather::UR_CloudGather(PersistentOwner* owner) : AtomCreateRule(owner)
 	MagnitudeForWindMaxSpeed = 100.0f;
 	MagnitudeForWindMinSpeed = 20.0f;
 }
+
+// BW1W120 006d4150 BW1M119 01491ef0
+UR_CloudMoverNew::UR_CloudMoverNew(PersistentOwner* owner) : UpdateRule(owner)
+{
+	DelayBeforeMove = 0.0f;
+	WindDamping = 0.06f;
+	WindMagnification = 60.0f;
+}
