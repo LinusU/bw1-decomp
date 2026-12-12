@@ -26,3 +26,17 @@ void Flock::SetDomainCentrePos(const MapCoords& pos)
 	Pos = pos;
 }
 
+// BW1W120 0052f780 BW1M119 010eb000
+Flock::Flock(const MapCoords& coords, const GFlockInfo* info, GPlayer* player, uint32_t magic)
+	: Container(coords, (const GContainerInfo*)info, player), Shepherd(NULL), SavedThing(NULL)
+{
+	GGame::g_game->GameLists.flocks.Add(this);
+	ID = magic;
+	SetToZero();
+	SetDomainCentrePos(coords);
+	SavedDomainCentre = coords;
+	DomainRadius = FLOCK_DEFAULT_DOMAIN_RADIUS;
+	FlockDistance = FLOCK_DEFAULT_DISTANCE;
+	citadel_heart.Clear();
+	LandingPos = coords;
+}
