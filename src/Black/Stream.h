@@ -29,7 +29,7 @@ class GStream : public GameThing
 public:
 	LHListHead<GStreamPoint> Points;
 	uint32_t                 ID;
-	uint32_t                 field_0x20;
+	uint32_t                 SegmentCount;
 	LHListNode<GStream>      next;
 
 	// Override methods
@@ -57,6 +57,8 @@ public:
 
 	// BW1W120 00733ac0 BW1M119 0115d3e0
 	GStream(unsigned long id);
+	// BW1W120 00733c90 BW1M119 0115cc60
+	void CallVirtualFunctionsForCreation(const MapCoords& coords);
 	// BW1W120 00733b90 BW1M119 0115cf20
 	void AddPoint(LHPoint point);
 	// BW1W120 00733fb0 BW1M119 0115c9b0
