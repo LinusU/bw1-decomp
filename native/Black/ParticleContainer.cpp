@@ -86,3 +86,12 @@ GParticleContainer* GParticleContainer::CreateSpotVisualWithSpecifiedDuration(co
 	}
 	return Create(pos, thing, &GSpotVisualInfo::Infos[type], scale, duration);
 }
+
+// BW1W120 0063e370 BW1M119 01119fe0
+void GParticleContainer::CloseDown()
+{
+	if (psys != NULL)
+	{
+		psys->CloseDown();
+	}
+}
