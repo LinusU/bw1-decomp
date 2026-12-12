@@ -21,7 +21,8 @@ public:
 	GESTURE_TYPE Gesture;
 	uint8_t      field_0x104[0x20];
 	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
-	uint8_t      field_0x134[0x10];
+	GESTURE_TYPE PowerUpGestures[POWER_UP_TYPE_LAST];
+	MESH_LIST    Mesh;
 	float        DrawScale;
 	uint8_t      field_0x148[0x34];
 	bool32_t     Enabled; /* 0x17c */
@@ -62,6 +63,8 @@ public:
 	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
 	// BW1W120 0072b060 BW1M119 inlined
 	bool SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
+	// BW1W120 0072b010 BW1M119 01535fa0
+	GESTURE_TYPE GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up) const;
 	// BW1W120 0072b230 BW1M119 01535610
 	MAGIC_TYPE GetFirstMagicType() const;
 	// BW1W120 0072af10 BW1M119 01536360
