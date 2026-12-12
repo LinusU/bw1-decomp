@@ -8,6 +8,7 @@
 #include <Black/PSysModifiers.h>
 #include <Black/PSysRenderParticle.h>
 #include <Black/PSysSound.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
 
 #define PSYS_ALPHA_OPAQUE         0xff
 #define PSYS_ALPHA_SCALE_DIVISOR  255
@@ -614,6 +615,14 @@ void AtomCore::SetMatrix(const LHMatrix& matrix)
 	RotationMatrix._43 = 0.0f;
 }
 
+// BW1W120 00674200 BW1M119 013eb940
+void AtomCore::SetAngleXYZ(float angle_x, float angle_y, float angle_z)
+{
+	RotationMatrix.SetRotationX(angle_x);
+	RotationMatrix.PostRotateY(angle_y);
+	RotationMatrix.PostRotateZ(angle_z);
+}
+
 // BW1W120 00674360 BW1M119 013eb870
 void AtomCore::SetAngleY(float angle)
 {
@@ -708,5 +717,56 @@ void AtomCore::CalculateDrawPos(const CalculateDrawPosInfo* parent_info)
 	if (PSysGlobal::UpdateParticles && Particle != NULL)
 	{
 		Particle->GameUpdate(this);
+	}
+}
+
+// BW1W120 006743e0 BW1M119 013eb6f0
+void AtomCore::RandomiseOrientation()
+{
+	float angleX = PSysManager::PSysFloatRand(TWO_PI);
+	float angleY = PSysManager::PSysFloatRand(TWO_PI);
+	float angleZ = PSysManager::PSysFloatRand(TWO_PI);
+	SetAngleXYZ(angleX, angleY, angleZ);
+}
+
+// BW1W120 00674500 BW1M119 013eb270
+void AtomCore::StopSound(PSysSound* sound)
+{
+	sound->Core = NULL;
+	Sounds.RemoveFromList(sound);
+}
+
+// BW1W120 00674550 BW1M119 013eb210
+PSysSound* AtomCore::GetSoundOfAction(long action)
+{
+	for (PSysSound* sound = Sounds.First; sound != NULL; sound = sound->Next)
+	{
+		if (sound->Action == action)
+		{
+			return sound;
+		}
+	}
+	return NULL;
+}
+
+// BW1W120 00674570 BW1M119 013eb150
+bool AtomCore::HasActiveSoundOfAction(long action)
+{
+	for (PSysSound* sound = Sounds.First; sound != NULL; sound = sound->Next)
+	{
+		if (sound->Action == action && sound->IsPlaying())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// BW1W120 006747e0 BW1M119 013eb080
+void AtomCore::StopAllSounds()
+{
+	while (Sounds.First != NULL)
+	{
+		StopSound(Sounds.First);
 	}
 }
