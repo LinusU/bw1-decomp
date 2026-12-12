@@ -72,3 +72,24 @@ UR_SimpleBeam::UR_SimpleBeam(PersistentOwner* owner) : AtomCreateRule(owner)
 	BeamGroup = -1;
 	field_0x30 = 0xffffffff;
 }
+
+// BW1W120 00676460 BW1M119 013f01d0
+UR_Plasma::UR_Plasma(PersistentOwner* owner) : AtomCreateRule(owner)
+{
+	Flags &= ~ATOM_COLLECTION_MODIFIER_CREATES_ATOMS;
+	ForkScaleMax = 1.0f;
+	ForkScaleMin = 1.0f;
+	WiggleSpeed = 1.0f;
+	SpeedV = 1.0f;
+	ScaleTangents = 1.0f;
+	RandomFrac = 0.1f;
+	NumSplinePoints = 5;
+	NumBeams = 3;
+	WiggleFreq = 4.0f;
+	MaxAlpha = 255;
+	ChainCreator = NULL;
+	RandomTangents = 0.2f;
+	JointsPerArc = 19;
+	BeamGroup = -1;
+	field_0x3c = 0xffffffff;
+}
