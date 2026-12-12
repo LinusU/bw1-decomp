@@ -6,7 +6,10 @@
 #include <Black/LightningObjectInfo.h>
 #include <Black/PSysGlobal.h>
 #include <Black/PSysProperties.h>
+#include <Black/PSysAtomCore.h>
+#include <Black/PSysManager.h>
 #include <Black/PSysModifiers.h>
+#include <Black/ParticleCreator.h>
 #include <Black/PSysRules.h>
 
 // BW1W120 00693650 BW1M119 01419b50
@@ -19,7 +22,8 @@ struct ObjectArcerEntry
 
 struct LightningStrikeEntry
 {
-	uint8_t field_0x0[0x10];
+	LHPoint  Position;
+	uint32_t field_0xc;
 };
 
 // BW1W120 00d4ec48
@@ -65,3 +69,10 @@ void PSysGlobal::ClearLightningStrikes()
 {
 	LightningStrikes.SetSize(0);
 }
+
+// BW1W120 006914b0 BW1M119 inlined
+bool UR_Lightning::ModifyAtomCollection(AtomCollection* collection) const
+{
+	return ActualModify(collection);
+}
+
