@@ -104,7 +104,11 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 	Object*     collideObject = gameInterface->interface_collide.GetObjectA();
 	Object*     object = collideObject;
 	Bubble*     bubble = gameInterface->interface_collide.GetBubble();
-	bool32_t    leashInteract = (bool32_t)gameInterface->interface_collide.leash;
+	#if defined(BW1_NATIVE)
+	bool32_t    leashInteract = gameInterface->interface_collide.leash != NULL;
+#else
+bool32_t    leashInteract = (bool32_t)gameInterface->interface_collide.leash;
+#endif
 	if (!leashInteract && GGame::g_game->MyInterface()->GetActionState() == INTERFACE_ACTION_STATE_LEASH_INTERACT)
 	{
 		leashInteract = true;

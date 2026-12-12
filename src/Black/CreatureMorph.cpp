@@ -134,7 +134,14 @@ bool32_t LH3DCreature::LoadSkin(char* name)
 		TattooSlotUsed[i] = file.ReadLong();
 		if (TattooSlotUsed[i])
 		{
+#if defined(BW1_NATIVE)
+			{
+				int32_t bits = file.ReadLong();
+				memcpy(&TattooPositions[i], &bits, sizeof(bits));
+			}
+#else
 			*(long*)&TattooPositions[i] = file.ReadLong();
+#endif
 			TattooScale[i] = file.ReadFloat();
 			if (version > 1)
 			{
@@ -207,7 +214,15 @@ bool32_t LH3DCreature::SaveSkin(char* name)
 		file.WriteLong(TattooSlotUsed[i]);
 		if (TattooSlotUsed[i])
 		{
+#if defined(BW1_NATIVE)
+			{
+				int32_t bits;
+				memcpy(&bits, &TattooPositions[i], sizeof(bits));
+				file.WriteLong(bits);
+			}
+#else
 			file.WriteLong(*(long*)&TattooPositions[i]);
+#endif
 			file.WriteFloat(TattooScale[i]);
 			file.WriteLong(TattooFlip[i]);
 			file.WriteLong(TattooRotate[i]);
@@ -441,7 +456,14 @@ uint32_t LH3DCreature::LoadBinary(char* filename, bool32_t start_creation)
 			TattooSlotUsed[i] = file.ReadLong();
 			if (TattooSlotUsed[i])
 			{
+#if defined(BW1_NATIVE)
+				{
+					int32_t bits = file.ReadLong();
+					memcpy(&TattooPositions[i], &bits, sizeof(bits));
+				}
+#else
 				*(long*)&TattooPositions[i] = file.ReadLong();
+#endif
 				TattooScale[i] = file.ReadFloat();
 				if (version > 16)
 				{
@@ -1055,7 +1077,15 @@ uint32_t LH3DCreature::SaveBinary(char* filename)
 		file.WriteLong(TattooSlotUsed[i]);
 		if (TattooSlotUsed[i])
 		{
+#if defined(BW1_NATIVE)
+			{
+				int32_t bits;
+				memcpy(&bits, &TattooPositions[i], sizeof(bits));
+				file.WriteLong(bits);
+			}
+#else
 			file.WriteLong(*(long*)&TattooPositions[i]);
+#endif
 			file.WriteFloat(TattooScale[i]);
 			file.WriteLong(TattooFlip[i]);
 			file.WriteLong(TattooRotate[i]);
