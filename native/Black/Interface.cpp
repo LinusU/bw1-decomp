@@ -41,6 +41,8 @@
 
 #include <math.h>
 
+#define LEASH_HIDE_FIZZ_LEVEL 0.4f
+
 // BW1W120 005ce130 BW1M119 01363f90
 GInterface::GInterface()
 {
@@ -1039,6 +1041,51 @@ void GInterface::PreDrawProcess()
 		Collide.ClearLeash();
 	}
 	SendScreenCursorCollision(&LocalScreenCursorXY);
+}
+
+// BW1W120 005d9310 BW1M119 01034250
+void GInterface::DrawAllLeashes()
+{
+	GGame*      game = GGame::g_game;
+	GInterface* my_interface = game->MyInterface();
+
+	GPlayer* player = NULL;
+	while ((player = game->GetNextPlayer(player)) != NULL)
+	{
+		GInterfaceStatus* interface_status = NULL;
+		while ((interface_status = player->GetNextInterfaceStatus(interface_status)) != NULL)
+		{
+			if (!interface_status->LeashStatus->Activated)
+			{
+				continue;
+			}
+			bool32_t hidden_by_script = !game->script->DrawLeash;
+			if (game->help_system->WideScreen && game->help_system->WideScreenControl && hidden_by_script)
+			{
+				continue;
+			}
+			GInterface* leash_interface = interface_status->GetInterface();
+			if (leash_interface == my_interface && player->GetRenderHand()->CursorOn && hidden_by_script)
+			{
+				continue;
+			}
+			if (player == game->MyPlayer() && my_interface->ActionState == INTERFACE_ACTION_STATE_LEASH_INTERACT)
+			{
+				continue;
+			}
+			Creature* creature = player->GetCreature();
+			if (creature == NULL || creature->GetFizzCurr() < LEASH_HIDE_FIZZ_LEVEL || player == game->MyPlayer())
+			{
+				leash_interface->LocalLeash->Draw();
+			}
+		}
+	}
+
+	if (game->script->DrawLeash && my_interface->ActionState == INTERFACE_ACTION_STATE_LEASH_INTERACT)
+	{
+		my_interface->Leash0x19c->Draw();
+		my_interface->Leash0x1a0->Draw();
+	}
 }
 
 // BW1W120 005d0610 BW1M119 inlined
