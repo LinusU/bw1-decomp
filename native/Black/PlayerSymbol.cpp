@@ -11,7 +11,13 @@
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
 #include <Black/Game.h>
+#include <Black/PlayerProfile.h>
+#include <Lionhead/LH3DLib/development/LH3DVRAMTex.h>
 
+#define PLAYER_SYMBOL_USER_DATA_FLAG     2
+#define PLAYER_SYMBOL_HALF_SIZE          (PLAYER_SYMBOL_SIZE / 2)
+#define PLAYER_SYMBOL_ALPHA_BITS_MASK    0xf0
+#define PLAYER_SYMBOL_NIBBLE_REPEAT      0x1111
 #define PLAYER_SYMBOLS_PER_ROW           4
 #define PLAYER_SYMBOL_SIZE               64
 #define PLAYER_SYMBOL_PIXELS             (PLAYER_SYMBOL_SIZE * PLAYER_SYMBOL_SIZE)
@@ -167,4 +173,122 @@ void PlayerSymbol::CloseOnce()
 		OriginalSymbolTexture->Release();
 		OriginalSymbolTexture = NULL;
 	}
+}
+
+// BW1W120 005de900 BW1M119 0137b2a0
+void PlayerSymbol::UncompressBlock(LH3DSurfDesc* surface, long block, unsigned char* data)
+{
+	uint16_t* pixels = (uint16_t*)surface->Surface;
+	int       row = (block / PLAYER_SYMBOLS_PER_ROW) * PLAYER_SYMBOL_SIZE;
+	int       column = (block % PLAYER_SYMBOLS_PER_ROW) * PLAYER_SYMBOL_SIZE;
+	for (int y = 0; y < PLAYER_SYMBOL_SIZE; y++)
+	{
+		uint16_t* dest = pixels + (row + y) * PLAYER_SYMBOL_ATLAS_SIZE + column;
+		for (int x = 0; x < PLAYER_SYMBOL_SIZE; x++)
+		{
+			unsigned int level;
+			if (x & 1)
+			{
+				level = *data++ >> 4;
+			}
+			else
+			{
+				level = *data & 0xf;
+			}
+			dest[x] = (uint16_t)(level * PLAYER_SYMBOL_NIBBLE_REPEAT);
+		}
+	}
+}
+
+// BW1W120 005de980
+void PlayerSymbol::CopySymbol(LH3DSurfDesc* destination, LH3DSurfDesc* source, int symbol, int player)
+{
+	int size = LH3DTexture::g_b_use_low_res ? PLAYER_SYMBOL_HALF_SIZE : PLAYER_SYMBOL_SIZE;
+	int sourceStride = source->Pitch / 2;
+	int destinationStride = destination->Pitch / 2;
+	uint16_t* from = (uint16_t*)source->Surface + (symbol / PLAYER_SYMBOLS_PER_ROW) * size * sourceStride +
+	                 (symbol % PLAYER_SYMBOLS_PER_ROW) * size;
+	uint16_t* to = (uint16_t*)destination->Surface + (player / PLAYER_SYMBOLS_PER_ROW) * size * destinationStride +
+	               (player % PLAYER_SYMBOLS_PER_ROW) * size;
+	for (int y = 0; y < size; y++)
+	{
+		for (int x = 0; x < size; x++)
+			to[x] = from[x];
+		from += sourceStride;
+		to += destinationStride;
+	}
+}
+
+// BW1W120 005de1e0
+void PlayerSymbol::SaveSymbols(LH3DSurfDesc* surface, char* alpha_file_name, char* colour_file_name)
+{
+	if (colour_file_name == NULL)
+		return;
+	int shift = LH3DTexture::g_b_use_low_res != 0;
+	int stride = LH3DTexture::g_b_use_low_res ? PLAYER_SYMBOL_ATLAS_SIZE / 2 : PLAYER_SYMBOL_ATLAS_SIZE;
+	unsigned char* alpha = (unsigned char*)LH3DMem::Alloc(PLAYER_SYMBOL_ATLAS_PIXELS);
+	unsigned char* colour = (unsigned char*)LH3DMem::Alloc(PLAYER_SYMBOL_ATLAS_PIXELS * 3);
+	unsigned char* out = colour;
+	for (int y = 0; y < PLAYER_SYMBOL_ATLAS_SIZE; y++)
+	{
+		for (int x = 0; x < PLAYER_SYMBOL_ATLAS_SIZE; x++)
+		{
+			uint16_t pixel = ((uint16_t*)surface->Surface)[(y >> shift) * stride + (x >> shift)];
+			*alpha++ = (pixel >> 8) & PLAYER_SYMBOL_ALPHA_BITS_MASK;
+			out[0] = (pixel >> 4) & PLAYER_SYMBOL_ALPHA_BITS_MASK;
+			out[1] = pixel & PLAYER_SYMBOL_ALPHA_BITS_MASK;
+			out[2] = (pixel << 4) & 0xff;
+			out += 3;
+		}
+	}
+	alpha -= PLAYER_SYMBOL_ATLAS_PIXELS;
+	LHSaveData(alpha_file_name, alpha, PLAYER_SYMBOL_ATLAS_PIXELS, NULL);
+	LHSaveData(colour_file_name, colour, PLAYER_SYMBOL_ATLAS_PIXELS * 3, NULL);
+	LH3DMem::Free(alpha);
+	LH3DMem::Free(colour);
+}
+
+// BW1W120 005dea60 BW1M119 0137a7f0
+void PlayerSymbol::RebuildLocalTattoo(PlayerProfile* profile, Creature* creature, int player_number,
+                                      bool32_t use_tattoo_texture, char* tattoo_file_name)
+{
+	LH3DTexture* tattoo = use_tattoo_texture ? TattooTexture : OriginalSymbolTexture;
+	LH3DSurfDesc tattooSurface;
+	LH3DSurfDesc symbolsSurface;
+	tattoo->Lock(&tattooSurface);
+	if (profile != NULL && tattooSurface.Surface != NULL)
+	{
+		if (SymbolsTexture->Lock(&symbolsSurface) && symbolsSurface.Surface != NULL)
+		{
+			if (profile->UserDataFlags & PLAYER_SYMBOL_USER_DATA_FLAG)
+			{
+				UncompressBlock(&symbolsSurface, player_number, (unsigned char*)profile + sizeof(PlayerProfile));
+			}
+			else
+			{
+				CopySymbol(&symbolsSurface, &tattooSurface, profile->PlayerSymbol, player_number);
+			}
+			if (GGame::g_game->Initialised && GGame::g_game->IsMultiplayerGame())
+			{
+				BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo for a multiplayer user logo");
+			}
+			if (tattoo_file_name != NULL)
+			{
+				BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo writing a tattoo file");
+			}
+			SaveSymbols(&symbolsSurface, PLAYER_SYMBOLS_ALPHA_PATH, PLAYER_SYMBOLS_PATH);
+			if (SymbolsTexture->VRAMTex != NULL)
+			{
+				LH3DVRAMTex* vram = SymbolsTexture->VRAMTex;
+				SymbolsTexture->YouLostYourVRAM();
+				vram->Texture = NULL;
+			}
+		}
+		SymbolsTexture->Unlock();
+	}
+	if (creature != NULL && tattooSurface.Surface != NULL)
+	{
+		BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo for a creature's tattoos");
+	}
+	tattoo->Unlock();
 }
