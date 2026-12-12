@@ -631,3 +631,13 @@ RenderParticle* ParticleMeshCreator::CreateParticle(AtomCore* core)
 	return particle;
 }
 
+// BW1W120 006aaa00 BW1M119 01443990
+RenderParticle* ParticleGoodEvilCreator::CreateParticle(AtomCore* core)
+{
+	GPlayer* player = core->Collection->Manager->GetPlayer();
+	if (player != NULL && player->GetAlignmentValue() < AlignmentSwitch && PCreatorEvil != NULL)
+	{
+		return PCreatorEvil->CreateParticle(core);
+	}
+	return PCreatorGood->CreateParticle(core);
+}
