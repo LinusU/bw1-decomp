@@ -101,3 +101,24 @@ void MobileStatic::SetXYZAnglesAndScale(float x_angle, float y_angle, float z_an
 		InsertMapObject();
 	}
 }
+
+// BW1W120 00608ce0 BW1M119 013c7c00
+void MobileStatic::SetXYZAngles(float x_angle, float y_angle, float z_angle)
+{
+	bool32_t in_map = IsObjectInMap();
+	if (in_map)
+	{
+		RemoveMapObject();
+	}
+	XAngle = x_angle;
+	SetYJustAngle(y_angle);
+	ZAngle = z_angle;
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->SetPosition(Pos, x_angle, y_angle, z_angle, GetScale());
+	}
+	if (in_map)
+	{
+		InsertMapObject();
+	}
+}
