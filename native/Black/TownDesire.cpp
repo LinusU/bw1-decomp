@@ -3,6 +3,7 @@
 #include <Black/DesireFunctions.h>
 #include <Black/Football.h>
 #include <Black/Game.h>
+#include <Black/Global.h>
 #include <Black/Player.h>
 #include <Black/Pot.h>
 #include <Black/StoragePit.h>
@@ -468,4 +469,14 @@ void TownDesire::SortRawDesires()
 		sorts2[i].Type = (TOWN_DESIRE_INFO)i;
 	}
 	qsort(sorts2, TOWN_DESIRE_INFO_LAST, sizeof(DesireSort), QSortCompare);
+}
+
+// BW1W120 007457c0 BW1M119 010732f0
+void TownDesire::LogDesiresForNetworkDebug()
+{
+	if (!GGlobal::Global.debug.LogTownDesire)
+	{
+		return;
+	}
+	BW1_UNIMPLEMENTED("logging the town desires for network debugging");
 }
