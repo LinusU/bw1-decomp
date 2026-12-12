@@ -1,5 +1,6 @@
 // Native implementation of the climate objects that upstream has not decompiled yet.
 #include <math.h>
+#include <stdlib.h>
 #include <stddef.h>
 
 #include <Lionhead/LH3DLib/development/LH3DAtmos.h>
@@ -11,6 +12,7 @@
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
 #include <Black/MapCoords.h>
+#include <Black/Rand.h>
 #include <Black/Utils.h>
 #include <Black/Weather.h>
 
@@ -39,6 +41,17 @@ const float    CLIMATE_STORM_WIND_SCALE = 0.01f;
 const double   CLIMATE_TURNS_RAINING_SCALE = 0.01;
 const float    CLIMATE_RAIN_STORM_START = 1.0f;
 const uint8_t  RAIN_FLAG_RAINING = 1;
+const double   TEMPERATURE_STEP_PER_DEGREE = 0.1;
+const double   RAIN_RANDOM_SCALE = 0.02;
+const float    RAIN_MAX = 1.0f;
+const float    WIND_RAIN_CENTRE = 0.5f;
+const float    WIND_RAIN_SPREAD = 5.0f;
+
+// Rain adjustments over the year and over the day, and the rain's own gain. The original reads them from a data
+// block that nothing in the game ever fills, so they stay zero.
+float RainMonthAdjustment[CLIMATE_MONTHS_PER_YEAR + 1];
+float RainHourAdjustment[CLIMATE_HOURS_PER_DAY];
+float RainGain;
 
 // Temperature over the day, from midnight, and temperature scale over the year, from January.
 const float DayTemperatureCurve[CLIMATE_HOURS_PER_DAY] = {
@@ -52,6 +65,11 @@ const float MonthTemperatureScale[CLIMATE_MONTHS_PER_YEAR + 1] = {
 int8_t ClipToByte(int value)
 {
 	return (int8_t)WeatherInfo::Clip(value);
+}
+
+int GetHourIndex()
+{
+	return (int)LH3DSky::OldSkoolTime2Time((float)(int)GGameInfo::Info.GetVisualTime());
 }
 
 float DayAndMonthTemperature(float min_temp, float max_temp)
@@ -114,11 +132,66 @@ void RainInfo::Reset()
 // BW1W120 00773ec0 BW1M119 015aab40
 TempInfo::TempInfo() : ActualTemp(0.0f), GoalTemp(0.0f) {}
 
+// BW1W120 00773d60 BW1M119 010115a0
+void RainInfo::Process(float time_raining, float rain)
+{
+	if ((Raining & RAIN_FLAG_RAINING) != 0)
+	{
+		TurnsRaining++;
+		return;
+	}
+	TurnsSinceRain++;
+	TurnsRaining--;
+	if (TurnsRaining < 0)
+	{
+		TurnsRaining = 0;
+	}
+	float month_adjustment = RainMonthAdjustment[(int)GGameInfo::Info.GetMonth()];
+	float hour_adjustment = RainHourAdjustment[GetHourIndex()];
+	float random_time = GAME_FLOAT_RAND(61, (float)(time_raining * RAIN_RANDOM_SCALE));
+	float random_rain = GAME_FLOAT_RAND(61, (float)(rain * RAIN_RANDOM_SCALE));
+	Rain = (RainGain + 1.0f) * Rain + (random_rain + random_time) + hour_adjustment + month_adjustment;
+	if (Rain > RAIN_MAX)
+	{
+		Rain = RAIN_MAX;
+	}
+}
+
 // BW1W120 00773ed0 BW1M119 015aaa30
 void TempInfo::Init(float min_temp, float max_temp)
 {
 	ActualTemp = DayAndMonthTemperature(min_temp, max_temp);
 	GoalTemp = ActualTemp;
+}
+
+// BW1W120 00773f40 BW1M119 0107a8d0
+void TempInfo::Process(float min_temp, float max_temp)
+{
+	GoalTemp = DayAndMonthTemperature(min_temp, max_temp);
+	double step = abs((long)GoalTemp) * TEMPERATURE_STEP_PER_DEGREE;
+	if (GoalTemp > ActualTemp)
+	{
+		ActualTemp = (float)(ActualTemp + step);
+	}
+	else
+	{
+		ActualTemp = (float)(ActualTemp - step);
+	}
+}
+
+// BW1W120 00774aa0 BW1M119 01011750
+void WindInfo::Process(float base_speed, float extra_speed, float rain)
+{
+	double deviation = (rain - WIND_RAIN_CENTRE) * WIND_RAIN_SPREAD;
+	float  calm = (float)(long)exp(-deviation * deviation);
+	float  cos_angle = cosf(Angle);
+	float  sin_angle = sinf(Angle);
+	float  base_x = base_speed * cos_angle;
+	float  base_z = base_speed * sin_angle;
+	float  extra_x = cos_angle * extra_speed;
+	float  extra_z = sin_angle * extra_speed;
+	X = extra_x - (extra_x - base_x) * calm + base_x;
+	Z = extra_z - (extra_z - base_z) * calm + base_z;
 }
 
 // BW1W120 00774a80 BW1M119 015ac240
