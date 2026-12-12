@@ -6,13 +6,23 @@
 #include <Lionhead/LHLib/ver5.0/LHListHead.h> /* For struct LHListHead */
 #include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For struct LHListNode */
 
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+
 #include "GameThing.h" /* For struct GameThing */
 
 // Forward Declares
 
 class Base;
-class GStreamPoint;
 class GameOSFile;
+
+struct GStreamPoint
+{
+	LHPoint                  Pos;
+	LHListNode<GStreamPoint> next;
+
+	// BW1W120 00733c10 BW1M119 inlined
+	GStreamPoint(const LHPoint& pos) : Pos(pos) {}
+};
 
 class GStream : public GameThing
 {
