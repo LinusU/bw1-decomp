@@ -6,36 +6,32 @@
 
 #include <re_common.h> /* For bool32_t */
 
-#include "Base.h" /* For struct Base */
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+
+#include "Base.h"      /* For struct Base */
+#include "MapCoords.h" /* For struct MapCoords */
 
 // Forward Declares
 
 class GInterfaceStatus;
-class Object;
 
 class GVirtualInfluence : public Base
 {
 public:
-	uint32_t          field_0x8;
-	uint32_t          field_0xc;
-	uint32_t          field_0x10;
-	uint32_t          field_0x14;
-	uint32_t          field_0x18;
-	uint32_t          field_0x1c;
-	uint32_t          field_0x20;
-	Object*           field_0x24;
-	uint32_t          field_0x28;
-	uint32_t          field_0x2c;
-	float             field_0x30;
+	MapCoords         InfluencePos;      /* 0x8 */
+	LHPoint           field_0x14;
+	MapCoords         CurrentPos;        /* 0x20 */
+	uint32_t          LastInfluenceTurn; /* 0x2c */
+	float             Strength;
 	float             field_0x34;
 	GInterfaceStatus* InterfaceStatus;
 	uint32_t          field_0x3c;
 	float             field_0x40;
 	bool32_t          Disabled;
-	uint32_t          field_0x48;
-	uint32_t          field_0x4c;
-	uint32_t          field_0x50;
-	uint8_t           field_0x54[0xc];
+	MapCoords         StatusPos;
+	float             field_0x54;
+	float             ChantsFactor;
+	float             field_0x5c;
 
 	// Override methods
 
@@ -49,6 +45,16 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 0076cd40 BW1M119 01052220
+	void Process();
+	// BW1W120 0076d230 BW1M119 01067490
+	float GetRadius();
+	// BW1W120 0076d240 BW1M119 010698c0
+	float GetMaximumDistance();
+	// BW1W120 0076d260 BW1M119 010699f0
+	float GetMaximumTime();
+	// BW1W120 0076d2a0 BW1M119 01064750
+	float TakeChants();
 	// BW1W120 0076d000 BW1M119 010761e0
 	void Draw();
 };

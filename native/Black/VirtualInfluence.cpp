@@ -1,28 +1,113 @@
 // Native, non-matching implementations of GVirtualInfluence functions that upstream has not decompiled yet.
 #include <string.h>
 
+#include <Black/Citadel.h>
+#include <Black/CitadelInfo.h>
+#include <Black/Game.h>
+#include <Black/Influence.h>
 #include <Black/InterfaceStatus.h>
+#include <Black/Player.h>
+#include <Black/Utils.h>
 #include <Black/VirtualInfluence.h>
+#include <Black/WorshipSite.h>
+
+// Each turn spent inside the player's influence raises the strength by this much.
+static const float STRENGTH_GAIN = 0.1f;
+static const float MAX_STRENGTH = 1.0f;
+// Below this strength the influence is dropped altogether.
+static const float MIN_STRENGTH = 0.1f;
+static const float MAX_DISTANCE_PER_INFLUENCE_POWER = 0.2f;
+static const float MAX_TIME_PER_INFLUENCE_POWER = 0.2f;
+static const float INITIAL_FIELD_0X34 = 10.0f;
 
 // BW1W120 0076cca0 BW1M119 011628d0
 GVirtualInfluence::GVirtualInfluence(GInterfaceStatus* status)
 {
-	field_0x8 = 0;
-	field_0xc = 0;
-	field_0x10 = 0;
-	field_0x14 = 0;
-	field_0x18 = 0;
-	field_0x1c = 0;
-	field_0x20 = 0;
-	field_0x24 = NULL;
-	field_0x28 = 0;
-	field_0x48 = 0;
-	field_0x4c = 0;
-	field_0x50 = 0;
+	LastInfluenceTurn = 0;
+	field_0x14 = LHPoint(0.0f, 0.0f, 0.0f);
+	field_0x54 = 0.0f;
+	ChantsFactor = 0.0f;
+	field_0x5c = 0.0f;
 	InterfaceStatus = status;
-	field_0x34 = 10.0f;
+	field_0x34 = INITIAL_FIELD_0X34;
 	Disabled = false;
-	field_0x30 = 1.0f;
+	Strength = 1.0f;
 	field_0x40 = 1.0f;
 	field_0x3c = 0;
+}
+
+// BW1W120 0076d230 BW1M119 01067490
+float GVirtualInfluence::GetRadius()
+{
+	return GCitadelInfo::GetInfo()->VirtualInfluenceRadius;
+}
+
+// BW1W120 0076d240 BW1M119 010698c0
+float GVirtualInfluence::GetMaximumDistance()
+{
+	return InterfaceStatus->GetPlayer()->InfluencePower * MAX_DISTANCE_PER_INFLUENCE_POWER +
+	       GCitadelInfo::GetInfo()->VirtualInfluenceMaxDistance;
+}
+
+// BW1W120 0076d260 BW1M119 010699f0
+float GVirtualInfluence::GetMaximumTime()
+{
+	return InterfaceStatus->GetPlayer()->InfluencePower * MAX_TIME_PER_INFLUENCE_POWER +
+	       GCitadelInfo::GetInfo()->VirtualInfluenceMaxTime;
+}
+
+// BW1W120 0076d2a0 BW1M119 01064750
+float GVirtualInfluence::TakeChants()
+{
+	float    total = 0.0f;
+	Citadel* citadel = InterfaceStatus->GetPlayer()->GetCitadel();
+	if (citadel != NULL)
+	{
+		for (int site = 0; site < MAX_WORSHIP_SITES; site++)
+		{
+			WorshipSite* worship_site = citadel->WorshipSites[site];
+			if (worship_site != NULL)
+			{
+				float chants = worship_site->GetChantsAvailableForVirtualInfluence();
+				worship_site->UseChants(chants);
+				total += chants;
+			}
+		}
+	}
+	return total;
+}
+
+// BW1W120 0076cd40 BW1M119 01052220
+void GVirtualInfluence::Process()
+{
+	if (Disabled)
+	{
+		return;
+	}
+	CurrentPos = InterfaceStatus->Pos;
+	StatusPos = InterfaceStatus->Pos;
+	if (Influence::IsInAntiInfluence(CurrentPos, InterfaceStatus->GetPlayer()))
+	{
+		Strength = 0.0f;
+		return;
+	}
+	if (Influence::IsInPlayerRawInfluence(CurrentPos, InterfaceStatus->GetPlayer()))
+	{
+		InfluencePos = CurrentPos;
+		field_0x14 = LHPoint(0.0f, 0.0f, 0.0f);
+		LastInfluenceTurn = GGame::g_game->GetGameTurn();
+		Strength = min(Strength + STRENGTH_GAIN, MAX_STRENGTH);
+		return;
+	}
+
+	float distance = InfluencePos.GetDistance(CurrentPos);
+	float turns_since_influence = (float)(GGame::g_game->GetGameTurn() - LastInfluenceTurn);
+	ChantsFactor = 1.0f / (TakeChants() / GetRadius() + 1.0f);
+	float distance_modifier = GUtils::GetDistanceModifier(distance, GetMaximumDistance());
+	float time_modifier = GUtils::GetDistanceModifier(ChantsFactor * turns_since_influence, GetMaximumTime());
+	Strength -= 1.0f - distance_modifier * time_modifier;
+	if (Strength < MIN_STRENGTH)
+	{
+		Strength = 0.0f;
+	}
 }
