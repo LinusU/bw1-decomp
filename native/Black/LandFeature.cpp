@@ -8,6 +8,10 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Black/Object.h>
 #include <Black/Waterfall.h>
+#include <chlasm/AllMeshes.h> /* For MSH_A_WORM, MSH_Z_APPLE_BARREL, ANM_A_WORM */
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
 
 // BW1W120 00bf34e0
 bool32_t GWaterfall::DesignedWaterFallNeedsReset = true;
@@ -113,4 +117,61 @@ void DesignedWaterFall()
 	{
 		BW1_UNIMPLEMENTED("DesignedWaterFall of lands 3 and 4");
 	}
+}
+
+namespace
+{
+// The worm crawls out of this hole.
+// BW1W120 00d1a2f4
+LH3DObject* WormHole;
+// BW1W120 00d1a2f0
+LH3DObject* Worm;
+// BW1W120 00d1a2e0
+LHPoint WormPosition;
+
+const float WORM_HOLE_SCALE = 1.0f;
+const float WORM_ANGLE = 0.0f;
+const float WORM_IMPORTANCE = 1.0f;
+} // namespace
+
+// BW1W120 005e2d10 BW1M119 01030de0
+void __fastcall LandFeature::DrawWorm(LHPoint* pos)
+{
+	pos->y = LH3DIsland::GetAltitude(MapCoords((long)(pos->x * FIXED_POINT_ONE * METRES_TO_MAP_UNITS_SCALE),
+	                                           (long)(pos->z * FIXED_POINT_ONE * METRES_TO_MAP_UNITS_SCALE), 0.0f));
+	if (Worm == NULL)
+	{
+		WormHole = LH3DObject::Create(LH3DObject::STATIC);
+		WormHole->SetMesh(LH3DMesh::GetPackedMesh(MSH_Z_APPLE_BARREL), NULL, NULL);
+		WormHole->SetDynamicLighting(true);
+		Worm = LH3DObject::Create(LH3DObject::ANIMATED);
+		Worm->SetMesh(LH3DMesh::GetPackedMesh(MSH_A_WORM), NULL, NULL);
+		Worm->SetDynamicLighting(true);
+		Worm->SetCurrentAnim(LH3DAnim::GetPackedAnim(ANM_A_WORM));
+		Worm->importance = WORM_IMPORTANCE;
+	}
+	WormHole->SetPosition(*pos, WORM_ANGLE, WORM_HOLE_SCALE);
+	WormHole->GetChimneyPos(&WormPosition);
+	Worm->SetPosition(WormPosition, WORM_ANGLE, WORM_HOLE_SCALE);
+
+	long      time_inc = GGame::g_game->TimeInc;
+	long      cycle_time = Worm->GetCurrentCycleTime();
+	LH3DAnim* anim = Worm->GetCurrentAnim();
+	long      time = cycle_time + time_inc;
+	if (anim->IsCyclic())
+	{
+		time %= anim->Duration;
+	}
+	else if (time > anim->Duration - 1)
+	{
+		time = anim->Duration - 1;
+	}
+	Worm->SetCurrentCycleTime(time);
+
+	LH3DIsland::GetColorAndSpecularWithFog((const LHPoint*)&WormHole->matrix._41, &WormHole->color,
+	                                       &WormHole->specular);
+	Worm->color = WormHole->color;
+	Worm->specular = WormHole->specular;
+	WormHole->AddDrawing();
+	Worm->AddDrawing();
 }
