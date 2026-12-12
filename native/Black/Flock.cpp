@@ -40,3 +40,22 @@ Flock::Flock(const MapCoords& coords, const GFlockInfo* info, GPlayer* player, u
 	citadel_heart.Clear();
 	LandingPos = coords;
 }
+
+// BW1W120 0052fa50 BW1M119 010ea8a0
+bool32_t Flock::AddLivingToFlock(Living* living)
+{
+	Flock* previous_flock = living->flock.Get();
+	if (previous_flock != NULL && previous_flock != this && previous_flock->Shepherd == living)
+	{
+		previous_flock->Shepherd = NULL;
+	}
+	living->RemoveFromFlock();
+	if (Members.IsThisInList(living))
+	{
+		return false;
+	}
+	Members.Add(living);
+	living->SetFlock(this);
+	return true;
+}
+
