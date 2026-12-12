@@ -59,6 +59,8 @@ public:
 	// BW1W120 005e6940 BW1M119 01384450
 	void SetToZero();
 
+	// BW1W120 005e6b90 BW1M119 01070940
+	void Validate();
 	// BW1W120 005e6980 BW1M119 01384380
 	void CalculateLeashLengthFromCreature(Creature* creature);
 	// BW1W120 005e6f70 BW1M119 01383450

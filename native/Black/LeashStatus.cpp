@@ -1,6 +1,9 @@
 // Native, non-matching implementations of GLeashStatus functions that upstream has not decompiled yet.
 #include <Black/LeashStatus.h>
 
+#include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
+
 // BW1W120 inlined BW1M119 inlined
 GLeashStatus::GLeashStatus()
 {
@@ -19,4 +22,14 @@ void GLeashStatus::SetToZero()
 	LeashLength = 0;
 	InterfaceStatus = NULL;
 	field_0x34 = 0;
+}
+
+// BW1W120 005e6b90 BW1M119 01070940
+void GLeashStatus::Validate()
+{
+	if (ObjectAttachedTo != NULL && !ObjectAttachedTo->IsAvailable())
+	{
+		ObjectAttachedTo = NULL;
+		InterfaceStatus->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL, IMM_EFFECT_DONT_CHANGE);
+	}
 }
