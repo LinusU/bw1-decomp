@@ -55,7 +55,7 @@ GInterface::GInterface()
 	Limits.Clear();
 	PlayBackFirstTurn = 0;
 	PlayBackStartTime = 0;
-	memset(field_0x16c, 0, sizeof(field_0x16c));
+	memset(PowerUpGestures, 0, sizeof(PowerUpGestures));
 	SpellSelectionGesture = 0;
 	SpellGestureReady = false;
 	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);

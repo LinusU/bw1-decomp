@@ -49,6 +49,15 @@ struct Leash;
 struct LiquidParticleGroup;
 class SpellSeed;
 
+#define GINTERFACE_SPELL_COUNT         30
+#define GINTERFACE_SPELL_GESTURE_COUNT 3
+
+// The gestures that are drawn one after another to ask for a spell.
+struct GInterfaceSpellGestures
+{
+	GESTURE_TYPE Gestures[GINTERFACE_SPELL_GESTURE_COUNT];
+};
+
 struct GInterfaceLimits
 {
 	uint8_t Inactive : 1;
@@ -79,7 +88,7 @@ public:
 	uint32_t               IsAnyPlayback;      /* 0x160 */
 	uint32_t               PlayBackFirstTurn;  /* 0x164 */
 	uint32_t               PlayBackStartTime;  /* 0x168 */
-	uint8_t                field_0x16c[0xc];
+	uint32_t               PowerUpGestures[POWER_UP_TYPE_LAST];
 	uint32_t               SpellSelectionGesture; /* 0x178 */
 	bool                   SpellGestureReady; /* 0x17c */
 	uint8_t                field_0x17d[3];
@@ -92,14 +101,17 @@ public:
 	Leash*                 Leash0x1a0;
 	GestureSystemPacketData SpellGesturePacket; /* 0x1a4 */
 	LHPlayer*              player;
-	uint8_t                field_0x1c0[0x1a0];
+	GInterfaceSpellGestures SpellGestures[GINTERFACE_SPELL_COUNT]; /* 0x1c0 */
+	bool                   SpellRequestable[GINTERFACE_SPELL_COUNT];
+	bool                   GestureWanted[GESTURE_TYPE_LAST];
+	uint8_t                field_0x35e[2];
 	uint32_t               field_0x360;
 	uint32_t               field_0x364;
-	uint32_t               field_0x368;
+	float                  SpellGestureSelectionTime;
 	uint32_t               field_0x36c;
 	bool                   SelectingLeashType;
 	bool                   field_0x371;
-	uint32_t               field_0x374;
+	float                  field_0x374;
 	float                  PowerUpCooldown;
 	uint32_t               field_0x37c;
 	uint32_t               field_0x380;
