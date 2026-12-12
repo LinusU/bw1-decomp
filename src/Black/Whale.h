@@ -23,6 +23,8 @@ public:
 	static void ProcessAll();
 	// BW1W120 00775120 BW1M119 01091d60
 	static void PreDrawAll();
+	// BW1W120 00774e30 BW1M119 01168680
+	void PreDraw();
 	// BW1W120 00774c50 BW1M119 01168ea0
 	static Whale* Create(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle,
 	                     float scale);

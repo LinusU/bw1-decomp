@@ -11,3 +11,12 @@ void Whale::ProcessAll()
 		whale->Process();
 	}
 }
+
+// BW1W120 00775120 BW1M119 01091d60
+void Whale::PreDrawAll()
+{
+	for (Whale* whale = GGame::g_game->GameLists.whales.Get(); whale != NULL; whale = whale->next.Get())
+	{
+		whale->PreDraw();
+	}
+}
