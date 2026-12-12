@@ -103,3 +103,14 @@ void Flock::RemoveLivingFromFlock(Living* living, bool32_t delete_if_empty)
 		ToBeDeleted(false);
 	}
 }
+
+// BW1W120 00530570 BW1M119 0106ac10
+MapCoords* Flock::GetFlockPos()
+{
+	Living* first = Members.GetFirst();
+	if (first != NULL)
+	{
+		return &first->Pos;
+	}
+	return &Pos;
+}
