@@ -37,8 +37,10 @@ struct LH3DMaterial;
 struct LH3DMesh;
 class LH3DObject;
 struct LH3DTexture;
+class SubOptionEntry;
 struct SubMeshDrawData;
 struct SubmeshName;
+struct SubmeshNameData;
 struct Zoomer3d;
 
 struct CallbackData
@@ -145,7 +147,7 @@ public:
 #endif
 
 	char             name[0x20];
-	uint32_t         field_0x24;
+	SubOptionEntry** Controls;
 	SubMeshDrawData* ControlDrawData;
 	int              NumControls;
 	uint32_t         field_0x30;
@@ -210,6 +212,8 @@ public:
 	// BW1W120 00798b30 BW1M119 01547650
 	void LoadOptionData(char* file_name, unsigned long count, int (**set_callbacks)(CallbackData&),
 	                    int (**get_callbacks)(CallbackData&), ControlDescriptionData* controls);
+	// BW1W120 00799110
+	int FindSubMeshByName(SubmeshNameData* sub_mesh_names, const char* name);
 };
 
 #endif /* BW1_DECOMP_TEMPLE_ROOM_INCLUDED_H */
