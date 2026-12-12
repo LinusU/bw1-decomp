@@ -133,6 +133,8 @@ public:
 	GInterface* GetInterface();
 	// BW1W120 005dd1a0 BW1M119 013746a0
 	void Init(uint8_t player_number, GInterface* iface);
+	// BW1W120 005dd220 BW1M119 01374610
+	void UnInit();
 	// BW1W120 005dc4e0 BW1M119 01074c20
 	void Process();
 	// BW1W120 005dbc60 BW1M119 01059c70
@@ -162,7 +164,18 @@ public:
 #ifdef VERSION_BW1WCI
 	// BW1WCI 005f17b0 BW1MCI119 0139a280
 	bool32_t AddToCurrentHandArray(Object* object);
+#else
+	// BW1W120 005dc330 BW1M119 013761b0
+	bool32_t AddToCurrentHandArray(Object* object);
 #endif
+	// BW1W120 005dc2a0 BW1M119 01376440
+	bool32_t AddToNewHand(Object* object);
+	// BW1W120 005dc1e0 BW1M119 01376500
+	Object* RemoveFromCurrentHand();
+	// BW1W120 005dc170 BW1M119 01376650
+	void CleanupHand(GMagicHand* hand);
+	// BW1W120 005dc110 BW1M119 01376780
+	void SetObjectInteract(Object* object);
 };
 
 #endif /* BW1_DECOMP_INTERFACE_STATUS_INCLUDED_H */

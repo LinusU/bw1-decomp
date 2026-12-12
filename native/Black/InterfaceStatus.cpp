@@ -15,7 +15,10 @@
 #include <Black/Player.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
+#include <Black/GestureSystem.h>
 #include <Black/LeashStatus.h>
+#include <Black/PhysicsObject.h>
+#include <Black/Reaction.h>
 #include <Black/SoundGuidance.h>
 #include <Black/VirtualInfluence.h>
 
@@ -315,3 +318,125 @@ void GInterfaceStatus::UpdateCameraInfo(const LHPoint& camera_pos, const LHPoint
 
 // BW1W120 005dc600 BW1M119 01017560
 void GInterfaceStatus::DebugText(int param_1) {}
+
+// BW1W120 005dc110 BW1M119 01376780
+void GInterfaceStatus::SetObjectInteract(Object* object)
+{
+	ObjectInteract = object;
+	MultiPickupTicks = 0;
+}
+
+// BW1W120 005dc2a0 BW1M119 01376440
+bool32_t GInterfaceStatus::AddToNewHand(Object* object)
+{
+	if (HandHoldingSomething)
+	{
+		return false;
+	}
+	HandHoldingSomething = true;
+	return magic_hand[0].AddToHand(object, this);
+}
+
+// BW1W120 005dc170 BW1M119 01376650
+void GInterfaceStatus::CleanupHand(GMagicHand* hand)
+{
+	if (hand != NULL && !hand->HasObjectInHand && hand == &magic_hand[HandHoldingSomething - 1])
+	{
+		HandHoldingSomething = false;
+	}
+}
+
+// BW1W120 005dc1e0 BW1M119 01376500
+Object* GInterfaceStatus::RemoveFromCurrentHand()
+{
+	if (!HandHoldingSomething)
+	{
+		return NULL;
+	}
+	GMagicHand* hand = &magic_hand[HandHoldingSomething - 1];
+	if (!hand->HasObjectInHand)
+	{
+		return NULL;
+	}
+	Object* object = hand->RemoveFromHand(this);
+	if (object != NULL && GGame::g_game->MyInterface()->status == this)
+	{
+		GGame::g_game->gesture_system->Reset();
+	}
+	CleanupHand(hand);
+	if (object != NULL)
+	{
+		GInterfaceStatus* previous_dropper = object->GetInterfaceStatusWhoLastDroppedMe();
+		if (previous_dropper != NULL)
+		{
+			previous_dropper->LastDroppedObject = NULL;
+		}
+		LastDroppedObject = object;
+		object->ConsiderCreatureMimickingWhenObjectLands();
+	}
+	return object;
+}
+
+// Takes the object off the land and into the hand.
+// BW1W120 005dc330 BW1M119 013761b0
+bool32_t GInterfaceStatus::AddToCurrentHandArray(Object* object)
+{
+	if (object->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS)
+	{
+		Object* removed = PhysicsObject::RemoveObject(object, false, false);
+		Reaction::RemoveAllReactionsOfTypeInitiatedByObject(object, REACTION_REACT_TO_FLYING_OBJECT);
+		if (removed == NULL)
+		{
+			return false;
+		}
+		object = removed;
+		if (object->IsAvailable() != 1)
+		{
+			return false;
+		}
+	}
+	else
+	{
+		if (object->IsObjectInMap())
+		{
+			object->RemoveMapObject();
+		}
+	}
+	Reaction::DisableReactionsWhenInitiatorInHand(object);
+	bool32_t added = false;
+	if (HandHoldingSomething)
+	{
+		added = magic_hand[HandHoldingSomething - 1].AddToHand(object, this);
+	}
+	if (added != 1 && AddToNewHand(object) != 1)
+	{
+		return false;
+	}
+	GInterfaceStatus* previous_holder = object->GetInterfaceStatusWhoLastPickedMeUp();
+	if (previous_holder != NULL)
+	{
+		previous_holder->LastPickedUpObject = NULL;
+	}
+	LastPickedUpObject = object;
+	MultiPickupPlayer = object->Pos.CalculateMostInfluentialPlayer();
+	if (GGame::g_game->MyInterfaceStatus() == this)
+	{
+		GGame::g_game->gesture_system->Reset();
+	}
+	if (GGame::g_game->MyInterfaceStatus() == this)
+	{
+		GGame::g_game->MyInterface()->hand.Get()->SetHeldObject(object);
+	}
+	return true;
+}
+
+// BW1W120 005dd220 BW1M119 01374610
+void GInterfaceStatus::UnInit()
+{
+	guidance->Close();
+	if (influence != NULL)
+	{
+		influence->ToBeDeleted(true);
+	}
+	influence = NULL;
+}
