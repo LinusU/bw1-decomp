@@ -99,3 +99,22 @@ MESH_LIST GTotemStatueInfo::GetMesh() const
 	return (MESH_LIST)field_0x120;
 }
 
+// BW1W120 00738270 BW1M119 0154e350
+void TotemStatue::SetWorshipPercentage(float percentage)
+{
+	float zoom_turns = (float)fabs(WorshipSpeed - percentage) * TOTEM_STATUE_ZOOM_TURNS_PER_PERCENTAGE;
+	WorshipSpeed = percentage;
+	if (zoom_turns < TOTEM_STATUE_MIN_ZOOM_TURNS)
+	{
+		zoomer.SetPosition(percentage);
+	}
+	else
+	{
+		zoomer.SetDestination(percentage, zoom_turns);
+	}
+	field_0xcc = 1;
+	GGlobal::Global.audio->ReleaseLoopOnSoundEffect(this, LH_SAMPLE_G_VILLAGEBELL, AUDIO_SFX_BANK_TYPE_IN_GAME);
+	SoundTag::Create(this, LH_SAMPLE_G_TOTUMMOVE, false, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, true,
+	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+}
+
