@@ -488,6 +488,48 @@ void Living::SetReactionDoneWhen(REACTION reaction)
 		last->next.Set(node);
 }
 
+// BW1W120 006e4340
+bool32_t Living::CanReactAgain(REACTION reaction, uint32_t game_turns_before_reacting_again)
+{
+	uint32_t                         now = GGame::g_game->data.GameTurn;
+	LHLinkedNode<ReactionDoneWhen*>* previous = NULL;
+	LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get();
+	while (node != NULL)
+	{
+		ReactionDoneWhen*                entry = node->payload;
+		LHLinkedNode<ReactionDoneWhen*>* next = node->next.Get();
+		if (entry->ReactionType == reaction)
+		{
+			if (now - entry->GameTurn > game_turns_before_reacting_again)
+			{
+				entry->GameTurn = now;
+				return true;
+			}
+			return false;
+		}
+		if (now - entry->GameTurn > LIVING_REACTION_DONE_WHEN_EXPIRY_TURNS)
+		{
+			if (previous != NULL)
+			{
+				previous->next.Set(next);
+			}
+			else
+			{
+				reaction_done_when.Head.Set(next);
+			}
+			delete entry;
+			delete node;
+		}
+		else
+		{
+			previous = node;
+		}
+		node = next;
+	}
+	SetReactionDoneWhen(reaction);
+	return true;
+}
+
 // BW1W120 005ecb10
 void Living::SetStateAnim()
 {

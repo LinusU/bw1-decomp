@@ -143,6 +143,7 @@ public:
 	ForgetfulLinkedList() {}
 };
 
+#define LIVING_REACTION_DONE_WHEN_EXPIRY_TURNS 0x708
 #define LIVING_DOMAIN_FULL_RADIUS_SCALE 1.0f
 #define LIVING_RANDOM_POS_MIN_DISTANCE  0.0f
 
@@ -844,6 +845,8 @@ public:
 	bool32_t SetupMoveOnStructure(Object* structure, const MapCoords& coords, uint8_t end_state);
 	// BW1W120 006e44a0 BW1M119 0113e540
 	void SetReactionDoneWhen(REACTION reaction);
+	// BW1W120 006e4340 BW1M119 inlined
+	bool32_t CanReactAgain(REACTION reaction, uint32_t game_turns_before_reacting_again);
 	// BW1W120 00768640 BW1M119 0159e860
 	bool32_t CannotExitState(unsigned char param_1);
 
