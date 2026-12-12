@@ -1,0 +1,172 @@
+// Native implementations of the particle system start-up. Upstream has no bodies for them yet.
+#include <Black/GJVnoise.h>
+#include <Black/JPSysInterface.h>
+#include <Black/PSysGlobal.h>
+#include <Black/PSysUtilityPSys.h>
+
+#include <Lionhead/LH3DLib/development/LH3DStorm.h> /* For LH3DStorm::g_forkcallback */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>            /* For NEW */
+
+#include <string.h> /* For memset */
+
+#define PSYS_FILE_DATA_PATH ".\\Data\\Spells\\ZSpellFiles\\"
+
+// BW1W120 00d4e0e8
+PSysUtilityPSys* PSysUtilityPSys::Instance;
+
+static const char* FileNames[PARTICLE_TYPE_LAST];
+static bool        FileNamesInitialised;
+
+// BW1W120 inlined BW1M119 inlined
+PSysUtilityPSys::PSysUtilityPSys()
+{
+	memset(field_0x0, 0, sizeof(field_0x0));
+}
+
+// BW1W120 006722a0 BW1M119 013e69f0
+void PSysUtilityPSys::InitialiseOneTimeOnly() {}
+
+// BW1W120 006722b0 BW1M119 013e69b0
+void PSysUtilityPSys::CloseOneTimeOnly() {}
+
+// BW1W120 0068ea00 BW1M119 0109fc40
+void GJPSysInterface::InitFileNames()
+{
+	if (FileNamesInitialised)
+		return;
+	for (int i = 0; i < PARTICLE_TYPE_LAST; i++)
+		FileNames[i] = "";
+	FileNames[PARTICLE_TYPE_LEAVES] = PSYS_FILE_DATA_PATH "SF_Forest.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING] = PSYS_FILE_DATA_PATH "SF_LightningStormPush.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT] = PSYS_FILE_DATA_PATH "SF_LightningBolt.txt";
+	FileNames[PARTICLE_TYPE_EXPLOSION_ONE] = PSYS_FILE_DATA_PATH "SF_BeamExplosionSingle.txt";
+	FileNames[PARTICLE_TYPE_EXPLOSION_ONE_PU_ONE] = PSYS_FILE_DATA_PATH "SF_BeamExplosionMany.txt";
+	FileNames[PARTICLE_TYPE_EXPLOSION_ONE_PU_TWO] = PSYS_FILE_DATA_PATH "SF_BeamExplosionLoads.txt";
+	FileNames[PARTICLE_TYPE_EXPLOSION_CITADEL] = PSYS_FILE_DATA_PATH "SF_BeamExplosionCitadel.txt";
+	FileNames[PARTICLE_TYPE_WOOD] = PSYS_FILE_DATA_PATH "SF_Wood.txt";
+	FileNames[PARTICLE_TYPE_WATER] = PSYS_FILE_DATA_PATH "SF_Water.txt";
+	FileNames[PARTICLE_TYPE_WATER_PU_ONE] = PSYS_FILE_DATA_PATH "SF_WaterPU1.txt";
+	FileNames[PARTICLE_TYPE_WATER_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_WaterOnHolder.txt";
+	FileNames[PARTICLE_TYPE_WATER_IN_HAND] = PSYS_FILE_DATA_PATH "SF_WaterInHand.txt";
+	FileNames[PARTICLE_TYPE_WATER_IN_HAND_PU_ONE] = PSYS_FILE_DATA_PATH "SF_WaterInHandPU1.txt";
+	FileNames[PARTICLE_TYPE_MANA_PATH] = PSYS_FILE_DATA_PATH "SF_ManaPathNew.txt";
+	FileNames[PARTICLE_TYPE_EXPLODE_OBJECT] = PSYS_FILE_DATA_PATH "SF_ExplodeObject.txt";
+	FileNames[PARTICLE_TYPE_BELIEF_SPRITE] = PSYS_FILE_DATA_PATH "SF_BeliefSprite.txt";
+	FileNames[PARTICLE_TYPE_TOWN_BELIEF] = PSYS_FILE_DATA_PATH "SF_TownBelief.txt";
+	FileNames[PARTICLE_TYPE_SPELL_FAIL] = PSYS_FILE_DATA_PATH "SF_FailedApply.txt";
+	FileNames[PARTICLE_TYPE_SPELL_SELECTION] = PSYS_FILE_DATA_PATH "SF_SpellSelection.txt";
+	FileNames[PARTICLE_TYPE_GRIP_LANDSCAPE] = PSYS_FILE_DATA_PATH "SF_GripLandscape.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_OBJECT_CREATED] = PSYS_FILE_DATA_PATH "SF_MagicObjectCreated.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_GESTURE] = PSYS_FILE_DATA_PATH "SF_CreatureGestureChain.txt";
+	FileNames[PARTICLE_TYPE_VILLAGER_TELEPORT] = PSYS_FILE_DATA_PATH "SF_TeleportVillager.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_TARGET] = PSYS_FILE_DATA_PATH "SF_CreatureTarget.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_CAST_VISUAL] = PSYS_FILE_DATA_PATH "SF_SimpleBeamCreatureCast.txt";
+	FileNames[PARTICLE_TYPE_GESTURE] = PSYS_FILE_DATA_PATH "SF_Gesture.txt";
+	FileNames[PARTICLE_TYPE_KB_TEST] = PSYS_FILE_DATA_PATH "SF_Fireworks2.txt";
+	FileNames[PARTICLE_TYPE_ON_FIRE] = PSYS_FILE_DATA_PATH "SF_OnFire.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_FX] = PSYS_FILE_DATA_PATH "SF_VolFX.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_FX_ON_OBJECT] = PSYS_FILE_DATA_PATH "SF_VolFXArtifact.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_FX_ON_CITADEL] = PSYS_FILE_DATA_PATH "SF_VolFXCitadel.txt";
+	FileNames[PARTICLE_TYPE_FIREBALL] = PSYS_FILE_DATA_PATH "SF_FireBallThrow.txt";
+	FileNames[PARTICLE_TYPE_FIREBALL_IN_HAND] = PSYS_FILE_DATA_PATH "SF_FireBallInHand.txt";
+	FileNames[PARTICLE_TYPE_FIREBALL_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_FireBallOnHolder.txt";
+	FileNames[PARTICLE_TYPE_GESTURE_LOCAL] = PSYS_FILE_DATA_PATH "SF_GestureChain.txt";
+	FileNames[PARTICLE_TYPE_HEAL_IN_HAND] = PSYS_FILE_DATA_PATH "SF_HealChakraInHand.txt";
+	FileNames[PARTICLE_TYPE_HEAL_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_HealChakraOnHolder.txt";
+	FileNames[PARTICLE_TYPE_FIREBALL_PU_ONE] = PSYS_FILE_DATA_PATH "SF_FireBallThrowPU.txt";
+	FileNames[PARTICLE_TYPE_FIREBALL_PU_TWO] = PSYS_FILE_DATA_PATH "SF_FireBallThrowPU2.txt";
+	FileNames[PARTICLE_TYPE_HEAL_PU_ONE] = PSYS_FILE_DATA_PATH "SF_HealChakraPU.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_STORM_IN_HAND] = PSYS_FILE_DATA_PATH "SF_LightningStormInHand.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_STORM_IN_HAND_PU_ONE] = PSYS_FILE_DATA_PATH "SF_LightningStormInHandPU1.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_STORM_IN_HAND_PU_TWO] = PSYS_FILE_DATA_PATH "SF_LightningStormInHandPU2.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_STORM_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_LightningStormOnHolder.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_IN_HAND] = PSYS_FILE_DATA_PATH "SF_LightningBoltInHand.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_LightningBoltOnHolder.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_STRIKE] = PSYS_FILE_DATA_PATH "SF_LightningStrike.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_SINGLE_STRIKE] = PSYS_FILE_DATA_PATH "SF_LightningSingleStrike.txt";
+	FileNames[PARTICLE_TYPE_SHIELD] = PSYS_FILE_DATA_PATH "SF_DefenseSphere.txt";
+	FileNames[PARTICLE_TYPE_SHIELD_IN_HAND] = PSYS_FILE_DATA_PATH "SF_DefenseSphereInHand.txt";
+	FileNames[PARTICLE_TYPE_SHIELD_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_DefenseSphereOnHolder.txt";
+	FileNames[PARTICLE_TYPE_PHYSICAL_SHIELD_FX] = PSYS_FILE_DATA_PATH "SF_PhysicalShieldFX.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_PU_ONE] = PSYS_FILE_DATA_PATH "SF_LightningBoltPUOne.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_PU_TWO] = PSYS_FILE_DATA_PATH "SF_LightningBoltPUTwo.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_IN_HAND_PU_ONE] = PSYS_FILE_DATA_PATH "SF_LightningBoltInHandPUOne.txt";
+	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT_IN_HAND_PU_TWO] = PSYS_FILE_DATA_PATH "SF_LightningBoltInHandPUTwo.txt";
+	FileNames[PARTICLE_TYPE_TELEPORT_VORTEX] = PSYS_FILE_DATA_PATH "SF_TeleportVortex.txt";
+	FileNames[PARTICLE_TYPE_TELEPORT_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_TeleportOnHolder.txt";
+	FileNames[PARTICLE_TYPE_TELEPORT_IN_HAND] = PSYS_FILE_DATA_PATH "SF_TeleportInHand.txt";
+	FileNames[PARTICLE_TYPE_LANDSCAPE_VORTEX_OBJECT_MOVER] = PSYS_FILE_DATA_PATH "SF_LandscapeVortexObjectMover.txt";
+	FileNames[PARTICLE_TYPE_LANDSCAPE_VORTEX_LIGHTMAP] = PSYS_FILE_DATA_PATH "SF_LandscapeVortexLightMap.txt";
+	FileNames[PARTICLE_TYPE_LANDSCAPE_VORTEX_IN_AFTER] = PSYS_FILE_DATA_PATH "SF_LandscapeVortexInAfter.txt";
+	FileNames[PARTICLE_TYPE_LANDSCAPE_VORTEX_OUT_AFTER] = PSYS_FILE_DATA_PATH "SF_LandscapeVortexOutAfter.txt";
+	FileNames[PARTICLE_TYPE_VOLCANO_VORTEX_BEFORE] = PSYS_FILE_DATA_PATH "SF_LandscapeVolcanoBefore.txt";
+	FileNames[PARTICLE_TYPE_VOLCANO_VORTEX_AFTER] = PSYS_FILE_DATA_PATH "SF_LandscapeVolcanoAfter.txt";
+	FileNames[PARTICLE_TYPE_VOLCANO_VORTEX_LIGHTMAP] = PSYS_FILE_DATA_PATH "SF_LandscapeVolcanoLightMap.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_PHYSICAL] = PSYS_FILE_DATA_PATH "SF_CreatureSpellGeneric.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_ITCHY] = PSYS_FILE_DATA_PATH "SF_CreatureSpellItch.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_ITCHY_IN_HAND] = PSYS_FILE_DATA_PATH "SF_CreatureSpellItchInHand.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_ITCHY_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_CreatureSpellItchOnHolder.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_FREEZE] = PSYS_FILE_DATA_PATH "SF_CreatureSpellFreeze.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_FREEZE_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_CreatureSpellFreezeOnHolder.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_COMPASSION] = PSYS_FILE_DATA_PATH "SF_CreatureSpellCompassion.txt";
+	FileNames[PARTICLE_TYPE_CREATURE_SPELL_COMPASSION_ON_HOLDER] = PSYS_FILE_DATA_PATH "SF_CreatureSpellCompassionOnHolder.txt";
+	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_GOLD_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsGold.txt";
+	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_SILVER_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsSilver.txt";
+	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_BRONZE_GLINTS] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightGlintsBronze.txt";
+	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_GOLD_ACTIVE] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightActiveGold.txt";
+	FileNames[PARTICLE_TYPE_SCRIPT_HIGHLIGHT_SILVER_ACTIVE] = PSYS_FILE_DATA_PATH "SF_ScriptHighlightActiveSilver.txt";
+	FileNames[PARTICLE_TYPE_STORM_CAST] = PSYS_FILE_DATA_PATH "SF_StormCast.txt";
+	FileNames[PARTICLE_TYPE_FOOD_PICKUP] = PSYS_FILE_DATA_PATH "SF_MultiPickUpFood.txt";
+	FileNames[PARTICLE_TYPE_FOOD_PICKUP_POISONED] = PSYS_FILE_DATA_PATH "SF_MultiPickUpFoodPoisoned.txt";
+	FileNames[PARTICLE_TYPE_FOOD_PICKUP_FISH] = PSYS_FILE_DATA_PATH "SF_MultiPickUpFoodFish.txt";
+	FileNames[PARTICLE_TYPE_WOOD_PICKUP] = PSYS_FILE_DATA_PATH "SF_MultiPickUpWood.txt";
+	FileNames[PARTICLE_TYPE_FOOD_PUTDOWN_POISONED] = PSYS_FILE_DATA_PATH "SF_MultiPutDownFoodPoisoned.txt";
+	FileNames[PARTICLE_TYPE_WOOD_PUTDOWN] = PSYS_FILE_DATA_PATH "SF_MultiPutDownWood.txt";
+	FileNames[PARTICLE_TYPE_FOOD_PUTDOWN] = PSYS_FILE_DATA_PATH "SF_MultiPutDownFood.txt";
+	FileNames[PARTICLE_TYPE_STEAM] = PSYS_FILE_DATA_PATH "SF_Steam.txt";
+	FileNames[PARTICLE_TYPE_SMOKE] = PSYS_FILE_DATA_PATH "SF_Smoke.txt";
+	FileNames[PARTICLE_TYPE_BONFIRE] = PSYS_FILE_DATA_PATH "SF_Bonfire.txt";
+	FileNames[PARTICLE_TYPE_EVIL_SMOKE] = PSYS_FILE_DATA_PATH "SF_EvilSmoke.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_BEAM] = PSYS_FILE_DATA_PATH "SF_SimpleBeam.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_BEAM_ON_CITADEL] = PSYS_FILE_DATA_PATH "SF_SimpleBeamCitadel.txt";
+	FileNames[PARTICLE_TYPE_MAGIC_BEAM_CREATURE_SWAP] = PSYS_FILE_DATA_PATH "SF_SimpleBeamCreatureSwap.txt";
+	FileNames[PARTICLE_TYPE_FLOCK_FLYING_CAST_GOOD] = PSYS_FILE_DATA_PATH "SF_FlockFlyingCastGood.txt";
+	FileNames[PARTICLE_TYPE_FLOCK_FLYING_CAST_EVIL] = PSYS_FILE_DATA_PATH "SF_FlockFlyingCastEvil.txt";
+	FileNames[PARTICLE_TYPE_FLOCK_FLYING_RAIN_GOOD] = PSYS_FILE_DATA_PATH "SF_FlockFlyingRainGood.txt";
+	FileNames[PARTICLE_TYPE_FLOCK_FLYING_RAIN_EVIL] = PSYS_FILE_DATA_PATH "SF_FlockFlyingRainEvil.txt";
+	FileNames[PARTICLE_TYPE_FLOCK_GROUND_DUST] = PSYS_FILE_DATA_PATH "SF_FlockGroundDust.txt";
+	FileNames[PARTICLE_TYPE_BUTTERFLIES] = PSYS_FILE_DATA_PATH "SF_Butterflies.txt";
+	FileNames[PARTICLE_TYPE_BUTTERFLIES_ON_OBJECT] = PSYS_FILE_DATA_PATH "SF_ButterfliesOnObject.txt";
+	FileNames[PARTICLE_TYPE_FLIES] = PSYS_FILE_DATA_PATH "SF_Flies.txt";
+	FileNames[PARTICLE_TYPE_FLIES_ON_OBJECT] = PSYS_FILE_DATA_PATH "SF_FliesOnObject.txt";
+	FileNames[PARTICLE_TYPE_OBJECT_APPEAR] = PSYS_FILE_DATA_PATH "SF_MagicObjectCreated2.txt";
+	FileNames[PARTICLE_TYPE_PLAYER_ICON_FOUNTAIN] = PSYS_FILE_DATA_PATH "SF_PlayerIconFountain.txt";
+	FileNames[PARTICLE_TYPE_BANG] = PSYS_FILE_DATA_PATH "SF_SmokeExplode.txt";
+	FileNames[PARTICLE_TYPE_HIGHLIGHT_ON_OBJECT] = PSYS_FILE_DATA_PATH "SF_HighlightOnObject.txt";
+	FileNames[PARTICLE_TYPE_BEAM_EXPLOSION_FX] = PSYS_FILE_DATA_PATH "SF_BeamExplosionFX.txt";
+	FileNames[PARTICLE_TYPE_FLASH] = PSYS_FILE_DATA_PATH "SF_Flash.txt";
+	FileNames[PARTICLE_TYPE_TICKER_TAPE] = PSYS_FILE_DATA_PATH "SF_TickerTape.txt";
+	FileNames[PARTICLE_TYPE_FOREST_CREATED] = PSYS_FILE_DATA_PATH "SF_ForestCreated.txt";
+	FileNames[PARTICLE_TYPE_SINGING_STONES_HEAL] = PSYS_FILE_DATA_PATH "SF_SingingStonesHeal.txt";
+	FileNames[PARTICLE_TYPE_PILEFOOD_SPEEDUP] = PSYS_FILE_DATA_PATH "SF_SparklesFromObject.txt";
+	FileNames[PARTICLE_TYPE_SPELLDISPENSER_VORTEX] = PSYS_FILE_DATA_PATH "SF_SpellDispenserVortex.txt";
+	FileNames[PARTICLE_TYPE_SEE_THIS_BEAM] = PSYS_FILE_DATA_PATH "SF_SeeThisBeam.txt";
+	FileNamesInitialised = true;
+}
+
+static void __stdcall LightningForkCallback(LH3DStorm* storm, LHPoint& pos, float radius)
+{
+	BW1_UNIMPLEMENTED("PSysGlobal lightning fork callback (fn_00693A80)");
+}
+
+// BW1W120 0068f750 BW1M119 01418710
+void PSysGlobal::InitializeOneTimeOnly()
+{
+	if (!Noise::Initialised)
+		Noise::ValueTabInit();
+	GJPSysInterface::InitFileNames();
+	LH3DStorm::g_forkcallback = LightningForkCallback;
+	if (PSysUtilityPSys::Instance == NULL)
+		PSysUtilityPSys::Instance = NEW(64) PSysUtilityPSys();
+	PSysUtilityPSys::Instance->InitialiseOneTimeOnly();
+}
