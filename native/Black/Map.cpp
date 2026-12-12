@@ -5,6 +5,8 @@
 #include <Black/Game.h>
 #include <Black/GameArea.h>
 #include <Black/Object.h>
+#include <Black/Utils.h>
+#include <Lionhead/LHLib/ver5.0/LHCollide.h>
 
 // BW1W120 00601080 BW1M119 015697d0
 GMap::GMap()
@@ -153,4 +155,25 @@ bool32_t MapCell::InBounds() const
 bool32_t MapCell::IsFixed()
 {
 	return FirstObjectFixed != NULL && (FirstObjectFixed->Flags & GAME_THING_WITH_POS_FLAG_FIXED) != 0;
+}
+
+// Radius of the probe used to test a position against the collide data of the fixed objects in a cell.
+#define MAP_CELL_FIXED_COLLIDE_PROBE_RADIUS 0.5f
+
+// BW1W120 00601d10 BW1M119 01506b50
+uint32_t MapCell::CollideWithFixe(const MapCoords& coords)
+{
+	uint32_t        result = Collide();
+	LHPoint         point(GUtils::ConvertWholeDistanceToMeters(coords.x), coords.altitude,
+	                      GUtils::ConvertWholeDistanceToMeters(coords.z));
+	NewCollide::Obj probe(MAP_CELL_FIXED_COLLIDE_PROBE_RADIUS, &point);
+	for (Object* object = FirstObjectFixed; object != NULL; object = object->GetMapChild(*this))
+	{
+		NewCollide* collide = object->GetCollideData();
+		if (collide != NULL && collide->obj->Collide(&probe))
+		{
+			return result | COLLIDE_TYPE_FIXED;
+		}
+	}
+	return result;
 }
