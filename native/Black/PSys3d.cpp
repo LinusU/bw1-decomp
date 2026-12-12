@@ -716,7 +716,7 @@ static PSysInterface* CreatePSys(PARTICLE_TYPE type, PSysInterface::NET_GAME_TYP
 {
 	PSysInterface* psys =
 		GJPSysInterface::Create(NULL, type, LHPoint(0.0f, 0.0f, 0.0f), LHPoint(0.0f, 0.0f, 0.0f), 1.0f, game_type);
-	if (set_player)
+	if (psys != NULL && set_player)
 		psys->SetPlayer(GGame::g_game->MyPlayer());
 	return psys;
 }
