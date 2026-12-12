@@ -242,3 +242,12 @@ bool32_t GParticleContainer::Load(GameOSFile& file)
 	file.ReadIt(ParticleStrength);
 	return true;
 }
+
+// BW1W120 0063e1b0 BW1M119 010a0640
+void GParticleContainer::SetToZero()
+{
+	psys = NULL;
+	DeferredDrawing = false;
+	ParticleStrength = 1.0f;
+	thing = NULL;
+}
