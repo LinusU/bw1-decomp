@@ -1,6 +1,7 @@
 // Native implementation of the interface collision results that upstream has not decompiled yet.
 #include <Black/InterfaceCollide.h>
 
+#include <Black/Abode.h>
 #include <Black/CameraModeNew3.h>
 #include <Black/Creature.h>
 #include <Black/Game.h>
@@ -9,6 +10,10 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/Object.h>
 #include <Black/camerahelp.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 
 // Remembers the object under the cursor, but only if the player can interact with it.
 // BW1W120 005d5e40 BW1M119 inlined
@@ -202,4 +207,81 @@ HAND_STATE GInterface::CalculateHandStateIntOff()
 		return CalculateHandStateNormal();
 	}
 	return HAND_STATE_OFF;
+}
+
+// The distance from the camera of what a human was drawn as, for what the cursor is over.
+static float GetHumanCollideDistance(LH3DObject* object3d)
+{
+	LH3DBoundingBox& box = object3d->GetMesh()->BoundingBox;
+	float            dx = object3d->matrix._41 - LH3DTech::g_camera.pos.x;
+	float            dy = object3d->matrix._42 + box.size.y * object3d->scale - LH3DTech::g_camera.pos.y;
+	float            dz = object3d->matrix._43 - LH3DTech::g_camera.pos.z;
+	return sqrt(dx * dx + dy * dy + dz * dz) - (box.DiagonalLength * object3d->scale + LH3DTech::GetNearClipping());
+}
+
+// Whether the sphere around the mesh is clearly further from the camera than the object that the cursor is over.
+static bool IsBehindCollidedObject(LH3DObject* object3d, float collided_distance)
+{
+	LH3DBoundingBox& box = object3d->GetMesh()->BoundingBox;
+	const LHMatrix&  m = object3d->matrix;
+	const LHPoint&   c = box.centre;
+	float            x = c.z * m._31 + c.y * m._21 + c.x * m._11 + m._41;
+	float            y = c.x * m._12 + c.z * m._32 + c.y * m._22 + m._42;
+	float            z = c.x * m._13 + c.y * m._23 + c.z * m._33 + m._43;
+	float            depth = LH3DTech::g_world_to_camera._13 * x + LH3DTech::g_world_to_camera._23 * y +
+	                         LH3DTech::g_world_to_camera._33 * z + LH3DTech::g_world_to_camera._43;
+	return depth > collided_distance + box.DiagonalLength * object3d->scale;
+}
+
+// Remembers the object that was drawn under the cursor when it is the nearest so far. A distance of zero asks for
+// the object to be tested against the cursor pixel by pixel, to find the distance.
+// BW1W120 005d56c0 BW1M119 0107d9c0
+void GInterface::SendObjectDrawCollision(Object* object, float distance, LH3DObject* lh3d_object)
+{
+	if ((flags.Flags & LOCK_FLAGS_MASK) || !object->IsInteractable() || object->IsInMagicHand())
+	{
+		return;
+	}
+	if (distance == 0.0f)
+	{
+		LH3DObject* object3d = lh3d_object != NULL ? lh3d_object : (LH3DObject*)object->Game3dObject;
+		if (Collide.object != NULL && IsBehindCollidedObject(object3d, Collide.ObjectDistance))
+		{
+			return;
+		}
+		if (object3d->IsHuman())
+		{
+			distance = GetHumanCollideDistance(object3d);
+		}
+		else
+		{
+			bool hit;
+			if (object->info->type == OBJECT_TYPE_FOREST_TREE)
+			{
+				if (object->IsObjectInMap())
+				{
+					object->GetWorldMatrix(&object3d->matrix);
+				}
+				hit = object3d->CheckPixelCollide();
+			}
+			else if (object->IsAbode() && ((Abode*)object)->DestructionMesh != NULL)
+			{
+				BW1_UNIMPLEMENTED("SendObjectDrawCollision of an abode that has been destroyed");
+			}
+			else
+			{
+				hit = object3d->CheckTriangleCollide();
+			}
+			if (!hit)
+			{
+				return;
+			}
+			distance = LH3DTech::GetNearClipping() / LH3DPrimitive::g_vertex_inside_triangle.rhw;
+		}
+	}
+	if (Collide.ObjectDistance <= distance)
+	{
+		return;
+	}
+	Collide.SetObject(object, distance);
 }
