@@ -11,7 +11,9 @@
 #include <chlasm/AllMeshes.h> /* For MSH_A_WORM, MSH_Z_APPLE_BARREL, ANM_A_WORM */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DMeshFootprint.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DTShadow.h>
 
 // BW1W120 00bf34e0
 bool32_t GWaterfall::DesignedWaterFallNeedsReset = true;
@@ -249,6 +251,80 @@ void RequestChangeTexture(Object* object)
 	mesh_object->matrix = saved_matrix;
 }
 
+namespace
+{
+// A land block is this many metres across, which turns a position into the index of the block.
+const float BLOCKS_PER_METRE = 0.00625f;
+const int   LAST_BLOCK_REQUEST = 0x1ff;
+
+struct MetreRange
+{
+	float min_x;
+	float max_x;
+	float min_z;
+	float max_z;
+
+	void Include(float x, float z)
+	{
+		if (x < min_x)
+		{
+			min_x = x;
+		}
+		else if (x > max_x)
+		{
+			max_x = x;
+		}
+		if (z < min_z)
+		{
+			min_z = z;
+		}
+		else if (z > max_z)
+		{
+			max_z = z;
+		}
+	}
+};
+
+// The land that the shadow of the box of the mesh falls on: the corners are moved to the ground along the sun.
+void IncludeShadowOfBoundingBox(LH3DObject* object, LH3DMesh* mesh, MetreRange* range)
+{
+	mesh->BoundingBox.unknown = 0;
+	const LHMatrix m = object->matrix;
+	const float    ground_offset = -object->matrix._42 + m._42;
+	const LHPoint& centre = mesh->BoundingBox.centre;
+	const LHPoint& size = mesh->BoundingBox.size;
+	for (int corner = 0; corner < 8; corner++)
+	{
+		float x = centre.x + ((corner & 1) ? -size.x : size.x);
+		float y = centre.y + ((corner & 2) ? -size.y : size.y);
+		float z = centre.z + ((corner & 4) ? -size.z : size.z);
+		float world_x = m._11 * x + m._21 * y + m._31 * z + m._41;
+		float world_y = m._12 * x + m._22 * y + m._32 * z + ground_offset;
+		float world_z = m._13 * x + m._23 * y + m._33 * z + m._43;
+		range->Include(world_x + LH3DTShadow::g_factorX * world_y, world_z + LH3DTShadow::g_factorZ * world_y);
+	}
+}
+
+void IncludeFootprints(LH3DObject* object, LH3DMesh* mesh, MetreRange* range)
+{
+	LH3DMeshFootprintData* data = (LH3DMeshFootprintData*)mesh->FootprintData;
+	if (data == NULL || data->Count == 0 || data->First == NULL)
+	{
+		return;
+	}
+	const LHMatrix&                  m = object->matrix;
+	const LH3DMeshFootprintTriangle* triangles = (const LH3DMeshFootprintTriangle*)(data->First + 1);
+	for (int i = 0; i < data->First->NumTriangles; i++)
+	{
+		for (int corner = 0; corner < 3; corner++)
+		{
+			const LHCoordF& point = triangles[i].Points[corner];
+			range->Include(point.x * m._11 + point.y * m._31 + m._41, point.x * m._13 + point.y * m._33 + m._43);
+		}
+	}
+}
+} // namespace
+
 // BW1W120 005e3260 BW1M119 0137fcc0
 void RequestChangeTexture(LH3DObject* object)
 {
@@ -256,7 +332,56 @@ void RequestChangeTexture(LH3DObject* object)
 	{
 		return;
 	}
-	BW1_UNIMPLEMENTED("RequestChangeTexture of an object once the island has been drawn");
+	if (!object->IsShadowOnTexture() && !object->IsFootPrintOnTexture())
+	{
+		return;
+	}
+	MetreRange range;
+	range.min_x = range.max_x = object->matrix._41;
+	range.min_z = range.max_z = object->matrix._43;
+	if (object->IsShadowOnTexture())
+	{
+		IncludeShadowOfBoundingBox(object, object->GetMesh(), &range);
+	}
+	if (object->IsFootPrintOnTexture())
+	{
+		LH3DMesh* mesh = object->GetMesh();
+		if (mesh->IsContainsLandscapeFeature())
+		{
+			IncludeFootprints(object, mesh, &range);
+		}
+	}
+	int first_x = (int)(range.min_x * BLOCKS_PER_METRE);
+	int last_x = (int)(range.max_x * BLOCKS_PER_METRE);
+	int first_z = (int)(range.min_z * BLOCKS_PER_METRE);
+	int last_z = (int)(range.max_z * BLOCKS_PER_METRE);
+	if (first_x < 0)
+	{
+		first_x = 0;
+	}
+	if (first_z < 0)
+	{
+		first_z = 0;
+	}
+	if ((unsigned)last_x >= LAST_BLOCK_REQUEST + 1)
+	{
+		last_x = LAST_BLOCK_REQUEST;
+	}
+	if ((unsigned)last_z >= LAST_BLOCK_REQUEST + 1)
+	{
+		last_z = LAST_BLOCK_REQUEST;
+	}
+	for (int x = first_x; x <= last_x; x++)
+	{
+		for (int z = first_z; z <= last_z; z++)
+		{
+			int index = LH3DIsland::GetIndex(x, z);
+			if (index != 0 && LH3DIsland::g_ptr_blocks[index] != NULL)
+			{
+				LH3DIsland::g_ptr_blocks[index]->SetNeedUpdate();
+			}
+		}
+	}
 }
 
 // BW1W120 005e2f30 BW1M119 01024990
