@@ -7,3 +7,9 @@ GMagicHand::GMagicHand()
 	HasObjectInHand = false;
 	ObjectInHand = NULL;
 }
+
+// BW1W120 005fb040 BW1M119 01077ae0
+Object* GMagicHand::GetObjectFromHand() const
+{
+	return HasObjectInHand ? ObjectInHand : NULL;
+}
