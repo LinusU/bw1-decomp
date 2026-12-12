@@ -95,3 +95,12 @@ void GParticleContainer::CloseDown()
 		psys->CloseDown();
 	}
 }
+
+// BW1W120 0063e380 BW1M119 01119f60
+void GParticleContainer::AddTarget(const LHPoint& target)
+{
+	if (psys != NULL)
+	{
+		psys->AddTarget(target);
+	}
+}
