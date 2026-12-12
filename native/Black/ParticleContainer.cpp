@@ -212,3 +212,18 @@ void GParticleContainer::ProcessParticleContainers()
 		}
 	}
 }
+
+// BW1W120 0063e5d0 BW1M119 01119890
+bool32_t GParticleContainer::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(DeferredDrawing);
+	file.WritePtr(thing.Get());
+	file.WriteSafe((PSysBase* const&)psys);
+	file.WriteIt(TurnsRemaining);
+	file.WriteIt(ParticleStrength);
+	return true;
+}
