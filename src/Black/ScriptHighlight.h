@@ -134,7 +134,7 @@ public:
 	virtual uint32_t InterfaceTap(GInterfaceStatus* status);
 	// BW1W120 0070ae40 BW1M119 015016f0
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* add_function)(int object_id, Point2D position, float radius, int update));
+	                            void(__cdecl* add_function)(RPHandle object_id, Point2D position, float radius, int update));
 
 	// BW1W120 00709700 BW1M119 01503500
 	ScriptHighlight();

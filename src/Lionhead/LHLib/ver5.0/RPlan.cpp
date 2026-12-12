@@ -1,6 +1,6 @@
 #include <Lionhead/LHLib/ver5.0/RPlan.h>
 
-void(__cdecl* RPlan::BlockingObjectsFunction)(int owner_id, int object_id);
+void(__cdecl* RPlan::BlockingObjectsFunction)(RPHandle owner_id, RPHandle object_id);
 
 #include <Black/LandscapeConstants.h>
 #include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
@@ -13,7 +13,7 @@ void(__cdecl* RPlan::BlockingObjectsFunction)(int owner_id, int object_id);
 #define RPLAN_MAX_IMPROVE_TURNS    16
 #define RPLAN_MAX_IMPROVE_ATTEMPTS 4
 
-int RPlan::BlockingObjectsOwnerID;
+RPHandle RPlan::BlockingObjectsOwnerID;
 
 RPlan::RPlan()
 {

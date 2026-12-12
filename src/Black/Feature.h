@@ -77,7 +77,7 @@ public:
 	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
 	// BW1WCI 0053c630 BW1MCI119 010e5b10
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-	                            void(__cdecl* add_function)(int, Point2D, float, int));
+	                            void(__cdecl* add_function)(RPHandle, Point2D, float, int));
 	// BW1WCI 0053c5b0 BW1MCI119 010e6110
 	virtual float GetRoutePlanRadius(Creature* creature);
 #endif

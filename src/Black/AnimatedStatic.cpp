@@ -118,8 +118,8 @@ static inline void SetPositionOnLandscape(LH3DObject* object, const MapCoords& c
 {
 	LHPoint point;
 	GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(coords, point);
-	point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(coords, (unsigned long*)&object->color,
-	                                                      (unsigned long*)&object->specular);
+	point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(coords, (LH3DColorWord*)&object->color,
+	                                                      (LH3DColorWord*)&object->specular);
 	object->LH3DObject::SetPosition(point, y_angle, scale);
 }
 
@@ -551,7 +551,7 @@ bool32_t AnimatedStatic::CreatureMustAvoid(Creature* creature)
 }
 
 void AnimatedStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-                                    void(__cdecl* add_function)(int, Point2D, float, int))
+                                    void(__cdecl* add_function)(RPHandle, Point2D, float, int))
 {
 	LH3DBoundingBox* box = &Game3dObject->GetMesh()->BoundingBox;
 	if (IsGate())
@@ -583,11 +583,11 @@ void AnimatedStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32
 				{
 					if (add_function != NULL)
 					{
-						add_function((int)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
+						add_function((RPHandle)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
 					}
 					else
 					{
-						holder->AddObject((int)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
+						holder->AddObject((RPHandle)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
 					}
 				}
 			}
@@ -595,11 +595,11 @@ void AnimatedStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32
 			{
 				if (add_function != NULL)
 				{
-					add_function((int)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
+					add_function((RPHandle)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
 				}
 				else
 				{
-					holder->AddObject((int)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
+					holder->AddObject((RPHandle)this, Point2D(point.x, point.z), ANIMATED_STATIC_ROUTE_RADIUS, update);
 				}
 			}
 		}
@@ -611,11 +611,11 @@ void AnimatedStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32
 		float radius = box->DiagonalLength * ANIMATED_STATIC_ROUTE_DIAGONAL_SCALE;
 		if (add_function != NULL)
 		{
-			add_function((int)this, Point2D(matrix._41, matrix._43), radius, update);
+			add_function((RPHandle)this, Point2D(matrix._41, matrix._43), radius, update);
 		}
 		else
 		{
-			holder->AddObject((int)this, Point2D(matrix._41, matrix._43), radius, update);
+			holder->AddObject((RPHandle)this, Point2D(matrix._41, matrix._43), radius, update);
 		}
 	}
 }

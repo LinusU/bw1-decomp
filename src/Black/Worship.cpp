@@ -628,8 +628,8 @@ static inline void SetPositionOnLand(LH3DObject* object, const MapCoords& coords
 {
 	LHPoint point;
 	GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(coords, point);
-	point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(coords, (unsigned long*)&object->color,
-	                                                      (unsigned long*)&object->specular);
+	point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(coords, (LH3DColorWord*)&object->color,
+	                                                      (LH3DColorWord*)&object->specular);
 	object->LH3DObject::SetPosition(point, y_angle, scale);
 }
 
@@ -1308,7 +1308,7 @@ void WorshipSite::StopDanceEffects() {}
 
 void WorshipSite::UpdateDanceEffects() {}
 
-uint32_t WorshipSite::GetObjectCollide()
+PtrData WorshipSite::GetObjectCollide()
 {
 	if (GetCitadel() != NULL)
 	{

@@ -61,7 +61,7 @@ void RPHolder::SearchRPSquare(int x, int z)
 }
 
 // BW1W120 0083b3e0 BW1M119 010aabb0 (LHCombined Release)
-bool32_t RPHolder::SquareDoesNotContain(int object_id, int x, int z)
+bool32_t RPHolder::SquareDoesNotContain(RPHandle object_id, int x, int z)
 {
 	uint16_t node = field_0x50028[(z >> 3) * RPHOLDER_BUCKETS_PER_ROW + (x >> 3)].y;
 	while (node != RPHOLDER_NO_NODE)

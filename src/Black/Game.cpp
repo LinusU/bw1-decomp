@@ -801,7 +801,7 @@ void CheckSquareFunction(int x, int z, RPHolder* holder)
 			MapCellIterator iter = cell->GetFirstIterator();
 			while (iter.object != NULL)
 			{
-				if (iter.object->CreatureMustAvoid(creature) && holder->SquareDoesNotContain((int)iter.object, x, z))
+				if (iter.object->CreatureMustAvoid(creature) && holder->SquareDoesNotContain((RPHandle)iter.object, x, z))
 				{
 					iter.object->AddToRoutePlan(holder, creature, 0, NULL);
 				}
@@ -3318,7 +3318,11 @@ void GGame::SetPacketWithData(PACKET_TYPE type, long size, void* data, uint8_t v
 	{
 		Packet.Bytes[2 + i] = name[i];
 	}
+#if defined(BW1_NATIVE)
+	*(int32_t*)&Packet.Bytes[2 + name_length] = (int32_t)size;
+#else
 	*(long*)&Packet.Bytes[2 + name_length] = size;
+#endif
 	memcpy(&Packet.Bytes[6 + name_length], data, size);
 	Packet.Length = size + name_length + 6;
 	SendPacketCompressed(type, SETPACKET_FUNCTION_NUMBER_NAMED_DATA);

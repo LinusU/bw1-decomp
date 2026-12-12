@@ -10,6 +10,16 @@ struct vec2u16
 
 typedef int32_t bool32_t;
 
+// Integers that also carry a pointer (route plan object ids, list item data, callback context): 32 bits on x86,
+// pointer-sized natively.
+#if defined(BW1_NATIVE)
+typedef intptr_t  RPHandle;
+typedef uintptr_t PtrData;
+#else
+typedef int      RPHandle;
+typedef uint32_t PtrData;
+#endif
+
 // Number of elements in a fixed-size array (MSVC 6.0 has no _countof)
 #define ARRAY_SIZE(array) (sizeof(array) / sizeof((array)[0]))
 

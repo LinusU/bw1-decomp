@@ -146,7 +146,7 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 00608ac0 BW1M119 013c8210
 	virtual void AddToRoutePlan(RPHolder* param_1, Creature* param_2, int param_3,
-	                            void(__cdecl* param_4)(int, Point2D, float, int));
+	                            void(__cdecl* param_4)(RPHandle, Point2D, float, int));
 	// BW1W120 00439690 BW1M119 010b6f90
 	virtual bool32_t IsSolidToNewAbode() { return false; }
 	// BW1W120 004396a0 BW1M119 010b6fd0
