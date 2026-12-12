@@ -3,9 +3,12 @@
 #include <Black/Map.h>
 
 #include <Black/Game.h>
+#include <Black/Citadel.h>
 #include <Black/GameArea.h>
 #include <Black/Object.h>
 #include <Black/ObjectInfo.h>
+#include <Black/Player.h>
+#include <Black/Town.h>
 #include <Black/Utils.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LHLib/ver5.0/LHCollide.h>
@@ -236,4 +239,26 @@ uint32_t MapCell::CollideWithFixe(const MapCoords& coords)
 		}
 	}
 	return result;
+}
+
+// Feeds the influence last added to the 3D influence map back into every citadel and town, so that the control map is
+// calculated from the same numbers.
+// BW1W120 006016d0 BW1M119 0155b770
+void GMap::UpdateControlMap()
+{
+	GPlayer* player = NULL;
+	while ((player = GGame::g_game->GetNextPlayer(player)) != NULL)
+	{
+		Citadel* citadel = player->citadel.Get();
+		if (citadel != NULL)
+		{
+			citadel->UpdateInfluence(citadel->LastAddedInfluence);
+		}
+		FOREACH_LH_LIST_HEAD(Town, town, player->towns)
+		{
+			town->UpdateInfluence(town->LastAddedInfluence);
+		}
+	}
+	Dirty = true;
+	GGame::g_game->GameFlags &= ~GAME_FLAG_NEEDS_CONTROL_MAP_UPDATE;
 }
