@@ -393,6 +393,15 @@ public:
 };
 static_assert(sizeof(UR_Articulate) == 0x28, "Data type is of wrong size");
 
+enum FLOCK_ACCN_TYPE
+{
+	FLOCK_ACCN_TYPE_CONSTANT = 0,
+	FLOCK_ACCN_TYPE_LINEAR = 1,
+	FLOCK_ACCN_TYPE_SQUARED = 2,
+};
+
+#define FLOCK_MIN_DISTANCE 0.01f
+
 class UR_Flocking : public UpdateRule
 {
 public:
@@ -427,6 +436,10 @@ public:
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 	// BW1W120 00684160 BW1M119 014091b0
 	void UpdateBanking(AtomCore* atom, const LHPoint& velocity, const LHPoint& acceleration) const;
+	// BW1W120 00683520 BW1M119 inlined
+	float GetAccnScale(float distance, long accn_type, bool invert) const;
+	// BW1W120 006840e0 BW1M119 inlined
+	void FaceCamera(AtomCore* atom, const LHPoint& velocity) const;
 
 	// BW1W120 006ac0c0 BW1M119 01472700
 	long GetAccnType() { return AccnType; }
