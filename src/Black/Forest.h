@@ -25,7 +25,16 @@ class GameThingWithPos;
 class Living;
 class Object;
 struct MapCoords;
-class SortTreesOnDistanceFromForest;
+
+// The trees of a forest are held in lists sorted by distance from the forest.
+class SortTreesOnDistanceFromForest : public Tree
+{
+public:
+	// BW1W120 0053a890 BW1M119 010fa3b0
+	float DistanceToForest();
+	// BW1W120 inlined BW1M119 010f9ef0
+	bool operator<(SortTreesOnDistanceFromForest& other) { return DistanceToForest() < other.DistanceToForest(); }
+};
 
 class Forest : public Container
 {
@@ -40,7 +49,9 @@ public:
 	// BW1W120 00539d70 BW1M119 01027fe0
 	static void ProcessForests();
 
-	uint8_t                                            field_0x30[0x8];
+	GFootpathLink*                                     FootpathLink;
+	uint16_t                                           EmptyCountdown;
+	uint16_t                                           TreeCreationTimer;
 	BigForest*                                         BigForestObject;
 	bool32_t                                           IsScenic;
 	uint32_t                                           id;
