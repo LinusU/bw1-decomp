@@ -28,23 +28,28 @@ class PSysInterface;
 class SpellSeedGraphic : public GameThingWithPos
 {
 public:
-	uint32_t        field_0x28;
-	Game3DObject*   Game3dObject;
-	Game3DObject*   PUBand;
-	float           UVFrame;
-	float           PulsePhase;
-	float           YAngle;
-	float           BandSpinAngle;
-	float           BandAngle;
-	SPELL_SEED_TYPE SeedType;
-	uint32_t        field_0x4c;
-	PSysInterface*  PSys;
-	float           Size;
-	float           BandScale;
-	bool            InterpolateParticles;
-	POWER_UP_TYPE   power_up_type;
-	LHPoint         BandPos;
-	uint8_t         BandAlpha;
+	// BW1W120 00d9d3d0
+	static SpellSeedGraphic* First;
+	// BW1W120 00d9d3d4
+	static uint32_t Count;
+
+	SpellSeedGraphic* next;
+	Game3DObject*     Game3dObject;
+	Game3DObject*     PUBand;
+	float             UVFrame;
+	float             PulsePhase;
+	float             YAngle;
+	float             BandSpinAngle;
+	float             BandAngle;
+	SPELL_SEED_TYPE   SeedType;
+	uint32_t          field_0x4c;
+	PSysInterface*    PSys;
+	float             Size;
+	float             BandScale;
+	bool              InterpolateParticles;
+	POWER_UP_TYPE     power_up_type;
+	LHPoint           BandPos;
+	uint8_t           BandAlpha;
 
 	// Override methods
 
@@ -84,6 +89,8 @@ public:
 	static void* operator new(size_t size, const char* file_name, uint32_t line);
 	// BW1W120 005f8870 BW1M119 0110bac0
 	static void operator delete(void* ptr, size_t size);
+	// BW1W120 00727350 BW1M119 01084060
+	static void ProcessSpellSeedGraphics();
 	// BW1W120 00726f60 BW1M119 0152ac10
 	static SpellSeedGraphic* Create(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size,
 	                                POWER_UP_TYPE effect);
