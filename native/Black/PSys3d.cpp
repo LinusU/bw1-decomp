@@ -1,5 +1,16 @@
 // Native implementations of the particle file data, the spell targets and the event conditions.
-#include <Black/Game.h>      /* For GGame */
+#include <Black/Camera.h>          /* For GCamera */
+#include <Black/ControlHand.h>     /* For CHand */
+#include <Black/Creature.h>        /* For Creature */
+#include <Black/Game.h>            /* For GGame */
+#include <Black/GameInfo.h>        /* For GGameInfo */
+#include <Black/Interface.h>       /* For GInterface */
+#include <Black/InterfaceStatus.h> /* For GInterfaceStatus */
+#include <Black/JPSysInterface.h>
+#include <Black/Player.h> /* For GPlayer */
+#include <Black/SpellSeed.h>
+#include <Black/SpellSeedInfo.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Black/Landscape.h> /* For GLandscape */
 #include <Black/ParticleCreator.h>
 #include <Black/PSysAtomCore.h>
@@ -8,6 +19,8 @@
 #include <Black/PSysFileData.h>
 #include <Black/PSysGlobal.h>
 #include <Black/PSysManager.h>
+#include <Black/PSysProcessInfo.h>
+#include <Black/PSysUtilityPSys.h>
 #include <Black/Rand.h>
 #include <Black/Spell.h>
 #include <Black/SpellEventInfo.h>
@@ -631,4 +644,463 @@ uint32_t PSysManager::DoOneUpdate(const PSysProcessInfo& info, unsigned long mil
 		field_0xad = false;
 	}
 	return UpdateOnce(this, info, milliseconds);
+}
+
+#define PSYS_UTILITY_PICKUP_LIFETIME        60.0f
+#define PSYS_UTILITY_GESTURE_DISTANCE_COUNT 4
+#define SPELL_SEED_HAND_EFFECT_TRAILING     4
+#define INTERFACE_FLAGS_SPELL_SEED_APPLY    8
+#define GESTURE_IMMERSION_ITERATIONS        0x80000000
+
+static const float GestureDistances[PSYS_UTILITY_GESTURE_DISTANCE_COUNT] = {0.0f, 50.0f, 500.0f, 1500.0f};
+static const float GestureScales[PSYS_UTILITY_GESTURE_DISTANCE_COUNT] = {0.2f, 1.0f, 1.0f, 1.5f};
+
+// BW1W120 005cef50
+static bool SpellSeedInHandReady(GInterface* iface)
+{
+	SpellSeed* seed = iface->GetSpellSeedInHand();
+	return seed != NULL && seed->DrawnInHand && seed->HandDrawDelay == 0 && seed->Icon.Get() != NULL;
+}
+
+// BW1W120 005cf200
+static bool SpellSeedInHandApplying(GInterface* iface)
+{
+	return iface->GetSpellSeedInHand() != NULL && (iface->flags.field_0xc & INTERFACE_FLAGS_SPELL_SEED_APPLY);
+}
+
+// BW1W120 005cf1c0
+static bool HandReadyForObject(GInterface* iface)
+{
+	iface->field_0x364 = iface->field_0x364 && iface->status->IsHandReadyForObject();
+	return iface->field_0x364;
+}
+
+// BW1W120 005cefb0
+static bool LeashStillOn(GInterface* iface)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL || (!iface->SelectingLeashType && creature->GetInterfaceStatusLeashOn() != iface->status))
+	{
+		iface->field_0x371 = false;
+	}
+	return iface->field_0x371;
+}
+
+static PSysInterface* CreatePSys(PARTICLE_TYPE type, PSysInterface::NET_GAME_TYPE game_type, bool set_player)
+{
+	PSysInterface* psys =
+		GJPSysInterface::Create(NULL, type, LHPoint(0.0f, 0.0f, 0.0f), LHPoint(0.0f, 0.0f, 0.0f), 1.0f, game_type);
+	if (set_player)
+		psys->SetPlayer(GGame::g_game->MyPlayer());
+	return psys;
+}
+
+static void ResetPSys(PSysInterface*& psys)
+{
+	delete psys;
+	psys = NULL;
+}
+
+static void DrawPSys(PSysInterface* psys)
+{
+	if (psys != NULL)
+		psys->Draw(true);
+}
+
+// Runs a particle system that only needs the game turn to advance; true once it has finished.
+static bool ProcessPSys(PSysInterface* psys, unsigned long milliseconds)
+{
+	PSysProcessInfo info;
+	return psys->Process(info, milliseconds) == PSYS_MANAGER_FINISHED;
+}
+
+// BW1W120 inlined BW1M119 inlined
+PSysUtilityPSys::PSysUtilityPSys()
+{
+	memset(this, 0, sizeof(*this));
+}
+
+// BW1W120 00671110
+PSysInterface* PSysUtilityPSys::GetOrCreateLocalGesturePSys()
+{
+	if (LocalGesturePSys == NULL)
+		LocalGesturePSys = CreatePSys(PARTICLE_TYPE_GESTURE_LOCAL, PSysInterface::NET_GAME_TYPE_LOCAL, true);
+	return LocalGesturePSys;
+}
+
+// BW1W120 00671260
+PSysInterface* PSysUtilityPSys::GetOrCreateGesturePSys()
+{
+	if (GesturePSys == NULL)
+		GesturePSys = CreatePSys(PARTICLE_TYPE_GESTURE, PSysInterface::NET_GAME_TYPE_LOCAL, true);
+	return GesturePSys;
+}
+
+// BW1W120 006716d0
+PSysInterface* PSysUtilityPSys::GetOrCreateFirePSys()
+{
+	if (FirePSys == NULL)
+		FirePSys = CreatePSys(PARTICLE_TYPE_ON_FIRE, PSysInterface::NET_GAME_TYPE_GAME, false);
+	return FirePSys;
+}
+
+// BW1W120 006718e0
+PSysInterface* PSysUtilityPSys::GetOrCreateExplodeObjectPSys()
+{
+	if (ExplodeObjectPSys == NULL)
+		ExplodeObjectPSys = CreatePSys(PARTICLE_TYPE_EXPLODE_OBJECT, PSysInterface::NET_GAME_TYPE_LOCAL, false);
+	return ExplodeObjectPSys;
+}
+
+// BW1W120 00671970
+PSysInterface* PSysUtilityPSys::GetOrCreateLightningStrikePSys()
+{
+	if (LightningStrikePSys == NULL)
+		LightningStrikePSys = CreatePSys(PARTICLE_TYPE_LIGHTNING_STRIKE, PSysInterface::NET_GAME_TYPE_GAME, false);
+	return LightningStrikePSys;
+}
+
+// BW1W120 00671ad0
+PSysInterface* PSysUtilityPSys::GetOrCreateSpellPointPSys()
+{
+	if (SpellPointPSys == NULL)
+		SpellPointPSys = CreatePSys(PARTICLE_TYPE_MANA_PATH, PSysInterface::NET_GAME_TYPE_LOCAL, false);
+	return SpellPointPSys;
+}
+
+// BW1W120 00671c30
+PSysInterface* PSysUtilityPSys::GetOrCreateBeliefSpritePSys()
+{
+	if (BeliefSpritePSys == NULL)
+		BeliefSpritePSys = CreatePSys(PARTICLE_TYPE_BELIEF_SPRITE, PSysInterface::NET_GAME_TYPE_LOCAL, true);
+	return BeliefSpritePSys;
+}
+
+// BW1W120 006711d0
+PSysInterface* PSysUtilityPSys::GetOrCreateSpellSelectionPSys()
+{
+	if (SpellSelectionPSys == NULL)
+		SpellSelectionPSys = CreatePSys(PARTICLE_TYPE_SPELL_SELECTION, PSysInterface::NET_GAME_TYPE_LOCAL, false);
+	return SpellSelectionPSys;
+}
+
+// BW1W120 006711b0
+void PSysUtilityPSys::ResetLocalGesturePSys()
+{
+	ResetPSys(LocalGesturePSys);
+	LocalGestureActive = false;
+}
+
+// BW1W120 00671300
+void PSysUtilityPSys::ResetGesturePSys()
+{
+	ResetPSys(GesturePSys);
+}
+
+// BW1W120 00671690
+void PSysUtilityPSys::ResetFirePSys()
+{
+	ResetPSys(FirePSys);
+}
+
+// BW1W120 006718c0
+void PSysUtilityPSys::ResetExplodeObjectPSys()
+{
+	ResetPSys(ExplodeObjectPSys);
+}
+
+// BW1W120 00671950
+void PSysUtilityPSys::ResetLightningStrikePSys()
+{
+	ResetPSys(LightningStrikePSys);
+}
+
+// BW1W120 00671ab0
+void PSysUtilityPSys::ResetSpellPointPSys()
+{
+	ResetPSys(SpellPointPSys);
+}
+
+// BW1W120 00671c10
+void PSysUtilityPSys::ResetBeliefSpritePSys()
+{
+	ResetPSys(BeliefSpritePSys);
+}
+
+// BW1W120 00671240
+void PSysUtilityPSys::ResetSpellSelectionPSys()
+{
+	ResetPSys(SpellSelectionPSys);
+	SpellSelectionActive = false;
+}
+
+// BW1W120 00671320
+void PSysUtilityPSys::ResetPutdownPSys()
+{
+	ResetPSys(PutdownPSys);
+}
+
+// BW1W120 006714d0
+void PSysUtilityPSys::ResetPickupPSys()
+{
+	ResetPSys(PickupPSys);
+}
+
+// BW1W120 006715f0
+void PSysUtilityPSys::CreatePickupPSys(PSysGlobal::PICKUP_TYPE type)
+{
+	ResetPickupPSys();
+	PARTICLE_TYPE particle_type;
+	switch (type)
+	{
+	case PSysGlobal::PICKUP_TYPE_POISONED_FOOD:
+		particle_type = PARTICLE_TYPE_FOOD_PICKUP_POISONED;
+		break;
+	case PSysGlobal::PICKUP_TYPE_WOOD:
+		particle_type = PARTICLE_TYPE_WOOD_PICKUP;
+		break;
+	default:
+		particle_type = PARTICLE_TYPE_FOOD_PICKUP;
+		break;
+	}
+	PickupPSys = CreatePSys(particle_type, PSysInterface::NET_GAME_TYPE_LOCAL, false);
+}
+
+// BW1W120 00671420
+void PSysUtilityPSys::CreatePutdownPSys(RESOURCE_TYPE type, bool poisoned, float scale)
+{
+	ResetPutdownPSys();
+	PARTICLE_TYPE particle_type;
+	if (type != RESOURCE_TYPE_FOOD)
+		particle_type = PARTICLE_TYPE_WOOD_PUTDOWN;
+	else
+		particle_type = poisoned ? PARTICLE_TYPE_FOOD_PUTDOWN_POISONED : PARTICLE_TYPE_FOOD_PUTDOWN;
+	PutdownPSys = CreatePSys(particle_type, PSysInterface::NET_GAME_TYPE_LOCAL, false);
+	PutdownLifetime = scale;
+	PutdownPosition = GGame::g_game->MyInterface()->hand.Get()->position;
+}
+
+// BW1W120 00671740
+void PSysUtilityPSys::ProcessFirePSys(unsigned long milliseconds)
+{
+	PSysInterface* psys = GetOrCreateFirePSys();
+	if (psys != NULL && ProcessPSys(psys, milliseconds))
+		ResetFirePSys();
+}
+
+// BW1W120 006717f0
+void PSysUtilityPSys::ProcessExplodeObjectPSys()
+{
+	PSysInterface* psys = GetOrCreateExplodeObjectPSys();
+	if (psys != NULL && ProcessPSys(psys, GGameInfo::Info.MillisecondsPerGameTurn))
+		ResetExplodeObjectPSys();
+}
+
+// BW1W120 006719e0
+void PSysUtilityPSys::ProcessLightningStrikePSys()
+{
+	PSysInterface* psys = GetOrCreateLightningStrikePSys();
+	if (psys != NULL && ProcessPSys(psys, GGameInfo::Info.MillisecondsPerGameTurn))
+		ResetLightningStrikePSys();
+}
+
+// BW1W120 00671b40
+void PSysUtilityPSys::ProcessSpellPointPSys()
+{
+	PSysInterface* psys = GetOrCreateSpellPointPSys();
+	if (psys != NULL && ProcessPSys(psys, GGameInfo::Info.MillisecondsPerGameTurn))
+		ResetSpellPointPSys();
+}
+
+// BW1W120 00671cd0
+void PSysUtilityPSys::ProcessBeliefSpritePSys()
+{
+	PSysInterface* psys = GetOrCreateBeliefSpritePSys();
+	if (psys != NULL && ProcessPSys(psys, GGameInfo::Info.MillisecondsPerGameTurn))
+		ResetBeliefSpritePSys();
+}
+
+// BW1W120 00672100
+void PSysUtilityPSys::ProcessGesturePSys()
+{
+	PSysInterface* psys = GetOrCreateGesturePSys();
+	if (psys != NULL && ProcessPSys(psys, GGameInfo::Info.MillisecondsPerGameTurn))
+		ResetGesturePSys();
+}
+
+// BW1W120 006721b0
+void PSysUtilityPSys::GameLoop()
+{
+	ProcessExplodeObjectPSys();
+	if (PSysGlobal::ProcessFire)
+		ProcessFirePSys(GGameInfo::Info.MillisecondsPerGameTurn);
+	if (PSysGlobal::ProcessManaPath)
+	{
+		ProcessSpellPointPSys();
+		if (PSysGlobal::ProcessManaPath)
+			ProcessBeliefSpritePSys();
+	}
+	if (PSysGlobal::ProcessGesture)
+		ProcessGesturePSys();
+	ProcessLightningStrikePSys();
+}
+
+// BW1W120 00671340
+void PSysUtilityPSys::ProcessPutdownPSys()
+{
+	if (PutdownPSys == NULL)
+		return;
+	PSysProcessInfo info;
+	info.GesturePosition = PutdownPosition;
+	if (static_cast<GJPSysInterface*>(PutdownPSys)->manager->Age <= PutdownLifetime)
+	{
+		unsigned long milliseconds = max(LH3DTech::g_game_time_inc, 1);
+		if (PutdownPSys->Process(info, milliseconds) != PSYS_MANAGER_FINISHED)
+		{
+			PutdownPSys->Draw(1.0f, true);
+			return;
+		}
+	}
+	ResetPutdownPSys();
+}
+
+// BW1W120 006714f0
+void PSysUtilityPSys::ProcessPickupPSys()
+{
+	if (PickupPSys == NULL)
+		return;
+	PSysProcessInfo info;
+	info.GesturePosition = GGame::g_game->MyInterface()->hand.Get()->position;
+	if (static_cast<GJPSysInterface*>(PickupPSys)->manager->Age <= PSYS_UTILITY_PICKUP_LIFETIME)
+	{
+		unsigned long milliseconds = max(LH3DTech::g_game_time_inc, 1);
+		if (PickupPSys->Process(info, milliseconds) != PSYS_MANAGER_FINISHED)
+		{
+			PickupPSys->Draw(1.0f, true);
+			return;
+		}
+	}
+	ResetPickupPSys();
+}
+
+// BW1W120 00671da0
+void PSysUtilityPSys::DrawGesturePSys()
+{
+	GInterface* iface = GGame::g_game->MyInterface();
+	CHand*      hand = iface->hand.Get();
+	if (hand == NULL)
+		return;
+	DrawPSys(GesturePSys);
+
+	unsigned long  milliseconds = LH3DTech::g_game_time_inc;
+	PSysInterface* local = GetOrCreateLocalGesturePSys();
+	if (local != NULL)
+	{
+		if (milliseconds > 0)
+		{
+			bool previous = LocalGestureActive;
+			bool active = iface->flags.RSystemInProgress || SpellSeedInHandReady(iface) ||
+			              SpellSeedInHandApplying(iface) || HandReadyForObject(iface);
+			if (!active)
+			{
+				Object* held = iface->status->GetFirstObjectInCurrentHand();
+				if (held != NULL)
+				{
+					SpellSeed* seed = held->IsSpellSeed();
+					active = seed != NULL && seed->GetSpellSeedInfo()->HandEffect == SPELL_SEED_HAND_EFFECT_TRAILING;
+				}
+			}
+			LocalGestureActive = active;
+			if (active != previous)
+			{
+				if (active)
+					iface->StartImmersion(IMMERSION_EFFECT_TYPE_GESTURE_TRAIL, GESTURE_IMMERSION_ITERATIONS);
+				else
+					iface->StopImmersion(IMMERSION_EFFECT_TYPE_GESTURE_TRAIL);
+			}
+
+			PSysProcessInfo info;
+			info.GesturePosition = hand->position;
+			info.Strength = 1.0f;
+			info.Active = active;
+
+			float scale = 1.0f;
+			if (active)
+			{
+				float distance = GGame::g_game->GetCamera()->GetDistance(hand->position);
+				if (distance <= GestureDistances[0])
+				{
+					scale = GestureScales[0];
+				}
+				else if (distance >= GestureDistances[PSYS_UTILITY_GESTURE_DISTANCE_COUNT - 1])
+				{
+					scale = GestureScales[PSYS_UTILITY_GESTURE_DISTANCE_COUNT - 1];
+				}
+				else
+				{
+					long segment = 0;
+					while (distance > GestureDistances[segment + 1])
+						segment++;
+					float fraction = (distance - GestureDistances[segment]) /
+					                 (GestureDistances[segment + 1] - GestureDistances[segment]);
+					scale = GestureScales[segment] + (GestureScales[segment + 1] - GestureScales[segment]) * fraction;
+				}
+			}
+			local->SetMagnitude(hand->DistanceScale * scale);
+			local->Process(info, milliseconds);
+		}
+		local->Draw(1.0f, true);
+	}
+
+	PSysInterface* selection = GetOrCreateSpellSelectionPSys();
+	if (selection != NULL)
+	{
+		if (milliseconds > 0)
+		{
+			bool previous = SpellSelectionActive;
+			bool active = HandReadyForObject(iface) || LeashStillOn(iface);
+			SpellSelectionActive = active;
+			if (active != previous)
+			{
+				if (active)
+					iface->StartImmersion(IMMERSION_EFFECT_TYPE_SPELL_CRACKLE, GESTURE_IMMERSION_ITERATIONS);
+				else
+					iface->StopImmersion(IMMERSION_EFFECT_TYPE_SPELL_CRACKLE);
+			}
+			PSysProcessInfo info;
+			info.GesturePosition = hand->position;
+			info.Strength = hand->DistanceScale;
+			info.Active = active;
+			selection->Process(info, milliseconds);
+		}
+		selection->Draw(1.0f, true);
+	}
+}
+
+// BW1W120 00672210
+void PSysUtilityPSys::DrawLoop()
+{
+	DrawPSys(FirePSys);
+	ProcessPickupPSys();
+	ProcessPutdownPSys();
+	DrawPSys(ExplodeObjectPSys);
+	DrawPSys(SpellPointPSys);
+	DrawPSys(BeliefSpritePSys);
+	DrawPSys(LightningStrikePSys);
+	DrawGesturePSys();
+}
+
+// BW1W120 00672250
+void PSysUtilityPSys::Reset()
+{
+	ResetFirePSys();
+	ResetPickupPSys();
+	ResetPutdownPSys();
+	ResetLocalGesturePSys();
+	ResetGesturePSys();
+	ResetLightningStrikePSys();
+	ResetSpellPointPSys();
+	ResetBeliefSpritePSys();
+	ResetSpellSelectionPSys();
+	ResetExplodeObjectPSys();
 }

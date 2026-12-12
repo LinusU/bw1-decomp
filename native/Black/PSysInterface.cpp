@@ -29,12 +29,6 @@ static PSysFileData* FileData[PARTICLE_TYPE_LAST];
 // BW1W120 00d4ebec
 static bool32_t ReloadFileData = false;
 
-// BW1W120 inlined BW1M119 inlined
-PSysUtilityPSys::PSysUtilityPSys()
-{
-	memset(field_0x0, 0, sizeof(field_0x0));
-}
-
 // BW1W120 006722a0 BW1M119 013e69f0
 void PSysUtilityPSys::InitialiseOneTimeOnly() {}
 
