@@ -2,8 +2,23 @@
 // defined yet.
 #include <Black/SaveGameRoom.h>
 
-// SaveGameRoom::ControlSetCallbacks and SaveGameRoom::ControlGetCallbacks are not defined: their entries are
-// 170 anonymous wrappers (BW1W120 00791360 and following) around undecompiled slot handlers.
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DTexture.h>
+#include <Lionhead/LHFile/ver3.0/LHReleasedOSFile.h>
+
+#include <Black/Game.h>
+#include <Black/Temple.h>
+#include <Black/alexmfc.h>
+
+#define SAVE_GAME_ROOM_SCROLL_CAMERA_ROLL    (-30.0f)
+#define SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT "%s\\%d.sav"
+#define SAVE_GAME_ROOM_INFO_FILE_FORMAT      "%s\\SaveGame.inf"
+#define SAVE_GAME_ROOM_INFO_TEXT_BYTES       0x80
+#define SAVE_GAME_ROOM_TUTORIAL_SCRIPT       "CitadelSaveGameRoomHelp"
 
 // BW1W120 00e05ef4
 wchar_t SaveGameRoom::ToolTipSlotName[18];
@@ -47,68 +62,251 @@ ControlDescriptionData SaveGameRoom::Controls[SAVE_GAME_ROOM_CONTROL_COUNT] = {
 	{"LH_PICTURE_SAVEGAME_19"}, //
 	{"LH_PICTURE_SAVEGAME_20"}, //
 	{"LH_PICTURE_SAVEGAME_21"}, //
-	{"LH_BUTTON_SAVE00"}, //
-	{"LH_BUTTON_SAVE01"}, //
-	{"LH_BUTTON_SAVE02"}, //
-	{"LH_BUTTON_SAVE03"}, //
-	{"LH_BUTTON_SAVE04"}, //
-	{"LH_BUTTON_SAVE05"}, //
-	{"LH_BUTTON_SAVE06"}, //
-	{"LH_BUTTON_SAVE07"}, //
-	{"LH_BUTTON_SAVE08"}, //
-	{"LH_BUTTON_SAVE09"}, //
-	{"LH_BUTTON_SAVE10"}, //
-	{"LH_BUTTON_SAVE11"}, //
-	{"LH_BUTTON_SAVE12"}, //
-	{"LH_BUTTON_SAVE13"}, //
-	{"LH_BUTTON_SAVE14"}, //
-	{"LH_BUTTON_SAVE15"}, //
-	{"LH_BUTTON_SAVE16"}, //
-	{"LH_BUTTON_SAVE17"}, //
-	{"LH_BUTTON_SAVE18"}, //
-	{"LH_BUTTON_SAVE19"}, //
-	{"LH_BUTTON_SAVE20"}, //
-	{"LH_BUTTON_LOAD00"}, //
-	{"LH_BUTTON_LOAD01"}, //
-	{"LH_BUTTON_LOAD02"}, //
-	{"LH_BUTTON_LOAD03"}, //
-	{"LH_BUTTON_LOAD04"}, //
-	{"LH_BUTTON_LOAD05"}, //
-	{"LH_BUTTON_LOAD06"}, //
-	{"LH_BUTTON_LOAD07"}, //
-	{"LH_BUTTON_LOAD08"}, //
-	{"LH_BUTTON_LOAD09"}, //
-	{"LH_BUTTON_LOAD10"}, //
-	{"LH_BUTTON_LOAD11"}, //
-	{"LH_BUTTON_LOAD12"}, //
-	{"LH_BUTTON_LOAD13"}, //
-	{"LH_BUTTON_LOAD14"}, //
-	{"LH_BUTTON_LOAD15"}, //
-	{"LH_BUTTON_LOAD16"}, //
-	{"LH_BUTTON_LOAD17"}, //
-	{"LH_BUTTON_LOAD18"}, //
-	{"LH_BUTTON_LOAD19"}, //
-	{"LH_BUTTON_LOAD20"}, //
-	{"LH_BUTTON_DELETE00"}, //
-	{"LH_BUTTON_DELETE01"}, //
-	{"LH_BUTTON_DELETE02"}, //
-	{"LH_BUTTON_DELETE03"}, //
-	{"LH_BUTTON_DELETE04"}, //
-	{"LH_BUTTON_DELETE05"}, //
-	{"LH_BUTTON_DELETE06"}, //
-	{"LH_BUTTON_DELETE07"}, //
-	{"LH_BUTTON_DELETE08"}, //
-	{"LH_BUTTON_DELETE09"}, //
-	{"LH_BUTTON_DELETE10"}, //
-	{"LH_BUTTON_DELETE11"}, //
-	{"LH_BUTTON_DELETE12"}, //
-	{"LH_BUTTON_DELETE13"}, //
-	{"LH_BUTTON_DELETE14"}, //
-	{"LH_BUTTON_DELETE15"}, //
-	{"LH_BUTTON_DELETE16"}, //
-	{"LH_BUTTON_DELETE17"}, //
-	{"LH_BUTTON_DELETE18"}, //
-	{"LH_BUTTON_DELETE19"}, //
-	{"LH_BUTTON_DELETE20"}, //
-	{"LH_Scroll_Savegame"}, //
+	{"LH_BUTTON_SAVE00"},       //
+	{"LH_BUTTON_SAVE01"},       //
+	{"LH_BUTTON_SAVE02"},       //
+	{"LH_BUTTON_SAVE03"},       //
+	{"LH_BUTTON_SAVE04"},       //
+	{"LH_BUTTON_SAVE05"},       //
+	{"LH_BUTTON_SAVE06"},       //
+	{"LH_BUTTON_SAVE07"},       //
+	{"LH_BUTTON_SAVE08"},       //
+	{"LH_BUTTON_SAVE09"},       //
+	{"LH_BUTTON_SAVE10"},       //
+	{"LH_BUTTON_SAVE11"},       //
+	{"LH_BUTTON_SAVE12"},       //
+	{"LH_BUTTON_SAVE13"},       //
+	{"LH_BUTTON_SAVE14"},       //
+	{"LH_BUTTON_SAVE15"},       //
+	{"LH_BUTTON_SAVE16"},       //
+	{"LH_BUTTON_SAVE17"},       //
+	{"LH_BUTTON_SAVE18"},       //
+	{"LH_BUTTON_SAVE19"},       //
+	{"LH_BUTTON_SAVE20"},       //
+	{"LH_BUTTON_LOAD00"},       //
+	{"LH_BUTTON_LOAD01"},       //
+	{"LH_BUTTON_LOAD02"},       //
+	{"LH_BUTTON_LOAD03"},       //
+	{"LH_BUTTON_LOAD04"},       //
+	{"LH_BUTTON_LOAD05"},       //
+	{"LH_BUTTON_LOAD06"},       //
+	{"LH_BUTTON_LOAD07"},       //
+	{"LH_BUTTON_LOAD08"},       //
+	{"LH_BUTTON_LOAD09"},       //
+	{"LH_BUTTON_LOAD10"},       //
+	{"LH_BUTTON_LOAD11"},       //
+	{"LH_BUTTON_LOAD12"},       //
+	{"LH_BUTTON_LOAD13"},       //
+	{"LH_BUTTON_LOAD14"},       //
+	{"LH_BUTTON_LOAD15"},       //
+	{"LH_BUTTON_LOAD16"},       //
+	{"LH_BUTTON_LOAD17"},       //
+	{"LH_BUTTON_LOAD18"},       //
+	{"LH_BUTTON_LOAD19"},       //
+	{"LH_BUTTON_LOAD20"},       //
+	{"LH_BUTTON_DELETE00"},     //
+	{"LH_BUTTON_DELETE01"},     //
+	{"LH_BUTTON_DELETE02"},     //
+	{"LH_BUTTON_DELETE03"},     //
+	{"LH_BUTTON_DELETE04"},     //
+	{"LH_BUTTON_DELETE05"},     //
+	{"LH_BUTTON_DELETE06"},     //
+	{"LH_BUTTON_DELETE07"},     //
+	{"LH_BUTTON_DELETE08"},     //
+	{"LH_BUTTON_DELETE09"},     //
+	{"LH_BUTTON_DELETE10"},     //
+	{"LH_BUTTON_DELETE11"},     //
+	{"LH_BUTTON_DELETE12"},     //
+	{"LH_BUTTON_DELETE13"},     //
+	{"LH_BUTTON_DELETE14"},     //
+	{"LH_BUTTON_DELETE15"},     //
+	{"LH_BUTTON_DELETE16"},     //
+	{"LH_BUTTON_DELETE17"},     //
+	{"LH_BUTTON_DELETE18"},     //
+	{"LH_BUTTON_DELETE19"},     //
+	{"LH_BUTTON_DELETE20"},     //
+	{"LH_Scroll_Savegame"},     //
+};
+
+// BW1W120 00e05fc0
+long SaveGameRoom::CurrentSlot;
+// BW1W120 00e05fbc
+bool32_t SaveGameRoom::CurrentSaveGameExists;
+// BW1W120 00e05fc8
+bool32_t SaveGameRoom::ButtonHighlighted;
+// BW1W120 00e05fd0
+bool32_t SaveGameRoom::ShowScrollText;
+// BW1W120 00e05fd4
+bool32_t SaveGameRoom::PictureHighlighted;
+// BW1W120 00e01ef4
+wchar_t SaveGameRoom::ScrollText[SAVE_GAME_ROOM_SCROLL_TEXT_LENGTH];
+
+void SaveGameRoom::Clear()
+{
+	SaveGames.head.Clear();
+	memset(ScrollText, 0, sizeof(ScrollText));
+	memset(SaveGameName, 0, sizeof(SaveGameName));
+	memset(ToolTipSlotName, 0, sizeof(ToolTipSlotName));
+	SaveGames.count = 0;
+	ScrollTexture = NULL;
+	ScrollMaterial = NULL;
+	CurrentSaveGameExists = false;
+	CurrentSaveGame = NULL;
+	ButtonHighlighted = false;
+	ScrollSubMesh = NULL;
+	ShowScrollText = false;
+	PictureHighlighted = false;
+	PictureTexture = NULL;
+	PictureMaterial = NULL;
+}
+
+void SaveGameRoom::DestroyPictureTextures()
+{
+	for (uint32_t i = 0; i < PICTURE_ROOM_PICTURE_TEXTURE_COUNT; i++)
+	{
+		if (PictureTextures[i] != NULL)
+		{
+			PictureTextures[i]->Release();
+			PictureTextures[i] = NULL;
+		}
+		if (PictureMaterials[i] != NULL)
+		{
+			PictureMaterials[i]->texture = NULL;
+			PictureMaterials[i] = NULL;
+		}
+	}
+}
+
+bool32_t SaveGameRoom::LoadGameInfo(char* path, TempleSaveGame* save_game, long slot)
+{
+	LHReleasedOSFile file;
+	char             fileName[MAX_PATH];
+	sprintf(fileName, SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT, path, static_cast<int>(slot));
+	if (file.Open(fileName, LH_FILE_READ_WRITE))
+	{
+		return false;
+	}
+	file.Close();
+	sprintf(fileName, SAVE_GAME_ROOM_INFO_FILE_FORMAT, path);
+	if (file.Open(fileName, LH_FILE_READ_WRITE))
+	{
+		return false;
+	}
+	size_t   read;
+	uint32_t savedSlot;
+	wchar_t  dateAndTime[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH + 1];
+	wchar_t  name[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH + 1];
+	memset(dateAndTime, 0, sizeof(dateAndTime));
+	memset(name, 0, sizeof(name));
+	file.Read(&savedSlot, sizeof(savedSlot), &read);
+	save_game->Slot = savedSlot;
+	file.Read(dateAndTime, SAVE_GAME_ROOM_INFO_TEXT_BYTES, &read);
+	wcscpy(save_game->DateAndTime, dateAndTime);
+	file.Read(name, SAVE_GAME_ROOM_INFO_TEXT_BYTES, &read);
+	wcscpy(save_game->Name, name);
+	file.Close();
+	return true;
+}
+
+void SaveGameRoom::SaveGameScrollSet(CallbackData& data)
+{
+	GGame::g_game->temple->SetCameraToLookAtSubMesh(data.SubMesh, SAVE_GAME_ROOM_SCROLL_CAMERA_ROLL, 0.0f, 0.0f);
+	HiResPictureShown = false;
+	if (GGame::g_game->temple->HelpSuppressed == 0)
+	{
+		Temple::StartTempleScript(SAVE_GAME_ROOM_TUTORIAL_SCRIPT);
+	}
+}
+
+void SaveGameRoom::SaveGameDeleteButtonSet(CallbackData& data, unsigned long index)
+{
+	if (SetupBox::GetCurrentActiveBox() == NULL)
+	{
+		CurrentSlot = index;
+		ComfirmForDeleteGame();
+	}
+}
+
+// The wrappers the original gave each control: constant-index calls into the slot handlers.
+template <int Index> static bool32_t PictureSet(CallbackData& data)
+{
+	SaveGameRoom::SaveGamePictureSet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t PictureGet(CallbackData& data)
+{
+	SaveGameRoom::SaveGamePictureGet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t SaveButtonSet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameSaveButtonSet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t SaveButtonGet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameSaveButtonGet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t LoadButtonSet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameLoadButtonSet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t LoadButtonGet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameLoadButtonGet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t DeleteButtonSet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameDeleteButtonSet(data, Index);
+	return true;
+}
+
+template <int Index> static bool32_t DeleteButtonGet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameDeleteButtonGet(data, Index);
+	return true;
+}
+
+static bool32_t ScrollSet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameScrollSet(data);
+	return true;
+}
+
+static bool32_t ScrollGet(CallbackData& data)
+{
+	SaveGameRoom::SaveGameScrollGet(data);
+	return true;
+}
+
+#define SAVE_GAME_ROOM_CALLBACKS(Handler)                                                                              \
+	Handler<0>, Handler<1>, Handler<2>, Handler<3>, Handler<4>, Handler<5>, Handler<6>, Handler<7>, Handler<8>,        \
+		Handler<9>, Handler<10>, Handler<11>, Handler<12>, Handler<13>, Handler<14>, Handler<15>, Handler<16>,         \
+		Handler<17>, Handler<18>, Handler<19>, Handler<20>
+
+// BW1W120 00c28968
+bool32_t (*SaveGameRoom::ControlSetCallbacks[SAVE_GAME_ROOM_CONTROL_COUNT])(CallbackData& data) = {
+	SAVE_GAME_ROOM_CALLBACKS(PictureSet),      //
+	SAVE_GAME_ROOM_CALLBACKS(SaveButtonSet),   //
+	SAVE_GAME_ROOM_CALLBACKS(LoadButtonSet),   //
+	SAVE_GAME_ROOM_CALLBACKS(DeleteButtonSet), //
+	ScrollSet,                                 //
+};
+
+// BW1W120 00c28abc
+bool32_t (*SaveGameRoom::ControlGetCallbacks[SAVE_GAME_ROOM_CONTROL_COUNT])(CallbackData& data) = {
+	SAVE_GAME_ROOM_CALLBACKS(PictureGet),      //
+	SAVE_GAME_ROOM_CALLBACKS(SaveButtonGet),   //
+	SAVE_GAME_ROOM_CALLBACKS(LoadButtonGet),   //
+	SAVE_GAME_ROOM_CALLBACKS(DeleteButtonGet), //
+	ScrollGet,                                 //
 };

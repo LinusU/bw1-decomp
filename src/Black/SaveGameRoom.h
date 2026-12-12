@@ -31,6 +31,8 @@ enum SAVE_GAME_ROOM_SLOT
 
 #define SAVE_GAME_ROOM_CONTROL_COUNT 85
 
+#define SAVE_GAME_ROOM_SCROLL_TEXT_LENGTH 0x2000
+
 #define SAVE_GAME_ROOM_PICTURE_ALPHA_REFERENCE 0xfa
 
 #define SAVE_GAME_ROOM_TEXT_TOP           10
@@ -93,6 +95,8 @@ public:
 	static bool32_t ShowScrollText;
 	// BW1W120 00e05fd4
 	static bool32_t PictureHighlighted;
+	// BW1W120 00e01ef4
+	static wchar_t ScrollText[SAVE_GAME_ROOM_SCROLL_TEXT_LENGTH];
 	// BW1W120 00e05fd8
 	static LH3DTexture* PictureTexture;
 	// BW1W120 00e05fdc
@@ -126,6 +130,29 @@ public:
 	static bool32_t LoadGameInfo(char* path, TempleSaveGame* save_game, long slot);
 	// BW1W120 00790ae0 BW1M119 014dab40
 	static void FindTextureFilenameTemporaryWithPath(char* path);
+
+	// BW1W120 00790b30 BW1M119 014daa00
+	static void SaveGamePictureSet(CallbackData& data, unsigned long index);
+	// BW1W120 00790c00 BW1M119 014da500
+	static void SaveGamePictureGet(CallbackData& data, unsigned long index);
+	// BW1W120 00790f80 BW1M119 014da3a0
+	static void SaveGameSaveButtonSet(CallbackData& data, unsigned long index);
+	// BW1W120 00791050 BW1M119 014da270
+	static void SaveGameSaveButtonGet(CallbackData& data, unsigned long index);
+	// BW1W120 00791100 BW1M119 014da160
+	static void SaveGameLoadButtonSet(CallbackData& data, unsigned long index);
+	// BW1W120 00791190 BW1M119 014da000
+	static void SaveGameLoadButtonGet(CallbackData& data, unsigned long index);
+	// BW1W120 00791260 BW1M119 014d9f60
+	static void SaveGameDeleteButtonSet(CallbackData& data, unsigned long index);
+	// BW1W120 00791280 BW1M119 014d9df0
+	static void SaveGameDeleteButtonGet(CallbackData& data, unsigned long index);
+	// BW1W120 00791f30 BW1M119 014d5260
+	static void SaveGameScrollSet(CallbackData& data);
+	// BW1W120 00791f90 BW1M119 014d4ff0
+	static void SaveGameScrollGet(CallbackData& data);
+	// BW1W120 00792c30 BW1M119 014d4010
+	static void ComfirmForDeleteGame();
 
 	// Override methods
 
