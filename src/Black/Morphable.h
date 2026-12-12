@@ -24,9 +24,17 @@ struct LH3DMesh;
 struct LH3DObjectHair;
 class LHFile;
 struct LHMatrix;
-struct Morphable_field_0x4314_t;
 
 #define MORPHABLE_ANIM_SET_COUNT 6
+
+struct MorphableAnimEvent
+{
+	long                Type; /* 1 switches a hair group, 0 and 2 play a sound */
+	long                Time;
+	long                Index; /* The sound, or the hair group */
+	long                Param;
+	MorphableAnimEvent* Next;
+};
 
 struct MorphableSoundEffect
 {
@@ -64,7 +72,7 @@ public:
 	LH3DMesh*                 meshes[0x8];
 	Name                      names[0x8];
 	LH3DAnimSet               AnimSets[MORPHABLE_ANIM_SET_COUNT];
-	Morphable_field_0x4314_t* field_0x4314[LH3D_ANIM_SET_ANIM_COUNT];
+	MorphableAnimEvent*       AnimEvents[LH3D_ANIM_SET_ANIM_COUNT];
 	MorphableSoundEffect      SoundEffects[16];
 	int                       NumSoundEffects;
 	int                       NumBoneMatrices;
