@@ -673,3 +673,95 @@ bool32_t Living::Load(GameOSFile& file)
 	}
 	return true;
 }
+
+// BW1W120 005ef040
+DataPath::DataPath() : scripted_camera(NULL), TrackNo(0), EndPercentage(0.0f), Reverse(0), Frame(0.0f), FramesPerTurn(0.0f), field_0x2c(0.0f) {}
+
+// BW1W120 005ef110
+DataForScriptRemind::DataForScriptRemind()
+{
+	field_0x24 = 0;
+	ScriptWanderRadius = 0.0f;
+	field_0x40 = NULL;
+	OverrideState = 0;
+	OverrideAnim = (uint32_t)-2;
+}
+
+// BW1W120 005ef170
+DataForScriptRemind::~DataForScriptRemind() {}
+
+// BW1W120 005ef190
+DataForScriptRemind* DataForScriptRemind::Create()
+{
+	if (GGame::g_game->GameFlags & GAME_FLAG_CLEARING_MAP)
+		return NULL;
+	return NEW(2223) DataForScriptRemind;
+}
+
+// BW1W120 005ef1d0
+void DataForScriptRemind::KeepThatInMind(Living* living)
+{
+	Target = living->target.Get();
+	Goal = *living->GetDestPos();
+	Villager* villager = dynamic_cast<Villager*>(living);
+	if (villager == NULL)
+		return;
+	ReactionPos = villager->ReactionPos;
+	ScriptWanderRadius = villager->ScriptWanderRadius;
+	WanderArea = villager->WanderArea;
+	MapCoords zero;
+	zero.x = 0;
+	zero.z = 0;
+	zero.altitude = 0.0f;
+	if (zero == Goal && OverrideState != VILLAGER_STATE_SCRIPT_PLAY_ANIM)
+		Goal = villager->Pos;
+}
+
+// BW1W120 005ef2a0
+void DataForScriptRemind::RememberMe(Living* living)
+{
+	living->target = Target.Get();
+	living->goal = Goal;
+	Villager* villager = dynamic_cast<Villager*>(living);
+	if (villager == NULL)
+		return;
+	villager->ReactionPos = ReactionPos;
+	villager->ScriptWanderRadius = ScriptWanderRadius;
+	villager->WanderArea = WanderArea;
+}
+
+// BW1W120 005ef360
+bool32_t DataForScriptRemind::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+		return false;
+	file.WritePtr((GameThing*)Target.Get());
+	file.WriteIt(Goal);
+	file.WriteIt(field_0x24);
+	file.WriteIt(ReactionPos);
+	file.WriteIt(ScriptWanderRadius);
+	file.WriteIt(WanderArea.x);
+	file.WriteIt(WanderArea.z);
+	file.WriteIt(OverrideAnim);
+	file.WriteIt(OverrideState);
+	file.WritePtr(field_0x40);
+	return true;
+}
+
+// BW1W120 005ef570
+bool32_t DataForScriptRemind::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+		return false;
+	file.ReadPtr((GameThing**)&Target);
+	file.ReadIt(Goal);
+	file.ReadIt(field_0x24);
+	file.ReadIt(ReactionPos);
+	file.ReadIt(ScriptWanderRadius);
+	file.ReadIt(WanderArea.x);
+	file.ReadIt(WanderArea.z);
+	file.ReadIt(OverrideAnim);
+	file.ReadIt(OverrideState);
+	file.ReadPtr(&field_0x40);
+	return true;
+}
