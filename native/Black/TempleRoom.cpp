@@ -26,9 +26,9 @@ KEYALIGN TempleRoom::ToolTipAlign;
 
 InnerRoom::InnerRoom()
 {
-	field_0x0 = 0;
-	field_0x4 = 0;
-	field_0x8 = 0;
+	Position.x = 0.0f;
+	Position.y = 0.0f;
+	Position.z = 0.0f;
 	field_0x10 = 1;
 	field_0xc = 45.0f;
 	field_0x1c = 0;

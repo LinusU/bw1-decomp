@@ -64,9 +64,7 @@ static_assert(sizeof(ControlDescriptionData) == 0x40, "Data type is of wrong siz
 
 struct InnerRoom
 {
-	uint32_t     field_0x0;
-	uint32_t     field_0x4;
-	uint32_t     field_0x8;
+	LHPoint      Position;
 	float        field_0xc;
 	uint8_t      field_0x10;
 	LH3DMesh*    Mesh;

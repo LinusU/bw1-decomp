@@ -139,7 +139,7 @@ void PictureRoomBase::InitEngine()
 	TempleRoom::InitEngine(MeshName, FloorMeshName, LightsName, CameraName);
 
 	// The inner room starts at the room's position.
-	*reinterpret_cast<LHPoint*>(&inner_room->field_0x0) = RoomPosition;
+	inner_room->Position = RoomPosition;
 	inner_room->field_0xc = PICTURE_ROOM_INNER_ROOM_FIELD_0XC;
 
 	DomeMesh = LH3DMesh::CreateFromHD(DomeMeshName, false);
