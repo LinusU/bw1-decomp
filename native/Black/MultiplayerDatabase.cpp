@@ -1,6 +1,7 @@
 // Native, non-matching implementations of the online statistics database classes. Upstream has only
 // MultiplayerDatabase::ReceiveReturnData so far.
 #include <Black/MultiplayerDatabase.h>
+#include <Black/MusicMoodCallbacks.h>
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h>              /* For NEW */
 #include <Lionhead/LHMultiplayer/ver4.0/LHDatabase.h> /* For struct DBInfo */
@@ -105,3 +106,8 @@ uint32_t StatsDatabase::Send()
 	Status = MULTIPLAYER_DATABASE_RESULT_IDLE;
 	return 0;
 }
+
+// BW1W120 00d410cc
+void(__stdcall* MusicMoodCallbacks::SendPacket)(MusicMoodPacket packet);
+// BW1W120 00d410c8
+void(__stdcall* MusicMoodCallbacks::UpdateEmotion)(MusicEmotion& emotion);

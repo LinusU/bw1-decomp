@@ -42,3 +42,6 @@ void EditorPhysics::Load()
 	}
 	fclose(file);
 }
+
+// BW1W120 00cc63e0
+PhysicsData EditorPhysics::PhysicsConstants[EDITOR_PHYSICS_TYPE_COUNT];
