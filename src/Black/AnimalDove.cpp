@@ -175,7 +175,7 @@ bool32_t Dove::SpecialMoveToPos()
 bool32_t Dove::IsWithinStep(const MapCoords& coords)
 {
 	int speed = GetSpeed();
-	return abs(Pos.x - coords.x) < speed && abs(Pos.z - coords.z) < speed;
+	return abs((int)(Pos.x - coords.x)) < speed && abs((int)(Pos.z - coords.z)) < speed;
 }
 
 bool32_t Dove::LandAtPos()

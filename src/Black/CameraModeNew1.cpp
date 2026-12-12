@@ -702,8 +702,15 @@ CameraModeNew1::CameraModeNew1(GCamera* camera, int param_2) : CameraModeNew(cam
 		return;
 	}
 	RotateAboutOrigin = false;
+#if defined(BW1_NATIVE)
+	{
+		LHPoint origin = this->camera->CameraOriginZoomer.GetCurrentValue();
+		Controller.Init(origin, this->camera->CameraHeadingZoomer.GetCurrentValue());
+	}
+#else
 	Controller.Init(this->camera->CameraOriginZoomer.GetCurrentValue(),
 	                this->camera->CameraHeadingZoomer.GetCurrentValue());
+#endif
 	Controller.SetOriginAndFocus(Origin, Focus);
 	Controller.WrapHeading();
 	this->camera->SwitchToViewMode(this);
@@ -717,8 +724,15 @@ CameraModeNew1::CameraModeNew1(GCamera* camera, const LHPoint& focus, float dist
 		return;
 	}
 	RotateAboutOrigin = false;
+#if defined(BW1_NATIVE)
+	{
+		LHPoint origin = this->camera->CameraOriginZoomer.GetCurrentValue();
+		Controller.Init(origin, this->camera->CameraHeadingZoomer.GetCurrentValue());
+	}
+#else
 	Controller.Init(this->camera->CameraOriginZoomer.GetCurrentValue(),
 	                this->camera->CameraHeadingZoomer.GetCurrentValue());
+#endif
 	Controller.Distance.Destination = distance;
 	Controller.FocusSmoother.Destination = focus;
 	Controller.WrapHeading();
@@ -735,8 +749,15 @@ CameraModeNew1::CameraModeNew1(GCamera* camera) : CameraModeNew(camera)
 		return;
 	}
 	RotateAboutOrigin = false;
+#if defined(BW1_NATIVE)
+	{
+		LHPoint origin = this->camera->CameraOriginZoomer.GetCurrentValue();
+		Controller.Init(origin, this->camera->CameraHeadingZoomer.GetCurrentValue());
+	}
+#else
 	Controller.Init(this->camera->CameraOriginZoomer.GetCurrentValue(),
 	                this->camera->CameraHeadingZoomer.GetCurrentValue());
+#endif
 	Origin = Controller.Origin;
 	Focus = Controller.Focus;
 	Controller.WrapHeading();
@@ -908,7 +929,14 @@ void CameraModeNew1::ProcessKeyMovement(uint16_t key)
 
 void CameraModeNew1::Restart()
 {
+#if defined(BW1_NATIVE)
+	{
+		LHPoint origin = camera->CameraOriginZoomer.GetCurrentValue();
+		Controller.Init(origin, camera->CameraHeadingZoomer.GetCurrentValue());
+	}
+#else
 	Controller.Init(camera->CameraOriginZoomer.GetCurrentValue(), camera->CameraHeadingZoomer.GetCurrentValue());
+#endif
 	RotateAboutOrigin = false;
 	Controller.SetOriginAndFocus(Origin, Focus);
 	Controller.WrapHeading();

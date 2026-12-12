@@ -669,7 +669,7 @@ void GatheringText::SetupGameFonts()
 	FontCache::Reset();
 	if (!bubmat || !bubtex)
 	{
-		bubtex = LH3DTexture::Create("data/textures/gatheringtext.raw",
+		bubtex = LH3DTexture::Create((void*)"data/textures/gatheringtext.raw",
 		                             LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 		bubmat = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, bubtex);
 		bubmat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;

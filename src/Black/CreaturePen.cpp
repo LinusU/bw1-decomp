@@ -77,7 +77,7 @@ uint32_t CreaturePen::SaveObject(LHOSFile& file, const MapCoords* coords)
 	{
 		MapCoords relative = (coords != NULL) ? (Pos - *coords) : Pos;
 		char*     playerName =
-			(GetPlayer() != NULL) ? GPlayer::PlayerNameText[GetPlayer()->GetPlayerNumber()] : "No player";
+			(char*)((GetPlayer() != NULL) ? GPlayer::PlayerNameText[GetPlayer()->GetPlayerNumber()] : "No player");
 		float scale = GetScale();
 		float yAngle = GetYAngle();
 		sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_CREATURE_PEN),
