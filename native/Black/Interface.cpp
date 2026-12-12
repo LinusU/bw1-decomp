@@ -6,6 +6,7 @@
 
 #include <Black/ControlHand.h>
 #include <Black/Game.h>
+#include <Black/GestureSystem.h>
 #include <Black/HelpSystem.h>
 #include <Black/Script.h>
 #include <Black/Interface.h>
@@ -79,7 +80,7 @@ void GInterface::SetToZero()
 	field_0x36c = 0;
 	field_0x371 = false;
 	SelectingLeashType = false;
-	field_0x378 = 0;
+	PowerUpCooldown = 0;
 	Leash0x1a0 = NULL;
 	Leash0x19c = NULL;
 	LocalLeash = NULL;
@@ -616,4 +617,24 @@ void GInterface::ProcessMessageBuffer()
 		saved_collide.SetObject(Collide.object, FLT_MAX);
 	}
 	Collide = saved_collide;
+}
+
+// BW1W120 005cead0 BW1M119 0109be40
+void GInterface::AddToRSystem(LHCoord* coord)
+{
+	if ((GGame::g_game->GameFlags & GAME_FLAG_PAUSED) || PowerUpCooldown > 0.0f)
+	{
+		return;
+	}
+	LHPoint world_point;
+	if (GGame::g_game->landscape.GetLHPointFromScreenCoord(coord, &world_point, NULL) &&
+	    (fabsf(world_point.x) > GESTURE_POSITION_EPSILON || fabsf(world_point.y) > GESTURE_POSITION_EPSILON ||
+	     fabsf(world_point.z) > GESTURE_POSITION_EPSILON))
+	{
+		GGame::g_game->gesture_system->AddPoint(&world_point, coord);
+	}
+	else if (GGame::g_game->gesture_system->PointCount)
+	{
+		GGame::g_game->gesture_system->RepeatPoint(coord);
+	}
 }

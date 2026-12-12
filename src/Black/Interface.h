@@ -94,7 +94,7 @@ public:
 	bool                   SelectingLeashType;
 	bool                   field_0x371;
 	uint32_t               field_0x374;
-	uint32_t               field_0x378;
+	float                  PowerUpCooldown;
 	uint32_t               field_0x37c;
 	uint32_t               field_0x380;
 	uint32_t               field_0x384;
