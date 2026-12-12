@@ -1,0 +1,381 @@
+// Native implementation of the climate objects that upstream has not decompiled yet.
+#include <math.h>
+#include <stddef.h>
+
+#include <Lionhead/LH3DLib/development/LH3DAtmos.h>
+#include <Lionhead/LH3DLib/development/LH3DSky.h>
+#include <Lionhead/LH3DLib/development/LH3DStorm.h>
+
+#include <Black/Climate.h>
+#include <Black/ClimateInfo.h>
+#include <Black/Game.h>
+#include <Black/GameInfo.h>
+#include <Black/MapCoords.h>
+
+namespace
+{
+enum
+{
+	CLIMATE_HOURS_PER_DAY = 24,
+	CLIMATE_MONTHS_PER_YEAR = 12,
+	CLIMATE_SAFE_OBJECT_SIZE = 0x88,
+};
+
+const float    CLIMATE_TURNS_RAINING_PER_UNIT = 100.0f;
+const float    CLIMATE_DEFAULT_RADIUS = 5120.0f;
+const uint16_t CLIMATE_DEFAULT_CELL = 0x100;
+const uint32_t CLIMATE_DEFAULT_FIELD_0x68 = 500;
+const float    CLIMATE_DEFAULT_FIELD_0x70 = 1.0f;
+const float    CLIMATE_DEFAULT_FIELD_0x74 = 5.0f;
+const float    CLIMATE_DEFAULT_FIELD_0x78 = 60.0f;
+const uint32_t CLIMATE_INITIAL_MAX_STORMS = 10;
+const float    CLIMATE_STORMS_PER_RADIUS = 0.001f;
+const double   CLIMATE_STORM_INTERVAL_SCALE = 1.0 / 30.0;
+const double   CLIMATE_STORM_INTERVAL_BIAS = 0.5;
+const float    WIND_UNITS_PER_METRE = 0.125f;
+
+// Temperature over the day, from midnight, and temperature scale over the year, from January.
+const float DayTemperatureCurve[CLIMATE_HOURS_PER_DAY] = {
+	0.5f, 0.4f, 0.3f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f,
+	1.0f, 1.1f, 1.2f, 1.3f, 1.5f, 1.2f, 1.1f, 1.0f, 0.9f, 0.8f, 0.7f, 0.6f,
+};
+const float MonthTemperatureScale[CLIMATE_MONTHS_PER_YEAR + 1] = {
+	0.0f, 0.1f, 0.0f, 0.3f, 0.4f, 0.5f, 0.6f, 0.8f, 1.0f, 0.7f, 0.4f, 0.3f, 0.2f,
+};
+
+int8_t ClipToByte(int value)
+{
+	return (int8_t)WeatherInfo::Clip(value);
+}
+
+float DayAndMonthTemperature(float min_temp, float max_temp)
+{
+	int hour = (int)LH3DSky::OldSkoolTime2Time((float)(int)GGameInfo::Info.GetVisualTime());
+	int month = (int)GGameInfo::Info.GetMonth();
+	return DayTemperatureCurve[hour] * MonthTemperatureScale[month] * (max_temp - min_temp) + min_temp;
+}
+
+GClimate* GetGlobalClimate()
+{
+	return GGame::g_game->climate;
+}
+} // namespace
+
+// BW1W120 00c2475c
+long GClimate::NextId = 1;
+// BW1W120 00dcb8b8
+long GClimate::LastDay;
+// BW1W120 00dcb8bc
+uint32_t GClimate::LastSeason;
+// BW1W120 00dcb8c0
+uint32_t GClimate::Season;
+
+// BW1W120 00773d10 BW1M119 015aa600
+RainInfo::RainInfo() : Rain(0.0f), TurnsSinceRain(0), TurnsRaining(0), Raining(0) {}
+
+// BW1W120 00773d30 BW1M119 015aa5b0
+void RainInfo::Init(float time_raining, float rain)
+{
+	TurnsRaining = (long)(time_raining * CLIMATE_TURNS_RAINING_PER_UNIT);
+	Rain = rain;
+}
+
+// BW1W120 00773d50 BW1M119 015aa570
+void RainInfo::Reset()
+{
+	TurnsSinceRain = 0;
+	Rain = 0.0f;
+}
+
+// BW1W120 00773ec0 BW1M119 015aab40
+TempInfo::TempInfo() : ActualTemp(0.0f), GoalTemp(0.0f) {}
+
+// BW1W120 00773ed0 BW1M119 015aaa30
+void TempInfo::Init(float min_temp, float max_temp)
+{
+	ActualTemp = DayAndMonthTemperature(min_temp, max_temp);
+	GoalTemp = ActualTemp;
+}
+
+// BW1W120 00774a80 BW1M119 015ac240
+WindInfo::WindInfo() : X(0.0f), Z(0.0f), Angle(0.0f) {}
+
+// BW1W120 00774a90 BW1M119 015ac210
+void WindInfo::Init() {}
+
+// BW1W120 00771020 BW1M119 inlined
+GClimate::GClimate(int unused)
+{
+	Pos.x = 0;
+	Pos.z = 0;
+	Pos.altitude = 0.0f;
+	field_0x58 = 0;
+	Storms.head.Clear();
+	Storms.count = 0;
+	if (GetGlobalClimate() != NULL)
+	{
+		GetGlobalClimate()->ToBeDeleted(0);
+		GGame::g_game->climate = NULL;
+	}
+	Info = GClimateInfo::GetInfo();
+	uint32_t season = GGameInfo::Info.GetSeason();
+	Rain.Init(Info->RainTime[season], Info->Rain[season]);
+	season = GGameInfo::Info.GetSeason();
+	Temp.Init(Info->MinTemperature[season], Info->MaxTemperature[season]);
+	Wind.Init();
+	InnerRadius = CLIMATE_DEFAULT_RADIUS;
+	OuterRadius = CLIMATE_DEFAULT_RADIUS;
+	Pos.CellX = CLIMATE_DEFAULT_CELL;
+	Pos.CellZ = CLIMATE_DEFAULT_CELL;
+	Pos.altitude = 0.0f;
+	Id = 0;
+	Flags |= CLIMATE_FLAG_DISABLED;
+	field_0x58 = CLIMATE_INITIAL_MAX_STORMS;
+	GGame::g_game->climate = this;
+	field_0x7c = CLIMATE_DEFAULT_FIELD_0x74;
+	field_0x74 = CLIMATE_DEFAULT_FIELD_0x74;
+	field_0x70 = CLIMATE_DEFAULT_FIELD_0x70;
+	field_0x80 = CLIMATE_DEFAULT_FIELD_0x78;
+	field_0x78 = CLIMATE_DEFAULT_FIELD_0x78;
+	field_0x68 = CLIMATE_DEFAULT_FIELD_0x68;
+	field_0x6c = (float)(Info->StormInterval[Season] * CLIMATE_STORM_INTERVAL_SCALE + CLIMATE_STORM_INTERVAL_BIAS);
+}
+
+// BW1W120 00771170 BW1M119 015a9970
+GClimate::GClimate(const MapCoords& coords, const GClimateInfo* info, float inner_radius, float outer_radius,
+                   float rotation, long id)
+{
+	Pos.x = coords.x;
+	Pos.z = coords.z;
+	Pos.altitude = coords.altitude;
+	field_0x58 = 0;
+	Storms.head.Clear();
+	Storms.count = 0;
+	Info = info;
+	InnerRadius = inner_radius;
+	OuterRadius = outer_radius;
+	if (inner_radius > outer_radius)
+	{
+		InnerRadius = outer_radius;
+		OuterRadius = inner_radius;
+	}
+	uint32_t season = GGameInfo::Info.GetSeason();
+	Rain.Init(Info->RainTime[season], Info->Rain[season]);
+	season = GGameInfo::Info.GetSeason();
+	Temp.Init(Info->MinTemperature[season], Info->MaxTemperature[season]);
+	Wind.Init();
+	Wind.Angle = rotation;
+	field_0x58 = (uint32_t)(outer_radius * CLIMATE_STORMS_PER_RADIUS + 1.0f);
+	Flags &= ~CLIMATE_FLAG_DISABLED;
+	if (NextId == id)
+	{
+		Id = NextId++;
+	}
+	else
+	{
+		if (NextId < id)
+		{
+			NextId = id + 1;
+		}
+		Id = id;
+	}
+	field_0x7c = CLIMATE_DEFAULT_FIELD_0x74;
+	field_0x74 = CLIMATE_DEFAULT_FIELD_0x74;
+	field_0x70 = CLIMATE_DEFAULT_FIELD_0x70;
+	field_0x80 = CLIMATE_DEFAULT_FIELD_0x78;
+	field_0x78 = CLIMATE_DEFAULT_FIELD_0x78;
+	field_0x68 = CLIMATE_DEFAULT_FIELD_0x68;
+	field_0x84 = 0;
+	field_0x6c = (float)(Info->StormInterval[Season] * CLIMATE_STORM_INTERVAL_SCALE + CLIMATE_STORM_INTERVAL_BIAS);
+}
+
+// BW1W120 007713d0 BW1M119 015a9660
+GClimate::~GClimate() {}
+
+// BW1W120 00771300 BW1M119 015a96f0
+GClimate* GClimate::Create(const MapCoords& coords, const GClimateInfo* info, float inner_radius, float outer_radius,
+                           float rotation, long id)
+{
+	GClimate* climate;
+	if (id == 0)
+	{
+		climate = NEW(212) GClimate(0);
+	}
+	else
+	{
+		climate = NEW(216) GClimate(coords, info, inner_radius, outer_radius, rotation, id);
+	}
+	if (climate != NULL)
+	{
+		GGame::g_game->GameLists.climates.Add(climate);
+	}
+	return climate;
+}
+
+// BW1W120 007713e0 BW1M119 015a9410
+void GClimate::ToBeDeleted(int delete_now)
+{
+	GGame::g_game->GameLists.climates.Remove(this);
+	LHLinkedNode<LH3DStorm*>* node;
+	while ((node = Storms.head.Get()) != NULL)
+	{
+		LH3DStorm* storm = node->payload;
+		Storms.Remove(storm);
+		if (storm != NULL)
+		{
+			delete storm;
+		}
+	}
+	GameThing::ToBeDeleted(delete_now);
+}
+
+// BW1W120 00771490 BW1M119 01033540
+WeatherInfo GClimate::GetWeather(const LHPoint& point, bool recalc)
+{
+	return ComputeWeather(point, recalc);
+}
+
+// BW1W120 007714b0 BW1M119 01026110
+bool GClimate::IsRaining(const LHPoint& point)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		return false;
+	}
+	return GetWeather(point, false).Rain > 0;
+}
+
+// BW1W120 007714f0 BW1M119 010843b0
+bool GClimate::IsSnowing(const LHPoint& pos)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		return false;
+	}
+	return GetWeather(pos, false).Snow > 0;
+}
+
+// BW1W120 00771570 BW1M119 0108e620
+float GClimate::GetRain(const LHPoint& pos)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		return 0.0f;
+	}
+	return (float)GetWeather(pos, false).Rain;
+}
+
+// BW1W120 007715b0 BW1M119 010675f0
+float GClimate::GetSnow(const LHPoint& pos)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		return 0.0f;
+	}
+	return (float)GetWeather(pos, false).SnowDepth;
+}
+
+// BW1W120 00771600 BW1M119 015a9070
+float GClimate::GetMaxRainingOrSnowing(const LHPoint& point)
+{
+	WeatherInfo weather = GetWeather(point, false);
+	return (float)max(weather.Rain, weather.SnowDepth);
+}
+
+// BW1W120 00771640 BW1M119 010496b0
+WeatherInfo GClimate::ComputeWeather(const LHPoint& point, bool recalc)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		GGame::g_game->climate = Create(MapCoords(), NULL, 0.0f, 0.0f, 0.0f, 0);
+	}
+	WeatherInfo atmosphere = recalc ? LH3DAtmos::GetWeatherSmooth(point, 1) : LH3DAtmos::GetWeather(point, 1);
+	GClimate*   global = GetGlobalClimate();
+
+	WeatherInfo offset = {};
+	offset.Temperature = (int8_t)(int)global->Temp.ActualTemp;
+	offset.WindX = (int8_t)(int)(global->Wind.X + offset.WindX);
+	offset.WindZ = (int8_t)(int)(global->Wind.Z + offset.WindZ);
+
+	for (LHLinkedNode<GClimate*>* node = GGame::g_game->GameLists.climates.GetStart(); node != NULL;
+	     node = node->next.Get())
+	{
+		GClimate* climate = node->payload;
+		if (climate == NULL)
+		{
+			continue;
+		}
+		float x = (float)climate->Pos.x * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
+		float z = (float)climate->Pos.z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
+		if (x - climate->OuterRadius > point.x || x + climate->OuterRadius < point.x ||
+		    z - climate->OuterRadius > point.z || z + climate->OuterRadius < point.z)
+		{
+			continue;
+		}
+		float dx = point.x - x;
+		float dz = point.z - z;
+		float distance_squared = dz * dz + dx * dx;
+		if (distance_squared > climate->OuterRadius * climate->OuterRadius)
+		{
+			continue;
+		}
+		float influence;
+		if (distance_squared <= climate->InnerRadius * climate->InnerRadius)
+		{
+			influence = 1.0f;
+		}
+		else
+		{
+			influence =
+				1.0f - (sqrtf(distance_squared) - climate->InnerRadius) / (climate->OuterRadius - climate->InnerRadius);
+		}
+		influence = min(1.0f, max(0.0f, influence));
+		offset.Temperature = (int8_t)(int)((int)(int8_t)(int)climate->Temp.ActualTemp * influence + offset.Temperature);
+		offset.WindX = (int8_t)(int)((int)(int8_t)(int)climate->Wind.X * influence + offset.WindX);
+		offset.WindZ = (int8_t)(int)((int)(int8_t)(int)climate->Wind.Z * influence + offset.WindZ);
+	}
+
+	WeatherInfo result;
+	result.Temperature = ClipToByte(atmosphere.Temperature + offset.Temperature);
+	result.Rain = ClipToByte(atmosphere.Rain + offset.Rain);
+	result.Snow = ClipToByte(atmosphere.Snow + offset.Snow);
+	result.Cloud = ClipToByte(atmosphere.Cloud + offset.Cloud);
+	result.WindX = ClipToByte(atmosphere.WindX + offset.WindX);
+	result.WindZ = ClipToByte(atmosphere.WindZ + offset.WindZ);
+	result.SnowDepth = ClipToByte(atmosphere.SnowDepth + offset.SnowDepth);
+	result.Time = 0;
+	return result;
+}
+
+// BW1W120 00771a80 BW1M119 01084450
+float GClimate::GetTemp(const LHPoint* pos)
+{
+	return (float)ComputeWeather(*pos, false).Temperature;
+}
+
+// BW1W120 00771ab0 BW1M119 010844f0
+float GClimate::GetWindX(const LHPoint* pos)
+{
+	return (float)ComputeWeather(*pos, false).WindX;
+}
+
+// BW1W120 00771ae0 BW1M119 01084590
+float GClimate::GetWindZ(const LHPoint* pos)
+{
+	return (float)ComputeWeather(*pos, false).WindZ;
+}
+
+// BW1W120 00771b10 BW1M119 015a8970
+LHPoint GClimate::GetWindAtPoint(const LHPoint* point, bool recalc)
+{
+	WeatherInfo weather = GetWeather(*point, recalc);
+	return LHPoint((float)weather.WindX * WIND_UNITS_PER_METRE, 0.0f, (float)weather.WindZ * WIND_UNITS_PER_METRE);
+}
+
+// BW1W120 00771a30 BW1M119 015a8e80
+void GClimate::MoveStormByWind(LH3DStorm* storm, float time)
+{
+	WeatherInfo weather = ComputeWeather(storm->Info.Pos, false);
+	storm->Info.Pos.x += (float)weather.WindX * time;
+	storm->Info.Pos.z += (float)weather.WindZ * time;
+}

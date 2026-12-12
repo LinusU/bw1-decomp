@@ -98,14 +98,26 @@ public:
 	static LHPoint GetWindAtPoint(const LHPoint* point, bool recalc);
 
 	LH3DMapCoords            Pos;
-	uint8_t                  field_0x20[0x14];
+	float                    InnerRadius;
+	float                    OuterRadius;
+	long                     Id;
+	const GClimateInfo*      Info;
+	uint32_t                 field_0x30;
 	RainInfo                 Rain;
 	TempInfo                 Temp;
 	WindInfo                 Wind;
 	uint32_t                 field_0x58;
 	LHLinkedList<LH3DStorm*> Storms;
 	uint32_t                 Flags;
-	uint8_t                  field_0x68[0x20];
+	uint32_t                 field_0x68;
+	float                    field_0x6c;
+	float                    field_0x70;
+	float                    field_0x74;
+	float                    field_0x78;
+	float                    field_0x7c;
+	float                    field_0x80;
+	uint8_t                  field_0x84;
+	uint8_t                  field_0x85[3];
 
 	// Override methods
 
@@ -124,6 +136,11 @@ public:
 
 	// BW1W120 0055de80 BW1M119 inlined
 	GClimate() {}
+	// BW1W120 00771020 BW1M119 inlined
+	GClimate(int unused);
+	// BW1W120 00771170 BW1M119 015a9970
+	GClimate(const MapCoords& coords, const GClimateInfo* info, float inner_radius, float outer_radius, float rotation,
+	         long id);
 	// BW1W120 007715b0 BW1M119 010675f0
 	static float GetSnow(const LHPoint& pos);
 	// BW1W120 007714f0 BW1M119 010843b0
