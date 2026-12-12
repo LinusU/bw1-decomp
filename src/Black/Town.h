@@ -752,6 +752,8 @@ public:
 	int CalculateFoodSpareForWorship();
 	// BW1W120 00747a90 BW1M119 01569270
 	int CalculateActualAmountOfFood();
+	// BW1W120 00747b00 BW1M119 null
+	uint32_t CalculateActualAmountOfWood();
 	// BW1W120 0077d170 BW1M119 null
 	void ValidateWorshippingVillagers();
 	// BW1W120 00747c60 BW1M119 01569130

@@ -7,6 +7,10 @@
 #include <Black/Pot.h>
 #include <Black/StoragePit.h>
 #include <Black/Alignment.h>
+#include <Black/AbodeInfo.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/SoundGuidance.h>
+#include <Black/Utils.h>
 #include <Black/Town.h>
 #include <Black/TownInfo.h>
 #include <Black/Villager.h>
@@ -291,3 +295,165 @@ DesireFunctions DesireFunctions::Infos[TOWN_DESIRE_INFO_LAST] = {
 	 true,
 	 0},
 };
+
+// Added to every ratio so that a town with nothing yet does not divide by zero.
+static const float DESIRE_RATIO_EPSILON = 0.001f;
+static const float ABODE_RATIO_EPSILON = 0.00001f;
+static const float RESOURCE_RATIO_EPSILON = 0.0001f;
+
+// Desire at which the help sprites start to warn the player.
+static const float LOW_RESOURCE_WARNING_DESIRE = 0.95f;
+static const float LOW_RESOURCE_MAXIMUM_STRENGTH = 2.0f;
+static const float LOW_FOOD_STRENGTH_OFFSET = 0.9f;
+static const float LOW_WOOD_STRENGTH_OFFSET = 1.0f;
+
+// Most of the weight the buildings the town still wants can add to the wood desire.
+static const float BUILDING_WOOD_NEED_MAXIMUM = 3.0f;
+
+// Occupancy of the abodes beyond which the town counts as full.
+static const float ABODE_OCCUPANCY_MAXIMUM = 1.5f;
+static const int   ABODE_BUILD_DESIRE_POWER = 4;
+
+// Share of the town that may be homeless before an abode that needs a population is wanted.
+static const float HOMELESS_SHARE_FOR_CIVIC_BUILDING = 0.2f;
+static const float CIVIC_BUILDING_DESIRE_WEIGHT = 0.5f;
+
+// BW1W120 00747f00 BW1M119 01072a60
+float Town::CalculateDesireForFood()
+{
+	float actual = (float)(uint32_t)CalculateActualAmountOfFood() + RESOURCE_RATIO_EPSILON;
+	float need = 1.0f - actual / (CalculateFoodNeededForWholeTown() + RESOURCE_RATIO_EPSILON);
+	if (need >= LOW_RESOURCE_WARNING_DESIRE)
+	{
+		GPlayer* player = GetPlayer();
+		if (player != NULL)
+		{
+			GInterfaceStatus* status = GGame::g_game->MyInterfaceStatus();
+			if (player->IsMemberOfThisPlayer(status))
+			{
+				status->guidance->HelpSpritesLowOnFood(*this, min(need, LOW_RESOURCE_MAXIMUM_STRENGTH) -
+				                                                  LOW_FOOD_STRENGTH_OFFSET);
+			}
+		}
+	}
+	if (need < 0.0f)
+	{
+		return 0.0f;
+	}
+	if (need > 1.0f)
+	{
+		return 1.0f;
+	}
+	return need;
+}
+
+// BW1W120 00747b00 BW1M119 null
+uint32_t Town::CalculateActualAmountOfWood()
+{
+	uint32_t    wood = (uint32_t)(stats.TotalBuildingSiteCost + stats.TotalWood);
+	StoragePit* storage_pit = GetStoragePit();
+	if (storage_pit != NULL)
+	{
+		return wood + storage_pit->GetResource(RESOURCE_TYPE_WOOD);
+	}
+	if (TemporaryResourceStorePots[RESOURCE_TYPE_WOOD] != NULL)
+	{
+		wood += TemporaryResourceStorePots[RESOURCE_TYPE_WOOD]->GetResource(RESOURCE_TYPE_WOOD);
+	}
+	return wood;
+}
+
+// BW1W120 00747ff0 BW1M119 01072860
+float Town::CalculateDesireForWood()
+{
+	float building_need =
+		desire.RawDesire[TOWN_DESIRE_INFO_TO_REPAIR] + desire.RawDesire[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.RawDesire[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.RawDesire[TOWN_DESIRE_INFO_FOR_ABODES] +
+		desire.DesireBoost[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireBoost[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.DesireBoost[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireBoost[TOWN_DESIRE_INFO_FOR_ABODES] +
+		desire.DesireCheat[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireCheat[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.DesireCheat[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireCheat[TOWN_DESIRE_INFO_FOR_ABODES];
+	if (building_need > BUILDING_WOOD_NEED_MAXIMUM)
+	{
+		building_need = BUILDING_WOOD_NEED_MAXIMUM;
+	}
+	float craftsmen = (float)stats.NumDisciples[VILLAGER_DISCIPLE_CRAFTSMAN] + DESIRE_RATIO_EPSILON;
+	float need = craftsmen / ((float)stats.NumAdults + DESIRE_RATIO_EPSILON) + building_need;
+	float actual = (float)CalculateActualAmountOfWood();
+	float minimum_share = min(actual / CalculateMinimumWoodNeededForWholeTown(), 1.0f);
+	float maximum_share = min(actual / CalculateMaximumWoodNeededForWholeTown(), 1.0f);
+	need = (1.0f - maximum_share) * ((1.0f - minimum_share) + need);
+	if (need >= LOW_RESOURCE_WARNING_DESIRE)
+	{
+		GPlayer* player = GetPlayer();
+		if (player != NULL)
+		{
+			GInterfaceStatus* status = GGame::g_game->MyInterfaceStatus();
+			if (player->IsMemberOfThisPlayer(status))
+			{
+				status->guidance->HelpSpritesLowOnWood(*this, min(need, LOW_RESOURCE_MAXIMUM_STRENGTH) -
+				                                                  LOW_WOOD_STRENGTH_OFFSET);
+			}
+		}
+	}
+	if (need < 0.0f)
+	{
+		return 0.0f;
+	}
+	if (need > 1.0f)
+	{
+		return 1.0f;
+	}
+	return need;
+}
+
+// BW1W120 00748210 BW1M119 01072620
+float Town::CalculateDesireForAbodes()
+{
+	float adult_occupancy = min((float)stats.NumAdults / ((float)stats.MaxVillagersInAbodes + ABODE_RATIO_EPSILON),
+	                            ABODE_OCCUPANCY_MAXIMUM);
+	float child_occupancy = min((float)stats.NumChildren / ((float)stats.MaxChildrenInAbodes + ABODE_RATIO_EPSILON),
+	                            ABODE_OCCUPANCY_MAXIMUM);
+	float occupancy = max(adult_occupancy, child_occupancy);
+	float need = (1.0f - GetRawDesire(TOWN_DESIRE_INFO_TO_BUILD)) * POWER(occupancy, ABODE_BUILD_DESIRE_POWER);
+	need = (1.0f - GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)) * need;
+	CLAMP(need, 0.0f, 1.0f);
+	return need;
+}
+
+// BW1W120 00748330 BW1M119 01072520
+float Town::CalculateDesireForCivicBuildings()
+{
+	uint32_t population = stats.NumChildren + stats.NumAdults;
+	float    need = 0.0f;
+	for (uint32_t number = 0; number < ABODE_NUMBER_LAST; number++)
+	{
+		if (stats.NumAbodesOfNumber[number] != 0)
+		{
+			continue;
+		}
+		int population_when_needed = GAbodeInfo::Find(tribe_type, (ABODE_NUMBER)number)->PopulationWhenNeeded;
+		if (population_when_needed <= -1)
+		{
+			continue;
+		}
+		if (population_when_needed != 0 &&
+		    !((float)HomelessList.count / (float)population < HOMELESS_SHARE_FOR_CIVIC_BUILDING))
+		{
+			continue;
+		}
+		if (population_when_needed > (int)population)
+		{
+			continue;
+		}
+		need = (((float)(int)(population - population_when_needed) + DESIRE_RATIO_EPSILON) /
+		        ((float)population_when_needed + DESIRE_RATIO_EPSILON)) *
+		           CIVIC_BUILDING_DESIRE_WEIGHT +
+		       need + CIVIC_BUILDING_DESIRE_WEIGHT;
+	}
+	if (need < 1.0f)
+	{
+		return need;
+	}
+	return 1.0f;
+}
