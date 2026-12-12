@@ -2,7 +2,13 @@
 #include <Black/ParticleCreator.h>
 
 #include <Black/GJUtils.h>
+#include <Black/Chain.h>
 #include <Black/Particle3DSprite.h>
+#include <Black/ParticleChainJoint.h>
+#include <Black/PSysPCreator.h>
+#include <Black/Rand.h>
+#include <Lionhead/LH3DLib/development/LH3DMist.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Black/ParticleLightMap.h>
 #include <Black/PSysAtomCore.h>
 #include <Black/PSysManager.h>
@@ -258,4 +264,308 @@ ParticleLightMap* ParticleLightMapCreator::CreateParticleLightMap(AtomCore* core
 		core->AnimInfo.LoopAnim = LoopAnim;
 	}
 	return particle;
+}
+
+#define PARTICLE_MESH_DEFAULT_TEXTURE_SIZE          64
+#define PARTICLE_MESH_DEFAULT_FRAME_RATE_MAX        10.0f
+#define PARTICLE_ANIM_DEFAULT_FRAME_TO_END_BLEND    1000.0f
+#define PARTICLE_ANIM_CAMERA_DEFAULT_PAUSE          4.0f
+#define PARTICLE_GOOD_EVIL_DEFAULT_ALIGNMENT_SWITCH -0.5f
+#define PARTICLE_CHAIN_DEFAULT_FRAME_HEIGHT         64
+#define PARTICLE_CHAIN_DEFAULT_FRAME_WIDTH          32
+#define PARTICLE_MIST_RANDOM_RATIO_RANGE            2.5f
+#define PARTICLE_MIST_RANDOM_RATIO_MIN              2.5f
+
+// BW1W120 006a87c0 BW1M119 inlined
+ParticleBaseMeshCreator::ParticleBaseMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	MeshEnum = MSH_INVALID;
+	HeightStretch = 1.0f;
+	FaceCameraSprite = false;
+	FaceCamera = false;
+	UseScriptHightlightPulse = false;
+	field_0x4f = 0;
+	field_0x50 = 0;
+}
+
+// BW1W120 006a8960 BW1M119 01448b50
+ParticleMeshCreator::ParticleMeshCreator(PersistentOwner* owner) : ParticleBaseMeshCreator(owner)
+{
+	field_0x54 = 0;
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	MeshChangeMaterialProps = true;
+	field_0x59 = 1;
+	UseGlobalAlpha = false;
+	NeverClip = false;
+	UseDynamicLighting = false;
+	CastHumanShadow = false;
+	DrawWithLandscapeColor = false;
+	DrawCutByPlane = false;
+	field_0x60 = 0;
+}
+
+// BW1W120 006a8bb0 BW1M119 01448320
+ParticleMeshCreatorAnimTextured::ParticleMeshCreatorAnimTextured(PersistentOwner* owner)
+	: ParticleBaseMeshCreator(owner)
+{
+	field_0x54 = 0;
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	MeshChangeMaterialProps = true;
+	field_0x59 = 1;
+	UseGlobalAlpha = false;
+	field_0x5b = 0;
+	field_0x5c = 0;
+	NeverClip = false;
+	PlayAnim = false;
+	UseDynamicLighting = false;
+	FrameRate = 1.0f;
+	NumFrames = 1;
+	TextureHeight = PARTICLE_MESH_DEFAULT_TEXTURE_SIZE;
+	TextureWidth = PARTICLE_MESH_DEFAULT_TEXTURE_SIZE;
+	SlideU = false;
+	SlideV = false;
+	RandomiseInitFrame = false;
+	RandomiseFrameRate = false;
+	DrawMelted = false;
+	field_0x75 = 0;
+	field_0x76 = 0;
+	field_0x77 = 0;
+	FrameRateMax = PARTICLE_MESH_DEFAULT_FRAME_RATE_MAX;
+	InitialOffsetFrac = 0.0f;
+	StretchY = 1.0f;
+	DrawWithLandscapeColor = false;
+	field_0x85 = 0;
+	field_0x86 = 0;
+	field_0x87 = 0;
+}
+
+// BW1W120 006a8f50 BW1M119 01447aa0
+ParticleGJMeshCreator::ParticleGJMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	field_0x34 = 0;
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	field_0x4b = 1;
+	field_0x4c = 1;
+}
+
+// BW1W120 006aa380 BW1M119 01444980
+ParticleMistCreator::ParticleMistCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	Pitch = PARTICLE_LIGHT_MAP_DEFAULT_PITCH;
+	NumFramesInFile = 1;
+	NumFramesInUse = 1;
+	InitialScaleMin = 1.0f;
+	Ratio = 0.0f;
+	RandomiseScale = false;
+	IsShadowMap = true;
+	LoadLightMap = true;
+	TakeRatioFromMatrix = false;
+}
+
+// BW1W120 006aa540 BW1M119 01444860
+GJBitmap* ParticleMistCreator::GetBitmap()
+{
+	if (Bitmap.Data == NULL && LoadLightMap)
+	{
+		uint8_t depth = IsShadowMap ? GJ_BITMAP_GREY_DEPTH : GJ_BITMAP_RGB_DEPTH;
+		Bitmap.LoadBitmapFromFile((char*)TextureFileName.c_str(), Pitch, depth, NumFramesInFile, NumFramesInUse);
+	}
+	return &Bitmap;
+}
+
+// BW1W120 006aa5a0 BW1M119 01444760
+LH3DMist* ParticleMistCreator::CreateLH3DMist()
+{
+	LH3DMist* mist = (LH3DMist*)LH3DObject::Create(LH3DObject::MIST);
+	if (mist != NULL)
+	{
+		mist->SetColorSpecular(0xffffffff, 0);
+		if (Ratio == 0.0f)
+		{
+			mist->Ratio = GRand::LocalFloatRand(PARTICLE_MIST_RANDOM_RATIO_RANGE) + PARTICLE_MIST_RANDOM_RATIO_MIN;
+		}
+		else
+		{
+			mist->Ratio = Ratio;
+		}
+		mist->Flags |= LH3D_MIST_FLAG_ANIMATED;
+		mist->SetDynamicLighting(true);
+	}
+	return mist;
+}
+
+// BW1W120 006aa610 BW1M119 01444450
+RenderParticleMist* ParticleMistCreator::CreateParticleMist(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	RenderParticleMist* particle = NEW(961) RenderParticleMist();
+	particle->Mist = CreateLH3DMist();
+	particle->Creator = this;
+	particle->TakeRatioFromMatrix = TakeRatioFromMatrix;
+	if (core != NULL)
+	{
+		float scale = InitialScale;
+		if (RandomiseScale)
+		{
+			scale = PSysManager::PSysFloatRand(InitialScaleMin, InitialScale);
+		}
+		particle->Ratio = InitialScale;
+		core->BaseScale = scale;
+		core->AnimInfo.FrameRate = 1.0f;
+		core->AnimInfo.FrameCount = 1;
+		core->AnimInfo.Loop = false;
+		core->AnimInfo.LoopAnim = LoopAnim;
+	}
+	return particle;
+}
+
+// BW1W120 006aa6c0 BW1M119 01444260
+ParticleChainCreator::ParticleChainCreator(PersistentOwner* owner) : ParticleBaseChainCreator(owner)
+{
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	field_0x4f = 1;
+	field_0x50 = 1;
+	UseDynamicLighting = false;
+	field_0x52 = 0;
+	field_0x53 = 0;
+	FileOffset = 0;
+	FrameOfHead = 0;
+	FrameOfTail = 0;
+	FrameHeight = PARTICLE_CHAIN_DEFAULT_FRAME_HEIGHT;
+	FrameWidth = PARTICLE_CHAIN_DEFAULT_FRAME_WIDTH;
+	NumTexturesForWholeChain = -1;
+}
+
+// BW1W120 006aa770 BW1M119 01448fa0
+bool32_t ParticleBaseChainCreator::IsParticleBaseChainCreator()
+{
+	return true;
+}
+
+// BW1W120 006aa800 BW1M119 014440e0
+void ParticleChainCreator::PreLoadData()
+{
+	if (Texture == NULL)
+	{
+		Texture = GJUtils::CreateSharedTexture(TextureFileName.c_str());
+	}
+	if (Material == NULL)
+	{
+		Material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, Texture);
+		GJUtils::SetMaterialProperties(Material, *(const MaterialProperties*)&UseAdditiveAlpha);
+		Material->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
+	}
+}
+
+// BW1W120 006aa860 BW1M119 01444010
+LH3DMaterial* ParticleChainCreator::GetMaterial()
+{
+	if (Material == NULL)
+	{
+		PreLoadData();
+	}
+	return Material;
+}
+
+// BW1W120 006aa880 BW1M119 01443e90
+Chain* ParticleChainCreator::CreateChain(long index)
+{
+	if (Material == NULL)
+	{
+		PreLoadData();
+	}
+	Chain* chain = NEW(1059) Chain(index);
+	chain->UseDynamicLighting = UseDynamicLighting;
+	chain->FrameOfHead = FrameOfHead;
+	chain->FrameOfTail = FrameOfTail;
+	chain->FileOffset = FileOffset;
+	chain->FrameHeight = FrameHeight;
+	chain->FrameWidth = FrameWidth;
+	chain->NumTexturesForWholeChain = NumTexturesForWholeChain == -1 ? index - 1 : NumTexturesForWholeChain;
+	chain->Creator = this;
+	return chain;
+}
+
+// BW1W120 006aa900 BW1M119 01443c00
+RenderParticle* ParticleChainCreator::CreateChainParticle(AtomCore* core, Chain* chain, long index)
+{
+	if (chain == NULL)
+	{
+		return NULL;
+	}
+	InitAtomColour(core);
+
+	ParticleChainJoint* joint = NEW(1076) ParticleChainJoint();
+	joint->ParentChain = chain;
+	joint->JointIndex = index;
+	return joint;
+}
+
+// BW1W120 006aa970 BW1M119 01443b20
+ParticleGoodEvilCreator::ParticleGoodEvilCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	PCreatorEvil = NULL;
+	PCreatorGood = NULL;
+	AlignmentSwitch = PARTICLE_GOOD_EVIL_DEFAULT_ALIGNMENT_SWITCH;
+}
+
+// BW1W120 006aa280 BW1M119 01444e60
+ParticleSymbolSpriteCreator::ParticleSymbolSpriteCreator(PersistentOwner* owner) : ParticleCreator(owner) {}
+
+// BW1W120 006aaa50 BW1M119 01443810
+ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	field_0x34 = 0;
+	field_0x38 = 0;
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	MeshChangeMaterialProps = true;
+	field_0x60 = 1;
+	PlayAnim = false;
+	FrameRate = 1.0f;
+	NumFrames = 1;
+}
+
+// BW1W120 006a9180 BW1M119 01447580
+ParticleAnimCreator::ParticleAnimCreator(PersistentOwner* owner) : ParticleCreator(owner)
+{
+	field_0x34 = 0;
+	Mesh1 = NULL;
+	Mesh2 = NULL;
+	field_0x40 = 0;
+	SpeedUpFactor = 1.0f;
+	MeshEnum = MSH_INVALID;
+	AnimEnum = ANM_INVALID;
+	UseAdditiveAlpha = false;
+	MaterialUpdateZBuffer = false;
+	MaterialSetDoubleSided = true;
+	field_0x93 = 1;
+	field_0x94 = 1;
+	FrameToStartBlend = 0.0f;
+	FrameToEndBlend = PARTICLE_ANIM_DEFAULT_FRAME_TO_END_BLEND;
+	UseSuperSortedPolys = false;
+	PlayAnim = false;
+	RandomiseInitFrame = false;
+	NeverClip = false;
+	UseDynamicLighting = true;
+	UseGlobalAlpha = true;
+	field_0xa6 = 0;
+	field_0xa7 = 0;
+}
+
+// BW1W120 006a9920 BW1M119 01446970
+ParticleAnimWithCameraCreator::ParticleAnimWithCameraCreator(PersistentOwner* owner) : ParticleAnimCreator(owner)
+{
+	Camera = NULL;
+	PauseBeforePlay = PARTICLE_ANIM_CAMERA_DEFAULT_PAUSE;
 }

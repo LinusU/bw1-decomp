@@ -87,6 +87,9 @@ static_assert(sizeof(ParticleCreator) == 0x34, "Data type is of wrong size");
 class ParticleBaseMeshCreator : public ParticleCreator
 {
 public:
+	// BW1W120 006a87c0 BW1M119 inlined
+	ParticleBaseMeshCreator(PersistentOwner* owner);
+
 	// Override methods
 
 	// BW1W120 006a8900 BW1M119 014484c0
@@ -108,6 +111,8 @@ static_assert(sizeof(ParticleBaseMeshCreator) == 0x54, "Data type is of wrong si
 class ParticleBaseChainCreator : public ParticleCreator
 {
 public:
+	ParticleBaseChainCreator(PersistentOwner* owner) : ParticleCreator(owner), Texture(NULL), Material(NULL) {}
+
 	// Override methods
 
 	// BW1W120 inlined BW1M119 014443a0
@@ -121,8 +126,8 @@ public:
 	// BW1W120 purecall BW1M119 purecall
 	virtual RenderParticle* CreateChainParticle(AtomCore* core, Chain* chain, long index) = 0;
 
-	uint32_t field_0x34;
-	uint32_t field_0x38;
+	LH3DTexture*  Texture;
+	LH3DMaterial* Material;
 };
 static_assert(sizeof(ParticleBaseChainCreator) == 0x3c, "Data type is of wrong size");
 
