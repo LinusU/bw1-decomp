@@ -160,3 +160,18 @@ uint32_t TownCentre::Process()
 	}
 	return true;
 }
+
+// BW1W120 007447f0 BW1M119 01071250
+void TownCentre::DrawAll()
+{
+	for (LHLinkedNode<TownCentre*>* node = GGame::g_game->GameLists.TownCentres.GetStart(); node != NULL;
+	     node = node->next.Get())
+	{
+		TownCentre* centre = node->payload;
+		if (centre->IsAvailable())
+		{
+			centre->ProcessPSys();
+			centre->DrawPSys();
+		}
+	}
+}
