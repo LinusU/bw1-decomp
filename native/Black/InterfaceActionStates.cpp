@@ -28,6 +28,9 @@ static const uint8_t DOUBLE_APPLY_FLAG = 0x2;
 // Milliseconds of fight time that one game turn allows between the start of a fight action and its end.
 static const uint32_t FIGHT_ACTION_MILLISECONDS_PER_TURN = 100;
 
+// What the landscape state answers while the button that grabbed the land is still held.
+static const bool32_t INTERFACE_LANDSCAPE_HELD_RESULT = 0x14;
+
 // BW1W120 005d5190 BW1M119 010268f0
 bool32_t GInterface::InterfaceActionStateNormal()
 {
@@ -215,8 +218,9 @@ bool32_t GInterface::InterfaceActionStateLandscape()
 	{
 		flags.Flags = 0;
 		ResetActionState();
+		return true;
 	}
-	return true;
+	return INTERFACE_LANDSCAPE_HELD_RESULT;
 }
 
 bool32_t GInterface::InterfaceActionStateWaitForPlaceInHand()
