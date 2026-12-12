@@ -30,3 +30,9 @@ MAGIC_TYPE GMagicInfo::GetInfoFromText(const char* text)
 	}
 	return MAGIC_TYPE_LAST;
 }
+
+// BW1W120 005fb400 BW1M119 013b6250
+GSpellSeedInfo* GMagicInfo::GetSpellSeedInfo() const
+{
+	return &GSpellSeedInfo::Infos[SpellSeedType];
+}
