@@ -75,6 +75,61 @@ void StoragePit::InitDesireFlags()
 	}
 }
 
+namespace
+{
+// Pours as much of the remaining resource as the pile accepts, creating the pile if it does not exist yet.
+template <class Pile>
+void AddToPile(StoragePit* pit, Pile*& pile, RESOURCE_TYPE type, POT_INFO pot_info, uint32_t index, uint32_t& remaining,
+               uint32_t& added, bool poisoned)
+{
+	if (pile == NULL)
+	{
+		pile = (Pile*)Pot::Create(pit->GetResourcePos(type, index), &GPotInfo::GetInfo()[pot_info], 0, pit, NULL, false,
+		                          pit->GetYAngle(), 1.0f, false);
+		pile->SetPoisoned(poisoned || pile->IsPoisoned());
+	}
+	if (pile != NULL && pile->IsAvailable())
+	{
+		uint32_t pile_added = pile->JustAddResource(type, remaining, poisoned);
+		added += pile_added;
+		remaining -= pile_added;
+	}
+}
+} // namespace
+
+// BW1W120 00732f60 BW1M119 01003d50
+uint32_t StoragePit::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool poisoned,
+                                 const MapCoords* coords, int from_other_player)
+{
+	if (building_site != NULL && (type == RESOURCE_TYPE_WOOD || type == RESOURCE_TYPE_ANY))
+	{
+		return building_site->AddResource(type, amount, status, poisoned, NULL, 0);
+	}
+	uint32_t added = 0;
+	if (type == RESOURCE_TYPE_FOOD)
+	{
+		for (uint32_t i = 0; i < MAX_FOOD_PILES && amount != 0; i++)
+		{
+			AddToPile(this, FoodPiles[i], type, (POT_INFO)(POT_INFO_STORAGE_PIT_FOOD_PILE + i), i, amount, added,
+			          poisoned);
+		}
+	}
+	else if (type == RESOURCE_TYPE_WOOD)
+	{
+		for (uint32_t i = 0; i < MAX_WOOD_PILES && amount != 0; i++)
+		{
+			AddToPile(this, WoodPiles[i], type, (POT_INFO)(POT_INFO_WOOD_PILE_1 + i), i, amount, added, poisoned);
+		}
+	}
+	Town* owner = GetTown();
+	if (GetResource(type) == 0 && added != 0 && owner != NULL)
+	{
+		owner->DesireDirty = true;
+		owner->DesireDirtyTimer = 0;
+	}
+	return DoResourceAdding(type, added, status, poisoned, *coords, from_other_player);
+}
+
 // BW1W120 00732e80 BW1M119 0115b080
 void StoragePit::CallVirtualFunctionsForCreation(const MapCoords&)
 {
