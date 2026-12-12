@@ -118,3 +118,18 @@ void TotemStatue::SetWorshipPercentage(float percentage)
 	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
 }
 
+// BW1W120 007381c0 BW1M119 0154e470
+void TotemStatue::SetPlayersCreature()
+{
+	if (Object::Game3dObject == NULL)
+	{
+		return;
+	}
+	RemoveMapObject();
+	Object::Game3dObject->SetMesh(LH3DMesh::GetPackedMesh(GetPlayer()->GetPlayerTotemForTown()), NULL, NULL);
+	InsertMapObject();
+	field_0x90 = FLT_MAX;
+	field_0x94 = FLT_MAX;
+	field_0xd4 = 1;
+}
+
