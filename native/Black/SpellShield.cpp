@@ -33,3 +33,15 @@ void MapShield::ProcessShields()
 		shield = following;
 	}
 }
+
+// BW1W120 0072bf50 BW1M119 01017e70
+void MapShield::DrawShields()
+{
+	for (MapShield* shield = GGame::g_game->GameLists.MapShields.head; shield != NULL; shield = shield->next)
+	{
+		if (shield->IsAvailable())
+		{
+			shield->DrawShield();
+		}
+	}
+}

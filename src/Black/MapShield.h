@@ -78,6 +78,8 @@ public:
 	static MapShield* Create(const MapCoords& coords, SpellShield* shield, float);
 	// BW1W120 0072bf80 BW1M119 0108e9c0
 	static void ProcessShields();
+	// BW1W120 0072bf50 BW1M119 01017e70
+	static void DrawShields();
 };
 
 #endif /* BW1_DECOMP_MAP_SHIELD_INCLUDED_H */
