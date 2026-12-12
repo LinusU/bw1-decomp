@@ -1,6 +1,7 @@
 #include <Lionhead/LHFile/ver3.0/LHParseFile.h>
 
 #include <ctype.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,13 @@ public:
 	static uint32_t GetCode();
 };
 extern __declspec(dllimport) LHLogger LHSyslog;
+
+// Size of one LHEnumPair: 8 bytes on x86; natively the name pointer widens it.
+#if defined(BW1_NATIVE)
+#define LH_ENUM_PAIR_SIZE sizeof(LHEnumPair)
+#else
+#define LH_ENUM_PAIR_SIZE 8
+#endif
 
 // BW1W120 007be400 BW1M119 01167850 (LHCombined Release)
 int LHEnumPairCompare(const char** a, const char** b)
@@ -67,7 +75,7 @@ uint32_t LHParseFile::GetNextTokenIgnoreComments(int* token_out)
 // BW1W120 007be530 BW1M119 01167500 (LHCombined Release)
 uint32_t LHParseFile::FindEnumVal(char* key, long* out_value)
 {
-	LHEnumPair* v3 = (LHEnumPair*)bsearch(key, EnumSorted, EnumCount, 8,
+	LHEnumPair* v3 = (LHEnumPair*)bsearch(key, EnumSorted, EnumCount, LH_ENUM_PAIR_SIZE,
 	                                      (int(__cdecl*)(const void*, const void*))LHEnumPairCompareWithString);
 	if (v3)
 		*out_value = v3->value;
@@ -83,12 +91,16 @@ uint32_t LHParseFile::FindEnumValLinear(const char* key, uint32_t* out_value)
 		return 0;
 	const char** pairs = (const char**)EnumPairs;
 	const char** i;
+#if defined(BW1_NATIVE)
+	for (i = pairs; strcmp(*i, key); i = (const char**)((char*)i + LH_ENUM_PAIR_SIZE))
+#else
 	for (i = pairs; strcmp(*i, key); i += 2)
+#endif
 	{
 		if (++v3 >= v4)
 			return 0;
 	}
-	*out_value = *(uint32_t*)((char*)pairs + 8 * v3 + 4);
+	*out_value = *(uint32_t*)((char*)pairs + LH_ENUM_PAIR_SIZE * v3 + offsetof(LHEnumPair, value));
 	return 1;
 }
 
@@ -165,7 +177,7 @@ uint32_t LHParseFile::ParseEnumListInternal()
 	while (1)
 	{
 		if (!(v1 % 200))
-			EnumPairs = realloc(EnumPairs, 1600 * (v1 / 200 + 1));
+			EnumPairs = realloc(EnumPairs, 200 * LH_ENUM_PAIR_SIZE * (v1 / 200 + 1));
 		if (!GetNextTokenIgnoreComments(&v21))
 			return 0;
 		if (v21 != 9)
@@ -244,15 +256,20 @@ uint32_t LHParseFile::ParseEnumListInternal()
 		v5 = v19;
 		++v1;
 	}
-	EnumSorted = malloc(8 * EnumCount);
-	memcpy(EnumSorted, EnumPairs, 8 * EnumCount);
-	qsort(EnumSorted, EnumCount, 8, (int(__cdecl*)(const void*, const void*))LHEnumPairCompare);
+	EnumSorted = malloc(LH_ENUM_PAIR_SIZE * EnumCount);
+	memcpy(EnumSorted, EnumPairs, LH_ENUM_PAIR_SIZE * EnumCount);
+	qsort(EnumSorted, EnumCount, LH_ENUM_PAIR_SIZE, (int(__cdecl*)(const void*, const void*))LHEnumPairCompare);
 	v20 = 0;
 	int v17 = EnumCount - 1;
 	if (v17 <= 0)
 		return 1;
 	const char** i;
+#if defined(BW1_NATIVE)
+	for (i = (const char**)EnumSorted; strcmp(*i, *(const char**)((char*)i + LH_ENUM_PAIR_SIZE));
+	     i = (const char**)((char*)i + LH_ENUM_PAIR_SIZE))
+#else
 	for (i = (const char**)EnumSorted; strcmp(*i, i[2]); i += 2)
+#endif
 	{
 		if (++v20 >= v17)
 			return 1;
