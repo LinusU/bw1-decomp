@@ -587,7 +587,11 @@ int LHScreen::Open(uint16_t width, uint16_t height, uint8_t depth)
 		if (result)
 			return result;
 		SetMSWindowHandle((OpaqueWindowPtr*)LHSys::GetWindow());
+#if defined(BW1_NATIVE)
+		LHSys::GetMouse().InitDirectInput();
+#else
 		LHMouseInitDirectInput();
+#endif
 	}
 	LH3DRender::Close();
 	int result = ChangeMode(width, height, depth);
