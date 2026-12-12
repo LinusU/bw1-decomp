@@ -119,3 +119,17 @@ uint32_t Town::Process()
 	}
 	return true;
 }
+
+// BW1W120 00745710 BW1M119 01567e10
+TownDesire::TownDesire()
+{
+	for (int i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+	{
+		DesireFunctionMaximum[i] = 0.0f;
+		DesireFunctionMinimum[i] = 0.0f;
+		DesireCheat[i] = 0.0f;
+		DesireBoost[i] = 0.0f;
+		Desire[i] = 0.0f;
+		AlignmentChangeCount[i] = 0;
+	}
+}
