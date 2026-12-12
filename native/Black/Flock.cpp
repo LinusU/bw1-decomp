@@ -5,6 +5,8 @@
 #include <Black/Animal.h>
 #include <Black/Living.h>
 
+#define FLOCK_FIRST_RANK 5
+
 // BW1W120 005302e0 BW1M119 010e9370
 void Flock::SetToZero()
 {
@@ -144,4 +146,53 @@ Living* Flock::FindLiving(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJEC
 		}
 	}
 	return NULL;
+}
+
+// BW1W120 0052fc70 BW1M119 010ea2e0
+bool32_t Flock::ForceLeaderInFlock(Living* living)
+{
+	Living* leader = Members.Last != NULL ? Members.Last->Data : NULL;
+	if (leader == living)
+	{
+		return true;
+	}
+	living->FlockRank = leader != NULL ? leader->FlockRank + 1 : FLOCK_FIRST_RANK;
+	SLLNode<Living>* node = Members.First;
+	while (node != NULL && node->Data != living)
+	{
+		node = node->Next;
+	}
+	if (node == NULL)
+	{
+		AddLivingToFlock(living);
+		return true;
+	}
+	if (node == Members.First && node == Members.Last)
+	{
+		Members.First = NULL;
+		Members.Last = NULL;
+		Members.Current = NULL;
+	}
+	else if (node == Members.First)
+	{
+		Members.First = node->Next;
+		Members.First->Prev = NULL;
+		Members.Current = Members.First;
+	}
+	else if (node == Members.Last)
+	{
+		Members.Last = node->Prev;
+		Members.Last->Next = NULL;
+		Members.Current = Members.Last;
+	}
+	else
+	{
+		node->Prev->Next = node->Next;
+		node->Next->Prev = node->Prev;
+		Members.Current = node->Prev;
+	}
+	delete node;
+	Members.Size--;
+	Members.Add(living);
+	return true;
 }
