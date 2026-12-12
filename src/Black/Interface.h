@@ -76,7 +76,8 @@ public:
 	LHReleasedOSFile       file;               /* 0x50 */
 	uint32_t               IsSpecificPlayback; /* 0x15c */
 	uint32_t               IsAnyPlayback;      /* 0x160 */
-	uint8_t                field_0x164[0x18];
+	uint8_t                field_0x164[0x14];
+	uint32_t               SpellSelectionGesture; /* 0x178 */
 	bool                   SpellGestureReady; /* 0x17c */
 	uint8_t                field_0x17d[3];
 	LHPoint                SpellGesturePos;
@@ -298,6 +299,33 @@ public:
 	// BW1W120 005d78d0 BW1M119 01087140
 	static void CalculateToolTip(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
 	                             HELP_EVENT_TYPE* event);
+	// BW1W120 005d67d0 BW1M119 0136edf0
+	static void CalculateInCitadel(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                               HELP_EVENT_TYPE* event);
+	// BW1W120 005d67f0 BW1M119 01087f60
+	static bool32_t CalculateLeashToolTip(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                      HELP_EVENT_TYPE* event);
+	// BW1W120 005d6980 BW1M119 0101ee20
+	static void CalculateMoveToolTip(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                 HELP_EVENT_TYPE* event);
+	// BW1W120 005d6c10 BW1M119 0136e980
+	static void CalculateMagicCast(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                               HELP_EVENT_TYPE* event);
+	// BW1W120 005d6d70 BW1M119 0136e6c0
+	static void CalculatePickUpOrCatch(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                   HELP_EVENT_TYPE* event);
+	// BW1W120 005d6f40 BW1M119 01086dd0
+	static void CalculateObjectInHand(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                  HELP_EVENT_TYPE* event);
+	// BW1W120 005d7190 BW1M119 0136ddc0
+	static void CalculateOverObject(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                HELP_EVENT_TYPE* event);
+	// BW1W120 005d76c0 BW1M119 0136dbe0
+	static void CalculateDuringFight(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                 HELP_EVENT_TYPE* event);
+	// BW1W120 005d77c0 BW1M119 0136da00
+	static void CalculateCanSelectLock(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align,
+	                                   HELP_EVENT_TYPE* event);
 	// BW1W120 005ceba0 BW1M119 01362e80
 	bool32_t LoadFiles();
 	// BW1W120 005d9130 BW1M119 01033f60
