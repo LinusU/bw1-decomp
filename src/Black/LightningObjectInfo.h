@@ -30,6 +30,9 @@ public:
 	}
 	// BW1W120 inlined BW1M119 inlined
 	~LightningObjectInfo() {}
+
+	// BW1W120 00691470 BW1M119 inlined
+	void ValidateTarget();
 };
 
 static_assert(sizeof(LightningObjectInfo) == 0x1c, "LightningObjectInfo size is incorrect");

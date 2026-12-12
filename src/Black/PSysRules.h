@@ -23,7 +23,9 @@ class AtomCore;
 class Creature;
 class DefensiveSphere;
 class FloatProvider;
+class GLightSheet;
 class GameThingWithPos;
+class LH3DGJAnimVolFX;
 class LH3DStorm;
 class LandscapeVortex;
 class MagicFireBall;
@@ -32,6 +34,7 @@ class ParticleCreator;
 class PropertyList;
 class TEventCondition;
 class UR_Lightning_CollectionData;
+struct LightSheet;
 
 class RemoveSoundFromAtom : public AppearanceUpdateRule
 {
@@ -2310,8 +2313,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t  field_0x20[0xc];
-		uint32_t field_0x2c;
+		AtomData*    Previous; /* 0x20 */
+		AtomData*    Next;
+		GLightSheet* Sheet;
+		uint32_t     field_0x2c;
+
+		// BW1W120 0069c890 BW1M119 inlined
+		static void DrawAll();
 
 		// BW1W120 0069c820 BW1M119 inlined
 		virtual ~AtomData();
@@ -2349,8 +2357,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t           field_0x20[0xc];
+		AtomData*         Previous; /* 0x20 */
+		AtomData*         Next;
+		LH3DGJAnimVolFX*  VolFX;
 		GTPointer<Object> field_0x2c;
+
+		// BW1W120 0069ce50 BW1M119 inlined
+		static void DrawAll();
 
 		// BW1W120 0069ccf0 BW1M119 inlined
 		virtual ~AtomData();
@@ -2393,9 +2406,20 @@ static_assert(sizeof(UR_VolFXOnObject) == 0x50, "Data type is of wrong size");
 class UR_GesturingRecognised : public AtomCreateRule
 {
 public:
-	class AtomData
+	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		AtomData*   Previous; /* 0x20 */
+		AtomData*   Next;
+		uint32_t    field_0x28;
+		LightSheet* Sheet;
+
+		// BW1W120 006883c0 BW1M119 inlined
+		static void DrawAllLightSheets();
+
+		// BW1W120 00688320 BW1M119 inlined
+		void DrawLightSheets();
+
 		// BW1W120 00688200 BW1M119 014129f0
 		virtual ~AtomData();
 	};

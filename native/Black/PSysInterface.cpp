@@ -1,5 +1,19 @@
 // Native implementations of the particle system start-up. Upstream has no bodies for them yet.
+#include <Black/Creature.h>
+#include <Black/CreatureReceiveSpell.h>
+#include <Black/DisplayGesture.h>
+#include <Black/FireEffect.h>
+#include <Black/GJAnimVolFX.h>
 #include <Black/GJVnoise.h>
+#include <Black/MagicVortex.h>
+#include <Black/Player.h>
+#include <Black/PSysEditor.h>
+#include <Black/PSysLightMaps.h>
+#include <Black/PSysModifiers.h>
+#include <Black/PSysProperties.h>
+#include <Black/PSysRules.h>
+#include <Black/PSysSound.h>
+#include <Black/SpriteBank.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
 #include <Black/JPSysInterface.h>
@@ -8,6 +22,7 @@
 #include <Black/PSysGlobal.h>
 #include <Black/PSysUtilityPSys.h>
 
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DStorm.h> /* For LH3DStorm::g_forkcallback */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>            /* For NEW */
 
@@ -28,6 +43,25 @@ static PSysFileData* FileData[PARTICLE_TYPE_LAST];
 // Set while the particle files are being edited, so that every particle system reads its file again.
 // BW1W120 00d4ebec
 static bool32_t ReloadFileData = false;
+
+#define PSYS_PRELOAD_INTERVAL       20
+#define PSYS_TIMER_SECONDS_PER_TICK 3.33f
+#define PSYS_TIMER_TIME_SCALE       0.001f
+
+static const PARTICLE_TYPE PreloadTypes[] = {
+	PARTICLE_TYPE_GESTURE,    PARTICLE_TYPE_GESTURE_LOCAL,  PARTICLE_TYPE_MANA_PATH, PARTICLE_TYPE_MAGIC_OBJECT_CREATED,
+	PARTICLE_TYPE_SPELL_FAIL, PARTICLE_TYPE_GRIP_LANDSCAPE, PARTICLE_TYPE_ON_FIRE,
+};
+#define PSYS_PRELOAD_COUNT ((long)(sizeof(PreloadTypes) / sizeof(PreloadTypes[0])))
+
+// BW1W120 00c02980
+static long PreloadIndex = 0;
+// BW1W120 00d4ebf4
+static bool32_t DebugDrawFireEffects = false;
+// BW1W120 00d4ebf8
+static float TimerFraction = 0.0f;
+// BW1W120 00d4ebfc
+static long TimerCount = 0;
 
 // BW1W120 006722a0 BW1M119 013e69f0
 void PSysUtilityPSys::InitialiseOneTimeOnly() {}
@@ -271,4 +305,99 @@ uint32_t GJPSysInterface::Process(const PSysProcessInfo& info, unsigned long mil
 void GJPSysInterface::Draw(bool draw_flag)
 {
 	Draw(GGame::g_game->TurnFraction, draw_flag);
+}
+
+// BW1W120 0068f540 BW1M119 inlined
+void PSysGlobal::LoadNextFileData()
+{
+	if (PreloadIndex != PSYS_PRELOAD_COUNT && GGame::g_game->GetGameTurn() % PSYS_PRELOAD_INTERVAL == 0)
+	{
+		LoadFileData(PreloadTypes[PreloadIndex]);
+		PreloadIndex++;
+	}
+}
+
+// BW1W120 0068f660 BW1M119 inlined
+void PSysGlobal::ResetTimer()
+{
+	TimerFraction = 0.0f;
+	TimerCount = 0;
+}
+
+// BW1W120 0068f680 BW1M119 inlined
+void PSysGlobal::UpdateTimer()
+{
+	unsigned long elapsed = GGame::g_game->Paused ? 0 : LH3DTech::g_game_time_inc;
+	TimerFraction += elapsed * PSYS_TIMER_TIME_SCALE / PSYS_TIMER_SECONDS_PER_TICK;
+	if (TimerFraction > 1.0f)
+	{
+		do
+		{
+			TimerFraction -= 1.0f;
+			TimerCount++;
+		} while (TimerFraction > 1.0f);
+	}
+}
+
+// BW1W120 0068f590 BW1M119 01091210
+void PSysGlobal::GameLoopStart()
+{
+	if (RunGameLoop)
+	{
+		LoadNextFileData();
+		UR_Lightning_CollectionData::ValidateAllTargets();
+	}
+}
+
+// BW1W120 0068f5b0 BW1M119 01085520
+void PSysGlobal::GameLoopEnd()
+{
+	if (RunGameLoop)
+	{
+		LandscapeVortex::ProcessAll();
+		GJAnimVolFX::ProcessAll();
+		PSysUtilityPSys::Instance->GameLoop();
+		PSysSound::ProcessAll();
+		PSysLightMaps::ProcessLightMaps();
+	}
+}
+
+// BW1W120 0068f5e0 BW1M119 01031ea0
+void PSysGlobal::DrawLoop()
+{
+	if (DebugDrawFireEffects)
+		FireEffect::DebugDraw();
+	PSysEditorInterface::Draw3D();
+	if (RunDrawLoop)
+	{
+		GJAnimVolFX::DrawAll();
+		UR_VolFXOnObject::AtomData::DrawAll();
+		PSysUtilityPSys::Instance->DrawLoop();
+		UR_GesturingRecognised::AtomData::DrawAllLightSheets();
+		UR_LightSheetOnObject::AtomData::DrawAll();
+		DisplayGestures::AddDrawingAll();
+		UpdateTimer();
+		DrawOffsetDecay::ProcessList();
+		Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+		if (creature != NULL)
+			creature->ReceiveSpell->DrawTargetGraphic();
+	}
+}
+
+// BW1W120 0068f820 BW1M119 014185d0
+void PSysGlobal::OnClearMap()
+{
+	ClearBeliefSprites();
+	ClearSecondaryExplosions();
+	ClearExplosions();
+	ClearGestures();
+	ClearObjectArcers();
+	ClearLightningStrikes();
+	DisplayGestures::OnClearMap();
+	PSysUtilityPSys::Instance->Reset();
+	DrawOffsetDecay::OnClearMap();
+	PSysSound::ClearAll();
+	GJAnimVolFX::Reset();
+	SpriteBank::Reset();
+	ResetTimer();
 }

@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "GJAnimVolFX.h" /* For class GJAnimVolFX */
 #include "GJBaseUtils.h" /* For GJDoubleLinkList */
 #include "PSysBase.h"    /* For struct PSysBase */
 
@@ -173,14 +174,5 @@ public:
 	DrawOffsetLT();
 };
 static_assert(sizeof(DrawOffsetLT) == 0x28, "Data type is of wrong size");
-
-class GJAnimVolFX : public PSysBase
-{
-public:
-	// Override methods
-
-	// BW1W120 0069d2d0 BW1M119 inlined
-	virtual ~GJAnimVolFX();
-};
 
 #endif /* BW1_DECOMP_P_SYS_MODIFIERS_INCLUDED_H */

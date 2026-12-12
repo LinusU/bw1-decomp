@@ -1,6 +1,16 @@
 // Native implementation of the town centre particle system that upstream has not decompiled yet.
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 
+#include <Lionhead/LH3DLib/development/LH3DGJAnimVolFX.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+
+#include <Black/Game.h>
+#include <Black/GJAnimVolFX.h>
+#include <Black/GJBaseUtils.h>
+#include <Black/GJUtils.h>
+#include <Black/GLightSheet.h>
+#include <Black/PSysGlobal.h>
 #include <Black/PSysInterface.h>
 #include <Black/PSysModifiers.h>
 #include <Black/PSysRules.h>
@@ -56,4 +66,172 @@ UR_LightSheetOnObject::UR_LightSheetOnObject(PersistentOwner* owner) : AtomCreat
 	RadiusFP = NULL;
 	DefaultRadius = 20.0f;
 	NumAtoms = 1;
+}
+
+#define GJ_ANIM_VOL_FX_TIME_SCALE 0.001f
+#define GJ_ANIM_VOL_FX_ALPHA      255
+
+#define GJ_ANIM_VOL_FX_INTENSITY        0.8f
+#define GJ_ANIM_VOL_FX_U_SPEED          0.3f
+#define GJ_ANIM_VOL_FX_V_SPEED          0.31f
+#define GJ_ANIM_VOL_FX_TEXTURE_FRAC_U   0.7f
+#define GJ_ANIM_VOL_FX_TEXTURE_FRAC_V   0.2f
+#define GJ_ANIM_VOL_FX_BRIGHTNESS_SCALE 255
+#define GJ_ANIM_VOL_FX_BRIGHTNESS_SHIFT 8
+
+// BW1W120 00d4ecd0
+GJAnimVolFX* GJAnimVolFX::List = NULL;
+// BW1W120 00d4ecd4
+long GJAnimVolFX::ListCount = 0;
+// BW1W120 00c0436c
+long GJAnimVolFX::MaterialType = 2;
+// BW1W120 00d4ed34
+uint8_t GJAnimVolFX::Brightness = 0;
+
+// BW1W120 00d4ece0
+static GJDoubleLinkList<UR_VolFXOnObject::AtomData> VolFXOnObjectList;
+// BW1W120 00d4ecf0
+static GJDoubleLinkList<UR_LightSheetOnObject::AtomData> LightSheetOnObjectList;
+
+struct BeliefSpriteEntry
+{
+	uint8_t field_0x0[0x18];
+};
+
+// BW1W120 00d4ed00
+static GJVector<BeliefSpriteEntry> BeliefSprites;
+
+static void SetupVolFX(LH3DGJAnimVolFX* vol_fx)
+{
+	vol_fx->USpeed = GJ_ANIM_VOL_FX_U_SPEED;
+	vol_fx->VSpeed = GJ_ANIM_VOL_FX_V_SPEED;
+	vol_fx->Intensity = GJ_ANIM_VOL_FX_INTENSITY;
+	vol_fx->TextureFracU = GJ_ANIM_VOL_FX_TEXTURE_FRAC_U;
+	vol_fx->TextureFracV = GJ_ANIM_VOL_FX_TEXTURE_FRAC_V;
+}
+
+// BW1W120 0069d220 BW1M119 inlined
+GJAnimVolFX::GJAnimVolFX(GameThing* owner, LH3DObject* object)
+{
+	Next = NULL;
+	Owner = owner;
+	field_0x20 = 0;
+	VolFX = NULL;
+	if (object != NULL)
+	{
+		MaterialType = MaterialType % GlobalTextures::VOL_FX_MAT_TYPE_COUNT;
+		VolFX = LH3DGJAnimVolFX::Create(
+			object, GlobalTextures::GetAnimVolFXMaterial((GlobalTextures::VOL_FX_MAT_TYPE)MaterialType));
+		if (VolFX != NULL)
+			SetupVolFX(VolFX);
+	}
+	Next = List;
+	List = this;
+	ListCount++;
+}
+
+// BW1W120 0069d2d0 BW1M119 inlined
+GJAnimVolFX::~GJAnimVolFX()
+{
+	if (List == this)
+	{
+		List = Next;
+		ListCount--;
+		Next = NULL;
+	}
+	else
+	{
+		for (GJAnimVolFX* previous = List; previous != NULL; previous = previous->Next)
+		{
+			if (previous->Next == this)
+			{
+				previous->Next = Next;
+				ListCount--;
+				Next = NULL;
+				break;
+			}
+		}
+	}
+}
+
+// BW1W120 0069d3b0 BW1M119 inlined
+void GJAnimVolFX::Process()
+{
+	if (Owner->IsAvailable() != 1)
+		delete this;
+}
+
+// BW1W120 0069d3d0 BW1M119 inlined
+void GJAnimVolFX::Draw()
+{
+	if (VolFX == NULL)
+		return;
+	VolFX->Material = GlobalTextures::GetAnimVolFXMaterial((GlobalTextures::VOL_FX_MAT_TYPE)MaterialType);
+	SetupVolFX(VolFX);
+	uint32_t grey = ((Brightness * GJ_ANIM_VOL_FX_BRIGHTNESS_SCALE) >> GJ_ANIM_VOL_FX_BRIGHTNESS_SHIFT) & 0xff;
+	VolFX->SetColorSpecular((GJ_ANIM_VOL_FX_ALPHA << 24) | 0xffffff, grey | (grey << 8) | (grey << 16));
+	VolFX->Update(LH3DTech::g_game_time_inc * GJ_ANIM_VOL_FX_TIME_SCALE);
+	VolFX->AddDrawing();
+}
+
+// BW1W120 0069d340 BW1M119 0108f050
+void GJAnimVolFX::ProcessAll()
+{
+	GJAnimVolFX* next;
+	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	{
+		next = node->Next;
+		node->Process();
+	}
+}
+
+// BW1W120 0069d360 BW1M119 01017cf0
+void GJAnimVolFX::DrawAll()
+{
+	GJAnimVolFX* next;
+	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	{
+		next = node->Next;
+		node->Draw();
+	}
+}
+
+// BW1W120 0069d380 BW1M119 0142e990
+void GJAnimVolFX::Reset()
+{
+	GJAnimVolFX* next;
+	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	{
+		next = node->Next;
+		delete node;
+	}
+}
+
+// BW1W120 0069ce50 BW1M119 inlined
+void UR_VolFXOnObject::AtomData::DrawAll()
+{
+	for (AtomData* data = VolFXOnObjectList.First; data != NULL; data = data->Next)
+	{
+		if (data->VolFX != NULL)
+		{
+			data->VolFX->Update(LH3DTech::g_game_time_inc * GJ_ANIM_VOL_FX_TIME_SCALE);
+			data->VolFX->AddDrawing();
+		}
+	}
+}
+
+// BW1W120 0069c890 BW1M119 inlined
+void UR_LightSheetOnObject::AtomData::DrawAll()
+{
+	for (AtomData* data = LightSheetOnObjectList.First; data != NULL; data = data->Next)
+	{
+		if (data->Sheet != NULL)
+			data->Sheet->Draw();
+	}
+}
+
+// BW1W120 0069b720 BW1M119 inlined
+void PSysGlobal::ClearBeliefSprites()
+{
+	BeliefSprites.SetSize(0);
 }
