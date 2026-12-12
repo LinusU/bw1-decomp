@@ -38,3 +38,16 @@ FishFarm::FishFarm(const MapCoords& coords, const GFishFarmInfo* info, Town* tow
 	field_0x90[1] = GetFoodValue(FOOD_TYPE_RESOURCE);
 }
 
+// BW1W120 0052d1e0 BW1M119 01064e40
+float FishFarm::GetFoodValue(FOOD_TYPE type)
+{
+	if (type == info->GetFoodType() || type == FOOD_TYPE_RESOURCE)
+	{
+		if ((GetFoodType() & FOOD_TYPE_RESOURCE) != 0)
+		{
+			return info->FoodValue;
+		}
+	}
+	return 0.0f;
+}
+
