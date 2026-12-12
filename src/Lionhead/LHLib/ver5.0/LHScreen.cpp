@@ -843,8 +843,14 @@ int LHScreen::Clear(LHColor* colour, LHRegion* region)
 
 	if (depth == 16)
 	{
+#if defined(BW1_NATIVE)
+		LHPixel16 pixel;
+		pixel.Set(*c);
+		unk_E8C130.dwFillColor = pixel.value;
+#else
 		LHPixel16Set(*(uint16_t*)&c->b);
 		unk_E8C130.dwFillColor = (uint16_t)(uintptr_t)region; // NOTE: decompiler artifact; verify against a 16bpp build
+#endif
 	}
 	else
 	{
