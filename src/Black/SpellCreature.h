@@ -34,7 +34,7 @@ public:
 	// BW1W120 00722220 BW1M119 01521700
 	virtual uint32_t GetSaveType();
 	// BW1W120 00722490 BW1M119 01521a70
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 007222c0 BW1M119 01521f40
 	virtual uint32_t GetCreatureCastOn();
 	// BW1W120 00722380 BW1M119 01521c60

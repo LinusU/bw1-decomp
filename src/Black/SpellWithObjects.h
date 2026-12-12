@@ -33,7 +33,7 @@ public:
 	// BW1W120 0055cf60 BW1M119 01521520
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_WITH_OBJECTS; }
 	// BW1W120 007212f0 BW1M119 0151e450
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 00721290 BW1M119 0151e4b0
 	virtual uint32_t Process();
 	// BW1W120 00721300 BW1M119 0151e390

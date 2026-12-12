@@ -172,7 +172,7 @@ public:
 	// BW1W120 0055cd80 BW1M119 013b9ab0
 	virtual MapCoords GetSpellCastPos() { return SpellCastPos; }
 	// BW1W120 00721370 BW1M119 0151e240
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 00720130 BW1M119 01520900
 	virtual void GetParticleType();
 	// BW1W120 00721360 BW1M119 0151e2e0
@@ -251,7 +251,7 @@ public:
 	// BW1W120 007202c0 BW1M119 015203d0
 	float GetSpellMagnitude();
 	// BW1W120 00720390 BW1M119 0108f420
-	void ProcessMaintainRequests();
+	static void ProcessMaintainRequests();
 	// BW1W120 007204d0 BW1M119 0151fd20
 	bool32_t ProcessMaintainRequest();
 	// BW1W120 00720660 BW1M119 0151fbf0

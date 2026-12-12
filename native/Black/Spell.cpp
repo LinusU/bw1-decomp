@@ -1,0 +1,80 @@
+// Native, non-matching implementations of the Spell functions that upstream has not decompiled yet.
+#include <Black/Spell.h>
+
+#include <Black/Game.h>
+#include <Black/Global.h>
+#include <Black/MapShield.h>
+#include <Black/Player.h>
+#include <Black/SpellSeedGraphic.h>
+
+#define SPELL_PROCESS_RESULT_FINISHED 5
+#define SPELL_DEBUG_MESSAGE_CATEGORY  7
+#define MINI_MAP_ACTIVITY_SIZE        64
+#define MINI_MAP_ACTIVITY_DECAY_STEP  0x20
+#define MINI_MAP_ACTIVITY_MAX_DECAY   0x100
+
+// How strongly each mini map cell was recently the scene of spell casting.
+// BW1W120 00d9c370 BW1M119 inlined
+static uint8_t MiniMapActivity[MINI_MAP_ACTIVITY_SIZE][MINI_MAP_ACTIVITY_SIZE];
+// BW1W120 00c22570 BW1M119 inlined
+static uint32_t MiniMapActivityDecay = MINI_MAP_ACTIVITY_DECAY_STEP;
+
+// BW1W120 007215c0 BW1M119 0108f120
+void Spell::ProcessMiniMap()
+{
+	if (GGame::g_game->ViewMode == GAME_VIEW_MODE_INSIDE_CITADEL)
+	{
+		for (int32_t x = 0; x < MINI_MAP_ACTIVITY_SIZE; x++)
+		{
+			for (int32_t z = 0; z < MINI_MAP_ACTIVITY_SIZE; z++)
+			{
+				uint8_t& activity = MiniMapActivity[z][x];
+				if (activity > 0)
+				{
+					activity = activity > MiniMapActivityDecay ? activity - MiniMapActivityDecay : 0;
+				}
+			}
+		}
+		MiniMapActivityDecay = MINI_MAP_ACTIVITY_DECAY_STEP;
+	}
+	else if (MiniMapActivityDecay < MINI_MAP_ACTIVITY_MAX_DECAY)
+	{
+		MiniMapActivityDecay += MINI_MAP_ACTIVITY_DECAY_STEP;
+	}
+}
+
+// BW1W120 00720390 BW1M119 0108f420
+void Spell::ProcessMaintainRequests()
+{
+	for (Spell* spell = GGame::g_game->GameLists.spells.head; spell != NULL;)
+	{
+		Spell* following = spell->next;
+		if (spell->IsAvailable() && spell->ProcessMaintainRequest() == SPELL_PROCESS_RESULT_FINISHED)
+		{
+			spell->ToBeDeleted(0);
+		}
+		spell = following;
+	}
+}
+
+// BW1W120 00720300 BW1M119 0107fb80
+void Spell::ProcessSpells()
+{
+	ProcessMiniMap();
+	MapShield::ProcessShields();
+	SpellSeedGraphic::ProcessSpellSeedGraphics();
+	GPlayer::ProcessSpellIcons();
+	ProcessMaintainRequests();
+	for (Spell* spell = GGame::g_game->GameLists.spells.head; spell != NULL;)
+	{
+		Spell* following = spell->next;
+		if (spell->IsAvailable() && (spell->ProcessSpellSeed() == SPELL_PROCESS_RESULT_FINISHED ||
+		                             spell->Process() == SPELL_PROCESS_RESULT_FINISHED))
+		{
+			spell->ToBeDeleted(0);
+		}
+		spell = following;
+	}
+	GGlobal::Global.debug.SetMessage(SPELL_DEBUG_MESSAGE_CATEGORY, "Number Spells =%d\n",
+	                                 GGame::g_game->GameLists.spells.count);
+}
