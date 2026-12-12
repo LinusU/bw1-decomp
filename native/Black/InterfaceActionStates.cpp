@@ -12,6 +12,8 @@
 #include <Black/HandStateHolding.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
+#include <Black/LeashStatus.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Black/Object.h>
 #include <Black/PSysGlobal.h>
 #include <Black/Packet.h>
@@ -399,5 +401,156 @@ bool32_t GInterface::InterfaceActionSetEmptyHandPacket()
 	info.ThrowAngularVelocity.SetNull();
 	GGame::g_game->SetPacket(PACKET_TYPE_SET_HAND_PHYSICS, info);
 	GGame::g_game->SetPacket(PACKET_TYPE_EMPTY_HAND);
+	return true;
+}
+
+// Milliseconds after which a click held on an object counts as a hold rather than a tap.
+static const uint32_t HOLD_DELAY_MILLISECONDS = 225;
+// The part of GInterfaceFlags::Flags that holds the states of the interface, rather than its buttons.
+static const uint32_t INTERFACE_STATE_FLAGS_MASK = 0xff;
+static const uint8_t  CLICK_FLAG_APPLY_BUTTON = 0x1;
+static const float    LEASH_LENGTH_RADIUS_SCALE = 2.0f;
+
+static uint32_t InterfaceActionElapsedThisTurn(uint32_t start_time, uint32_t start_turn)
+{
+	uint32_t elapsed = LH3DTech::g_current_time - start_time;
+	uint32_t limit = (GGame::g_game->data.GetGameTurn() + 1 - start_turn) * FIGHT_ACTION_MILLISECONDS_PER_TURN;
+	if (elapsed >= limit)
+	{
+		elapsed = limit;
+	}
+	return elapsed;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForStartLockedSelect()
+{
+	uint32_t elapsed = InterfaceActionElapsedThisTurn(field_0x454, field_0x458);
+	Object*  object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	if (flags.ApplyLockOff)
+	{
+		InterfaceActionTappedObject(object);
+		ResetActionState();
+		flags.Flags = 0;
+		flags.ClickFlags = 0;
+		return true;
+	}
+	if (elapsed > HOLD_DELAY_MILLISECONDS)
+	{
+		InterfaceActionBeginStartLockedSelect(object);
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForDelayOnLeashSupply()
+{
+	uint32_t elapsed = InterfaceActionElapsedThisTurn(field_0x454, field_0x458);
+	if (elapsed > HOLD_DELAY_MILLISECONDS)
+	{
+		if (!(flags.Flags & INTERFACE_STATE_FLAGS_MASK) || flags.LandscapeLocked)
+		{
+			flags.Apply = 1;
+		}
+		flags.ClickFlags |= CLICK_FLAG_APPLY_BUTTON;
+		if (status->ObjectHeldInHand())
+		{
+			return InterfaceActionApplyObjectInHand();
+		}
+		ResetActionState();
+		flags.Flags = 0;
+		flags.ClickFlags = 0;
+	}
+	if (flags.ApplyLockOff)
+	{
+		ResetActionState();
+		flags.Flags = 0;
+		flags.ClickFlags = 0;
+	}
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateWaitForHandPluck()
+{
+	uint32_t elapsed = InterfaceActionElapsedThisTurn(field_0x454, field_0x458);
+	Object*  object = Collide.object;
+	if (!object)
+	{
+		return false;
+	}
+	CHand*   my_hand = hand.Get();
+	bool32_t tugging = (object->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS) && !object->IsInHandInteract();
+	if (field_0x450 && elapsed >= HOLD_DELAY_MILLISECONDS && !my_hand->HeldObject)
+	{
+		my_hand->Tugging = false;
+	}
+	if (tugging ? elapsed < HOLD_DELAY_MILLISECONDS : !my_hand->HasPluckedObject())
+	{
+		if (flags.ApplyLockOff)
+		{
+			StopImmersion(IMMERSION_EFFECT_TYPE_GRIP_FORCE);
+			if (my_hand->HeldObject)
+			{
+				my_hand->ThrowObject();
+			}
+			if (elapsed <= HOLD_DELAY_MILLISECONDS)
+			{
+				InterfaceActionTappedObject(object);
+			}
+			ResetActionState();
+			flags.Flags = 0;
+		}
+		return true;
+	}
+	if (InterfaceActionPlaceInHand(object) == 1)
+	{
+		StopImmersion(IMMERSION_EFFECT_TYPE_GRIP_FORCE);
+		if (!object->IsLiving())
+		{
+			StartImmersion(IMMERSION_EFFECT_TYPE_UPROOT, IMM_EFFECT_DONT_CHANGE);
+		}
+		return true;
+	}
+	flags.Flags = 0;
+	ResetActionState();
+	my_hand->ThrowObject();
+	StopImmersion(IMMERSION_EFFECT_TYPE_GRIP_FORCE);
+	return true;
+}
+
+bool32_t GInterface::InterfaceActionStateLeashInteract()
+{
+	GameThingWithPos* attached = status->LeashStatus->ObjectAttachedTo;
+	if (!attached)
+	{
+		ResetActionState();
+		flags.Flags = 0;
+		flags.ClickFlags = 0;
+		return true;
+	}
+	if (flags.ApplyLockOff)
+	{
+		LHPoint hand_pos = hand.Get()->position;
+		LHPoint attached_pos = attached->Pos.ConvertToLHPoint();
+		float   dx = hand_pos.x - attached_pos.x;
+		float   dy = hand_pos.y - attached_pos.y;
+		float   dz = hand_pos.z - attached_pos.z;
+		float   length = sqrtf(dx * dx + dy * dy + dz * dz);
+		float   min_length = attached->Get2DRadius() * LEASH_LENGTH_RADIUS_SCALE;
+		if (length <= min_length)
+		{
+			length = min_length;
+		}
+		GGame::g_game->SetPacket(PACKET_TYPE_SET_LEASH_LENGTH, length);
+		if (Collide.pos.x || Collide.pos.z || Collide.pos.altitude != 0.0f)
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_LEASH_ACT_ON_MAP_COORD, Collide.pos);
+		}
+		ResetActionState();
+		flags.Flags = 0;
+		flags.ClickFlags = 0;
+	}
 	return true;
 }
