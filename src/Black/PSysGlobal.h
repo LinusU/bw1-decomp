@@ -62,6 +62,16 @@ public:
 	static bool32_t UpdateParticles;
 	// BW1W120 00c029dc
 	static bool32_t AnimateAtoms;
+	// BW1W120 00c029f0
+	static bool32_t RunGameLoop;
+	// BW1W120 00c029f4
+	static bool32_t RunDrawLoop;
+	// BW1W120 00c029fc
+	static bool32_t ProcessFire;
+	// BW1W120 00c02a00
+	static bool32_t ProcessManaPath;
+	// BW1W120 00c02a04
+	static bool32_t ProcessGesture;
 	// BW1W120 00d4ec0c
 	static long SpellEventMode;
 	// BW1W120 00d4ec00

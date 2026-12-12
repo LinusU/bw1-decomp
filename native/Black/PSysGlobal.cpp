@@ -37,6 +37,16 @@ bool32_t PSysGlobal::SendSpellEvents = true;
 bool32_t PSysGlobal::UpdateParticles = true;
 // BW1W120 00c029dc
 bool32_t PSysGlobal::AnimateAtoms = true;
+// BW1W120 00c029f0
+bool32_t PSysGlobal::RunGameLoop = true;
+// BW1W120 00c029f4
+bool32_t PSysGlobal::RunDrawLoop = true;
+// BW1W120 00c029fc
+bool32_t PSysGlobal::ProcessFire = true;
+// BW1W120 00c02a00
+bool32_t PSysGlobal::ProcessManaPath = true;
+// BW1W120 00c02a04
+bool32_t PSysGlobal::ProcessGesture = true;
 // BW1W120 00d4ec00
 bool32_t PSysGlobal::WireframeMeshes = false;
 // BW1W120 00d4ec0c
