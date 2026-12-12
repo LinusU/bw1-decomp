@@ -41,3 +41,24 @@ bool32_t GParticleContainer::Init(const MapCoords& coords, PARTICLE_TYPE type, f
 	psys = PSysInterface::Create(NULL, type, position, velocity, scale, PSysInterface::NET_GAME_TYPE_GAME);
 	return psys != NULL;
 }
+
+// BW1W120 0063e4b0 BW1M119 0109de20
+GParticleContainer* GParticleContainer::Create(const MapCoords& coords, GameThingWithPos* thing,
+                                               const GSpotVisualInfo* info, float scale, long duration)
+{
+	if (info->ParticleType == 0)
+	{
+		return NULL;
+	}
+	GParticleContainer* container = NEW(225) GParticleContainer(coords, thing, info, scale);
+	if (!container->Init(coords, info->ParticleType, scale, duration))
+	{
+		container->ToBeDeleted(0);
+		return NULL;
+	}
+	if (thing != NULL && info->AddsTarget != 0)
+	{
+		container->AddTarget(thing);
+	}
+	return container;
+}
