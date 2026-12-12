@@ -15,3 +15,14 @@ void Flock::SetToZero()
 	FeedingDisabled = false;
 }
 
+// BW1W120 0052fc20 BW1M119 010ea580
+void Flock::SetDomainCentrePos(const MapCoords& pos)
+{
+	Living* leader = Members.GetLast();
+	if (leader != NULL)
+	{
+		leader->goal = pos;
+	}
+	Pos = pos;
+}
+
