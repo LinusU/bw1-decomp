@@ -48,3 +48,17 @@ UR_CloudMoverNew::UR_CloudMoverNew(PersistentOwner* owner) : UpdateRule(owner)
 	WindDamping = 0.06f;
 	WindMagnification = 60.0f;
 }
+
+// BW1W120 006d3910 BW1M119 014929d0
+UR_VortexAttract::UR_VortexAttract(PersistentOwner* owner) : AtomCreateRule(owner)
+{
+	RadialSpeed = 1.0f;
+	ThetaSpeed = 1.0f;
+	BlendTimeVel = 1.0f;
+	DeletionRadius = 4.0f;
+	MinRadius = 3.0f;
+	BlendTime = 8.0f;
+	YParam_YOffset = -80.0f;
+	YParam_RZeroHeight = 10.0f;
+	field_0x4c = 2.0f;
+}
