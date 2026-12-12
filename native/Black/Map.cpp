@@ -262,3 +262,23 @@ void GMap::UpdateControlMap()
 	Dirty = true;
 	GGame::g_game->GameFlags &= ~GAME_FLAG_NEEDS_CONTROL_MAP_UPDATE;
 }
+
+// BW1W120 00601820 BW1M119 01568560
+void GMap::CalculateMapInfluence()
+{
+	Count0x200044 = 0;
+	for (uint32_t row = 0; row < CellExtentZx[1]; row++)
+	{
+		CalculateMapInfluenceX();
+	}
+}
+
+// BW1W120 00601850 BW1M119 01090d60
+void GMap::CalculateMapInfluenceX()
+{
+	Count0x200044++;
+	if (Count0x200044 >= CellExtentZx[0])
+	{
+		Count0x200044 = 0;
+	}
+}
