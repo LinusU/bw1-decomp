@@ -24,3 +24,17 @@ FishFarm* FishFarm::Create(const MapCoords& coords, const GFishFarmInfo* info, T
 	return fish_farm;
 }
 
+// BW1W120 0052c360 BW1M119 010e26d0
+FishFarm::FishFarm(const MapCoords& coords, const GFishFarmInfo* info, Town* town)
+	: MultiMapFixed(coords, info, 0.0f, 1.0f, 1.0f, 0)
+{
+	GGame::g_game->GameLists.FishFarms.AddToFirst(this);
+	this->town = Town::GetNearestTownToPos(coords, TRIBE_TYPE_NONE, ABODE_TYPE_ANY, MaxFloat);
+	if (this->town.Get() != NULL)
+	{
+		this->town.Get()->FishFarms.Add(this);
+	}
+	field_0x90[0] = 1.0f;
+	field_0x90[1] = GetFoodValue(FOOD_TYPE_RESOURCE);
+}
+
