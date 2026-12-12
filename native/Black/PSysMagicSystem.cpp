@@ -49,3 +49,11 @@ UR_VolFXOnObject::UR_VolFXOnObject(PersistentOwner* owner) : AtomCreateRule(owne
 	TextFracV = 0.16f;
 	Alpha = 207;
 }
+
+// BW1W120 0069c8b0 BW1M119 0142f8a0
+UR_LightSheetOnObject::UR_LightSheetOnObject(PersistentOwner* owner) : AtomCreateRule(owner)
+{
+	RadiusFP = NULL;
+	DefaultRadius = 20.0f;
+	NumAtoms = 1;
+}
