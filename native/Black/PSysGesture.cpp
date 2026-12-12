@@ -1,4 +1,6 @@
 // Native implementations of the particle rules that upstream has not decompiled yet.
+#include <string.h>
+
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
@@ -87,11 +89,7 @@ struct DisplayGesturePSys
 	uint8_t   field_0x4[0x30];
 };
 
-struct DisplayGestureSlot
-{
-	long Gesture;
-	long Values[3];
-};
+typedef LookingForEntry DisplayGestureSlot;
 
 // BW1W120 00d4eb28
 static GJDoubleLinkList<UR_GesturingRecognised::AtomData> GesturingRecognisedList;
@@ -164,20 +162,44 @@ void DisplayGestures::AddDrawingAll()
 	}
 }
 
-// BW1W120 0068aa10 BW1M119 0140ffd0
-void DisplayGestures::OnClearMap()
+// BW1W120 0068add0 BW1M119 inlined
+void DisplayGestures::ClearGestures()
 {
 	for (long i = 0; i < Gestures.Size; i++)
 	{
 		delete Gestures.Data[i];
 	}
 	Gestures.SetSize(0);
+}
+
+// BW1W120 0068aba0 BW1M119 010887e0
+void DisplayGestures::SetLookingFor(const LookingForArray& looking_for)
+{
+	if (memcmp(DisplayGestureSlots, looking_for.Entries, sizeof(DisplayGestureSlots)) == 0)
+	{
+		return;
+	}
+	ClearGestures();
+	memcpy(DisplayGestureSlots, looking_for.Entries, sizeof(DisplayGestureSlots));
+	for (long i = 0; i < LOOKING_FOR_COUNT; i++)
+	{
+		if (looking_for.Entries[i].Order != 0)
+		{
+			BW1_UNIMPLEMENTED("DisplayGestures::SetLookingFor creating a gesture picture");
+		}
+	}
+}
+
+// BW1W120 0068aa10 BW1M119 0140ffd0
+void DisplayGestures::OnClearMap()
+{
+	ClearGestures();
 	for (long i = 0; i < DISPLAY_GESTURE_SLOT_COUNT; i++)
 	{
-		DisplayGestureSlots[i].Gesture = 0;
-		DisplayGestureSlots[i].Values[0] = -1;
-		DisplayGestureSlots[i].Values[1] = -1;
-		DisplayGestureSlots[i].Values[2] = -1;
+		DisplayGestureSlots[i].Order = 0;
+		DisplayGestureSlots[i].SpellSeed = -1;
+		DisplayGestureSlots[i].Leash = -1;
+		DisplayGestureSlots[i].PowerUp = -1;
 	}
 	for (long i = 0; i < DISPLAY_GESTURE_PSYS_COUNT; i++)
 	{

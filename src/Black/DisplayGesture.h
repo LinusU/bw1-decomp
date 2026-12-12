@@ -9,6 +9,23 @@
 
 struct LH3DSprite;
 
+#define LOOKING_FOR_COUNT 24
+
+// What the interface looks for in one kind of gesture.
+struct LookingForEntry
+{
+	long Order;
+	long SpellSeed;
+	long Leash;
+	long PowerUp;
+};
+
+// What the interface looks for, indexed by gesture type.
+struct LookingForArray
+{
+	LookingForEntry Entries[LOOKING_FOR_COUNT];
+};
+
 // One gesture picture in the list of gestures the help system shows.
 class DisplayGesture
 {
@@ -36,6 +53,10 @@ public:
 	// BW1W120 00d4eac8
 	static GJVector<DisplayGesture*> Gestures;
 
+	// BW1W120 0068aba0 BW1M119 010887e0
+	static void SetLookingFor(const LookingForArray& looking_for);
+	// BW1W120 0068add0 BW1M119 inlined
+	static void ClearGestures();
 	// BW1W120 0068aa60 BW1M119 01017f70
 	static void AddDrawingAll();
 	// BW1W120 0068aa10 BW1M119 0140ffd0
