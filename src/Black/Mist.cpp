@@ -10,8 +10,8 @@ bool32_t Mist::Load(GameOSFile& file)
 {
 	if (GameThingWithPos::Load(file))
 	{
-		file.ReadIt(field_0x2c);
-		file.ReadIt(field_0x30);
+		file.ReadIt(Scale);
+		file.ReadIt(Colour);
 		file.ReadIt(HeightScale);
 		return true;
 	}
@@ -22,8 +22,8 @@ bool32_t Mist::Save(GameOSFile& file)
 {
 	if (GameThingWithPos::Save(file))
 	{
-		file.WriteIt(field_0x2c);
-		file.WriteIt(field_0x30);
+		file.WriteIt(Scale);
+		file.WriteIt(Colour);
 		file.WriteIt(HeightScale);
 		return true;
 	}
