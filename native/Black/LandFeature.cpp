@@ -4,6 +4,7 @@
 #include <Black/Game3DObject.h>
 #include <Black/LandFeature.h>
 #include <Black/MapCoords.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Black/Object.h>
 
 namespace
@@ -11,6 +12,15 @@ namespace
 const float UNIT_SCALE = 1.0f;
 const float NO_ROTATION = 0.0f;
 const float METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
+
+// The camera may not see closer than this, and sees further the higher it is above the land.
+const float MINIMUM_NEAR_CLIPPING = 0.1f;
+const float UNDERGROUND_NEAR_CLIPPING = 0.4f;
+const float HIGH_NEAR_CLIPPING = 3.5f;
+const float NEAR_CLIPPING_PER_METRE = 0.05f * 3.2f;
+const float NEAR_CLIPPING_GROWS_BELOW_HEIGHT = 20.0f;
+const float FIXED_POINT_ONE = 65536.0f;
+const float METRES_TO_MAP_UNITS_SCALE = 0.1f;
 } // namespace
 
 // BW1W120 005e2ff0 BW1M119 01380310
@@ -55,4 +65,27 @@ void RequestChangeTexture(LH3DObject* object)
 		return;
 	}
 	BW1_UNIMPLEMENTED("RequestChangeTexture of an object once the island has been drawn");
+}
+
+// BW1W120 005e2f30 BW1M119 01024990
+float LandFeature::GetNearClipping()
+{
+	if (ForceMinimumNearClipping)
+	{
+		return MINIMUM_NEAR_CLIPPING;
+	}
+	LH3DMapCoords below_camera;
+	below_camera.x = (LH3DMapCoordsFull)(LH3DTech::g_camera.pos.x * FIXED_POINT_ONE * METRES_TO_MAP_UNITS_SCALE);
+	below_camera.z = (LH3DMapCoordsFull)(LH3DTech::g_camera.pos.z * FIXED_POINT_ONE * METRES_TO_MAP_UNITS_SCALE);
+	below_camera.altitude = 0.0f;
+	float height_above_land = LH3DTech::g_camera.pos.y - LH3DIsland::GetAltitude(below_camera);
+	if (height_above_land <= 0.0f)
+	{
+		return UNDERGROUND_NEAR_CLIPPING;
+	}
+	if (height_above_land > NEAR_CLIPPING_GROWS_BELOW_HEIGHT)
+	{
+		return HIGH_NEAR_CLIPPING;
+	}
+	return height_above_land * NEAR_CLIPPING_PER_METRE + UNDERGROUND_NEAR_CLIPPING;
 }
