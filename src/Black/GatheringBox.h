@@ -33,8 +33,8 @@ struct SetupSlider;
 // BW1W120 inlined BW1M119 0101e260
 inline LH3DColor BlendColor(long amount, LH3DColor* from, LH3DColor* to)
 {
-	unsigned long a = *(unsigned long*)from;
-	unsigned long b = *(unsigned long*)to;
+	unsigned long a = *(LH3DColorWord*)from;
+	unsigned long b = *(LH3DColorWord*)to;
 	return LH3DColor((b & 0xff000000) |
 	                 (((a & 0xff0000) + ((((b & 0xff0000) - (a & 0xff0000)) * amount) >> 8)) & 0xff0000) |
 	                 (((a & 0xff00) + ((((b & 0xff00) - (a & 0xff00)) * amount) >> 8)) & 0xff00) |
@@ -162,7 +162,7 @@ struct GBPlayer
 		{
 			LH3DColor white(GB_CATEGORY_COLOUR);
 			LH3DColor colour = BlendColor(128, (LH3DColor*)&MPFEData::TeamColors[team_number], &white);
-			Colour = *(unsigned long*)&colour;
+			Colour = *(LH3DColorWord*)&colour;
 		}
 	}
 };
@@ -366,9 +366,17 @@ public:
 	// BW1W120 005754b0 BW1M119 0132a720
 	static void MakeFriends();
 	// BW1W120 00575670 BW1M119 0132a440
+#if defined(BW1_NATIVE)
+	static void UpdateOnlineStatus(int32_t* status, long count);
+#else
 	static void UpdateOnlineStatus(long* status, long count);
+#endif
 	// BW1W120 00575880 BW1M119 0132a370
+#if defined(BW1_NATIVE)
+	static int GetFriendArray(int32_t* user_ids);
+#else
 	static int GetFriendArray(long* user_ids);
+#endif
 	// BW1W120 005758f0 BW1M119 01329ae0
 	static void MakeFriends(GBCategory* category);
 	// BW1W120 00575ad0 BW1M119 013299e0

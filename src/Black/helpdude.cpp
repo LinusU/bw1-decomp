@@ -2323,8 +2323,8 @@ void HelpDude::Update1(float dt, bool32_t active, float min_z, bool32_t play_sou
 		Transform.NormaliseMatrixOnly();
 		float pointScale = (blend * 3.0f + 1.0f) * GetHoverScale();
 		Transform.PreScale(pointScale, pointScale, pointScale);
-		unsigned long colour;
-		unsigned long specular;
+		LH3DColorWord colour;
+		LH3DColorWord specular;
 		LH3DIsland::GetColorAndSpecular(&Transform.GetPos(), &colour, &specular);
 		unsigned long alpha = (int)(blend * 255.0f);
 		Object->SetColorSpecular(LH3D_BLEND_COLOR(0xffffffff, colour, alpha), LH3D_BLEND_COLOR(0, specular, alpha));
@@ -3258,7 +3258,11 @@ void HelpDude::LoadMesh(LHFile* file)
 	unsigned int size;
 	if (file)
 	{
+#if defined(BW1_NATIVE)
+		int32_t fileSize;
+#else
 		long fileSize;
+#endif
 		file->GetSegmentData(&fileSize, sizeof(fileSize), -1);
 		size = fileSize;
 	}
@@ -3299,7 +3303,11 @@ void HelpDude::SaveAnim(int anim, LHFile* file)
 		{
 			size = Anims[anim]->GetWriteSize() + 4;
 		}
+#if defined(BW1_NATIVE)
+		int32_t fileSize = size;
+#else
 		long fileSize = size;
+#endif
 		file->WriteSegmentData(&fileSize, sizeof(fileSize));
 		if (size)
 		{
@@ -3425,7 +3433,11 @@ void HelpDude::LoadAnims(LHFile* file)
 	int count;
 	if (file)
 	{
+#if defined(BW1_NATIVE)
+		int32_t fileCount;
+#else
 		long fileCount;
+#endif
 		file->GetSegmentData(&fileCount, sizeof(fileCount), -1);
 		count = fileCount;
 	}

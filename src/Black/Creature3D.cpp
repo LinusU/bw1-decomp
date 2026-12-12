@@ -116,7 +116,7 @@ float LH3DCreature::GetFightMul()
 	return FightSpeed * 0.6f;
 }
 
-void LH3DCreature::FollowerCallbackFunction(int creature, int event)
+void LH3DCreature::FollowerCallbackFunction(RPHandle creature, int event)
 {
 	if (creature)
 	{
@@ -132,7 +132,7 @@ void LH3DCreature::FollowerCallbackFunction(int creature, int event)
 	}
 }
 
-void LH3DCreature::FollowerCallbackObjectEncountered(int creature, int object)
+void LH3DCreature::FollowerCallbackObjectEncountered(RPHandle creature, RPHandle object)
 {
 	if (NumObjectsEncountered < 16)
 	{
@@ -150,7 +150,7 @@ void LH3DCreature::FollowerCallbackObjectEncountered(int creature, int object)
 	}
 }
 
-void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, float param_3)
+void LH3DCreature::FollowerCallbackPrepareAnims(RPHandle creature, float param_2, float param_3)
 {
 	if (creature)
 	{
@@ -158,7 +158,7 @@ void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, flo
 	}
 }
 
-float LH3DCreature::FollowerCallbackGetStopDist(int creature)
+float LH3DCreature::FollowerCallbackGetStopDist(RPHandle creature)
 {
 	if (creature)
 	{
@@ -238,7 +238,7 @@ LH3DCreature::LH3DCreature(LH3DCreature& other, const LHPoint& pos, void* param_
 	creature = NULL;
 	RpFollow = NEW(465) RPFollow;
 	field_0x571c = 0x10;
-	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
+	RpFollow->Init((RPHandle)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
 	Init((LHPoint&)pos, param_3);
 	DynamicShadow->CreateDynamicShadow();
@@ -270,7 +270,7 @@ LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3
 	this->creature = creature;
 	RpFollow = NEW(502) RPFollow;
 	field_0x571c = 0x10;
-	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
+	RpFollow->Init((RPHandle)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
 	Init((LHPoint&)pos, param_3);
 	DynamicShadow->CreateDynamicShadow();
@@ -1008,12 +1008,12 @@ void LH3DCreature::SaveDamage(Archive& archive)
 	archive << Damage->NumCuts;
 	for (i = 0; i < Damage->NumCuts; i++)
 	{
-		archive << *(unsigned long*)&Damage->Cuts[i];
+		archive << ARCHIVE_ULONG_REF(Damage->Cuts[i]);
 	}
 	archive << Damage->NumBruises;
 	for (i = 0; i < Damage->NumBruises; i++)
 	{
-		archive << *(unsigned long*)&Damage->Bruises[i];
+		archive << ARCHIVE_ULONG_REF(Damage->Bruises[i]);
 	}
 }
 
@@ -1023,12 +1023,12 @@ void LH3DCreature::LoadDamage(Archive& archive)
 	archive >> Damage->NumCuts;
 	for (i = 0; i < Damage->NumCuts; i++)
 	{
-		archive >> *(unsigned long*)&Damage->Cuts[i];
+		archive >> ARCHIVE_ULONG_REF(Damage->Cuts[i]);
 	}
 	archive >> Damage->NumBruises;
 	for (i = 0; i < Damage->NumBruises; i++)
 	{
-		archive >> *(unsigned long*)&Damage->Bruises[i];
+		archive >> ARCHIVE_ULONG_REF(Damage->Bruises[i]);
 	}
 }
 
@@ -3863,10 +3863,10 @@ void LH3DCreature::DoStaticAction()
 		LHPoint vomPoint;
 		GetVomPoint(&vomPoint);
 		LH3DColor      colour;
-		unsigned long  specular;
+		LH3DColorWord  specular;
 		const LHPoint* objectPos = &Get3DObject()->matrix.GetPos();
-		LH3DIsland::GetColorAndSpecular(objectPos, (unsigned long*)&colour, &specular);
-		specular = LH3DIsland::GetFogValue(objectPos, specular, (unsigned long*)&colour);
+		LH3DIsland::GetColorAndSpecular(objectPos, (LH3DColorWord*)&colour, &specular);
+		specular = LH3DIsland::GetFogValue(objectPos, specular, (LH3DColorWord*)&colour);
 		for (int i = 0; i < 12; i++)
 		{
 			LHPoint   velocity(GRand::LocalRand(100) * spread - offset, -(GRand::LocalRand(100) * spread),
@@ -3880,7 +3880,7 @@ void LH3DCreature::DoStaticAction()
 			vomit.g = colour.g * tint.g / 255;
 			vomit.r = colour.r * tint.r / 255;
 			vomit.a = colour.a * tint.a / 255;
-			AddLiquidParticle(vomPoint, velocity, *(unsigned long*)&vomit, Size1 * 0.2f, 0);
+			AddLiquidParticle(vomPoint, velocity, *(LH3DColorWord*)&vomit, Size1 * 0.2f, 0);
 		}
 	}
 }
@@ -6428,8 +6428,8 @@ void LH3DCreature::DrawFightSparkles()
 uint32_t LH3DCreature::AddForDrawing()
 {
 	LH3DComplexObject* object = DynamicShadow;
-	LH3DIsland::GetColorAndSpecularWithFog(&object->matrix.GetPos(), (unsigned long*)&object->color,
-	                                       (unsigned long*)&object->specular);
+	LH3DIsland::GetColorAndSpecularWithFog(&object->matrix.GetPos(), (LH3DColorWord*)&object->color,
+	                                       (LH3DColorWord*)&object->specular);
 	// TODO: LH3DObject::g_selected_px/g_selected_py (BW1W120 00ea1ac8/00ea1acc) are saved, replaced by
 	// special_jc_x/special_jc_y around the bounding box check, and restored here. Declaring the two static members in
 	// LH3DObject.h renumbers the static initialisers of Object.cpp and WorldRoom.cpp (both matching), so the uses stay
@@ -6596,7 +6596,7 @@ void LH3DCreature::DrawNow()
 				}
 				else
 				{
-					EyeIntersects[eye + 2].ObtainPointColour(GetMesh(), (unsigned long*)&skin);
+					EyeIntersects[eye + 2].ObtainPointColour(GetMesh(), (LH3DColorWord*)&skin);
 				}
 				unsigned long colour = DynamicShadow->color;
 				LH3DColor     lidColour;

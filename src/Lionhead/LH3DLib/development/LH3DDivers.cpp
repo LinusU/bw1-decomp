@@ -1440,7 +1440,7 @@ void LH3DExtraDotLight::Draw()
 		LandCell*          cell = LH3DIsland::GetCell(light->X, light->Z);
 		if (cell != NULL)
 		{
-			*(unsigned long*)cell = (*(unsigned long*)cell & 0xff000000) | light->Color;
+			*(LH3DColorWord*)cell = (*(LH3DColorWord*)cell & 0xff000000) | light->Color;
 		}
 	}
 }
@@ -1452,7 +1452,7 @@ void LH3DExtraDotLight::Clear()
 		LandCell* cell = LH3DIsland::GetCell(g_list[lightIndex].X, g_list[lightIndex].Z);
 		if (cell != NULL)
 		{
-			*(unsigned long*)cell = cell->SaveColor << 24;
+			*(LH3DColorWord*)cell = cell->SaveColor << 24;
 		}
 	}
 }
@@ -2349,7 +2349,7 @@ void __fastcall DrawLightLikeHand(float x, float z, uint8_t* light, long size, f
 
 static inline void ClearCell(LandCell* cell)
 {
-	*(unsigned long*)cell = 0;
+	*(LH3DColorWord*)cell = 0;
 	cell->darkness = cell->SaveColor;
 }
 
