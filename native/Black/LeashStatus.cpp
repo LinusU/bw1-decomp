@@ -1,0 +1,22 @@
+// Native, non-matching implementations of GLeashStatus functions that upstream has not decompiled yet.
+#include <Black/LeashStatus.h>
+
+// BW1W120 inlined BW1M119 inlined
+GLeashStatus::GLeashStatus()
+{
+	SetToZero();
+}
+
+// BW1W120 005e6940 BW1M119 01384450
+void GLeashStatus::SetToZero()
+{
+	Activated = false;
+	LeashWorks = true;
+	LeashType = (LEASH_TYPE)2;
+	AppliedForce = 0;
+	ObjectAttachedTo = NULL;
+	HalfLeashLength = 0;
+	LeashLength = 0;
+	InterfaceStatus = NULL;
+	field_0x34 = 0;
+}
