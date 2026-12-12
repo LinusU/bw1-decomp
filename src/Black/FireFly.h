@@ -88,6 +88,11 @@ public:
 	// BW1W120 0052a340 BW1M119 010deac0
 	FireFly();
 
+	// BW1W120 00ccfbac
+	static float SpellRewardProbabilities[MAGIC_TYPE_LAST];
+	// BW1W120 00ccfb04
+	static float SpellRewardCumulativeProbabilities[MAGIC_TYPE_LAST];
+
 	// BW1W120 0052b630 BW1M119 010dc9e0
 	static void SetSpellRewardProbability(MAGIC_TYPE type, float probability);
 	// BW1W120 0052b670 BW1M119 010dc900
