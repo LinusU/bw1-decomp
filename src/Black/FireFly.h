@@ -18,6 +18,16 @@ struct LH3DSprite;
 class LHOSFile;
 class PhysicsObject;
 
+#define FIREFLY_FLAG_HIDING 0x1
+
+enum FIREFLY_STATE
+{
+	FIREFLY_STATE_HIDDEN = 0,
+	FIREFLY_STATE_MILLING = 1,
+	FIREFLY_STATE_GOING_TO_HIDE = 2,
+	FIREFLY_STATE_GOING_TO_MILL = 3,
+};
+
 class FireFly : public Object
 {
 public:
@@ -27,25 +37,28 @@ public:
 	static void OnClearMap();
 	// BW1W120 0052b7a0 BW1M119 0107fcb0
 	static void ProcessAll();
-	// BW1W120 null BW1M119 010dcc30
+	// BW1W120 0052b4c0 BW1M119 010dcc30
 	static void SendAllHome();
-	// BW1W120 null BW1M119 010dcf00
+	// BW1W120 0052b350 BW1M119 010dcf00
 	static void SendAllOut();
-	// BW1W120 null BW1M119 010dd200
+	// BW1W120 0052b200 BW1M119 010dd200
 	static void SendAllOutOnce();
 
 	LHListNode<FireFly> next;
 	LH3DSprite*         sprite;
-	uint32_t            field_0x5c;
-	MapCoords           field_0x60;
-	MapCoords           field_0x6c;
-	MapCoords           field_0x78;
+	uint32_t            State;
+	MapCoords           HidePos;
+	MapCoords           MillPos;
+	MapCoords           PreviousPos;
 	uint8_t             field_0x84[0xc];
 	uint32_t            field_0x90;
 	uint32_t            field_0x94;
-	uint32_t            field_0x98;
-	float               field_0x9c[0x9];
-	uint8_t             field_0xc0;
+	float               Progress;
+	float               MoveDuration;
+	float               Speed;
+	float               field_0xa4;
+	float               Phases[6];
+	uint8_t             Flags;
 
 	// Override methods
 
@@ -112,7 +125,7 @@ public:
 	void GoHideAtPos(const MapCoords& pos);
 	// BW1W120 0052a950 BW1M119 010ddf80
 	void GoMillAtPos(const MapCoords& pos);
-	// BW1W120 null BW1M119 010dd590
+	// BW1W120 0052af90 BW1M119 010dd590
 	void ProcessFly();
 	// BW1W120 null BW1M119 010dd940
 	void UpdateDrawPos();
