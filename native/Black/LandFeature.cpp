@@ -1,14 +1,26 @@
 // Native implementation of the land texture change requests that upstream has not decompiled yet.
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 
+#include <Black/Game.h>
 #include <Black/Game3DObject.h>
 #include <Black/LandFeature.h>
 #include <Black/MapCoords.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Black/Object.h>
+#include <Black/Waterfall.h>
+
+// BW1W120 00bf34e0
+bool32_t GWaterfall::DesignedWaterFallNeedsReset = true;
+
+#define DESIGNED_WATERFALL_NO_LAND_NUMBER 74
+#define DESIGNED_WATERFALL_LAND_NUMBER_3  3
+#define DESIGNED_WATERFALL_LAND_NUMBER_4  4
 
 namespace
 {
+// BW1W120 00bf34e4
+long DesignedWaterFallLandNumber = DESIGNED_WATERFALL_NO_LAND_NUMBER;
+
 const float UNIT_SCALE = 1.0f;
 const float NO_ROTATION = 0.0f;
 const float METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
@@ -88,4 +100,17 @@ float LandFeature::GetNearClipping()
 		return HIGH_NEAR_CLIPPING;
 	}
 	return height_above_land * NEAR_CLIPPING_PER_METRE + UNDERGROUND_NEAR_CLIPPING;
+}
+
+// Only the lands without a designed waterfall are native so far.
+// BW1W120 005e3770 BW1M119 01019300
+void DesignedWaterFall()
+{
+	long land_number = GGame::g_game->LandNumber;
+	GWaterfall::DesignedWaterFallNeedsReset = false;
+	DesignedWaterFallLandNumber = land_number;
+	if (land_number == DESIGNED_WATERFALL_LAND_NUMBER_3 || land_number == DESIGNED_WATERFALL_LAND_NUMBER_4)
+	{
+		BW1_UNIMPLEMENTED("DesignedWaterFall of lands 3 and 4");
+	}
 }
