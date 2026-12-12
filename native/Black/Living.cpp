@@ -4,12 +4,21 @@
 #include <Black/Game3DObject.h>
 #include <Black/LivingInfo.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Black/GroupBehaviour.h>
+#include <Black/DataPath.h>
+#include <Black/ScriptedCamera.h>
+#include <Lionhead/LH3DLib/development/LH3DWay.h>
 
 #include <Black/DanceGroup.h>
 #include <Black/Flock.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
+#include <Black/Footpath.h>
+#include <Black/FootpathNode.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/Landscape.h>
 #include <Black/Rand.h>
+#include <Black/SoundTag.h>
 #include <Black/Reaction.h>
 #include <Black/Utils.h>
 #include <Black/Villager.h>
@@ -358,3 +367,193 @@ bool32_t Living::Dead()
 	return 5;
 }
 
+
+// BW1W120 005ecc20
+bool32_t Living::IsBeingUsedInTheDanceEditor()
+{
+	if (!IsDancing() || dance_group.Get() == NULL)
+		return false;
+	return dynamic_cast<DanceEditState*>(dance_group->behaviour) != NULL;
+}
+
+// BW1W120 005ee520
+float Living::GetWalkPathPercentage()
+{
+	return data_path->Frame / (float)data_path->scripted_camera->PositionRunning->way->NumFrames;
+}
+
+// BW1W120 005ec4d0
+bool32_t Living::BeingEaten()
+{
+	if (--TurnsUntilNextStateChange == 0)
+	{
+		TurnsUntilNextStateChange = 0x32;
+		if (Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE)
+		{
+			PlayAnimThenSetState(VILLAGER_STATE_LANDED, 1);
+			return true;
+		}
+		SetLife(0.0f);
+		PlayAnimThenSetState(VILLAGER_STATE_DEAD, 1);
+	}
+	return true;
+}
+
+// BW1W120 005ed370
+bool32_t Living::HasSunk()
+{
+	if (!IsAvailable())
+		return false;
+	GInterfaceStatus* dropper = GetInterfaceStatusWhoLastDroppedMe();
+	if (dropper != NULL)
+		dropper->GetPlayer()->ConsiderMakingCreatureMimicPlayer(dropper, DETECTED_PLAYER_ACTION_THROW_IN_THE_SEA, this,
+		                                                        (MAGIC_TYPE)0);
+	SetDying();
+	SetTopState(VILLAGER_STATE_DEAD);
+	ToBeDeleted(0);
+	return true;
+}
+
+// BW1W120 006e44a0
+void Living::SetReactionDoneWhen(REACTION reaction)
+{
+	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+	{
+		if (node->payload->ReactionType == reaction)
+		{
+			node->payload->GameTurn = GGame::g_game->data.GameTurn;
+			return;
+		}
+	}
+	ReactionDoneWhen* entry = NEW(462) ReactionDoneWhen;
+	entry->ReactionType = reaction;
+	entry->GameTurn = GGame::g_game->data.GameTurn;
+
+	uint32_t                      count = 0;
+	LHLinkedNode<ReactionDoneWhen*>* last = NULL;
+	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+	{
+		last = node;
+		count++;
+	}
+	if (count >= 3)
+	{
+		LHLinkedNode<ReactionDoneWhen*>* oldest = reaction_done_when.Head.Get();
+		reaction_done_when.Head.Set(oldest->next.Get());
+		delete oldest->payload;
+		delete oldest;
+	}
+	LHLinkedNode<ReactionDoneWhen*>* node = NEW(134) LHLinkedNode<ReactionDoneWhen*>(entry, NULL);
+	if (count == 0)
+		reaction_done_when.Head.Set(node);
+	else
+		last->next.Set(node);
+}
+
+// BW1W120 005ecb10
+void Living::SetStateAnim()
+{
+	int anim = GetAnimId();
+	if (anim < 0)
+		return;
+	LH3DAnim* packed = LH3DAnim::GetPackedAnim(anim);
+	if (packed != Game3dObject->GetCurrentAnim())
+	{
+		Game3dObject->SetCurrentAnim(packed);
+		Game3dObject->SetCurrentCycleTime(0);
+		if (data_for_script_remind != NULL)
+			data_for_script_remind->OverrideAnim = anim;
+	}
+}
+
+// BW1W120 inlined
+void Living::SetAnim(int anim)
+{
+	SetAnim(GetAnimId(), anim);
+}
+
+// BW1W120 inlined
+void Living::SetAnim(int anim, int flags)
+{
+	if (anim < 0)
+		return;
+	LH3DAnim* packed = LH3DAnim::GetPackedAnim(anim);
+	if (packed != Game3dObject->GetCurrentAnim())
+	{
+		Game3dObject->SetCurrentAnim(packed);
+		if (flags && !IsDancing())
+			Game3dObject->SetCurrentCycleTime(0);
+	}
+}
+
+// BW1W120 inlined
+float Living::CalculateDesireChangeByDistance(Object* object, float max_distance)
+{
+	return CalculateDesireChangeByDistance(object->Pos, max_distance);
+}
+
+// BW1W120 inlined
+float Living::CalculateDesireChangeByDistance(const MapCoords& pos, float max_distance)
+{
+	return CalculateDesireChangeByDistance(GUtils::GetDistanceInMetres(Pos, pos), max_distance);
+}
+
+// BW1W120 005ec1e0
+void Living::GetFinalDestPos(MapCoords* out)
+{
+	if (footpath != NULL && footpath_node != NULL &&
+	    footpath->GetEndNonHiddenNode(*out, (status & LIVING_STATUS_FOOTPATH_BACKWARDS) != 0) != NULL)
+		return;
+	*out = *GetDestPos();
+}
+
+// BW1W120 005edd20
+bool32_t Living::SetupMoveToOnFootpath(GameThingWithPos& dest, const MapCoords& coords, uint8_t state)
+{
+	if (Pos == dest.GetArrivePos() && !(coords == Pos))
+		return SetupMoveToWithHug(coords, state);
+	dest.UseFootpathIfNecessary(this, coords, state);
+	return 0;
+}
+
+// BW1W120 005ee090
+bool32_t Living::ExitMoveOnPath(uint8_t state)
+{
+	if (footpath_node != NULL)
+	{
+		footpath_node->followers.Remove(this);
+		footpath_node = NULL;
+	}
+	circle_hug_info.Reset(this);
+	return true;
+}
+
+// BW1W120 005ed010
+bool32_t Living::PosWithinDomain(const MapCoords& pos, float scale)
+{
+	if (flock.Get() == NULL)
+		return false;
+	float distance = GUtils::GetDistanceInMetres(GetDomainCentrePos(), &pos);
+	return !((float)GetDomainRadius() * scale < distance);
+}
+
+// BW1W120 005ed2f0
+void Living::GetBoundingSphere(LHPoint& centre, float& radius)
+{
+	float half_height = GetHeight() * 0.5f;
+	float half_radius = Get2DRadius() * 0.5f;
+	radius = (float)sqrt(half_radius * half_radius + half_height * half_height);
+	centre.y = LH3DIsland::GetAltitude(Pos) + Pos.altitude + half_height;
+	centre.x = (float)Pos.x * (10.0f / 65536.0f);
+	centre.z = (float)Pos.z * (10.0f / 65536.0f);
+}
+
+// BW1W120 005ec340
+bool32_t Living::MoveByTeleport(const MapCoords& coords)
+{
+	SoundTag::Create(Pos, LH_SAMPLE_G_SPELLTELEPORTENERGISEGO, false, 2, 0, false, true, AUDIO_SFX_BANK_TYPE_IN_GAME,
+	                 0);
+	SoundTag::Create(coords, LH_SAMPLE_G_SPELLTELEPORTENERGISEARRIVE, false, 2, 0, false, true,
+	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
+	return MoveMapObject(coords);
+}
