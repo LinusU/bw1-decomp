@@ -2,6 +2,8 @@
 // defined yet.
 #include <Black/InfluenceInfo.h>
 
+#include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+
 #include <Black/CameraExclusion.h>
 #include <Black/Citadel.h>
 #include <Black/Game.h>
@@ -244,4 +246,63 @@ void InfluenceRing::ProcessRings()
 		next = ring->next.Get();
 		ring->Process();
 	}
+}
+
+// BW1W120 005cd760 BW1M119 011061e0
+InfluenceRing::InfluenceRing(const MapCoords& coords, GPlayer* ring_player, float radius, int anti)
+{
+	Pos = coords;
+	player = ring_player;
+	Influence = radius;
+	field_0x3c = anti;
+	GGame::g_game->GameLists.InfluenceRingList.AddToFirst(this);
+}
+
+// BW1W120 005cd800 BW1M119 01105fd0
+InfluenceRing::InfluenceRing(GameThingWithPos* thing, GPlayer* ring_player, float radius, int anti)
+{
+	info.Set(thing);
+	Pos = thing->Pos;
+	player = ring_player;
+	Influence = radius;
+	field_0x3c = anti;
+	GGame::g_game->GameLists.InfluenceRingList.AddToFirst(this);
+}
+
+// BW1W120 005cd9d0 BW1M119 01105ad0
+InfluenceRing* InfluenceRing::Create(const MapCoords& coords, GPlayer* player, float radius, int anti)
+{
+	return NEW(0x19a) InfluenceRing(coords, player, radius, anti);
+}
+
+// BW1W120 005cd990 BW1M119 01105bb0
+InfluenceRing* InfluenceRing::Create(GameThingWithPos* thing, GPlayer* player, float radius, int anti)
+{
+	return NEW(0x190) InfluenceRing(thing, player, radius, anti);
+}
+
+// BW1W120 005cd8a0 BW1M119 01105da0
+void InfluenceRing::ToBeDeleted(int delete_now)
+{
+	LHListHead<InfluenceRing>& list = GGame::g_game->GameLists.InfluenceRingList;
+	if (list.head == this)
+	{
+		list.head = next.Get();
+		list.count--;
+		next.Set(NULL);
+	}
+	else
+	{
+		for (InfluenceRing* ring = list.head; ring != NULL; ring = ring->next.Get())
+		{
+			if (ring->next.Get() == this)
+			{
+				ring->next.Set(next.Get());
+				list.count--;
+				next.Set(NULL);
+				break;
+			}
+		}
+	}
+	GameThingWithPos::ToBeDeleted(delete_now);
 }
