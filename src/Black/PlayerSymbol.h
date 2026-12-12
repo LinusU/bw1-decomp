@@ -8,6 +8,9 @@ struct PlayerProfile;
 class LH3DSurfDesc;
 struct LH3DTexture;
 
+#define PLAYER_SYMBOL_COUNT           16
+#define PLAYER_SYMBOL_COMPRESSED_SIZE 0x800
+
 class PlayerSymbol
 {
 public:
@@ -15,6 +18,8 @@ public:
 	static LH3DTexture* TattooTexture;
 	// BW1W120 00d19c3c
 	static LH3DTexture* SymbolsTexture;
+	// BW1W120 00d19c48
+	static unsigned char* SymbolPixels[PLAYER_SYMBOL_COUNT];
 
 	// BW1W120 005de5e0 BW1M119 0137b600
 	static void Open();
@@ -22,6 +27,8 @@ public:
 	static void CloseOnce();
 	// BW1W120 005de8b0 BW1M119 0137b500
 	static void Close();
+	// BW1W120 005de8c0
+	static void CompressSymbol(unsigned char* data, int symbol);
 	// BW1W120 005de900 BW1M119 0137b2a0
 	static void UncompressBlock(LH3DSurfDesc* surface, long block, unsigned char* data);
 	// BW1W120 005def00 BW1M119 0137a500

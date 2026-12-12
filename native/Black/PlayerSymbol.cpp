@@ -12,7 +12,6 @@
 
 #include <Black/Game.h>
 
-#define PLAYER_SYMBOL_COUNT              16
 #define PLAYER_SYMBOLS_PER_ROW           4
 #define PLAYER_SYMBOL_SIZE               64
 #define PLAYER_SYMBOL_PIXELS             (PLAYER_SYMBOL_SIZE * PLAYER_SYMBOL_SIZE)
@@ -32,7 +31,6 @@ void LoadBMPSymbol(HBITMAP__* bitmap, unsigned char* pixels);
 
 static LH3DTexture*  OriginalSymbolTexture = NULL;
 static int           OpenSymbolCount = 0;
-static unsigned char* SymbolPixels[PLAYER_SYMBOL_COUNT];
 
 static void* AllocZeroed(long size)
 {
@@ -47,6 +45,21 @@ static void SaveZeroedFile(char* path, long size)
 	void* data = AllocZeroed(size);
 	LHSaveData(path, data, size, NULL);
 	LH3DMem::Free(data);
+}
+
+unsigned char* PlayerSymbol::SymbolPixels[PLAYER_SYMBOL_COUNT];
+
+// BW1W120 005de8c0
+void PlayerSymbol::CompressSymbol(unsigned char* data, int symbol)
+{
+	unsigned char* source = SymbolPixels[symbol];
+	if (source == NULL)
+		return;
+	for (int i = 0; i < PLAYER_SYMBOL_COMPRESSED_SIZE; i++)
+	{
+		*data++ = (source[1] & 0xf0) | (source[0] >> 4);
+		source += 2;
+	}
 }
 
 // BW1W120 005de2f0 BW1M119 0137c120
