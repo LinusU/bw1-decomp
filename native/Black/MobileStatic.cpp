@@ -188,3 +188,11 @@ void GBaseOnly::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	next = AllBases.Get();
 	AllBases.Set(this);
 }
+
+// BW1W120 00609540 BW1M119 013c6740
+void GBaseOnly::Draw()
+{
+	Game3dObject = BaseDrawObject;
+	PlaceBaseDrawObject(Pos);
+	BaseDrawObject->AddForDrawing(this);
+}
