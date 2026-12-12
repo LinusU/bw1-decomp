@@ -291,3 +291,6 @@ void GInterfaceStatus::UpdateHandInfo(const MapCoords& coords, const LHPoint& po
 	HandMoveTime = 0;
 	HandMoveStart = ReportedHandPos;
 }
+
+// BW1W120 005dc600 BW1M119 01017560
+void GInterfaceStatus::DebugText(int param_1) {}
