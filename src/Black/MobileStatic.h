@@ -169,14 +169,14 @@ public:
 	// BW1W120 0055d6f0 BW1M119 01164640
 	MobileStatic() : Parent(NULL) {}
 	// BW1W120 00608710 BW1M119 013c8c20
-	MobileStatic(const MapCoords& coords, const GMobileStaticInfo* info, Object* param_3, float param_4, float param_5);
+	MobileStatic(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent, float y_angle, float scale);
 
 	// BW1W120 00608770 BW1M119 013c88d0
 	static MobileStatic* Create(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent, GPlayer* player,
 	                            float y_angle, float scale);
 	// BW1W120 00608840 BW1M119 013c8700
 	static MobileStatic* Create(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent, GPlayer* player,
-	                            float y_angle, float scale, float x_angle, float z_angle);
+	                            float x_angle, float y_angle, float z_angle, float scale);
 };
 
 class GBaseOnly : public Object
