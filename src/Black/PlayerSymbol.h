@@ -39,6 +39,8 @@ public:
 	static void UncompressBlock(LH3DSurfDesc* surface, long block, unsigned char* data);
 	// BW1W120 005def00 BW1M119 0137a500
 	static void CreateFinalTextureSymbols();
+	// BW1W120 005e15b0 BW1M119 inlined
+	static void UpdateComputerSymbol(int player_number, int symbol);
 	// BW1W120 005de2f0 BW1M119 0137c120
 	static void OpenOnce();
 	// BW1W120 005dea60 BW1M119 0137a7f0
