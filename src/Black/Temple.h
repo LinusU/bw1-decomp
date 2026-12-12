@@ -95,6 +95,8 @@ struct Temple
 	void ProcessMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
 	// BW1W120 00794830 BW1M119 0153f3f0
 	void ProcessKey(LH_KEY key, unsigned short modifier);
+	// BW1W120 00794a00 BW1M119 0153f060
+	void CalculateTooltipsInsideCitadel(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align);
 	// BW1W120 00794a20 BW1M119 0153f010
 	bool StartScript(unsigned long challenge_id);
 	// BW1W120 00794970 BW1M119 0153f230

@@ -83,3 +83,11 @@ void Temple::CloseEngine()
 	FadeColour = LH3DColor(0xffffffff);
 	FadeCount = 0;
 }
+
+void Temple::CalculateTooltipsInsideCitadel(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align)
+{
+	if (ActiveRoom != NULL)
+	{
+		ActiveRoom->CalculateTooltipsInsideCitadel(action, text, align);
+	}
+}
