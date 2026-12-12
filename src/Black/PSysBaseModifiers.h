@@ -19,6 +19,10 @@ class PropertyList;
 class PSysManager;
 class TEventCondition;
 
+// AtomCollectionModifier::Flags bits set by the rules that create atoms.
+#define ATOM_COLLECTION_MODIFIER_CREATES_INITIAL_ATOMS 0x2
+#define ATOM_COLLECTION_MODIFIER_CREATES_ATOMS         0x4
+
 class AtomCollectionModifier : public Persistent
 {
 public:
