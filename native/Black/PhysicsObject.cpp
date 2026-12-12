@@ -80,3 +80,13 @@ void PhysicsObject::GameTurnUpdate()
 		}
 	}
 }
+
+// Only the empty case is native so far; drawing physics objects below the water traps.
+// BW1W120 00646fe0 BW1M119 01092110
+void PhysicsObject::DrawAllUnderWater()
+{
+	if (PhysicsObjectCount > 0 || PredictionActive)
+	{
+		bw1_trap_missing_function("PhysicsObject::DrawAllUnderWater drawing of physics objects [BW1W120 00646fe0]");
+	}
+}
