@@ -5,6 +5,7 @@
 #include <Black/Game.h>
 #include <Black/MaxFloat.h>
 #include <Black/Town.h>
+#include <LHALL/Released/Headers/LH3DDivers.h> /* For class FishRush */
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
@@ -135,4 +136,26 @@ void FishFarm::SetMapChild(Object* child, MapCell* cell)
 			return;
 		}
 	}
+}
+
+// BW1W120 0052d130 BW1M119 01061af0
+uint32_t FishFarm::Process()
+{
+	if (GGame::g_game->data.GetGameTurn() % static_cast<const GFishFarmInfo*>(info)->FishRegrowthInterval == 0)
+	{
+		field_0x90[1] += 1.0f;
+	}
+	if (field_0x90[1] < 0.0f)
+	{
+		field_0x90[1] = 0.0f;
+	}
+	else if (GetFoodValue(FOOD_TYPE_RESOURCE) < field_0x90[1])
+	{
+		field_0x90[1] = GetFoodValue(FOOD_TYPE_RESOURCE);
+	}
+	if (field_0x88 != NULL)
+	{
+		((FishRush*)field_0x88)->Density = field_0x90[1] / GetFoodValue(FOOD_TYPE_RESOURCE);
+	}
+	return true;
 }
