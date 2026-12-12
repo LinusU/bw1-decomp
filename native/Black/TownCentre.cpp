@@ -12,6 +12,8 @@
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 
+static const uint32_t TOWN_CENTRE_SPECIAL_POS_TOTEM = 6;
+
 // BW1W120 00743b10 BW1M119 01565160
 void TownCentre::SetToZero()
 {
@@ -71,6 +73,16 @@ bool TownCentre::CreateTotemIfNecessary()
 		totem_statue = TotemStatue::Create(this);
 	}
 	return totem_statue.Get() != NULL;
+}
+
+// BW1W120 00743f20 BW1M119 015646c0
+MapCoords* TownCentre::GetTotemPos(MapCoords* coords)
+{
+	MapCoords pos;
+	pos.Clear();
+	GetSpecialPos(TOWN_CENTRE_SPECIAL_POS_TOTEM, &pos);
+	*coords = pos;
+	return coords;
 }
 
 // BW1W120 00743e80 BW1M119 01564790
