@@ -27,6 +27,9 @@ static const int TEMPORARY_RESOURCE_STORE_POT_COUNT = 2;
 // How often, in game turns, the town reassigns its worshippers.
 static const uint32_t WORSHIPPER_ASSIGN_TURNS = 10;
 
+// A desire trigger of zero stands for this one.
+static const float MINIMUM_VILLAGER_DESIRE_TRIGGER = 0.001f;
+
 // Game turns between shuffles of one town are offset by this many per town ID.
 static const uint32_t TOWN_SHUFFLE_ID_SPREAD = 20;
 
@@ -558,4 +561,43 @@ void TownDesireFlags::Draw()
 	{
 		Game3dObject->AddForDrawing(this);
 	}
+}
+
+// Whether the villager can do something that satisfies one of the town's desires that is strong enough. The
+// desires are tried from the strongest, and the search stops at the first that is no longer above its trigger.
+// BW1W120 00745ff0 BW1M119 010789f0
+bool32_t TownDesire::CheckVillagerNeededForTownDesire(Villager* villager, float trigger)
+{
+	if (trigger == 0.0f)
+	{
+		trigger = MINIMUM_VILLAGER_DESIRE_TRIGGER;
+	}
+	bool32_t is_child = villager->IsChild();
+	for (uint32_t desire = 0; desire < TOWN_DESIRE_INFO_LAST; desire++)
+	{
+		GTownDesireInfo* info = sorts[desire].GetInfo();
+		float            threshold = trigger + info->DesireTriggersVillagerAction;
+		if (threshold >= 1.0f)
+		{
+			threshold = 1.0f;
+		}
+		DesireFunctions* functions = info->GetDesireFunctions();
+		if (is_child && !functions->AllowChildren)
+		{
+			continue;
+		}
+		if (functions->CheckSatisfyDesire == NULL)
+		{
+			continue;
+		}
+		if (GetTemporaryDesireVillagerModification((TOWN_DESIRE_INFO)desire) * sorts[desire].Desire <= threshold)
+		{
+			return false;
+		}
+		if ((villager->*functions->CheckSatisfyDesire)() == 1)
+		{
+			return true;
+		}
+	}
+	return false;
 }
