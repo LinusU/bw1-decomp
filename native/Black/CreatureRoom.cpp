@@ -3,6 +3,9 @@
 
 #include <Black/Game.h>
 #include <Black/Temple.h>
+#include <Lionhead/LH3DLib/development/ScriptedScreenShot.h>
+
+extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 void CreatureRoom::Clear()
 {
@@ -31,4 +34,14 @@ void CreatureRoom::UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message)
 void CreatureRoom::UpdateKeyboard(LH_KEY key, uint16_t modifiers)
 {
 	TempleRoom::UpdateKeyboard(key, modifiers);
+}
+
+// Saving the screen shot as a JPEG is not native yet, so only the case of no screen shot waiting is.
+// BW1W120 007899f0 BW1M119 01093ca0
+void CreatureRoom::ProcessScreenShot()
+{
+	if (ScriptedScreenShot::g_b_fullscreen_ready == true)
+	{
+		bw1_trap_missing_function("CreatureRoom::ProcessScreenShot saving a JPEG [BW1W120 007899f0]");
+	}
 }
