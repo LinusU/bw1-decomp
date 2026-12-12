@@ -332,6 +332,8 @@ public:
 	void UpdateAllLeashes();
 	// BW1W120 005d2250 BW1M119 010768d0
 	void UpdateInterfaceCollide();
+	// BW1W120 005d8320 BW1M119 010935d0
+	void UpdateCollideImmersion();
 	// BW1W120 005d9a20 BW1M119 01074d60
 	void ProcessMessageBuffer();
 	// BW1W120 005d9bc0 BW1M119 01096580

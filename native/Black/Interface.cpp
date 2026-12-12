@@ -4,6 +4,8 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
+
 #include <Black/ControlHand.h>
 #include <Black/Game.h>
 #include <Black/GestureSystem.h>
@@ -1100,4 +1102,38 @@ void GInterface::UpdateHandRenderCollide()
 	interface_collide.leash = Collide.leash;
 	interface_collide.LeashDistance = Collide.LeashDistance;
 	interface_collide.ValidateObject();
+}
+
+// Moves the leashes of everybody who is holding one. Only the case of nobody holding one is native so far.
+// BW1W120 005d9130 BW1M119 01033f60
+void GInterface::UpdateAllLeashes()
+{
+	GGame* game = GGame::g_game;
+
+	GPlayer* player = NULL;
+	while ((player = game->GetNextPlayer(player)) != NULL)
+	{
+		GInterfaceStatus* interface_status = NULL;
+		while ((interface_status = player->GetNextInterfaceStatus(interface_status)) != NULL)
+		{
+			if (interface_status->LeashStatus->Activated && player->GetCreature() != NULL)
+			{
+				bw1_trap_missing_function("GInterface::UpdateAllLeashes with a held leash [BW1W120 005d9130]");
+			}
+		}
+	}
+
+	if (game->MyInterface()->ActionState == INTERFACE_ACTION_STATE_LEASH_INTERACT)
+	{
+		bw1_trap_missing_function("GInterface::UpdateAllLeashes while interacting with a leash [BW1W120 005d9130]");
+	}
+}
+
+// Runs after the frame is drawn, which is when the positions of the creature's body are up to date.
+// BW1W120 005ceab0 BW1M119 0107ff30
+void GInterface::PostDrawProcess()
+{
+	UpdateAllLeashes();
+	UpdateInterfaceCollide();
+	UpdateCollideImmersion();
 }

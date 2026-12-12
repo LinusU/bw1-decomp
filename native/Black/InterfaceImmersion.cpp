@@ -27,3 +27,6 @@ bool32_t GInterface::IsImmersionPlaying(IMMERSION_EFFECT_TYPE type)
 {
 	return false;
 }
+
+// BW1W120 005d8320 BW1M119 010935d0
+void GInterface::UpdateCollideImmersion() {}
