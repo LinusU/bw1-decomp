@@ -87,3 +87,23 @@ void FishFarm::RemoveMapObject()
 	Flags &= ~GAME_THING_WITH_POS_FLAG_IN_MAP;
 }
 
+// BW1W120 0052c980 BW1M119 010e1390
+bool32_t FishFarm::IsObjectInMap()
+{
+	MapCoords pos;
+	uint32_t  index = 0;
+	while (GetNextPos(pos, index))
+	{
+		Object* object = pos.GetFirstObjectFixed();
+		while (object != this)
+		{
+			if (object == NULL)
+			{
+				return false;
+			}
+			object = object->GetMapChild(pos);
+		}
+	}
+	return true;
+}
+
