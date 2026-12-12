@@ -2,6 +2,7 @@
 #include <Black/Flock.h>
 
 #include <Black/Game.h>
+#include <Black/Animal.h>
 #include <Black/Living.h>
 
 // BW1W120 005302e0 BW1M119 010e9370
@@ -113,4 +114,34 @@ MapCoords* Flock::GetFlockPos()
 		return &first->Pos;
 	}
 	return &Pos;
+}
+
+// BW1W120 005304a0 BW1M119 010e8ea0
+Animal* Flock::FindAnimal(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
+                          SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+{
+	for (Members.Current = Members.First; Members.GetCurrent() != NULL; Members.MoveForward())
+	{
+		Living* member = Members.GetCurrent();
+		if (member->IsAnimal() && callback(member, type, subtype))
+		{
+			return (Animal*)member;
+		}
+	}
+	return NULL;
+}
+
+// BW1W120 00530510 BW1M119 010e8d70
+Living* Flock::FindLiving(int(__cdecl* callback)(GameThingWithPos*, SCRIPT_OBJECT_TYPE, uint32_t),
+                          SCRIPT_OBJECT_TYPE type, uint32_t subtype)
+{
+	for (Members.Current = Members.First; Members.GetCurrent() != NULL; Members.MoveForward())
+	{
+		Living* member = Members.GetCurrent();
+		if (callback(member, type, subtype))
+		{
+			return member;
+		}
+	}
+	return NULL;
 }
