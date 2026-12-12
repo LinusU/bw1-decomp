@@ -6,7 +6,12 @@
 #include <Black/Rand.h>
 #include <Black/VillagerInfo.h>
 
+#include <Black/Bubble.h>
 #include <Black/Game.h>
+#include <Black/Game3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DText.h>
+#include <string.h>
+#include <wchar.h>
 #include <Black/SpecialVillagerInfo.h>
 
 #define SPECIAL_VILLAGER_INFO_CAPACITY 0x94
@@ -98,3 +103,96 @@ void GSpecialVillagerInfo::OnClearMap()
 
 // BW1W120 00d9b154
 GSpecialVillagerInfo* GSpecialVillagerInfo::InfoList;
+
+#define SPECIAL_VILLAGER_SPEECH_LENGTH        0x400
+#define SPECIAL_VILLAGER_SPEECH_BUBBLE_WIDTH  250.0f
+#define SPECIAL_VILLAGER_SPEECH_BUBBLE_HEIGHT 175.0f
+#define SPECIAL_VILLAGER_SPEECH_TEXT_SIZE     19.0f
+#define SPECIAL_VILLAGER_SPEECH_SCROLL_POS    1000.0f
+#define SPECIAL_VILLAGER_SPEECH_DISPLAY_TIME  6.0f
+#define SPECIAL_VILLAGER_SPEECH_ABOVE_HEAD    1.5f
+#define SPECIAL_VILLAGER_SPEECH_COLOUR        0xffffffff
+
+namespace
+{
+// BW1W120 00d9c368
+Bubble* SpeechBubble;
+// BW1W120 00d9c36c
+SpecialVillager* Speaker;
+// BW1W120 00d9a954
+wchar_t SpeechText[SPECIAL_VILLAGER_SPEECH_LENGTH];
+
+// BW1W120 0071eee0 BW1M119 inlined
+bool32_t SpeechBubbleCallback(int index, LH3DColor* colour, wchar_t** text, float* scale, GatheringText** font)
+{
+	*(uint32_t*)colour = SPECIAL_VILLAGER_SPEECH_COLOUR;
+	*font = GatheringText::gamefont[GAME_FONT_NEUTRAL];
+	*scale = 1.0f;
+	if (index == 0)
+	{
+		*text = SpeechText;
+		return true;
+	}
+	return false;
+}
+
+// BW1W120 0071ef40 BW1M119 inlined
+bool32_t __stdcall SpeechBubbleCallbackStub(int index, unsigned long user, LH3DColor* colour, wchar_t** text,
+                                            float* scale, GatheringText** font)
+{
+	if (user != 0)
+	{
+		return SpeechBubbleCallback(index, colour, text, scale, font);
+	}
+	return false;
+}
+} // namespace
+
+// BW1W120 0071ef70 BW1M119 0114f7f0
+void SpecialVillager::MakeHimSpeak(wchar_t* text)
+{
+	if (text != NULL)
+	{
+		Speaker = this;
+		wcsncpy(SpeechText, text, SPECIAL_VILLAGER_SPEECH_LENGTH - 1);
+		if (SpeechBubble == NULL)
+		{
+			SpeechBubble = NEW(50) Bubble();
+		}
+		SpeechBubble->Font = GatheringText::gamefont[GAME_FONT_NEUTRAL];
+		SpeechBubble->SetDefaultSizes(SPECIAL_VILLAGER_SPEECH_BUBBLE_WIDTH, SPECIAL_VILLAGER_SPEECH_BUBBLE_HEIGHT,
+		                              SPECIAL_VILLAGER_SPEECH_TEXT_SIZE);
+		SpeechBubble->ScrollPos = SPECIAL_VILLAGER_SPEECH_SCROLL_POS;
+		SpeechBubble->TextHeight = 0.0f;
+		SpeechBubble->DisplayTime = SPECIAL_VILLAGER_SPEECH_DISPLAY_TIME;
+		SpeechBubble->DistanceAlpha = 1.0f;
+		SpeechBubble->Near.FadeDistance = 1.0f;
+		return;
+	}
+	if (Speaker == this)
+	{
+		Speaker = NULL;
+		if (SpeechBubble != NULL)
+		{
+			delete SpeechBubble;
+			SpeechBubble = NULL;
+		}
+	}
+}
+
+// BW1W120 0071f3d0 BW1M119 0102ff00
+void SpecialVillager::Draw()
+{
+	Villager::Draw();
+	if (SpeechBubble != NULL && Speaker == this && Game3dObject != NULL)
+	{
+		LHPoint position = Game3dObject->matrix.GetPos();
+		position.y += SPECIAL_VILLAGER_SPEECH_ABOVE_HEAD;
+		SpeechBubble->UpdateAndDraw(SpeechBubbleCallbackStub, (unsigned long)this, position, NULL, 0);
+		if (SpeechBubble->DisplayTime <= 0.0f ||
+		    (GameThingWithPos::Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE))
+		{
+			MakeHimSpeak(NULL);
+		}
+	}
+}
