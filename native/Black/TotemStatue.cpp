@@ -67,3 +67,29 @@ TotemStatue* TotemStatue::Create(TownCentre* town_centre)
 	return totem;
 }
 
+// BW1W120 00737d60 BW1M119 0154e980
+void TotemStatue::CallVirtualFunctionsForCreation(const MapCoords&)
+{
+	MapCoords special_pos;
+	Game3dObject = Game3DObject::Create(Get3DType());
+	Game3dObject->SetShadowOnTexture(false);
+	GetWorldMatrix(&Game3dObject->matrix);
+	Game3dObject->scale = GetScale();
+	Game3dObject->y_angle = GetYAngle();
+	Game3dObject->SetMesh(LH3DMesh::GetPackedMesh(GetMesh()), NULL, NULL);
+	Game3dObject->SetDynamicLighting(true);
+	if (Game3dObject->GetSpecialPos(0, special_pos) == 1)
+	{
+		MultiMapFixed::CallVirtualFunctionsForCreation(special_pos);
+		Object::Game3dObject->SetShadowOnTexture(false);
+	}
+	else
+	{
+		InitialiseIsFixedForMapList();
+	}
+	WorshipSpeed2 = zoomer.GetCurrentValue();
+	field_0x90 = WorshipSpeed2;
+	field_0xd4 = 0;
+	field_0x94 = WorshipSpeed2;
+}
+
