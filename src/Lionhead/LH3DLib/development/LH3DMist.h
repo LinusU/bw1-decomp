@@ -28,6 +28,26 @@ public:
 	// BW1W120 007f9560 BW1M119 010b2e10 (LHCombined Release)
 	LH3DMist();
 
+#if defined(BW1_NATIVE)
+	// Destructor
+
+	// BW1W120 007fa890 BW1M119 inlined
+	~LH3DMist();
+
+	// Override methods
+
+	// BW1W120 007fa960 BW1M119 inlined
+	virtual void Release();
+	// BW1W120 007fa2f0 BW1M119 inlined
+	virtual bool32_t IsFootPrintOnTexture();
+	// BW1W120 007fa7f0 BW1M119 inlined
+	virtual void AddDrawing();
+	// BW1W120 007fa790 BW1M119 inlined
+	virtual bool32_t DrawWithClipping();
+	// BW1W120 007fa300 BW1M119 inlined
+	virtual void Draw();
+#endif
+
 	// Static methods
 
 	// BW1W120 007f9540 BW1M119 010b2f60 (LHCombined Release)
