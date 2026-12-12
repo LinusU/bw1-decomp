@@ -2,6 +2,7 @@
 // decompiled yet.
 #include <Black/Map.h>
 
+#include <Black/Game.h>
 #include <Black/GameArea.h>
 #include <Black/Object.h>
 
@@ -126,4 +127,30 @@ bool32_t MapCell::DoesObjectTypeCountAsFixed(OBJECT_TYPE type)
 	default:
 		return 0;
 	}
+}
+
+// BW1W120 00601b80 BW1M119 01056e70
+uint32_t MapCell::GetX() const
+{
+	return (uint32_t)(this - &GGame::g_game->map.cells[0][0]) / GGame::g_game->map.CellExtentZx[0];
+}
+
+// BW1W120 00601ba0 BW1M119 01056fe0
+uint32_t MapCell::GetZ() const
+{
+	return (uint32_t)(this - &GGame::g_game->map.cells[0][0]) % GGame::g_game->map.CellExtentZx[0];
+}
+
+// BW1W120 00601e00 BW1M119 0102d430
+bool32_t MapCell::InBounds() const
+{
+	uint32_t z = GetZ();
+	uint32_t x = GetX();
+	return x < GGame::g_game->map.CellExtentZx[1] && z < GGame::g_game->map.CellExtentZx[0];
+}
+
+// BW1W120 00601ea0 BW1M119 01301820
+bool32_t MapCell::IsFixed()
+{
+	return FirstObjectFixed != NULL && (FirstObjectFixed->Flags & GAME_THING_WITH_POS_FLAG_FIXED) != 0;
 }
