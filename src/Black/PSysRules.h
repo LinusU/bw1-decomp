@@ -3331,11 +3331,11 @@ public:
 	public:
 		bool FirstUpdate;
 		long NumEmitted;
-		long EmitTime;
+		float EmitTime;
 
 		// BW1W120 00560660 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			FirstUpdate = true;
 		}
@@ -3382,11 +3382,11 @@ public:
 		LHPoint End;
 		bool    FirstUpdate;
 		long    NumEmitted;
-		long    EmitTime;
+		float   EmitTime;
 
 		// BW1W120 005606e0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			Start = End = LHPoint(0.0f, 0.0f, 0.0f);
 			FirstUpdate = true;
@@ -3468,11 +3468,11 @@ public:
 	public:
 		bool FirstUpdate;
 		long NumEmitted;
-		long EmitTime;
+		float EmitTime;
 
 		// BW1W120 00560820 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			FirstUpdate = true;
 		}

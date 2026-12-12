@@ -184,7 +184,7 @@ bool UR_CreatureSpellFreeze::ModifyAtomCollection(AtomCollection* collection) co
 		return false;
 	}
 
-	float& emitTime = reinterpret_cast<float&>(data->EmitTime);
+	float& emitTime = data->EmitTime;
 	emitTime += (float)MaxAtoms / DieAge * PSysManager::TimeStep;
 	unsigned long closeDown = PSYS_MANAGER_STATE_CLOSE_DOWN;
 	if (!collection->Manager->IsInState(closeDown))
@@ -264,7 +264,7 @@ bool UR_CreatureSpellCompassion::ModifyAtomCollection(AtomCollection* collection
 		return false;
 	}
 
-	float& emitTime = reinterpret_cast<float&>(data->EmitTime);
+	float& emitTime = data->EmitTime;
 	emitTime += PSysManager::TimeStep * ((float)MaxAtoms / DieAge);
 	unsigned long closeDown = PSYS_MANAGER_STATE_CLOSE_DOWN;
 	if (!collection->Manager->IsInState(closeDown))
