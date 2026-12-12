@@ -6,10 +6,16 @@
 
 #include "Base.h" /* For struct Base */
 
+class LHDLL;
+
 class GLanguage : public Base
 {
 public:
+#if defined(BW1_NATIVE)
+	LHDLL* field_0x8; /* the language plug-in, a pointer natively */
+#else
 	uint32_t field_0x8;
+#endif
 
 	// Override methods
 
