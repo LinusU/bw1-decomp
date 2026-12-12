@@ -1040,3 +1040,17 @@ void GInterface::PreDrawProcess()
 	}
 	SendScreenCursorCollision(&LocalScreenCursorXY);
 }
+
+// BW1W120 005d0610 BW1M119 inlined
+void GInterface::UpdateHandRenderCollide()
+{
+	interface_collide.pos = Collide.pos;
+	interface_collide.PosDistance = Collide.PosDistance;
+	interface_collide.object = Collide.object;
+	interface_collide.ObjectDistance = Collide.ObjectDistance;
+	interface_collide.bubble = Collide.bubble;
+	interface_collide.BubbleDistance = Collide.BubbleDistance;
+	interface_collide.leash = Collide.leash;
+	interface_collide.LeashDistance = Collide.LeashDistance;
+	interface_collide.ValidateObject();
+}
