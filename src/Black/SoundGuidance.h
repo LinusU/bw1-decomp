@@ -147,6 +147,12 @@ public:
 	void ProcessHeartBeatSFX();
 	// BW1W120 0071c460 BW1M119 01072360
 	void HeartBeatSFX(float value);
+	// BW1W120 0071af50 BW1M119 01099d00
+	bool32_t PlayNow(GUIDANCE_SFX_TYPE type);
+	// BW1W120 0071b130 BW1M119 01519370
+	void CheckTownDesiresSFX(uint32_t* desire_type, float* strength, GameThingWithPos** thing);
+	// BW1W120 0071b270 BW1M119 015190a0
+	void CheckWorshipSiteDesiresSFX(uint32_t* desire_type, float* strength, GameThingWithPos** thing);
 	// BW1W120 0071c6f0 BW1M119 01072920
 	void PlaySample(int positional, unsigned long sample, unsigned long object, GUIDANCE_SFX_TYPE type,
 	                unsigned long volume, unsigned long pitch, unsigned long pan, const MapCoords& pos, float range,
