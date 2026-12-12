@@ -104,3 +104,12 @@ void GParticleContainer::AddTarget(const LHPoint& target)
 		psys->AddTarget(target);
 	}
 }
+
+// BW1W120 0063e3a0 BW1M119 01119ee0
+void GParticleContainer::AddTarget(GameThing* target)
+{
+	if (psys != NULL)
+	{
+		psys->AddTarget(target);
+	}
+}
