@@ -14,6 +14,10 @@
 
 static const uint32_t TOWN_CENTRE_SPECIAL_POS_TOTEM = 6;
 
+// The door lies this far from the centre of the model, in the model's own space.
+static const float TOWN_CENTRE_DOOR_OFFSET_X = 2.0f;
+static const float TOWN_CENTRE_DOOR_OFFSET_Z = -12.0f;
+
 // BW1W120 00743b10 BW1M119 01565160
 void TownCentre::SetToZero()
 {
@@ -118,4 +122,10 @@ void TownCentre::MakeFunctional()
 		worship_site->AddTownSpells(owner);
 	}
 	CreatePSys();
+}
+
+// BW1W120 00744940 BW1M119 015630a0
+MapCoords TownCentre::GetDoorPos()
+{
+	return MapCoords(Game3dObject->matrix * LHPoint(TOWN_CENTRE_DOOR_OFFSET_X, 0.0f, TOWN_CENTRE_DOOR_OFFSET_Z));
 }
