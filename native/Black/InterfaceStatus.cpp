@@ -1,9 +1,16 @@
 // Native, non-matching implementations of GInterfaceStatus functions that upstream has not decompiled yet.
+#include <math.h>
 #include <string.h>
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+#include <Black/ControlHand.h>
 #include <Black/Game.h>
+#include <Black/GameInfo.h>
+#include <Black/Influence.h>
+#include <Black/MapCoords.h>
+#include <Black/Object.h>
+#include <Black/Player.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/LeashStatus.h>
@@ -27,20 +34,20 @@ GInterfaceStatus::GInterfaceStatus()
 void GInterfaceStatus::SetToZero(GInterface* param_1)
 {
 	memset(&field_0x94, 0, sizeof(field_0x94));
-	memset(&field_0xe8, 0, sizeof(field_0xe8));
+	memset(&HandMove, 0, sizeof(HandMove));
 	memset(&HandVelocity, 0, sizeof(HandVelocity));
 	memset(&HandMoveStart, 0, sizeof(HandMoveStart));
 	memset(&ReportedHandPos, 0, sizeof(ReportedHandPos));
-	memset(&field_0xa4, 0, sizeof(field_0xa4));
+	memset(&CurrentHandPos, 0, sizeof(CurrentHandPos));
 	HandHoldingSomething = false;
 	ObjectInteract = NULL;
 	MultiPickupTicks = 0;
 	field_0x9c = 0;
 	CameraTurns = 0;
 	HandSpeed = 0;
-	field_0x104 = 0;
-	field_0x108 = 0;
-	field_0x118 = 0;
+	HandHeading = 0;
+	HandCurvature = 0;
+	HandLateralAcceleration = 0;
 	HandMoveDuration = 0;
 	HandMoveTime = 0;
 	LastSpellGained = (SPELL_SEED_TYPE)-1;
@@ -100,4 +107,141 @@ bool32_t GInterfaceStatus::IsSpaceInHands()
 GPlayer* GInterfaceStatus::GetPlayer()
 {
 	return GGame::g_game->GetPlayer(player_number);
+}
+
+// The hand is considered still while it has moved less than this far in total.
+static const float HAND_STILL_DISTANCE = 1.0f;
+// Share of the difference to the new hand velocity or acceleration that is taken up each turn.
+static const float HAND_SMOOTHING = 0.6f;
+// Below this speed the hand has no meaningful heading.
+static const float HAND_MIN_SPEED = 0.0001f;
+static const float MILLISECONDS_PER_SECOND = 1000.0f;
+
+// BW1W120 005dbc60 BW1M119 01059c70
+void GInterfaceStatus::ProcessHandInfo()
+{
+	LHPoint previous_move = HandMove;
+	HandMove = CurrentHandPos - ReportedHandPos;
+	HandMoveTotal += HandMove;
+
+	if (sqrtf(HandMoveTotal * HandMoveTotal) < HAND_STILL_DISTANCE)
+	{
+		CameraTurns++;
+	}
+	else
+	{
+		CameraTurns = 0;
+		HandMoveTotal = LHPoint(0.0f, 0.0f, 0.0f);
+	}
+
+	float   turns_per_second = MILLISECONDS_PER_SECOND / GGameInfo::Info.MillisecondsPerGameTurn;
+	LHPoint new_velocity = HandMove * turns_per_second;
+	HandVelocity += (new_velocity - HandVelocity) * HAND_SMOOTHING;
+
+	LHPoint sideways(previous_move.z, 0.0f, -previous_move.x);
+	float   lateral_speed = 0.0f;
+	if (sideways.x != 0.0f || sideways.z != 0.0f)
+	{
+		sideways *= 1.0f / sqrtf(sideways * sideways);
+		lateral_speed = sideways * HandMove;
+	}
+	HandLateralAcceleration +=
+		(lateral_speed * turns_per_second * turns_per_second - HandLateralAcceleration) * HAND_SMOOTHING;
+
+	HandSpeed = sqrtf(HandVelocity * HandVelocity);
+	HandHeading = Atan2Positive(HandVelocity.x, HandVelocity.z);
+	HandCurvature = HandSpeed > HAND_MIN_SPEED ? -(HandLateralAcceleration / HandSpeed) : 0.0f;
+
+	ReportedHandPos = CurrentHandPos;
+}
+
+// BW1W120 005dc4e0 BW1M119 01074c20
+void GInterfaceStatus::Process()
+{
+	ProcessHandInfo();
+	influence->Process();
+	if (this == GGame::g_game->MyInterface()->status)
+	{
+		guidance->ProcessHeartBeatSFX();
+	}
+
+	if (ObjectInteract != NULL)
+	{
+		MultiPickupTicks++;
+		bool keep_interacting = false;
+		if (ObjectInteract->IsAvailable() == 1)
+		{
+			if (ObjectInteract->IsCreature() ||
+			    Influence::CalculatePlayerInfluence(MapCoords(ReportedHandPos), GetPlayer(), 0, INFL_CALC_TYPE_DEFAULT,
+			                                        true) > 0.0f)
+			{
+				keep_interacting = ObjectInteract->ProcessInInteract(this) == 1;
+			}
+		}
+		if (!keep_interacting)
+		{
+			ObjectInteract = NULL;
+			MultiPickupTicks = 0;
+			if (GGame::g_game->MyInterface()->status == this)
+			{
+				GGame::g_game->MyInterface()->InterfaceActionForceToNormal();
+			}
+		}
+	}
+
+	if (LastPickedUpObject != NULL && LastPickedUpObject->IsAvailable() != 1)
+	{
+		LastPickedUpObject = NULL;
+	}
+	if (LastDroppedObject != NULL && LastDroppedObject->IsAvailable() != 1)
+	{
+		LastDroppedObject = NULL;
+	}
+
+	ValidateHands();
+	LeashStatus->Validate();
+	ProcessHands();
+}
+
+// BW1W120 005dc6f0 BW1M119 01375de0
+void GInterfaceStatus::TidyHands()
+{
+	// There is room for a single hand, so no later hand can take the place of an empty one.
+	if (HandHoldingSomething && !magic_hand[0].HasObjectInHand)
+	{
+		HandHoldingSomething = false;
+	}
+}
+
+// BW1W120 005dc610 BW1M119 01070850
+void GInterfaceStatus::ValidateHands()
+{
+	bool32_t changed = false;
+	for (uint8_t hand = 0; hand < HandHoldingSomething; hand++)
+	{
+		changed |= magic_hand[hand].Validate(this);
+	}
+	if (changed)
+	{
+		TidyHands();
+		GInterface* my_interface = GGame::g_game->MyInterface();
+		if (this == my_interface->status && my_interface->hand.Get()->HeldObject)
+		{
+			GGame::g_game->MyInterface()->hand.Get()->ThrowObject();
+		}
+	}
+}
+
+// BW1W120 005dc6a0 BW1M119 010709e0
+void GInterfaceStatus::ProcessHands()
+{
+	bool32_t changed = false;
+	for (uint8_t hand = 0; hand < HandHoldingSomething; hand++)
+	{
+		changed |= magic_hand[hand].Process(this);
+	}
+	if (changed)
+	{
+		TidyHands();
+	}
 }

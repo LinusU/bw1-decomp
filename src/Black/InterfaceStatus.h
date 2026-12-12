@@ -45,22 +45,20 @@ public:
 	LHCoord            field_0x94;
 	uint32_t           field_0x9c;
 	uint32_t           CameraTurns;
-	LHPoint            field_0xa4;
+	LHPoint            CurrentHandPos;
 	LHPoint            CameraPos;
 	LHPoint            CameraFoc;
 	LHPoint            ReportedHandPos; /* 0xc8 */
 	LHPoint            HandMoveStart;
 	int                HandMoveTime;
 	int                HandMoveDuration;
-	LHPoint            field_0xe8;
-	float              field_0xf4;
-	float              field_0xf8;
-	float              field_0xfc;
+	LHPoint            HandMove;
+	LHPoint            HandMoveTotal;
 	float              HandSpeed;
-	float              field_0x104;
-	float              field_0x108;
+	float              HandHeading;
+	float              HandCurvature;
 	LHPoint            HandVelocity;
-	float              field_0x118;
+	float              HandLateralAcceleration;
 	uint32_t           field_0x11c;
 	Object*            LastPickedUpObject;
 	Object*            LastDroppedObject;
@@ -137,6 +135,14 @@ public:
 	void Init(uint8_t player_number, GInterface* iface);
 	// BW1W120 005dc4e0 BW1M119 01074c20
 	void Process();
+	// BW1W120 005dbc60 BW1M119 01059c70
+	void ProcessHandInfo();
+	// BW1W120 005dc610 BW1M119 01070850
+	void ValidateHands();
+	// BW1W120 005dc6a0 BW1M119 010709e0
+	void ProcessHands();
+	// BW1W120 005dc6f0 BW1M119 01375de0
+	void TidyHands();
 	// BW1W120 005dc870 BW1M119 01375b90
 	void PlaceObjectInMagicHand(Object* object);
 	// BW1W120 005dc8d0 BW1M119 01375a50
