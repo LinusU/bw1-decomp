@@ -19,3 +19,17 @@ bool SpellShield::IsThingShieldedFromReactionInitiator(GameThingWithPos* thing, 
 	}
 	return false;
 }
+
+// BW1W120 0072bf80 BW1M119 0108e9c0
+void MapShield::ProcessShields()
+{
+	for (MapShield* shield = GGame::g_game->GameLists.MapShields.head; shield != NULL;)
+	{
+		MapShield* following = shield->next;
+		if (shield->IsAvailable())
+		{
+			shield->ProcessShield();
+		}
+		shield = following;
+	}
+}
