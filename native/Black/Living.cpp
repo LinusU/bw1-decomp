@@ -1211,3 +1211,14 @@ bool Living::FlockOrder(Living* a, Living* b)
 	return a->field_0xd4 >= b->field_0xd4;
 }
 
+// BW1W120 005ecfe0 BW1M119 01388a00
+bool32_t Living::RemoveFromFlock()
+{
+	if (flock.Get() == NULL)
+	{
+		return false;
+	}
+	bool was_member = flock->Members.IsThisInList(this);
+	flock->RemoveLivingFromFlock(this, true);
+	return was_member;
+}
