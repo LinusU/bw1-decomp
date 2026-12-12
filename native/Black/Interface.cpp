@@ -1172,3 +1172,22 @@ bool32_t GInterface::ApplyMapCoordToFight(const MapCoords& coords)
 	GParticleContainer::CreateSpotVisual(coords, SPOT_VISUAL_COMMAND_FAIL, 1.0f, fighter);
 	return true;
 }
+
+// BW1W120 005dbf40 BW1M119 0100f650
+void GInterface::UpdateStatusInfo(const MapCoords& coords, const LHPoint& velocity, const LHPoint& direction,
+                                  const LHPoint& up, unsigned char sequence)
+{
+	status->UpdateInfo(coords, velocity, direction, up, sequence);
+}
+
+// BW1W120 005dbf70 BW1M119 01004900
+void GInterface::UpdateStatusInfo(const MapCoords& coords, const LHPoint& point)
+{
+	status->UpdateHandInfo(coords, point);
+}
+
+// BW1W120 005dbf90 BW1M119 01001d80
+void GInterface::UpdateStatusInfo(const LHPoint& camera_pos, const LHPoint& camera_focus)
+{
+	status->UpdateCameraInfo(camera_pos, camera_focus);
+}
