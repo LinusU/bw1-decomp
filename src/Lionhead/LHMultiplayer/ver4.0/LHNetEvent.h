@@ -156,7 +156,7 @@ private:
 #endif
 
 public:
-#ifdef _LH_MULTIPLAYER_LIB_
+#if defined(_LH_MULTIPLAYER_LIB_) || defined(BW1_NATIVE)
 	// BW1W120 10069460 BW1M119 013577f8 (LHCombined Release)
 	static char* UserFileDirectory;
 #endif

@@ -40,6 +40,10 @@ public:
 	void*              Peer;
 	char               UserName[100];
 
+#if defined(BW1_NATIVE)
+	// BW1W120 005ea7b0 BW1M119 0137e780
+	LHNetBase();
+#endif
 	// BW1W120 005ebaa0 BW1M119 0137d1d0
 	void ListenForChats();
 	// BW1W120 005ea980 BW1M119 0137e440
