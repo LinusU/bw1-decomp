@@ -113,3 +113,12 @@ void GParticleContainer::AddTarget(GameThing* target)
 		psys->AddTarget(target);
 	}
 }
+
+// BW1W120 0063e3c0 BW1M119 01000fb0
+void GParticleContainer::SetPlayer(GPlayer* player)
+{
+	if (psys != NULL)
+	{
+		psys->SetPlayer(player);
+	}
+}
