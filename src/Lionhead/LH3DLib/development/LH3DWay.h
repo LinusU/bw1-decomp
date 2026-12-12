@@ -35,8 +35,18 @@ public:
 	uint32_t field_0x8;
 	float    field_0xc;
 	int32_t  NumFrames; /* 0x10 */
-	uint8_t  field_0x14[0xc];
-	float*   Speeds; /* 0x20 */
+#if defined(BW1_NATIVE)
+	// On x86 these are pointers into the data that follows the header. Ways are read from disk as raw blocks, so
+	// natively they are left unused and the data is found from the header size and point count instead.
+	uint8_t field_0x14[0x10];
+
+	// The speeds are the last of the per-point arrays: after the points, their two control points and their times.
+	float* GetSpeeds() { return (float*)((char*)this + 0x24 + field_0x4 * (sizeof(LHPoint) * 3 + sizeof(float))); }
+	__declspec(property(get = GetSpeeds)) float* Speeds;
+#else
+	uint8_t field_0x14[0xc];
+	float*  Speeds; /* 0x20 */
+#endif
 
 	// BW1W120 00ef6554 BW1M119 01342384 (LHCombined Release)
 	static LH3DColor g_color;
