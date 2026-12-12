@@ -22,6 +22,9 @@
 #define CONFIRMATION_NO_LAST_SAMPLE    1703
 #define CONFIRMATION_SLOWDOWN_SAMPLE   1686
 
+// BW1W120 00c221cc
+bool32_t CreatureInTemple = true;
+
 static float*                Value = NULL;
 static float                 Range = 0.0f;
 static uint32_t              SlowdownTurn = 0;
