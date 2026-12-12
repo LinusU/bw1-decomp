@@ -2,6 +2,9 @@
 #include <string.h>
 
 #include <Black/Citadel.h>
+#include <Black/ControlHand.h>
+#include <Black/GJUtils.h>
+#include <Black/PSysGlobal.h>
 #include <Black/CitadelInfo.h>
 #include <Black/Game.h>
 #include <Black/Influence.h>
@@ -25,7 +28,7 @@ static const float INITIAL_FIELD_0X34 = 10.0f;
 GVirtualInfluence::GVirtualInfluence(GInterfaceStatus* status)
 {
 	LastInfluenceTurn = 0;
-	field_0x14 = LHPoint(0.0f, 0.0f, 0.0f);
+	ManaPathStart.Clear();
 	field_0x54 = 0.0f;
 	ChantsFactor = 0.0f;
 	field_0x5c = 0.0f;
@@ -33,8 +36,8 @@ GVirtualInfluence::GVirtualInfluence(GInterfaceStatus* status)
 	field_0x34 = INITIAL_FIELD_0X34;
 	Disabled = false;
 	Strength = 1.0f;
-	field_0x40 = 1.0f;
-	field_0x3c = 0;
+	SoundStrength = 1.0f;
+	SoundPlaying = false;
 }
 
 // BW1W120 0076d230 BW1M119 01067490
@@ -95,7 +98,7 @@ void GVirtualInfluence::Process()
 	if (Influence::IsInPlayerRawInfluence(CurrentPos, InterfaceStatus->GetPlayer()))
 	{
 		InfluencePos = CurrentPos;
-		field_0x14 = LHPoint(0.0f, 0.0f, 0.0f);
+		ManaPathStart.Clear();
 		LastInfluenceTurn = GGame::g_game->GetGameTurn();
 		Strength = min(Strength + STRENGTH_GAIN, MAX_STRENGTH);
 		return;
@@ -145,4 +148,42 @@ float GVirtualInfluence::GetInterfaceStatusInfluence(const MapCoords& coords, IN
 		return GetClampedStrength();
 	}
 	return 0.0f;
+}
+
+// Shows the player how far the hand is from the influence it last had, while the hand is outside any.
+// BW1W120 0076d000 BW1M119 010761e0
+void GVirtualInfluence::Draw()
+{
+	if (InterfaceStatus != GGame::g_game->MyInterface()->status)
+	{
+		return;
+	}
+	CHand*    hand = InterfaceStatus->GetInterface()->hand.Get();
+	MapCoords hand_coords(hand->position.x, hand->position.z);
+	GPlayer*  player = InterfaceStatus->GetPlayer();
+	bool      visible =
+		Strength != 0.0f && InfluencePos.x != 0 && !Disabled && !Influence::IsInAntiInfluence(InfluencePos, player) &&
+		Influence::IsInPlayerRawInfluence(InfluencePos, player) && !Influence::IsInAntiInfluence(hand_coords, player) &&
+		!Influence::IsInPlayerRawInfluence(hand_coords, player);
+	if (!visible)
+	{
+		if (SoundPlaying)
+		{
+			StopSound();
+		}
+		return;
+	}
+	float strength = min(Strength, 1.0f);
+	if (!SoundPlaying)
+	{
+		SoundStrength = Strength;
+		StartSound(Strength);
+	}
+	if (ManaPathStart.x == 0)
+	{
+		GJUtils::Linterp(hand_coords, InfluencePos, 0.5f, &ManaPathStart);
+	}
+	PSysGlobal sprites;
+	sprites.AddManaPathSprite(ManaPathStart, hand_coords, player->GetPlayer3DColor(), strength);
+	SetSoundFraction(max(Strength, SoundStrength));
 }

@@ -6,6 +6,8 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 // Forward Declares
 
 class GInterfaceStatus;
@@ -84,6 +86,11 @@ public:
 	static bool32_t ChainSharpJoints;
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
+
+	// Non-virtual methods
+
+	// BW1W120 0068fb20 BW1M119 01417f60
+	void AddManaPathSprite(const MapCoords& start, const MapCoords& end, LH3DColor color, float alpha);
 
 	// Static methods
 

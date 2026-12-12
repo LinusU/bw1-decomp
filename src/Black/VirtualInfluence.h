@@ -20,14 +20,14 @@ class GVirtualInfluence : public Base
 {
 public:
 	MapCoords         InfluencePos;      /* 0x8 */
-	LHPoint           field_0x14;
+	MapCoords         ManaPathStart;
 	MapCoords         CurrentPos;        /* 0x20 */
 	uint32_t          LastInfluenceTurn; /* 0x2c */
 	float             Strength;
 	float             field_0x34;
 	GInterfaceStatus* InterfaceStatus;
-	uint32_t          field_0x3c;
-	float             field_0x40;
+	bool              SoundPlaying;
+	float             SoundStrength;
 	bool32_t          Disabled;
 	MapCoords         StatusPos;
 	float             field_0x54;
@@ -64,6 +64,12 @@ public:
 	float TakeChants();
 	// BW1W120 0076d000 BW1M119 010761e0
 	void Draw();
+	// BW1W120 0076ced0 BW1M119 01162690
+	void StartSound(float strength);
+	// BW1W120 0076cf60 BW1M119 inlined
+	void StopSound();
+	// BW1W120 0076cf90 BW1M119 01162590
+	void SetSoundFraction(float fraction);
 };
 
 #endif /* BW1_DECOMP_VIRTUAL_INFLUENCE_INCLUDED_H */
