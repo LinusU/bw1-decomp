@@ -756,6 +756,16 @@ DataPath::DataPath()
 {
 }
 
+// BW1W120 005ef0b0
+DataPath::~DataPath()
+{
+	if (scripted_camera != NULL)
+	{
+		scripted_camera->Release();
+		scripted_camera = NULL;
+	}
+}
+
 // BW1W120 005ef110
 DataForScriptRemind::DataForScriptRemind()
 {
