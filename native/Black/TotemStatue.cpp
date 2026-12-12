@@ -42,3 +42,13 @@ TotemStatue::TotemStatue(TownCentre* tc, const GTotemStatueInfo* info)
 	field_0xd0 = 0;
 }
 
+// BW1W120 00737bf0 BW1M119 0154f210
+TotemStatue::~TotemStatue()
+{
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->Release();
+		Game3dObject = NULL;
+	}
+}
+
