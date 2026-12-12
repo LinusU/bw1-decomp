@@ -58,6 +58,8 @@ public:
 
 	// BW1W120 005e6940 BW1M119 01384450
 	void SetToZero();
+	// BW1W120 005e7660 BW1M119 01382b40
+	void ResolveLoadForCreature();
 
 	// BW1W120 005e6b90 BW1M119 01070940
 	void Validate();

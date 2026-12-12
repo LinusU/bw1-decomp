@@ -3,6 +3,7 @@
 
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
+#include <Black/Player.h>
 
 // BW1W120 inlined BW1M119 inlined
 GLeashStatus::GLeashStatus()
@@ -31,5 +32,15 @@ void GLeashStatus::Validate()
 	{
 		ObjectAttachedTo = NULL;
 		InterfaceStatus->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL, IMM_EFFECT_DONT_CHANGE);
+	}
+}
+
+// BW1W120 005e7660 BW1M119 01382b40
+void GLeashStatus::ResolveLoadForCreature()
+{
+	GPlayer* player = GetPlayer();
+	if (player != NULL && player->GetCreature() != NULL)
+	{
+		SetOn(player->GetCreature(), Activated);
 	}
 }

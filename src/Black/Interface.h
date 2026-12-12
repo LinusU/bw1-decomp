@@ -249,6 +249,10 @@ public:
 
 	// BW1W120 005ce4d0 BW1M119 01363950
 	void SetToZero();
+	// BW1W120 005ce750 BW1M119 013636d0
+	void UnInit();
+	// BW1W120 005ced60 BW1M119 01362920
+	Object* RemoveFromCurrentHand();
 	// BW1W120 005ce670 BW1M119 013637d0
 	void Init(uint8_t player_number);
 	// BW1W120 005ce7f0 BW1M119 01363560
