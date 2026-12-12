@@ -3,8 +3,10 @@
 
 #include <Black/Game.h>
 #include <Black/Global.h>
+#include <Black/MagicFireBall.h>
 #include <Black/MapShield.h>
 #include <Black/Player.h>
+#include <Black/SpellIcon.h>
 #include <Black/SpellSeedGraphic.h>
 
 #define SPELL_PROCESS_RESULT_FINISHED 5
@@ -77,4 +79,17 @@ void Spell::ProcessSpells()
 	}
 	GGlobal::Global.debug.SetMessage(SPELL_DEBUG_MESSAGE_CATEGORY, "Number Spells =%d\n",
 	                                 GGame::g_game->GameLists.spells.count);
+}
+
+// BW1W120 007203f0 BW1M119 01020c10
+void Spell::DrawSpells()
+{
+	GPlayer::DrawSpellIcons();
+	SpellIcon::UpdateChargingData();
+	MapShield::DrawShields();
+	MagicFireBall::DrawCollisions();
+	for (Spell* spell = GGame::g_game->GameLists.spells.head; spell != NULL; spell = spell->next)
+	{
+		spell->Draw();
+	}
 }

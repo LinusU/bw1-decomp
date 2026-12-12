@@ -56,7 +56,8 @@ public:
 	void SetSpellMagnitude(float magnitude);
 	// BW1W120 inlined BW1M119 01505670
 	GameThing*  GetCreator() { return creator; }
-	static void DrawSpells(); // 007203f0
+	// BW1W120 007203f0 BW1M119 01020c10
+	static void DrawSpells();
 	// BW1W120 null BW1M119 0108f120
 	static void ProcessMiniMap();
 	// BW1W120 null BW1M119 0151da60
