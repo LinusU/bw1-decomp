@@ -457,3 +457,15 @@ float Town::CalculateDesireForCivicBuildings()
 	}
 	return 1.0f;
 }
+
+// BW1W120 00746190 BW1M119 inlined
+void TownDesire::SortRawDesires()
+{
+	for (uint32_t i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+	{
+		sorts2[i].Modifier = DesireCheat[i];
+		sorts2[i].Desire = RawDesire[i] + DesireBoost[i] + DesireCheat[i];
+		sorts2[i].Type = (TOWN_DESIRE_INFO)i;
+	}
+	qsort(sorts2, TOWN_DESIRE_INFO_LAST, sizeof(DesireSort), QSortCompare);
+}
