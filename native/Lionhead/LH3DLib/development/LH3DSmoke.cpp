@@ -24,6 +24,8 @@
 LHPoint g_pos_hand(-10000.0f, 0.0f, 0.0f);
 // BW1W120 00e9a110 BW1M119 012d35f8 (LHCombined Release)
 LHPoint g_wind_hand(1.0f, 0.0f, 0.0f);
+// BW1W120 00e9a124 BW1M119 012d35e8 (LHCombined Release)
+float g_wind_hand_power;
 // BW1W120 00e9a120 BW1M119 012d3604 (LHCombined Release)
 LH3DMist* LH3DMist::g_first_mist;
 
@@ -234,7 +236,29 @@ enum
 	SMOKE_STRUCT_SIZE = 0x110,
 };
 
-const float    SMOKE_PUFF_SPACING = 0.5f;
+const float SMOKE_PUFF_SPACING = 0.5f;
+// The wind of the hand blows on smoke closer than this to it (squared).
+const float SMOKE_HAND_RANGE_SQUARED = 225.0f;
+const float SMOKE_WIND_RANDOM_RANGE = 3.0f;
+const float SMOKE_BURST_WIND_FALL = 3.0f;
+const float SMOKE_BURST_VELOCITY_RANGE = 4.0f;
+const float SMOKE_BURST_RISE_MIN = 3.0f;
+const float SMOKE_MAX_TIME_STEP = 100.0f;
+const float SMOKE_MILLISECONDS_TO_SECONDS = 0.001f;
+// A puff's clock runs this fast against the time step and restarts after its lifetime.
+const float    SMOKE_CLOCK_RATE = 255.0f;
+const int      SMOKE_PUFF_LIFETIME = 900;
+const float    SMOKE_ANGLE_SPEED = 0.765f;
+const float    SMOKE_VELOCITY_GAIN = 1.5f;
+const float    SMOKE_OFFSET_GAIN = 2.55f;
+const int      SMOKE_FRAME_DIVISOR = 20;
+const int      SMOKE_FRAME_MASK = 0xf;
+const float    SMOKE_SIZE_GROWTH_TIME = 450.0f;
+const float    SMOKE_SIZE_START = 0.5f;
+const int      SMOKE_FADE_OUT_START = 225;
+const int      SMOKE_FADE_OUT_DIVISOR = 675;
+const int      SMOKE_FADE_IN_END = 100;
+const int      SMOKE_MAX_ALPHA = 0x4f;
 const float    SMOKE_PUFF_DELAY_STEP = 90.0f;
 const float    SMOKE_PUFF_MAX_ANGLE = 3.14159274f;
 const uint32_t SMOKE_START_COLOUR = 0xffffff;
@@ -258,7 +282,7 @@ LH3DSmoke* LH3DSmoke::Create(const LHPoint* position)
 	smoke->sprite = LH3DSprite::Create(SMOKE_PUFF_COUNT, false);
 	smoke->pos = origin;
 	smoke->offset = SMOKE_START_OFFSET;
-	smoke->field_0x104 = 1.0f;
+	smoke->PuffGrowth = 1.0f;
 	for (int i = 0; i < SMOKE_PUFF_COUNT; i++)
 	{
 		LH3DSprite* puff = &smoke->sprite[i];
@@ -269,11 +293,11 @@ LH3DSmoke* LH3DSmoke::Create(const LHPoint* position)
 		puff->pos.y += origin.y;
 		puff->pos.z += origin.z;
 		puff->Flags &= ~LH3D_SPRITE_FRAME_MASK;
-		smoke->field_0x14[i] = 1;
-		smoke->field_0x20[i] = (int)((float)i * SMOKE_PUFF_DELAY_STEP);
-		smoke->field_0x48[i] = Random(0.0f, SMOKE_PUFF_MAX_ANGLE);
-		smoke->field_0x70[i] = (uint8_t)(int)Random(0.0f, 1.0f) & 1;
-		smoke->field_0x7c[i] = LHPoint(0.0f, 0.0f, 0.0f);
+		smoke->PuffFinished[i] = 1;
+		smoke->PuffTime[i] = (int)((float)i * SMOKE_PUFF_DELAY_STEP);
+		smoke->PuffAngle[i] = Random(0.0f, SMOKE_PUFF_MAX_ANGLE);
+		smoke->PuffSpinsForward[i] = (uint8_t)(int)Random(0.0f, 1.0f) & 1;
+		smoke->PuffVelocity[i] = LHPoint(0.0f, 0.0f, 0.0f);
 	}
 	smoke->State = LH3D_SMOKE_STATE_EMITTING;
 	smoke->material = g_smoke_mat;
@@ -290,5 +314,101 @@ void LH3DSmoke::AddDrawing()
 		float dz = pos.z - LH3DTech::g_camera.pos.z;
 		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&LH3DSmoke::Draw,
 		                                  dx * dx + dy * dy + dz * dz, 0);
+	}
+}
+
+// BW1W120 007f8e00 BW1M119 01019840 (LHCombined Release)
+void LH3DSmoke::Draw()
+{
+	LHPoint wind(0.0f, 0.0f, 0.0f);
+	if (!Calm)
+	{
+		float dx = g_pos_hand.x - pos.x;
+		float dy = g_pos_hand.y - pos.y;
+		float dz = g_pos_hand.z - pos.z;
+		if (dx * dx + dy * dy + dz * dz < SMOKE_HAND_RANGE_SQUARED && g_wind_hand_power > 1.0f)
+		{
+			wind = g_wind_hand;
+		}
+		else
+		{
+			float z = Random(-SMOKE_WIND_RANDOM_RANGE, SMOKE_WIND_RANDOM_RANGE);
+			float x = Random(-SMOKE_WIND_RANDOM_RANGE, SMOKE_WIND_RANDOM_RANGE);
+			wind = LHPoint(x, 0.0f, z);
+		}
+	}
+	if (Burst)
+	{
+		wind.y -= SMOKE_BURST_WIND_FALL;
+	}
+
+	float time_step = (float)LH3DTech::g_game_time_inc * SMOKE_MILLISECONDS_TO_SECONDS;
+	if (time_step > SMOKE_MAX_TIME_STEP)
+	{
+		time_step = SMOKE_MAX_TIME_STEP;
+	}
+	bool  fading = State == LH3D_SMOKE_STATE_FADING;
+	int   clock_step = (int)(time_step * SMOKE_CLOCK_RATE);
+	float angle_step = time_step * SMOKE_ANGLE_SPEED;
+	LH3DRender::SetMaterial(material, 0);
+
+	int drawn = 0;
+	for (int i = 0; i < SMOKE_PUFF_COUNT; i++)
+	{
+		LH3DSprite* puff = &sprite[i];
+		PuffTime[i] += clock_step;
+		PuffAngle[i] += PuffSpinsForward[i] ? angle_step : -angle_step;
+
+		float step = time_step;
+		if (PuffTime[i] > SMOKE_PUFF_LIFETIME)
+		{
+			puff->pos = pos;
+			if (PuffTime[i] > SMOKE_PUFF_LIFETIME)
+			{
+				PuffTime[i] %= SMOKE_PUFF_LIFETIME;
+			}
+			PuffFinished[i] = fading;
+			if (Burst)
+			{
+				float z = Random(-SMOKE_BURST_VELOCITY_RANGE, SMOKE_BURST_VELOCITY_RANGE);
+				float y = Random(SMOKE_BURST_RISE_MIN, SMOKE_BURST_VELOCITY_RANGE);
+				float x = Random(-SMOKE_BURST_VELOCITY_RANGE, SMOKE_BURST_VELOCITY_RANGE);
+				PuffVelocity[i] = LHPoint(x, y, z);
+			}
+			else
+			{
+				PuffVelocity[i] = LHPoint(0.0f, 0.0f, 0.0f);
+			}
+			step = (float)PuffTime[i] / SMOKE_CLOCK_RATE;
+		}
+
+		LHPoint previous_velocity = PuffVelocity[i];
+		PuffVelocity[i] = previous_velocity + wind * (step * SMOKE_VELOCITY_GAIN);
+		puff->pos = puff->pos + (previous_velocity + PuffVelocity[i]) * (step * 0.5f);
+		puff->pos = puff->pos + offset * (step * SMOKE_OFFSET_GAIN);
+
+		puff->SetOffset((PuffTime[i] / SMOKE_FRAME_DIVISOR) & SMOKE_FRAME_MASK);
+		puff->SetSize(((float)PuffTime[i] / SMOKE_SIZE_GROWTH_TIME + SMOKE_SIZE_START) * PuffGrowth);
+
+		int alpha = SMOKE_MAX_ALPHA;
+		if (PuffTime[i] > SMOKE_FADE_OUT_START)
+		{
+			alpha += (SMOKE_FADE_OUT_START - PuffTime[i]) * SMOKE_MAX_ALPHA / SMOKE_FADE_OUT_DIVISOR;
+		}
+		else if (Burst && PuffTime[i] < SMOKE_FADE_IN_END)
+		{
+			alpha = PuffTime[i] * SMOKE_MAX_ALPHA / SMOKE_FADE_IN_END;
+		}
+		puff->colour = LH3DColor((alpha << 24) | color.GetColor());
+		puff->SetRotation(PuffAngle[i]);
+		if (!PuffFinished[i])
+		{
+			puff->Draw();
+			drawn++;
+		}
+	}
+	if (fading && drawn == 0)
+	{
+		State = LH3D_SMOKE_STATE_FINISHED;
 	}
 }
