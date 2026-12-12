@@ -7,6 +7,12 @@
 #include <Black/VillagerInfo.h>
 
 #include <Black/Bubble.h>
+#include <Black/Living.h>
+#include <Black/Player.h>
+#include <Black/Town.h>
+#include <Black/villagernames.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LHLib/ver5.0/LHString.h>
 #include <Black/Game.h>
 #include <Black/Game3DObject.h>
 #include <Lionhead/LH3DLib/development/LH3DText.h>
@@ -195,4 +201,42 @@ void SpecialVillager::Draw()
 			MakeHimSpeak(NULL);
 		}
 	}
+}
+
+#define SPECIAL_VILLAGER_NAME_HEIGHT        1.75f
+#define SPECIAL_VILLAGER_NAME_FADE_MINIMUM  0.01f
+#define SPECIAL_VILLAGER_NAME_COLOUR_OPAQUE 0xff
+
+// BW1W120 0071f240 BW1M119 0106b580
+bool SpecialVillager::DrawVillagerInfo()
+{
+	if (SpeechBubble != NULL && Speaker == this && Game3dObject != NULL)
+	{
+		return false;
+	}
+	if (Villager::DrawVillagerInfo())
+	{
+		return false;
+	}
+	float name_fade = GGame::g_game->VillagerNamesFade;
+	if (!(name_fade > SPECIAL_VILLAGER_NAME_FADE_MINIMUM) && !(status & LIVING_STATUS_SHOW_NAME))
+	{
+		return false;
+	}
+	if ((GGame::g_game->GameFlags & GAME_FLAG_SHOW_VILLAGER_INFO) || (status & LIVING_STATUS_SHOW_INFO) ||
+	    !CanShowName())
+	{
+		return false;
+	}
+	wchar_t* text = CHAR2WCHAR(GetVillagerName());
+	LHPoint  point = Game3dObject != NULL ? Game3dObject->matrix.GetPos() : Pos.GetLHPoint();
+	point.y += SPECIAL_VILLAGER_NAME_HEIGHT;
+	LH3DColor color(SPECIAL_VILLAGER_NAME_COLOUR_OPAQUE, SPECIAL_VILLAGER_NAME_COLOUR_OPAQUE,
+	                SPECIAL_VILLAGER_NAME_COLOUR_OPAQUE, SPECIAL_VILLAGER_NAME_COLOUR_OPAQUE);
+	if (GetTown() != NULL && GetTown()->GetPlayer() != NULL)
+	{
+		color = GetTown()->GetPlayer()->GetPlayer3DColor();
+	}
+	VillagerName::Add(name_fade, point, text, color);
+	return true;
 }
