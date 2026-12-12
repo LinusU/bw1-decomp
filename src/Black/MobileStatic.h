@@ -23,6 +23,7 @@ class GameOSFile;
 class GameThing;
 class GameThingWithPos;
 struct GestureSystemPacketData;
+struct LH3DJustFootPrint;
 struct LHMatrix;
 class LHOSFile;
 struct LHPoint;
@@ -185,7 +186,11 @@ class GBaseOnly : public Object
 {
 public:
 	GBaseOnly* next;
+#if defined(BW1_NATIVE)
+	LH3DJustFootPrint* FootPrint;
+#else
 	uint32_t   field_0x58;
+#endif
 
 	// BW1W120 00d3ee54
 	static LHListHead<GBaseOnly> AllBases;

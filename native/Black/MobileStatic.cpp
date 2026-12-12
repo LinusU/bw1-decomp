@@ -7,9 +7,32 @@
 #include <Black/Game3DObject.h>
 #include <Black/MobileStaticInfo.h>
 #include <Black/Rock.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DJustFootPrint.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 
 // BW1W120 00d3ee54
 LHListHead<GBaseOnly> GBaseOnly::AllBases;
+
+namespace
+{
+const float METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
+const float UNIT_SCALE = 1.0f;
+const float NO_ROTATION = 0.0f;
+
+// The one 3D object that every base is drawn with, whichever mesh it is given.
+// BW1W120 00d3ee58
+Game3DObject* BaseDrawObject = NULL;
+
+void PlaceBaseDrawObject(const MapCoords& coords)
+{
+	LHPoint position((float)coords.x * METRES_PER_MAP_UNIT, LH3DIsland::GetAltitude(coords) + coords.altitude,
+	                 (float)coords.z * METRES_PER_MAP_UNIT);
+	BaseDrawObject->matrix.Translation(position);
+	BaseDrawObject->scale = UNIT_SCALE;
+	BaseDrawObject->y_angle = NO_ROTATION;
+}
+} // namespace
 
 // BW1W120 00608710 BW1M119 013c8c20
 MobileStatic::MobileStatic(const MapCoords& coords, const GMobileStaticInfo* info, Object* parent, float y_angle,
@@ -144,4 +167,24 @@ void MobileStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 	{
 		SimpleAddToRoutePlan(holder, creature, update, add_function);
 	}
+}
+
+// BW1W120 006093a0 BW1M119 013c68c0
+void GBaseOnly::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	InitialiseIsFixedForMapList();
+	if (Flags & GAME_THING_FLAG_UNAVAILABLE)
+	{
+		return;
+	}
+	if (BaseDrawObject == NULL)
+	{
+		BaseDrawObject = Game3DObject::Create((LH3DObject::ObjectType)0);
+	}
+	BaseDrawObject->SetMesh(LH3DMesh::GetPackedMesh(info->GetMesh()), NULL, NULL);
+	PlaceBaseDrawObject(coords);
+	FootPrint = LH3DJustFootPrint::Create(BaseDrawObject);
+	BaseDrawObject->SetMesh(LH3DMesh::g_pack->Meshes[0], NULL, NULL);
+	next = AllBases.Get();
+	AllBases.Set(this);
 }
