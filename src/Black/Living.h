@@ -156,7 +156,7 @@ public:
 	int                                       field_0x9c;
 	int32_t                                   BirthTurn;
 	LHListNode<Living>                        next;
-	uint32_t                                  field_0xa8;
+	uint8_t                                   field_0xa8;
 	DataPath*                                 data_path;
 	DataForScriptRemind*                      data_for_script_remind;
 	union {
@@ -184,7 +184,7 @@ public:
 	GFootpath*              footpath;
 	GFootpathNode*          footpath_node;
 	LH3DColor               SpecularColor;
-	uint32_t                field_0xd4;
+	uint8_t                 field_0xd4;
 	LHPTR<DanceGroup>       dance_group;
 	uint8_t                 DanceIndex;
 

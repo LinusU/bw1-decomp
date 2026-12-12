@@ -12,7 +12,11 @@
 #include <Black/DanceGroup.h>
 #include <Black/Flock.h>
 #include <Black/Game.h>
+#include <Black/GameOSFile.h>
 #include <Black/GameInfo.h>
+#include <Black/Creature.h>
+#include <Black/Creature3D.h>
+#include <Black/CreaturePlanSettings.h>
 #include <Black/Footpath.h>
 #include <Black/FootpathNode.h>
 #include <Black/InterfaceStatus.h>
@@ -22,6 +26,7 @@
 #include <Black/Reaction.h>
 #include <Black/Utils.h>
 #include <Black/Villager.h>
+#include <Lionhead/LHLib/ver5.0/RPFollow.h>
 #include <Black/WorshipTotem.h>
 
 // BW1W120 005ecc70
@@ -556,4 +561,115 @@ bool32_t Living::MoveByTeleport(const MapCoords& coords)
 	SoundTag::Create(coords, LH_SAMPLE_G_SPELLTELEPORTENERGISEARRIVE, false, 2, 0, false, true,
 	                 AUDIO_SFX_BANK_TYPE_IN_GAME, 0);
 	return MoveMapObject(coords);
+}
+
+// BW1W120 005ec810
+void Living::ProcessLiving()
+{
+	int32_t planning = 0;
+	for (LHLinkedNode<Creature*>* node = Creature::CreatureList.head.Get(); node != NULL; node = node->next.Get())
+	{
+		RPFOLLOW_STATE state = node->payload->GetCreature3D()->RpFollow->FollowState;
+		if (state == RPFOLLOW_STATE_PLANNING || state == RPFOLLOW_STATE_REPLANNING)
+			planning++;
+	}
+	if (planning == 0)
+		planning = 1;
+	int32_t updates = 32 / planning;
+	if (updates < 1)
+		updates = 1;
+	for (LHLinkedNode<Creature*>* node = Creature::CreatureList.head.Get(); node != NULL; node = node->next.Get())
+		node->payload->GetCreature3D()->RpFollow->UpdatesPerTurn = updates;
+
+	CreaturePlanSettings::NumGoalsToPlanPerTurn = Creature::CreatureList.count < 3 ? 2 : 1;
+
+	Living* living = GGame::g_game->GameLists.LivingList.Get();
+	while (living != NULL)
+	{
+		Living* following = living->next.Get();
+		living->coords = living->Pos;
+		living->ProcessReaction();
+		living->ProcessState();
+		living = following;
+	}
+	GGame::g_game->field_0x2502cc = 0x14;
+}
+
+// BW1W120 005ee630
+bool32_t Living::Save(GameOSFile& file)
+{
+	if (!MobileWallHug::Save(file))
+		return false;
+	file.WritePtr((GameThing*)footpath);
+	file.WritePtr((GameThing*)footpath_node);
+	file.WriteIt(action);
+	file.WritePtr((GameThing*)reaction.Get());
+	file.WriteIt(field_0x9c);
+	file.WriteIt(BirthTurn);
+	file.WriteIt(field_0xa8);
+	file.WritePtr(data_path);
+	file.WritePtr(data_for_script_remind);
+	file.WriteIt(status);
+	file.WritePtr((GameThing*)flock.Get());
+	file.WritePtr((GameThing*)ReactionObject.Get());
+	file.WritePtr((GameThing*)footpath);
+	file.WriteIt(field_0xc4);
+	file.WriteIt(SpecularColor);
+	file.WriteIt(field_0xd4);
+	file.WritePtr((GameThing*)dance_group.Get());
+	file.WriteIt(DanceIndex);
+	uint32_t count = 0;
+	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+		count++;
+	file.WriteIt(count);
+	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+	{
+		uint32_t type = (uint32_t)node->payload->ReactionType;
+		file.WriteIt(type);
+		file.WriteIt(node->payload->GameTurn);
+	}
+	return true;
+}
+
+// BW1W120 005ee960
+bool32_t Living::Load(GameOSFile& file)
+{
+	if (!MobileWallHug::Load(file))
+		return false;
+	file.ReadPtr((GameThing**)&footpath);
+	file.ReadPtr((GameThing**)&footpath_node);
+	file.ReadIt(action);
+	file.ReadPtr((GameThing**)&reaction);
+	file.ReadIt(field_0x9c);
+	file.ReadIt(BirthTurn);
+	file.ReadIt(field_0xa8);
+	file.ReadPtr((GameThing**)&data_path);
+	file.ReadPtr((GameThing**)&data_for_script_remind);
+	file.ReadIt(status);
+	file.ReadPtr((GameThing**)&flock);
+	file.ReadPtr((GameThing**)&ReactionObject);
+	file.ReadPtr((GameThing**)&footpath);
+	file.ReadIt(field_0xc4);
+	file.ReadIt(SpecularColor);
+	file.ReadIt(field_0xd4);
+	file.ReadPtr((GameThing**)&dance_group);
+	file.ReadIt(DanceIndex);
+	uint32_t count = 0;
+	file.ReadIt(count);
+	LHLinkedNode<ReactionDoneWhen*>* tail = NULL;
+	for (uint32_t i = 0; i < count; i++)
+	{
+		ReactionDoneWhen* entry = NEW(2089) ReactionDoneWhen;
+		uint32_t          type = 0;
+		file.ReadIt(type);
+		file.ReadIt(entry->GameTurn);
+		entry->ReactionType = (REACTION)type;
+		LHLinkedNode<ReactionDoneWhen*>* node = NEW(134) LHLinkedNode<ReactionDoneWhen*>(entry, NULL);
+		if (tail == NULL)
+			reaction_done_when.Head.Set(node);
+		else
+			tail->next.Set(node);
+		tail = node;
+	}
+	return true;
 }
