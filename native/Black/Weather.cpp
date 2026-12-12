@@ -11,6 +11,8 @@
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
 #include <Black/MapCoords.h>
+#include <Black/Utils.h>
+#include <Black/Weather.h>
 
 namespace
 {
@@ -33,6 +35,10 @@ const float    CLIMATE_STORMS_PER_RADIUS = 0.001f;
 const double   CLIMATE_STORM_INTERVAL_SCALE = 1.0 / 30.0;
 const double   CLIMATE_STORM_INTERVAL_BIAS = 0.5;
 const float    WIND_UNITS_PER_METRE = 0.125f;
+const float    CLIMATE_STORM_WIND_SCALE = 0.01f;
+const double   CLIMATE_TURNS_RAINING_SCALE = 0.01;
+const float    CLIMATE_RAIN_STORM_START = 1.0f;
+const uint8_t  RAIN_FLAG_RAINING = 1;
 
 // Temperature over the day, from midnight, and temperature scale over the year, from January.
 const float DayTemperatureCurve[CLIMATE_HOURS_PER_DAY] = {
@@ -59,7 +65,25 @@ GClimate* GetGlobalClimate()
 {
 	return GGame::g_game->climate;
 }
+
+// The point on the landscape at the centre of the cell a climate sits in.
+LHPoint GetClimateCentre(const GClimate* climate)
+{
+	return LHPoint((float)(climate->Pos.MapX() * MAP_COORDS_METRES_PER_CELL), 0.0f,
+	               (float)(climate->Pos.MapZ() * MAP_COORDS_METRES_PER_CELL));
+}
+
+// How far into its life a storm may get before it has to start fading out.
+float StormFadeOutLifetime(const LH3DStorm* storm)
+{
+	return storm->Info.Time - storm->Info.Fade * 2.0f;
+}
 } // namespace
+
+// BW1W120 00c24758
+bool GWeather::StormCreationActive = true;
+// BW1W120 00c24759
+bool GWeather::ClimateActive = true;
 
 // BW1W120 00c2475c
 long GClimate::NextId = 1;
@@ -462,5 +486,108 @@ void GClimate::AttachWindInfo(WindInfo& info, long id)
 	if (climate != NULL)
 	{
 		climate->Wind = info;
+	}
+}
+
+// BW1W120 00771be0 BW1M119 01053390
+void GClimate::ProcessAll()
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		GGame::g_game->climate = Create(MapCoords(), NULL, 0.0f, 0.0f, 0.0f, 0);
+	}
+	if (GetGlobalClimate() == NULL)
+	{
+		return;
+	}
+	bool new_day = false;
+	if (LastDay != (long)GGameInfo::Info.GetDay())
+	{
+		new_day = true;
+		LastDay = (long)GGameInfo::Info.GetDay();
+		if (LastSeason != GGameInfo::Info.GetSeason())
+		{
+			Season = GGameInfo::Info.GetSeason();
+			LastSeason = Season;
+		}
+	}
+	for (GClimate* climate = GGame::g_game->GameLists.climates.FindNext(NULL); climate != NULL;
+	     climate = GGame::g_game->GameLists.climates.FindNext(climate))
+	{
+		climate->Process(new_day);
+	}
+}
+
+// BW1W120 00772330 BW1M119 0107aa40
+void GClimate::Process(bool new_day)
+{
+	if (GetGlobalClimate() == NULL)
+	{
+		GGame::g_game->climate = Create(MapCoords(), NULL, 0.0f, 0.0f, 0.0f, 0);
+	}
+	if (GWeather::ClimateActive)
+	{
+		Temp.Process(Info->MinTemperature[Season], Info->MaxTemperature[Season]);
+	}
+	LH3DStorm* storm = Storms.GetHead();
+	while (storm != NULL)
+	{
+		if (LH3DStorm::ValidateStormPointer(storm) == NULL)
+		{
+			Storms.Remove(storm);
+			if (Storms.count > 0)
+			{
+				storm = Storms.GetHead();
+			}
+			else
+			{
+				Rain.Raining &= ~RAIN_FLAG_RAINING;
+			}
+		}
+		else
+		{
+			WeatherInfo wind = LH3DAtmos::GetWeather(storm->Info.Pos, 1);
+			storm->Info.Pos.x += (float)wind.WindX * CLIMATE_STORM_WIND_SCALE;
+			storm->Info.Pos.z += (float)wind.WindZ * CLIMATE_STORM_WIND_SCALE;
+			if (new_day)
+			{
+				if ((Flags & CLIMATE_FLAG_DISABLED) != 0)
+				{
+					// The global climate cuts short storms that wander into a local climate.
+					for (GClimate* other = GGame::g_game->GameLists.climates.FindNext(NULL); other != NULL;
+					     other = GGame::g_game->GameLists.climates.FindNext(other))
+					{
+						if (GUtils::GetDistance(GetClimateCentre(other), storm->Info.Pos) < other->OuterRadius &&
+						    StormFadeOutLifetime(storm) > storm->Lifetime)
+						{
+							storm->Lifetime = StormFadeOutLifetime(storm);
+							Rain.Rain = CLIMATE_RAIN_STORM_START;
+							break;
+						}
+					}
+				}
+				else if (!(GUtils::GetDistance(GetClimateCentre(this), storm->Info.Pos) <= OuterRadius) &&
+				         StormFadeOutLifetime(storm) > storm->Lifetime)
+				{
+					storm->Lifetime = StormFadeOutLifetime(storm);
+					Rain.Rain = CLIMATE_RAIN_STORM_START;
+				}
+				if (Info->Rain[Season] < (double)Rain.TurnsRaining * CLIMATE_TURNS_RAINING_SCALE &&
+				    StormFadeOutLifetime(storm) > storm->Lifetime)
+				{
+					storm->Lifetime = StormFadeOutLifetime(storm);
+				}
+			}
+		}
+		storm = Storms.FindNext(storm);
+	}
+	if (new_day && GWeather::ClimateActive)
+	{
+		Rain.Process(Info->RainTime[Season], Info->Rain[Season]);
+		Wind.Process(Info->field_0x80[Season], Info->StormInterval[Season], Rain.Rain);
+		if (Rain.Rain == CLIMATE_RAIN_STORM_START && GWeather::StormCreationActive)
+		{
+			CreateStorm();
+		}
 	}
 }
