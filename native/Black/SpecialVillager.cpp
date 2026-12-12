@@ -30,3 +30,6 @@ void GSpecialVillagerInfo::OnClearMap()
 	for (uint32_t i = 0; i < GetSpecialVillagerInfoCount(); i++)
 		InfoList[i].field_0x5c = 0;
 }
+
+// BW1W120 00d9b154
+GSpecialVillagerInfo* GSpecialVillagerInfo::InfoList;
