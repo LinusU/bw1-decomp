@@ -455,3 +455,13 @@ long LH3DObject::HowManyNewEp(long type)
 {
 	return 0;
 }
+
+// Folds the visage, human and blending flags into two bits; non-zero when any of them is set.
+// BW1W120 007f96a0 BW1M119 inlined
+bool32_t LH3DObject::IsPreSetup()
+{
+	uint32_t blending = FastBlending | SuperSortedPolys | HumanShadowed;
+	uint32_t low = (VisageId & 1) | (Human & 1) | blending;
+	uint32_t high = (VisageId >> 1) | (Human >> 1);
+	return low | (high << 1);
+}
