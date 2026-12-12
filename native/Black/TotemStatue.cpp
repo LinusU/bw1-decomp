@@ -52,3 +52,18 @@ TotemStatue::~TotemStatue()
 	}
 }
 
+// BW1W120 00737cc0 BW1M119 0154ec50
+TotemStatue* TotemStatue::Create(TownCentre* town_centre)
+{
+	TRIBE_TYPE   tribe = town_centre->GetTribeType();
+	TotemStatue* totem = NEW(104) TotemStatue(town_centre, &GTotemStatueInfo::Infos[tribe]);
+	if (totem != NULL)
+	{
+		MapCoords coords;
+		town_centre->GetTotemPos(&coords);
+		totem->CallVirtualFunctionsForCreation(coords);
+		totem->AddToPlayer();
+	}
+	return totem;
+}
+
