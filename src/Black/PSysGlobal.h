@@ -62,6 +62,8 @@ public:
 	static bool32_t UpdateParticles;
 	// BW1W120 00c029dc
 	static bool32_t AnimateAtoms;
+	// BW1W120 00c029ec
+	static bool32_t ExplosionsDestroyObjects;
 	// BW1W120 00c029f0
 	static bool32_t RunGameLoop;
 	// BW1W120 00c029f4

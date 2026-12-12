@@ -34,6 +34,7 @@ class ParticleCreator;
 class PropertyList;
 class TEventCondition;
 class UR_Lightning_CollectionData;
+struct LH3DMesh;
 struct LightSheet;
 
 class RemoveSoundFromAtom : public AppearanceUpdateRule
@@ -2673,17 +2674,17 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		uint8_t                      field_0x20;
-		uint8_t                      field_0x21;
-		LHPoint                      field_0x24;
-		uint32_t                     field_0x30;
-		GJVector<GTPointer<Object> > field_0x34;
-		long                         field_0x48;
-		uint32_t                     field_0x4c;
-		uint8_t                      field_0x50;
-		uint8_t                      field_0x51;
-		uint8_t                      field_0x52;
-		GameThing*                   field_0x54;
+		bool                         FirstUpdate;
+		bool                         ObjectsRemain;
+		LHPoint                      Origin;
+		float                        Radius;
+		GJVector<GTPointer<Object> > Objects;
+		long                         NumObjectsExploded;
+		long                         NumObjectsDeleted;
+		bool                         SmokeStarted;
+		bool                         BeamStarted;
+		bool                         Blocked;
+		GameThing*                   Beam;
 
 		// BW1W120 0067e1b0 BW1M119 inlined
 		virtual ~CollectionData();
@@ -2698,6 +2699,9 @@ public:
 
 		// BW1W120 inlined BW1M119 01401c10
 		CollectionData(const AtomCollectionModifier* modifier);
+
+		// BW1W120 0067e8c0 BW1M119 inlined
+		LHPoint* GetBlastCentre(LHPoint* centre) const;
 	};
 
 	class AtomData : public BaseAtomModifierData
@@ -2737,6 +2741,8 @@ public:
 	float BeamDelay;
 	// BW1W120 0067e200 BW1M119 01401410
 	void InitCollection(AtomCollection* collection, CollectionData* data) const;
+	// BW1W120 0067e900 BW1M119 01400bd0
+	void UpdateCollection(AtomCollection* collection, CollectionData* data) const;
 };
 static_assert(sizeof(UR_Explosion::AtomData) == 0x24, "Data type is of wrong size");
 static_assert(sizeof(UR_Explosion) == 0x50, "Data type is of wrong size");
@@ -2754,6 +2760,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 006814e0 BW1M119 0108c3b0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 006807b0 BW1M119 013febc0
+	void ExplodeMesh(AtomCollection* collection, const GJArray<long>& groups, LH3DMesh* mesh, const LHMatrix& matrix,
+	                 long max_trigs_per_frag, const LHPoint& centre, float force) const;
 
 	long  MaxTrigsPerFrag;
 	float RandomFactor;
@@ -2773,6 +2783,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 00681560 BW1M119 0108c530
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 0067ffb0 BW1M119 013ff5b0
+	void ExplodeMesh2(AtomCollection* collection, const GJArray<long>& groups, LH3DMesh* mesh, const LHMatrix& matrix,
+	                  long max_depth, const LHPoint& centre, float force) const;
 
 	float RandomFactor;
 	long  MaxDepth;

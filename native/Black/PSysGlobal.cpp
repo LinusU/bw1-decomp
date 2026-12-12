@@ -37,6 +37,8 @@ bool32_t PSysGlobal::SendSpellEvents = true;
 bool32_t PSysGlobal::UpdateParticles = true;
 // BW1W120 00c029dc
 bool32_t PSysGlobal::AnimateAtoms = true;
+// BW1W120 00c029ec
+bool32_t PSysGlobal::ExplosionsDestroyObjects = true;
 // BW1W120 00c029f0
 bool32_t PSysGlobal::RunGameLoop = true;
 // BW1W120 00c029f4
