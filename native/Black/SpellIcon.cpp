@@ -54,3 +54,6 @@ void SpellSeedGraphic::ProcessSpellSeedGraphics()
 		}
 	}
 }
+
+// BW1W120 00725fe0 BW1M119 010179f0
+void SpellIcon::UpdateChargingData() {}

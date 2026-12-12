@@ -144,6 +144,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 00725fe0 BW1M119 010179f0
+	static void UpdateChargingData();
 	// BW1W120 007260f0 BW1M119 0152caf0
 	void SetToZero();
 	// BW1W120 00726d20 BW1M119 0152b110
