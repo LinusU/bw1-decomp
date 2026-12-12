@@ -8,12 +8,14 @@
 #include <Black/GameThingWithPos.h>
 #include <Black/Global.h>
 #include <Black/Utils.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
-#define SOUND_TAG_THING_ALLOCATION_LINE  194
-#define SOUND_TAG_OFFSET_ALLOCATION_LINE 210
+#define SOUND_TAG_THING_ALLOCATION_LINE    194
+#define SOUND_TAG_OFFSET_ALLOCATION_LINE   210
+#define SOUND_TAG_POSITION_ALLOCATION_LINE 258
 
 // Speed of sound in metres per second, used to hold back a sound until it could have reached the camera.
 static const float SOUND_TAG_SPEED_OF_SOUND = 347.0f;
@@ -28,6 +30,15 @@ SoundTag::SoundTag(GameThingWithPos* thing, const LHPoint& offset, uint32_t samp
 	                  LH3DIsland::GetAltitude(thing->Pos) + thing->Pos.altitude,
 	                  GUtils::ConvertWholeDistanceToMeters(thing->Pos.z));
 	Set(thing, thing_pos, offset, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay, 0);
+}
+
+// BW1W120 0071e3e0 BW1M119 010a2060
+SoundTag::SoundTag(const LHPoint& pos, uint32_t sample, bool follow, uint32_t play_type, uint32_t loop_count,
+                   int doppler, int positional, AUDIO_SFX_BANK_TYPE bank_type, int delay)
+{
+	GGame::g_game->GameLists.SoundTags.AddToFirst(this);
+	LHPoint no_offset(0.0f, 0.0f, 0.0f);
+	Set(NULL, pos, no_offset, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay, 0);
 }
 
 // BW1W120 0071e3c0 BW1M119 0151c1b0
@@ -74,6 +85,31 @@ SoundTag* SoundTag::Create(GameThingWithPos* thing, const LHPoint& offset, unsig
 {
 	return NEW(SOUND_TAG_OFFSET_ALLOCATION_LINE)
 		SoundTag(thing, offset, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay);
+}
+
+// BW1W120 0071ea40 BW1M119 0109dc20
+SoundTag* SoundTag::Create(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type,
+                           unsigned long loop_count, bool32_t doppler, bool32_t positional,
+                           AUDIO_SFX_BANK_TYPE bank_type, int delay)
+{
+	SoundTag* tag = NEW(SOUND_TAG_POSITION_ALLOCATION_LINE)
+		SoundTag(pos, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay);
+	if (tag != NULL && (!positional || delay == 0))
+	{
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[bank_type];
+		options.SampleNumber = sample;
+		options.XPos = pos.x;
+		options.YPos = pos.y;
+		options.ZPos = pos.z;
+		options.LoopCount = loop_count;
+		options.PlayType = (LH_SAMPLE_PLAY_TYPE)play_type;
+		options.AttachedObject = tag;
+		options.Positional = positional;
+		options.Follow = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+	return tag;
 }
 
 // BW1W120 0071ed60 BW1M119 inlined

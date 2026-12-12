@@ -86,6 +86,10 @@ public:
 	SoundTag(GameThingWithPos* param_1, const LHPoint& param_2, uint32_t param_3, bool param_4, uint32_t param_5,
 	         uint32_t param_6, int param_7, int param_8, AUDIO_SFX_BANK_TYPE param_9, int param_10);
 
+	// BW1W120 0071e3e0 BW1M119 010a2060
+	SoundTag(const LHPoint& pos, uint32_t sample, bool follow, uint32_t play_type, uint32_t loop_count, int doppler,
+	         int positional, AUDIO_SFX_BANK_TYPE bank_type, int delay);
+
 	// Non-virtual methods
 
 	// BW1W120 0071e4f0 BW1M119 010a21f0
