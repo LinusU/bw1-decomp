@@ -149,3 +149,12 @@ void TotemStatue::AddToPlayer()
 	GetTown()->SetWorshipPercentage(0.0f);
 }
 
+// BW1W120 00738490 BW1M119 0154e1c0
+GPlayer* TotemStatue::GetPlayer()
+{
+	if (GetTown() != NULL)
+	{
+		return GetTown()->GetPlayer();
+	}
+	return GameThing::GetPlayer();
+}
