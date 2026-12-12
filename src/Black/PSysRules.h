@@ -4025,12 +4025,12 @@ public:
 	public:
 		KPSplineInterpolator<LHPoint> Spline;
 		long                          Index;
-		bool32_t                      Active;
+		long                          NumBeams;
 
 		// BW1W120 0055f160 BW1M119 inlined
 		SubCollectionData(const AtomCollectionModifier* modifier) : BaseCollectionModifierData(modifier), Index(0)
 		{
-			Active = true;
+			NumBeams = 1;
 		}
 
 		// BW1W120 0055f1a0 BW1M119 01429620
@@ -4049,8 +4049,8 @@ public:
 	{
 	public:
 		GTPointer<GameThingWithPos> Target;
-		LHPoint                     field_0x28;
-		LHPoint                     field_0x34;
+		LHPoint                     TargetPos;
+		LHPoint                     StartPos;
 
 		// BW1W120 0055f110 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -4072,6 +4072,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 006760e0 BW1M119 013f03a0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// Fits the spline of a beam to the points between the start and the target of its atom.
+	// BW1W120 00675d00 BW1M119 inlined
+	void UpdateBeamSpline(AtomCollection* beam, AtomData* data) const;
 
 	long     MaxJointsPerFork;
 	uint32_t field_0x30;
