@@ -107,7 +107,8 @@ enum LIVING_SET_STATE_RESULT
 {
 	LIVING_SET_STATE_SUCCESS = 0x1,
 	LIVING_SET_STATE_EXIT_REFUSED = 0x2e,
-	LIVING_SET_STATE_ENTRY_REFUSED = 0x2f
+	LIVING_SET_STATE_ENTRY_REFUSED = 0x2f,
+	LIVING_SET_STATE_REDIRECTED = 0x23
 };
 
 enum LIVING_STATUS
@@ -787,7 +788,7 @@ public:
 	// BW1W120 005ecfc0 BW1M119 0106f4d0
 	uint16_t GetFlockDistance();
 	// BW1W120 005ed080 BW1M119 01036040
-	MapCoords CalcRandomPos(const MapCoords& param_2, float param_3, float param_4);
+	MapCoords CalcRandomPos(const MapCoords& centre, float min_distance, float max_distance);
 	// BW1W120 005ed2c0 BW1M119 01388800
 	void SetAge(int age);
 	// BW1W120 005ed9a0 BW1M119 0106f6c0

@@ -2,6 +2,7 @@
 #include <Black/Living.h>
 
 #include <Black/Game3DObject.h>
+#include <Black/Interface.h>
 #include <Black/LivingInfo.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
 #include <Black/GroupBehaviour.h>
@@ -28,6 +29,21 @@
 #include <Black/Villager.h>
 #include <Lionhead/LHLib/ver5.0/RPFollow.h>
 #include <Black/WorshipTotem.h>
+
+#include <Black/Audio.h>
+#include <Black/EffectValues.h>
+#include <Black/Global.h>
+#include <Black/MapCellConstants.h>
+#include <Black/MapCoordsMeters.h>
+#include <Black/PhysicsObject.h>
+#include <Black/ValueSpinner.h>
+#include <Black/WorshipSite.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
+#include <Lionhead/LH3DLib/development/LH3DObjectCollide.h>
+#include <Lionhead/LH3DLib/development/LH3DText.h>
+
+#include <math.h>
+#include <stdio.h>
 
 // BW1W120 005ecc70
 LivingAction::LivingAction()
@@ -266,10 +282,18 @@ bool32_t Living::LookAtPos(const MapCoords& pos, unsigned long speed)
 	int32_t step;
 	switch (speed)
 	{
-	case LIVING_LOOK_AT_SPEED_SLOW: step = 0x40; break;
-	case LIVING_LOOK_AT_SPEED_NORMAL: step = 0x80; break;
-	case LIVING_LOOK_AT_SPEED_FAST: step = 0x100; break;
-	default: step = (int32_t)speed; break;
+	case LIVING_LOOK_AT_SPEED_SLOW:
+		step = 0x40;
+		break;
+	case LIVING_LOOK_AT_SPEED_NORMAL:
+		step = 0x80;
+		break;
+	case LIVING_LOOK_AT_SPEED_FAST:
+		step = 0x100;
+		break;
+	default:
+		step = (int32_t)speed;
+		break;
 	}
 	int32_t angle = GUtils::GetAngleFromXZ(Pos, pos);
 	int32_t diff = (angle - GameAngle) & 0x7ff;
@@ -372,7 +396,6 @@ bool32_t Living::Dead()
 	return 5;
 }
 
-
 // BW1W120 005ecc20
 bool32_t Living::IsBeingUsedInTheDanceEditor()
 {
@@ -434,7 +457,7 @@ void Living::SetReactionDoneWhen(REACTION reaction)
 	entry->ReactionType = reaction;
 	entry->GameTurn = GGame::g_game->data.GameTurn;
 
-	uint32_t                      count = 0;
+	uint32_t                         count = 0;
 	LHLinkedNode<ReactionDoneWhen*>* last = NULL;
 	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
 	{
@@ -675,7 +698,11 @@ bool32_t Living::Load(GameOSFile& file)
 }
 
 // BW1W120 005ef040
-DataPath::DataPath() : scripted_camera(NULL), TrackNo(0), EndPercentage(0.0f), Reverse(0), Frame(0.0f), FramesPerTurn(0.0f), field_0x2c(0.0f) {}
+DataPath::DataPath()
+	: scripted_camera(NULL), TrackNo(0), EndPercentage(0.0f), Reverse(0), Frame(0.0f), FramesPerTurn(0.0f),
+	  field_0x2c(0.0f)
+{
+}
 
 // BW1W120 005ef110
 DataForScriptRemind::DataForScriptRemind()
@@ -764,4 +791,406 @@ bool32_t DataForScriptRemind::Load(GameOSFile& file)
 	file.ReadIt(OverrideState);
 	file.ReadPtr(&field_0x40);
 	return true;
+}
+
+static const float SecondsPerGameTurn = 0.1f;
+static const float DataPathMinRatio = 0.01f;
+static const float DataPathMinDistanceSquared = 0.001f;
+static const float DataPathMetresToMapUnits = 6553.6f;
+
+static const int LIVING_CALC_RANDOM_POS_ATTEMPTS = 2;
+static const int LIVING_CALC_RANDOM_POS_SPIRAL_STEPS = 25;
+
+static void GetDataPathFocus(DataPath* path, LHPoint* focus)
+{
+	LHPoint position;
+	long    time;
+	if (path->Reverse)
+		time = (long)path->Frame;
+	else
+		time = (long)((float)path->scripted_camera->GetDuration() - path->Frame);
+	path->scripted_camera->GetPositionAndFocus(time, &position, focus);
+}
+
+// BW1W120 005ecd00 BW1M119 0138b3a0
+bool32_t Living::MoveOnStructure()
+{
+	int     result = MoveToPos();
+	LHPoint point;
+	point.y = LH3DIsland::GetAltitude(Pos) + Pos.altitude;
+	point.x = (float)Pos.x * (10.0f / 65536.0f);
+	point.z = (float)Pos.z * (10.0f / 65536.0f);
+	if (StructureMovingOn != NULL && StructureMovingOn->IsAvailable())
+	{
+		LH3DObjectCollide* collide = reinterpret_cast<LH3DObjectCollide*>(StructureMovingOn->GetObjectCollide());
+		if (collide->SetAltitude(&point))
+		{
+			Pos.altitude = point.y - LH3DIsland::GetAltitude(Pos);
+			Flags |= GAME_THING_WITH_POS_FLAG_ON_STRUCTURE;
+			return result;
+		}
+	}
+	else
+	{
+		StructureMovingOn = NULL;
+	}
+	Flags &= ~GAME_THING_WITH_POS_FLAG_ON_STRUCTURE;
+	return result;
+}
+
+MapCoords Living::CalcRandomPos(const MapCoords& centre, float min_distance, float max_distance)
+{
+	float     range = max_distance - min_distance;
+	MapCoords pos;
+	pos.Clear();
+	for (uint16_t attempt = 0; attempt < LIVING_CALC_RANDOM_POS_ATTEMPTS; attempt++)
+	{
+		float angle = GAME_FLOAT_RAND(1161, TWO_PI);
+		float distance = GAME_FLOAT_RAND(1162, range) + min_distance;
+		pos = centre;
+		pos.SetMetersX(pos.MetersX() + distance * (float)cos(angle));
+		pos.SetMetersZ(pos.MetersZ() + distance * (float)sin(angle));
+		long spiralX = 1;
+		long spiralZ = 1;
+		for (int step = 0; step < LIVING_CALC_RANDOM_POS_SPIRAL_STEPS; step++)
+		{
+			if (pos.InBounds() && !pos.Collide(GetCollideMask()) && IsPosValidForTurnAngle(pos) &&
+			    IsPosValidForMapCellExistance(pos))
+				return pos;
+			pos += *GUtils::Spiral(spiralX, spiralZ);
+		}
+	}
+	if (IsPosValidForTurnAngle(centre))
+		return centre;
+	return Pos + GUtils::GetPosFromAngle(GameAngle, 10L);
+}
+
+bool32_t Living::MoveInFlock()
+{
+	MapCoords pos;
+	pos.Clear();
+	if (flock.Get() == NULL || PosWithinDomain(Pos, 1.0f))
+		return true;
+	if (IAmFlockLeader())
+	{
+		pos = CalcRandomPos(*GetDomainCentrePos(), 0.0f, (float)GetDomainRadius());
+		SetupMoveToPos(pos, VILLAGER_STATE_MOVE_IN_FLOCK);
+		return LIVING_SET_STATE_REDIRECTED;
+	}
+	float distance = GUtils::GetDistanceInMetres(flock->GetFlockPos(), &Pos);
+	if ((float)GetFlockDistance() < distance)
+	{
+		pos = CalcRandomPos(*flock->GetFlockPos(), 0.0f, (float)GetFlockDistance());
+		bool32_t flockPosInDomain = PosWithinDomain(*flock->GetFlockPos(), 1.0f);
+		if (PosWithinDomain(pos, 1.0f) || !flockPosInDomain)
+		{
+			SetupMoveToPos(pos, VILLAGER_STATE_MOVE_IN_FLOCK);
+			return LIVING_SET_STATE_REDIRECTED;
+		}
+	}
+	return false;
+}
+
+bool32_t Living::MoveOnFootpath()
+{
+	int result = MoveTo();
+	if (result != MOVE_TO_STATES_REACHED_DESTINATION)
+		return result;
+
+	MapCoords next;
+	next.Clear();
+	FOOTPATH_POS position;
+	bool32_t     backwards = (status & LIVING_STATUS_FOOTPATH_BACKWARDS) != 0;
+	if (footpath_node == NULL)
+	{
+		position = footpath->GetNextPos(Pos, footpath_node, next, backwards, 0.03f);
+	}
+	else
+	{
+		footpath_node->followers.Remove(this);
+		position = footpath->GetNextPos(footpath_node, next, backwards);
+	}
+	if (footpath_node != NULL && position != FOOTPATH_POS_END)
+		footpath_node->followers.Add(this);
+
+	if (position == FOOTPATH_POS_NEXT)
+	{
+		GFootpathNode* following = footpath_node;
+		MapCoords      after;
+		after.Clear();
+		if (footpath->GetNextPos(following, after, backwards) == FOOTPATH_POS_NEXT)
+		{
+			next.x += (int32_t)GAME_RAND(1753, 0x2000) - 0x1000;
+			next.z += (int32_t)GAME_RAND(1754, 0x2000) - 0x1000;
+		}
+		SetupMobileMoveToPos(next, MOVE_TO_STATES_STEP_THROUGH);
+		return true;
+	}
+
+	GFootpath* nextFootpath = MobileWallHug::footpath;
+	if (nextFootpath != NULL)
+	{
+		footpath = nextFootpath;
+		GFootpathNode* first = nextFootpath->nodes.head;
+		if (first != NULL)
+		{
+			GFootpathNode* last = first;
+			while (last->next != NULL)
+				last = last->next;
+			backwards = first->coords.GetMetresDistanceSq(Pos) > last->coords.GetMetresDistanceSq(Pos);
+			if (backwards)
+				status |= LIVING_STATUS_FOOTPATH_BACKWARDS;
+			else
+				status &= ~LIVING_STATUS_FOOTPATH_BACKWARDS;
+			footpath_node = backwards ? last : first;
+			footpath->GetNextPos(footpath_node, next, backwards);
+			footpath_node->followers.Add(this);
+			SetupMobileMoveToPos(footpath_node->coords, MOVE_TO_STATES_STEP_THROUGH);
+			MobileWallHug::footpath = NULL;
+			return true;
+		}
+	}
+	footpath_node = NULL;
+	SetTopStateToFinal();
+	return MOVE_TO_STATES_REACHED_DESTINATION;
+}
+
+int Living::SetupMoveOnFootpath(GFootpath* path, bool32_t backwards, uint8_t state, GFootpathNode* node)
+{
+	MobileWallHug::footpath = NULL;
+	footpath = path;
+	if (footpath_node != NULL)
+		footpath_node->followers.Remove(this);
+	if (backwards)
+		status |= LIVING_STATUS_FOOTPATH_BACKWARDS;
+	else
+		status &= ~LIVING_STATUS_FOOTPATH_BACKWARDS;
+	if (node == NULL)
+		node = path->GetNearestPos(Pos, (status & LIVING_STATUS_FOOTPATH_BACKWARDS) != 0);
+	footpath_node = node;
+	if (footpath_node == NULL)
+		return false;
+	footpath_node->followers.Add(this);
+	SetupMobileMoveToPos(footpath_node->coords, MOVE_TO_STATES_LINEAR);
+	int result = SetCurrentAndDestinationState(VILLAGER_STATE_MOVE_ON_PATH, state);
+	if (result == LIVING_SET_STATE_SUCCESS)
+		SetAnim(1);
+	return result;
+}
+
+int Living::SetupMoveAlongPath(SCRIPT_PATH path, uint8_t end_state, float start, float end, int reverse)
+{
+	if (data_path != NULL)
+	{
+		data_path->ToBeDeleted(false);
+		data_path = NULL;
+	}
+	data_path = NEW(1866) DataPath;
+	data_path->scripted_camera = ScriptedCamera::Create(path);
+	data_path->TrackNo = path;
+	data_path->EndPercentage = end;
+	data_path->Reverse = reverse;
+	float frames = (float)data_path->scripted_camera->PositionRunning->way->NumFrames;
+	float length = data_path->scripted_camera->FocusRunning->way->field_0xc;
+	data_path->FramesPerTurn = frames / (length / ((float)speed / SpeedUnitsPerMetrePerSecond * SecondsPerGameTurn));
+	data_path->field_0x2c = (float)speed;
+	data_path->Frame = frames * start;
+	int result = SetCurrentAndDestinationState(VILLAGER_STATE_MOVE_ALONG_PATH, end_state);
+	if (result == LIVING_SET_STATE_SUCCESS)
+	{
+		SetAnim(1);
+		return true;
+	}
+	return false;
+}
+
+bool32_t Living::MoveAlongPath()
+{
+	if (data_path == NULL)
+		return true;
+	if ((float)speed != data_path->field_0x2c)
+	{
+		data_path->field_0x2c = (float)speed;
+		float metresPerTurn = (float)speed / SpeedUnitsPerMetrePerSecond * SecondsPerGameTurn;
+		float ratio = 0.0f;
+		if (metresPerTurn != 0.0f)
+			ratio = data_path->scripted_camera->FocusRunning->way->field_0xc / metresPerTurn;
+		data_path->FramesPerTurn = 0.0f;
+		if (ratio > DataPathMinRatio)
+			data_path->FramesPerTurn = (float)data_path->scripted_camera->PositionRunning->way->NumFrames / ratio;
+		SetAnim(1);
+		data_path->field_0x2c = (float)speed;
+	}
+
+	LHPoint focus;
+	GetDataPathFocus(data_path, &focus);
+
+	if (GetWalkPathPercentage() < data_path->EndPercentage)
+	{
+		data_path->Frame += data_path->FramesPerTurn;
+		float duration = (float)data_path->scripted_camera->GetDuration();
+		if (duration < data_path->Frame)
+			data_path->Frame = duration;
+
+		LHPoint current;
+		current.x = (float)coords.x * (10.0f / 65536.0f);
+		current.z = (float)coords.z * (10.0f / 65536.0f);
+		current.y = coords.altitude;
+		float dx = current.x - focus.x;
+		float dz = current.z - focus.z;
+		if (dx * dx + dz * dz > DataPathMinDistanceSquared)
+			SetYAngle(LH3DMath::GetYAngle(&current, &focus));
+
+		MapCoords target;
+		target.x = (int32_t)(focus.x * DataPathMetresToMapUnits);
+		target.z = (int32_t)(focus.z * DataPathMetresToMapUnits);
+		target.altitude = 0.0f;
+		MoveMapObject(target);
+		return true;
+	}
+	SetTopStateToFinal();
+	return true;
+}
+
+void Living::ReactToPhysicsImpact(PhysicsObject* physics_object, bool hit_ground)
+{
+	if (hit_ground)
+	{
+		if (!(Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS))
+		{
+			LHPoint angular_velocity;
+			angular_velocity.x = 1.0f;
+			angular_velocity.y = 0.0f;
+			angular_velocity.z = 1.0f;
+			LHPoint velocity;
+			velocity.x = 0.0f;
+			velocity.y = 30.0f;
+			velocity.z = 0.0f;
+			InitialisePhysics(velocity, angular_velocity, NULL, true, NULL);
+		}
+		return;
+	}
+	float impact = physics_object->ImpactDamage / (physics_object->Physics.Mass * 9.81f);
+	if (impact > 2.0f)
+	{
+		float        damage = (impact - 2.0f) * 0.03f;
+		EffectValues values(EFFECT_INFO_CRUSH, physics_object->GetGameObjectWhoHitMe(), physics_object->GetPlayer());
+		values.numbers *= damage;
+		if (IsEffectReceiver(&values))
+			ApplyEffect(values, 0);
+	}
+}
+
+uint32_t Living::ApplyThisToObject(GInterfaceStatus* status, Object* object, GestureSystemPacketData* data)
+{
+	WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object);
+	if (totem == NULL)
+		return GAME_RETURNS_NONE;
+	float        sacrifice = GetSacrificeValue();
+	WorshipSite* site = totem->Site.Get();
+	sacrifice *= GetLife();
+	site->ChantStore += sacrifice;
+	site->TotalSacrificeValue += sacrifice;
+	SetLife(0.0f);
+	if (status != NULL)
+	{
+		LHPoint              pos = status->GetHandPos();
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.SampleNumber = LH_SAMPLE_G_SACRIFICE_01;
+		options.AttachedObject = this;
+		options.Positional = true;
+		options.XPos = pos.x;
+		options.YPos = pos.y;
+		options.ZPos = pos.z;
+		options.Follow = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+	if (status == GGame::g_game->MyInterfaceStatus())
+	{
+		ValueSpinner* spinner = NEW(1357) ValueSpinner;
+		char          text[12];
+		sprintf(text, "%3.0f", sacrifice);
+		LH3DColor colour(255, 0, 0);
+		LHPoint   pos = GGame::g_game->MyInterface()->GetHandRenderCollidePos().GetLHPoint();
+		spinner->Init(pos, CHAR2WCHAR(text), colour);
+	}
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
+bool32_t Living::EnterInScript(uint8_t current, uint8_t destination)
+{
+	Villager* villager = dynamic_cast<Villager*>(this);
+	if (villager == NULL || villager->IsStateEntryFunctionSameAs(current, destination) ||
+	    data_for_script_remind == NULL || data_for_script_remind->OverrideState != destination)
+		return true;
+	data_for_script_remind->OverrideState = 0;
+	data_for_script_remind->RememberMe(this);
+	if (data_path == NULL)
+	{
+		SetupMoveToPos(goal, destination);
+		return LIVING_SET_STATE_REDIRECTED;
+	}
+	LHPoint focus;
+	GetDataPathFocus(data_path, &focus);
+	MapCoords target;
+	target.x = (int32_t)(focus.x * DataPathMetresToMapUnits);
+	target.z = (int32_t)(focus.z * DataPathMetresToMapUnits);
+	target.altitude = 0.0f;
+	SetupMoveToPos(target, VILLAGER_STATE_SCRIPT_GO_AND_MOVE_ALONG_PATH);
+	return LIVING_SET_STATE_REDIRECTED;
+}
+
+bool32_t Living::ExitInScript(uint8_t state)
+{
+	circle_hug_info.Reset(this);
+	if (IsScriptState(state))
+		return true;
+	if (data_for_script_remind == NULL)
+		data_for_script_remind = DataForScriptRemind::Create();
+	if (data_for_script_remind != NULL)
+	{
+		data_for_script_remind->OverrideState = GetFinalState();
+		data_for_script_remind->KeepThatInMind(this);
+	}
+	return ExitNoChangeState(state);
+}
+
+bool32_t Living::StateInDance()
+{
+	if (dance_group.Get() != NULL)
+	{
+		PerformDance(dance_group->behaviour->Pos, VILLAGER_STATE_IN_DANCE, dance_group->Action.Kind);
+		if (data_for_script_remind == NULL)
+			data_for_script_remind = DataForScriptRemind::Create();
+	}
+	return true;
+}
+
+bool32_t Living::EnterDanceInScript(uint8_t current, uint8_t destination)
+{
+	Villager* villager = dynamic_cast<Villager*>(this);
+	if (villager == NULL || villager->IsStateEntryFunctionSameAs(current, destination) ||
+	    data_for_script_remind == NULL || data_for_script_remind->OverrideState != destination)
+		return true;
+	data_for_script_remind->OverrideState = 0;
+	SetupMoveToPos(goal, destination);
+	return LIVING_SET_STATE_REDIRECTED;
+}
+
+bool32_t Living::ExitDanceInScript(uint8_t state)
+{
+	if (IsScriptState(state))
+		return true;
+	if (data_for_script_remind == NULL)
+		data_for_script_remind = DataForScriptRemind::Create();
+	if (data_for_script_remind != NULL)
+	{
+		data_for_script_remind->OverrideState = VILLAGER_STATE_IN_DANCE;
+		data_for_script_remind->KeepThatInMind(this);
+	}
+	RemoveFromDance(true);
+	circle_hug_info.Reset(this);
+	return ExitNoChangeState(state);
 }
