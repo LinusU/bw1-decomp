@@ -2,6 +2,7 @@
 #include <Black/MobileStatic.h>
 
 #include <Black/Bonfire.h>
+#include <Black/Game3DObject.h>
 #include <Black/MobileStaticInfo.h>
 #include <Black/Rock.h>
 
@@ -67,4 +68,14 @@ MobileStatic* MobileStatic::Create(const MapCoords& coords, const GMobileStaticI
 		mobile_static->SetXYZAnglesAndScale(x_angle, y_angle, z_angle, scale);
 	}
 	return mobile_static;
+}
+
+// BW1W120 00609700 BW1M119 013c60f0
+void MobileStatic::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	MultiMapFixed::CallVirtualFunctionsForCreation(coords);
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->SetPosition(Pos, GetXAngle(), GetYAngle(), GetZAngle(), GetScale());
+	}
 }
