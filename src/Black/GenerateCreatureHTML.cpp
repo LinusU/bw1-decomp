@@ -135,8 +135,8 @@ CreatureInetFile::CreatureInetFile()
 	uint16_t seed = GRand::LocalRand(CREATURE_INET_FILE_SALT_RANGE);
 	EncryptedBuffer = NULL;
 	PlainBuffer = NULL;
-	Salt = seed;
-	SaltHigh = seed >> 8;
+	Salt = ((char*)&seed)[0];
+	SaltHigh = ((char*)&seed)[1];
 }
 
 CreatureInetFile::~CreatureInetFile()
