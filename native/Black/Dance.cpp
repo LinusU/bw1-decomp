@@ -128,3 +128,13 @@ void Dance::Process()
 		GroupBehaviour::Process();
 	}
 }
+
+// BW1W120 0050d490 BW1M119 012af440
+void DanceGroup::ReassignIndices()
+{
+	uint8_t index = 0;
+	for (LHLinkedNode<Living*>* node = Dancers.head.Get(); node != NULL; node = node->next.Get())
+	{
+		node->payload->DanceIndex = index++;
+	}
+}
