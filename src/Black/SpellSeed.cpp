@@ -864,6 +864,35 @@ uint32_t SpellSeed::ApplyThisToObject(GInterfaceStatus* status, Object* object, 
 	return result;
 }
 
+bool32_t SpellSeed::Save(GameOSFile& file)
+{
+	if (Object::Save(file))
+	{
+		file.WriteIt(PowerUp);
+		file.WriteIt(SpellSeedFlags);
+		file.WriteInfo(SeedInfo.Get());
+		file.WritePtr(Icon.Get());
+		file.WritePtr(Creator.Get());
+		file.WritePtr(ActiveSpell.Get());
+		file.WritePtr(Status.Get());
+		file.WriteIt(HasBeenCast);
+		file.WriteIt(AlreadyLearnedFrom);
+		file.WriteIt(ChantStore);
+		file.WriteIt(InitialChants);
+		file.WriteIt(StoredLife);
+		file.WriteIt(StoredAge);
+		file.WriteIt(MaxObjectsToCreate);
+		file.WriteIt(PSysPower);
+		file.WriteIt(DurationMultiplier);
+		file.WriteIt(DrawnInHand);
+		file.WriteIt(TurnsInHand);
+		file.WriteIt(CastMagicType);
+		file.WriteIt(OneShot);
+		return true;
+	}
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
