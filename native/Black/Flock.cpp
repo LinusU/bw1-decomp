@@ -5,6 +5,7 @@
 #include <Black/Game.h>
 #include <Black/Animal.h>
 #include <Black/CitadelHeart.h>
+#include <Black/ContainerInfo.h>
 #include <Black/Living.h>
 #include <Black/Town.h>
 
@@ -45,6 +46,22 @@ Flock::Flock(const MapCoords& coords, const GFlockInfo* info, GPlayer* player, u
 	FlockDistance = FLOCK_DEFAULT_DISTANCE;
 	citadel_heart.Clear();
 	LandingPos = coords;
+}
+
+// BW1W120 0052f950 BW1M119 010ead80
+Flock::Flock(Living* leader)
+	: Container(leader->Pos, &GContainerInfo::Definitions[CONTAINER_INFO_FLOCK], GGame::g_game->GetNeutralPlayer()),
+	  Shepherd(NULL), SavedThing(NULL)
+{
+	GGame::g_game->GameLists.flocks.Add(this);
+	SetToZero();
+	SetDomainCentrePos(leader->Pos);
+	SavedDomainCentre = leader->Pos;
+	DomainRadius = FLOCK_DEFAULT_DOMAIN_RADIUS;
+	FlockDistance = FLOCK_DEFAULT_DISTANCE;
+	AddLivingToFlock(leader);
+	citadel_heart.Clear();
+	LandingPos = leader->Pos;
 }
 
 // BW1W120 0052fa50 BW1M119 010ea8a0
