@@ -8,6 +8,8 @@
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LH3DSprite.h>
+#include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 
 #include <Black/Game.h>
@@ -17,7 +19,9 @@
 #include <Black/GJBaseUtils.h>
 #include <Black/GJUtils.h>
 #include <Black/GLightSheet.h>
+#include <Black/PlayerSymbolSprite.h>
 #include <Black/PSysGlobal.h>
+#include <Black/SpriteBank.h>
 #include <Black/PSysInterface.h>
 #include <Black/PSysModifiers.h>
 #include <Black/PSysRules.h>
@@ -294,4 +298,150 @@ void PSysGlobal::CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& poin
 		entry.Color = color;
 		BeliefSprites.PushBack(entry);
 	}
+}
+
+#define PLAYER_SYMBOL_HALO_FRAME_SPEED   0.02f
+#define PLAYER_SYMBOL_SYMBOL_FRAME_SPEED 0.023f
+#define PLAYER_SYMBOL_HALO_TURN_SPEED    0.002f
+#define PLAYER_SYMBOL_FRAME_COUNT        32.0f
+#define PLAYER_SYMBOL_TWO_PI             6.2831855f
+#define PLAYER_SYMBOL_HALO_SCALE         1.5f
+#define PLAYER_SYMBOL_HALO_ALPHA_FACTOR  25
+#define PLAYER_SYMBOL_HALO_ALPHA_SHIFT   18
+#define PLAYER_SYMBOL_PLAYER_MASK        0x3f
+#define PLAYER_SYMBOL_OPAQUE             0xff000000
+#define PLAYER_SYMBOL_WHITE              0x00ffffff
+#define PLAYER_SYMBOL_SYMBOL_FRAMES      4
+
+// BW1W120 0069d5a0 BW1M119 inlined
+PlayerSymbolSprite::PlayerSymbolSprite()
+{
+	HaloFrame = 0.0f;
+	SymbolFrame = 0.0f;
+	HaloAngle = 0.0f;
+	Symbol = NULL;
+	Halo = NULL;
+	Colour = 0xffffffff;
+	Halo = SpriteBank::CreateSprite(true);
+	Halo->material = GlobalTextures::GetAdditiveSmokeMaterial();
+	Symbol = SpriteBank::CreateSprite(true);
+	Symbol->FramesPerRow = PLAYER_SYMBOL_SYMBOL_FRAMES;
+	Symbol->material = GlobalTextures::GetAdditiveSmokeMaterial();
+	SetAlphaColor(0xffffffff);
+}
+
+// BW1W120 0069d600 BW1M119 inlined
+PlayerSymbolSprite::~PlayerSymbolSprite()
+{
+	if (Halo != NULL)
+	{
+		SpriteBank::ReleaseSprite(Halo);
+		Halo = NULL;
+	}
+	if (Symbol != NULL)
+	{
+		SpriteBank::ReleaseSprite(Symbol);
+		Symbol = NULL;
+	}
+}
+
+// BW1W120 0069d630 BW1M119 inlined
+void PlayerSymbolSprite::SetPlayer(uint8_t player_number)
+{
+	Colour = GPlayer::PlayerColours[GetRemapedPlayer(player_number)] | PLAYER_SYMBOL_OPAQUE;
+	Symbol->Flags ^= (Symbol->Flags ^ player_number) & PLAYER_SYMBOL_PLAYER_MASK;
+	Symbol->material = GlobalTextures2::GetPlayerSymbolMaterial();
+	SetAlphaColor(0xffffffff);
+}
+
+// BW1W120 0069d540 BW1M119 0142e770
+PlayerSymbolSprite* PlayerSymbolSprite::Create(uint8_t player_number)
+{
+	PlayerSymbolSprite* sprite = NEW(0x3ef) PlayerSymbolSprite();
+	sprite->SetPlayer(player_number);
+	return sprite;
+}
+
+// BW1W120 0069d580 BW1M119 0142e6c0
+void PlayerSymbolSprite::Release()
+{
+	if (this != NULL)
+	{
+		this->~PlayerSymbolSprite();
+		operator delete(this);
+	}
+}
+
+// Each channel of the player's colour is modulated by the given one; the halo is drawn much fainter than the symbol.
+// BW1W120 0069d690 BW1M119 01083370
+void PlayerSymbolSprite::SetAlphaColor(uint32_t color)
+{
+	uint32_t modulated = 0;
+	for (int shift = 0; shift < 32; shift += 8)
+	{
+		uint32_t channel = (((Colour >> shift) & 0xff) * ((color >> shift) & 0xff)) >> 8;
+		modulated |= channel << shift;
+	}
+	Symbol->colour = LH3DColor((unsigned long)modulated);
+
+	uint32_t halo_alpha = ((modulated >> 24) * PLAYER_SYMBOL_HALO_ALPHA_FACTOR) << PLAYER_SYMBOL_HALO_ALPHA_SHIFT;
+	Halo->colour = LH3DColor((unsigned long)((modulated & PLAYER_SYMBOL_WHITE) | (halo_alpha & PLAYER_SYMBOL_OPAQUE)));
+}
+
+// BW1W120 0069d730 BW1M119 01083310
+void PlayerSymbolSprite::SetScale(float scale)
+{
+	Halo->Size = scale * PLAYER_SYMBOL_HALO_SCALE;
+	Symbol->Size = scale;
+}
+
+// BW1W120 0069d750 BW1M119 01083430
+void PlayerSymbolSprite::SetPos(const LHPoint& pos)
+{
+	Symbol->pos = pos;
+	Halo->pos = Symbol->pos;
+}
+
+// BW1W120 0069d790 BW1M119 01022560
+void PlayerSymbolSprite::AddDrawing()
+{
+	float dx = Symbol->pos.x - LH3DTech::g_camera.pos.x;
+	float dy = Symbol->pos.y - LH3DTech::g_camera.pos.y;
+	float dz = Symbol->pos.z - LH3DTech::g_camera.pos.z;
+	LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&PlayerSymbolSprite::Draw,
+	                                  dx * dx + dy * dy + dz * dz, 0);
+}
+
+// The halo spins and cycles through its frames while the symbol cycles through its own.
+// BW1W120 0069d7e0 BW1M119 0102df00
+void PlayerSymbolSprite::Draw()
+{
+	HaloFrame -= LH3DTech::g_game_time_inc * PLAYER_SYMBOL_HALO_FRAME_SPEED;
+	while (HaloFrame < 0.0f)
+	{
+		HaloFrame += PLAYER_SYMBOL_FRAME_COUNT;
+	}
+	SymbolFrame -= LH3DTech::g_game_time_inc * PLAYER_SYMBOL_SYMBOL_FRAME_SPEED;
+	while (SymbolFrame < 0.0f)
+	{
+		SymbolFrame += PLAYER_SYMBOL_FRAME_COUNT;
+	}
+	HaloAngle += LH3DTech::g_game_time_inc * PLAYER_SYMBOL_HALO_TURN_SPEED;
+	while (HaloAngle > PLAYER_SYMBOL_TWO_PI)
+	{
+		HaloAngle -= PLAYER_SYMBOL_TWO_PI;
+	}
+
+	Halo->angle = 0.0f;
+	Halo->SetFrame((int)HaloFrame & PLAYER_SYMBOL_PLAYER_MASK);
+	Halo->Draw();
+
+	LH3DColor halo_colour = Halo->colour;
+	Halo->colour = LH3DColor((unsigned long)(halo_colour.GetColor() | PLAYER_SYMBOL_WHITE));
+	Halo->angle = HaloAngle;
+	Halo->SetFrame((int)SymbolFrame & PLAYER_SYMBOL_PLAYER_MASK);
+	Halo->Draw();
+	Halo->colour = halo_colour;
+
+	Symbol->Draw();
 }
