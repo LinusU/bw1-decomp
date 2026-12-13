@@ -142,6 +142,11 @@ const GSpellSeedInfo* SpellSeed::GetSpellSeedInfo() const
 	return SeedInfo.Get();
 }
 
+GMagicInfo* SpellSeed::GetMagicInfo() const
+{
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
