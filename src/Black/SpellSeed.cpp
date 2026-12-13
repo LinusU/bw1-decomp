@@ -815,6 +815,19 @@ uint32_t SpellSeed::ApplyToWorshipSite(GPlayer* player, Object* object)
 	return false;
 }
 
+bool32_t SpellSeed::ApplyToSpellDispenser(GPlayer* player, Object* object)
+{
+	if (!object->IsSpellDispenser())
+		return false;
+	MapCoords     pos = static_cast<SpellDispenser*>(object)->GetOneOffSpellSeedCreatePos();
+	POWER_UP_TYPE powerUp = PowerUp;
+	OneOffSpellSeed::Create(pos, GetSeedType(), powerUp, 1.0f);
+	SetChantStore(0.0f);
+	ToBeDeleted(false);
+	GParticleContainer::CreateSpotVisual(pos, SPOT_VISUAL_OBJECT_APPEAR, 1.0f, NULL);
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
