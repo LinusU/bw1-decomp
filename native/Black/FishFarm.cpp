@@ -207,3 +207,17 @@ void FishFarm::DeleteDependancys()
 	}
 	GGame::g_game->GameLists.FishFarms.Remove(this);
 }
+
+// BW1W120 0052c5c0 BW1M119 010e25a0
+FishFarm::~FishFarm()
+{
+	if (field_0x88 != NULL)
+	{
+		delete (FishRush*)field_0x88;
+		field_0x88 = NULL;
+	}
+	if (IsAvailable())
+	{
+		DeleteDependancys();
+	}
+}
