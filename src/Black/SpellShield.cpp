@@ -118,6 +118,11 @@ bool32_t MapShield::CreatureMustAvoid(Creature* creature)
 	return false;
 }
 
+MESH_LIST MapShield::GetMesh() const
+{
+	return MSH_S_SOLID_SHIELD;
+}
+
 float MapShield::GetTopPos()
 {
 	return 0.0f;
