@@ -137,8 +137,12 @@ bool32_t Creature::Save(GameOSFile& file)
 		file.WriteSafe(ControlledVillagers);
 		file.WritePtr(dance);
 		file.WriteIt(CanDie);
+#if defined(BW1_NATIVE)
+		file.WriteIt((uint32_t&)physical->strength);
+#else
 		uint32_t strength = physical->strength;
 		file.WriteIt(strength);
+#endif
 		file.WriteIt((uint32_t&)physical->Size);
 		float alignment = this->alignment->Value;
 		if (GetPlayer() == GGame::g_game->MyPlayer() && GGame::g_game->script->IsScriptRunning("CreatureCurse"))
@@ -146,8 +150,12 @@ bool32_t Creature::Save(GameOSFile& file)
 			alignment = GGame::g_game->script->GetGlobalVariableValue("OriginalAlignmentOfMyCreature");
 		}
 		file.WriteIt((uint32_t&)alignment);
+#if defined(BW1_NATIVE)
+		file.WriteIt((uint32_t&)physical->TimeScale);
+#else
 		uint32_t size = physical->TimeScale;
 		file.WriteIt(size);
+#endif
 		file.WriteIt(AutoScaleEnabled);
 		file.WriteIt(AutoScaleValue);
 		SubActionAgendaSaved = (Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) != 0 || IsFighting() ||
