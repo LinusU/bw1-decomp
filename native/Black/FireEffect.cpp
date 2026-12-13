@@ -80,3 +80,20 @@ void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues
 		((Villager*)target)->SetupOnFire(NULL);
 	}
 }
+
+// Sets an object alight, lighting it up to the given fraction of the way from its combustion temperature to its
+// combustion ceiling.
+// BW1W120 0072ef60 BW1M119 01157d90
+void FireEffect::SetOnFire(Object* object, float temperature)
+{
+	FireEffect* fire = object->GetFireEffect();
+	if (fire == NULL)
+	{
+		fire = Create(object, object->GetPlayer(), NULL);
+		if (fire == NULL)
+		{
+			return;
+		}
+	}
+	fire->Temperature = fire->GetObjectCombustionTemperature() + fire->GetObjectCombustionCeiling() * temperature;
+}
