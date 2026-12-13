@@ -122,6 +122,17 @@ SPELL_SEED_TYPE GSpellSeedInfo::GetFirstSpellSeedForMagicType(MAGIC_TYPE magic_t
 	return SPELL_SEED_TYPE_NONE;
 }
 
+GESTURE_TYPE GSpellSeedInfo::GetFirstGestureForMagicType(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up)
+{
+	*power_up = POWER_UP_TYPE_NONE;
+	for (int i = 0; i < SPELL_SEED_TYPE_LAST; ++i)
+	{
+		if (Infos[i].SpellSeedIsOfMagicType(magic_type))
+			return Infos[i].GetGestureForMagic(magic_type, power_up);
+	}
+	return GESTURE_TYPE_NONE;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
