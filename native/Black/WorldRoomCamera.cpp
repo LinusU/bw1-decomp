@@ -23,49 +23,50 @@
 #include <chlasm/Enum.h>
 
 // The camera looks down on the land from one of two heights and blends between them with the zoom.
-#define WORLD_ROOM_NEAR_POSITION       LHPoint(0.0f, 14.4f, 14.4f)
-#define WORLD_ROOM_NEAR_FOCUS          LHPoint(0.0f, 0.0f, 4.0f)
-#define WORLD_ROOM_FAR_POSITION        LHPoint(0.0f, 8.0f, 20.0f)
-#define WORLD_ROOM_FAR_FOCUS           LHPoint(0.0f, 12.0f, 0.0f)
-#define WORLD_ROOM_INTRO_END_ZOOM      0.7f
-#define WORLD_ROOM_DOOR_HIT_RANGE      45.0f
-#define WORLD_ROOM_ZOOM_OUT_RATE       0.7f
-#define WORLD_ROOM_FOCUS_IN_RATE       0.75f
-#define WORLD_ROOM_FOCUS_IN_FAST_RATE  2.0f
-#define WORLD_ROOM_BLEND_TIME_RATE     0.2f
-#define WORLD_ROOM_UNFOCUSED_DISTANCE  0.7f
-#define WORLD_ROOM_FOCUS_EXIT_DISTANCE 1.0f
-#define WORLD_ROOM_MAX_DISTANCE        1.5f
-#define WORLD_ROOM_DISTANCE_TIME       0.3f
-#define WORLD_ROOM_EDGE_THRESHOLD      0.8f
-#define WORLD_ROOM_EDGE_SCROLL_RATE    0.2f
-#define WORLD_ROOM_EDGE_SCROLL_FACTOR  0.8f
-#define WORLD_ROOM_HOVER_SCROLL_RATE   0.1f
-#define WORLD_ROOM_HOVER_SCROLL_SPEED  -0.1f
-#define WORLD_ROOM_HOVER_NEAR_LIMIT    0.333f
-#define WORLD_ROOM_HOVER_NEAR_FACTOR   -0.3f
-#define WORLD_ROOM_SCROLL_SPEED        1.5f
-#define WORLD_ROOM_KEY_TURN_RATE       2.0f
-#define WORLD_ROOM_KEY_DISTANCE_RATE   0.85f
-#define WORLD_ROOM_ORBIT_TURN_SCALE    6.0f
-#define WORLD_ROOM_ORBIT_PITCH_SCALE   2.0f
-#define WORLD_ROOM_ORBIT_MAX_PITCH     1.1780972f
-#define WORLD_ROOM_ORBIT_MIN_PITCH     0.6283185f
-#define WORLD_ROOM_ORBIT_RADIUS        6.0f
-#define WORLD_ROOM_DRAG_HEIGHT_SCALE   0.06f
-#define WORLD_ROOM_LEAVE_CLICK_RADIUS  10.0f
-#define WORLD_ROOM_LEAVE_MIN_ALTITUDE  1.0f
-#define WORLD_ROOM_LEAVE_HEIGHT        50.0f
-#define WORLD_ROOM_LEAVE_DEPTH         70.0f
-#define WORLD_ROOM_DOOR_ANGLE_STEP     (PI_F / 4.0f)
-#define WORLD_ROOM_NO_DOOR             6
-#define WORLD_ROOM_BUTTON_MOVE         2
-#define WORLD_ROOM_SCROLL_HELP_SCRIPT  "CitadelWorldRoomScrollHelp"
-#define WORLD_ROOM_NOT_AVAILABLE_HELP  "CitadelWorldRoomNotAvailable"
-#define WORLD_ROOM_START_SEARCH_STEP   0.1f
-#define WORLD_ROOM_START_SEARCH_END    3.0f
-#define WORLD_ROOM_MILLISECONDS        1000.0f
-#define WORLD_ROOM_FAR_AWAY            1e20f
+#define WORLD_ROOM_NEAR_POSITION              LHPoint(0.0f, 14.4f, 14.4f)
+#define WORLD_ROOM_NEAR_FOCUS                 LHPoint(0.0f, 0.0f, 4.0f)
+#define WORLD_ROOM_FAR_POSITION               LHPoint(0.0f, 8.0f, 20.0f)
+#define WORLD_ROOM_FAR_FOCUS                  LHPoint(0.0f, 12.0f, 0.0f)
+#define WORLD_ROOM_INTRO_END_ZOOM             0.7f
+#define WORLD_ROOM_DOOR_HIT_RANGE             45.0f
+#define WORLD_ROOM_ZOOM_OUT_RATE              0.7f
+#define WORLD_ROOM_FOCUS_IN_RATE              0.75f
+#define WORLD_ROOM_FOCUS_IN_FAST_RATE         2.0f
+#define WORLD_ROOM_BLEND_TIME_RATE            0.2f
+#define WORLD_ROOM_UNFOCUSED_DISTANCE         0.7f
+#define WORLD_ROOM_FOCUS_EXIT_DISTANCE        1.0f
+#define WORLD_ROOM_UNFOCUSED_DISTANCE_INITIAL 0.5f
+#define WORLD_ROOM_MAX_DISTANCE               1.5f
+#define WORLD_ROOM_DISTANCE_TIME              0.3f
+#define WORLD_ROOM_EDGE_THRESHOLD             0.8f
+#define WORLD_ROOM_EDGE_SCROLL_RATE           0.2f
+#define WORLD_ROOM_EDGE_SCROLL_FACTOR         0.8f
+#define WORLD_ROOM_HOVER_SCROLL_RATE          0.1f
+#define WORLD_ROOM_HOVER_SCROLL_SPEED         -0.1f
+#define WORLD_ROOM_HOVER_NEAR_LIMIT           0.333f
+#define WORLD_ROOM_HOVER_NEAR_FACTOR          -0.3f
+#define WORLD_ROOM_SCROLL_SPEED               1.5f
+#define WORLD_ROOM_KEY_TURN_RATE              2.0f
+#define WORLD_ROOM_KEY_DISTANCE_RATE          0.85f
+#define WORLD_ROOM_ORBIT_TURN_SCALE           6.0f
+#define WORLD_ROOM_ORBIT_PITCH_SCALE          2.0f
+#define WORLD_ROOM_ORBIT_MAX_PITCH            1.1780972f
+#define WORLD_ROOM_ORBIT_MIN_PITCH            0.6283185f
+#define WORLD_ROOM_ORBIT_RADIUS               6.0f
+#define WORLD_ROOM_DRAG_HEIGHT_SCALE          0.06f
+#define WORLD_ROOM_LEAVE_CLICK_RADIUS         10.0f
+#define WORLD_ROOM_LEAVE_MIN_ALTITUDE         1.0f
+#define WORLD_ROOM_LEAVE_HEIGHT               50.0f
+#define WORLD_ROOM_LEAVE_DEPTH                70.0f
+#define WORLD_ROOM_DOOR_ANGLE_STEP            (PI_F / 4.0f)
+#define WORLD_ROOM_NO_DOOR                    6
+#define WORLD_ROOM_BUTTON_MOVE                2
+#define WORLD_ROOM_SCROLL_HELP_SCRIPT         "CitadelWorldRoomScrollHelp"
+#define WORLD_ROOM_NOT_AVAILABLE_HELP         "CitadelWorldRoomNotAvailable"
+#define WORLD_ROOM_START_SEARCH_STEP          0.1f
+#define WORLD_ROOM_START_SEARCH_END           3.0f
+#define WORLD_ROOM_MILLISECONDS               1000.0f
+#define WORLD_ROOM_FAR_AWAY                   1e20f
 
 // BW1W120 00c2a7a8
 bool32_t (*WorldRoom::ControlSetCallbacks[WORLD_ROOM_CONTROL_COUNT])(CallbackData& data) = {
@@ -146,6 +147,22 @@ static void BlendToFocus(WorldRoomCamera* camera)
 	float blend = (1.0f - cosf(camera->ZoomProgress * PI_F)) * 0.5f;
 	camera->current_pos += (camera->FocusPosition - camera->current_pos) * blend;
 	camera->CurrentFoc += (camera->FocusTarget - camera->CurrentFoc) * blend;
+}
+
+// BW1W120 0079f960 BW1M119 015b1da0
+void WorldRoomCamera::Init(char* param_1)
+{
+	InnerCamera::Init(param_1);
+	DistanceTarget = WORLD_ROOM_UNFOCUSED_DISTANCE_INITIAL;
+	SelectedDoor = -1;
+	ZoomProgress = 0.0f;
+	YawTarget = 0.0f;
+	ExitingToLand = 0;
+	memset(&YawZoomer, 0, sizeof(YawZoomer));
+	memset(&DistanceZoomer, 0, sizeof(DistanceZoomer));
+	DistanceZoomer.CurrentValue = DistanceTarget;
+	DistanceZoomer.destination = DistanceTarget;
+	DistanceZoomer.StartValue = DistanceTarget;
 }
 
 // BW1W120 0079fa40 BW1M119 015b1bb0
