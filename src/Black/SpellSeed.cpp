@@ -219,6 +219,19 @@ float SpellSeed::GetPower() const
 	return power;
 }
 
+void SpellSeed::SetWaitBeforeActive(bool wait)
+{
+	if (wait)
+	{
+		TurnsInHand = 0;
+		DrawnInHand = false;
+	}
+	else
+	{
+		DrawnInHand = true;
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
