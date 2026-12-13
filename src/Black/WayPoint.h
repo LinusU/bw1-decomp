@@ -21,7 +21,7 @@ public:
 
 	// Override methods
 
-	// BW1W120 00770b50 BW1M119 01167ec0
+	// BW1W120 00770bb0 BW1M119 01167ec0
 	virtual ~WayPoint();
 	// BW1W120 00770c00 BW1M119 01167c40
 	virtual void ToBeDeleted(int param_1);
@@ -32,6 +32,8 @@ public:
 	// BW1W120 00770b40 BW1M119 011679d0
 	virtual const char* GetText();
 
+	// BW1W120 00770ad0 BW1M119 01167fe0
+	WayPoint(const MapCoords& coords);
 	// BW1W120 00770b70 BW1M119 01167f50
 	WayPoint();
 
