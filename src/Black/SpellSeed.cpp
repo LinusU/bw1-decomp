@@ -260,6 +260,11 @@ bool32_t SpellSeed::GestureWillCast(uint8_t gesture) const
 	return true;
 }
 
+TRIBE_TYPE SpellSeed::GetTribalPowerTribe() const
+{
+	return GetMagicInfo()->GetMagicEffectInfo()->GetTribalPowerTribe(GetPlayer());
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
