@@ -729,6 +729,11 @@ add_relocations:
     type: x86_abs32
     target: '?Table@CreatureReceiveSpellEntry@@2PAU1@A'
     addend: 0x6E0
+# CreatureSelect::Display steps through the Name fields to one entry past CreatureFileName::Table.
+  - source: 0x004F748C
+    type: x86_abs32
+    target: '?Table@CreatureFileName@@2PAU1@A'
+    addend: 0x8C
 # CreatureSubActions.cpp's SubStateInitiateFaceDownSlope walks MapXZDirections8 by its z members: the loop ends two bytes
 # past the array.
   - source: 0x00504250
