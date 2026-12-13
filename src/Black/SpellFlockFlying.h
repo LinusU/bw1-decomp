@@ -14,12 +14,14 @@ struct MapCoords;
 class Base;
 class GameOSFile;
 class GameThing;
+class PSysInterface;
 class Spell;
 
 class SpellFlockFlying : public SpellFlock
 {
 public:
-	uint8_t field_0x110[0x10];
+	PSysInterface* ParticleSystem; /* 0x110 */
+	uint8_t        field_0x114[0xc];
 
 	// Override methods
 
