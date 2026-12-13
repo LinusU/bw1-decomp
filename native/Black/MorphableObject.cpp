@@ -6,6 +6,7 @@
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>          /* For struct LH3DAnim, struct LH3DAnimSet */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For struct LH3DComplexObject */
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>        /* For LH3DIsland::GetAltitude */
+#include <Lionhead/LH3DLib/development/LH3DHair.h>          /* For struct LH3DHair */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>      /* For struct LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DMem.h>           /* For LH3DMem */
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>          /* For struct LH3DMesh */
@@ -127,7 +128,7 @@ void Morphable::MorphInit(LHPoint& point, long param_3, void* param_4)
 	InverseBaseMatrices = NULL;
 	BaseMatrices = NULL;
 	TransformedMatrices = NULL;
-	for (int i = 0; i < 8; i++)
+	for (size_t i = 0; i < sizeof(meshes) / sizeof(meshes[0]); i++)
 	{
 		meshes[i] = NULL;
 	}
@@ -985,4 +986,61 @@ void Morphable::SetPos(const LHPoint& pos)
 {
 	position = pos;
 	position.y = LH3DIsland::GetAltitude(pos);
+}
+
+// Frees the hairs of a group together with their points.
+// BW1W120 006172b4 BW1M119 inlined
+static void ReleaseHairGroup(HairGroup* group)
+{
+	if (group->hairs != NULL)
+	{
+		for (int i = 0; i < group->HairCount; i++)
+		{
+			delete[] group->hairs[i].field_0x34;
+		}
+		delete[] group->hairs;
+	}
+	delete group;
+}
+
+// BW1W120 006171a0 BW1M119 01112650
+Morphable::~Morphable()
+{
+	DynamicShadow->Release();
+	delete L3dHairGroup;
+	for (size_t i = 0; i < sizeof(meshes) / sizeof(meshes[0]); i++)
+	{
+		if (meshes[i] != NULL)
+		{
+			meshes[i]->Release();
+			meshes[i] = NULL;
+		}
+	}
+	delete TransformedMatrices;
+	delete BaseMatrices;
+	delete InverseBaseMatrices;
+	for (int i = 0; i < LH3D_ANIM_SET_ANIM_COUNT; i++)
+	{
+		for (MorphableAnimEvent* event = AnimEvents[i]; event != NULL;)
+		{
+			MorphableAnimEvent* following = event->Next;
+			delete event;
+			event = following;
+		}
+	}
+	for (int i = 0; i < HairGroupCount; i++)
+	{
+		if (HairGroups[i] != NULL)
+		{
+			ReleaseHairGroup(HairGroups[i]);
+		}
+		HairGroups[i] = NULL;
+	}
+	for (int set = MORPHABLE_ANIM_SET_COUNT - 1; set >= 0; set--)
+	{
+		for (int i = 0; i < LH3D_ANIM_SET_ANIM_COUNT; i++)
+		{
+			delete AnimSets[set].anims[i];
+		}
+	}
 }
