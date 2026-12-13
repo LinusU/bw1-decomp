@@ -21,6 +21,13 @@
 
 #include <Black/Creature.h>
 #include <Black/Creature3D.h>
+#include <Black/HelpText.h>
+#include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
+#include <Lionhead/LH3DLib/development/LH3DBoundingBox.h>
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <Black/CitadelPeople.h>
 #include <Black/CreatureCitadel.h>
 #include <Black/CreatureRoomCamera.h>
@@ -106,6 +113,21 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #define CREATURE_ROOM_MIST_SCALE_FIRST         10
 #define CREATURE_ROOM_OBJECT_DEFAULT_COLOUR    0xff808080
 #define CREATURE_ROOM_HALF_SMOKE               0.5f
+#define CREATURE_ROOM_NUM_NAME_SCROLLS         4
+#define CREATURE_ROOM_WATER_SAMPLE_X           160.0f
+#define CREATURE_ROOM_WATER_SAMPLE_Y           -45.0f
+#define CREATURE_ROOM_WATER_SAMPLE_Z           -30.0f
+#define CREATURE_ROOM_NAME_SCROLL_FADE         0x3fc
+#define CREATURE_ROOM_NAME_SCROLL_NO_HIGHLIGHT (-1)
+#define CREATURE_ROOM_NAME_SCROLL_TEXT_SIZE    1.3f
+#define CREATURE_ROOM_NAME_SCROLL_WIDTH        1.0f
+#define CREATURE_ROOM_YAWN_CHANCES             1000
+#define CREATURE_ROOM_YAWN_ROLL                23
+#define CREATURE_ROOM_MAX_FRAME_TIME           200
+#define CREATURE_ROOM_CREATURE_COLOUR          0xffe0e0e0
+#define CREATURE_ROOM_FLAME_FRAMES             0x20
+#define CREATURE_ROOM_FLAME_FRAME_SHIFT        5
+#define CREATURE_ROOM_FLAME_FRAME_STAGGER      8
 #define CREATURE_ROOM_PERCENT_FORMAT           L"%i%%"
 #define CREATURE_ROOM_PERCENT_TEXT_LENGTH      16
 #define CREATURE_ROOM_FULL_PERCENT             100.0f
@@ -765,6 +787,13 @@ bool32_t CreatureRoom::CreatureScrollMagicGet(CallbackData& data)
 	                 HELP_TEXT_ROOM_MAGIC_SCROLL_TITLE, MakeMagicScrollText);
 }
 
+extern LHPoint TempleHandPos;
+
+// BW1W120 00de0f90
+static wchar_t* NameScrollTexts[CREATURE_ROOM_NUM_NAME_SCROLLS];
+// BW1W120 00de0f8c
+static bool32_t CreatureUnderMouse;
+
 // BW1W120 00c2700c
 static char* NameScrollNames[] = {"SIGN ATTRIBUTES", "SIGN LEARNING", "SIGN MIND", "SIGN MIRACLES"};
 
@@ -998,4 +1027,106 @@ void CreatureRoom::InitEngine()
 	MakeMagicScrollText(false);
 	UpdateBeltsAndMedals();
 	InitNameScrolls(NameScrollNames, sizeof(NameScrollNames) / sizeof(NameScrollNames[0]));
+}
+
+static void PlayCavePositionalSample(unsigned long sample, const LHPoint& position)
+{
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+	options.SampleNumber = sample;
+	options.AttachedObject = NULL;
+	options.Positional = true;
+	options.Follow = false;
+	options.XPos = position.x;
+	options.YPos = position.y;
+	options.ZPos = position.z;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+}
+
+static void InitNameScrollTexts()
+{
+	static bool32_t initialised = false;
+	if (initialised)
+	{
+		return;
+	}
+	initialised = true;
+	NameScrollTexts[0] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_11);
+	NameScrollTexts[1] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_08);
+	NameScrollTexts[2] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_10);
+	NameScrollTexts[3] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_09);
+}
+
+static void DrawCreature(CreatureRoom* room)
+{
+	LH3DCreature* creature = room->C3D;
+	if (!room->CreatureAsleep && GRand::LocalRand(CREATURE_ROOM_YAWN_CHANCES) == CREATURE_ROOM_YAWN_ROLL)
+	{
+		creature->StartConcurrentAction(C_CONCURRENT_YAWN);
+	}
+	creature->UpdateTime(LH3DTech::g_delta_time > CREATURE_ROOM_MAX_FRAME_TIME ? CREATURE_ROOM_MAX_FRAME_TIME
+	                                                                           : LH3DTech::g_delta_time);
+	creature->PrepareForDrawing();
+	creature->DynamicShadow->SetNeedClipping(true);
+	unsigned long colour = CREATURE_ROOM_CREATURE_COLOUR;
+	unsigned long specular = 0;
+	ApplyCitadelColoring(colour, specular);
+	LH3DColor fogged(colour);
+	LH3DPrimitive::ApplyFog(creature->position, &fogged);
+	colour = *reinterpret_cast<uint32_t*>(&fogged);
+	specular = 0;
+	creature->DynamicShadow->SetColorSpecular(colour, specular);
+	LHPoint previousSun = LH3DTech::GetSun();
+	LH3DTech::SetSun(CPController::MovementMatrices[1].GetPos());
+	LHCoord mouse = LHSys::GetMouse().Pos();
+	special_jc_x = mouse.x;
+	special_jc_y = mouse.y;
+	creature->DrawNow();
+	int selectedX = LH3DObject::g_selected_px;
+	int selectedY = LH3DObject::g_selected_py;
+	LH3DObject::g_last_selected_box = false;
+	LH3DObject::g_selected_px = special_jc_x;
+	LH3DObject::g_selected_py = special_jc_y;
+	creature->meshes[creature->CurrentMesh]->GetBoundingBox().CheckRegionOnScreen(creature->DynamicShadow);
+	LH3DObject::g_selected_px = selectedX;
+	bool32_t onCreature = LH3DObject::g_last_selected_box;
+	LH3DObject::g_selected_py = selectedY;
+	LH3DTech::SetSun(previousSun);
+	CreatureUnderMouse = false;
+	if (LH3DObject::g_b_last_on_screen && onCreature && creature->DynamicShadow->GetStatus())
+	{
+		LHCoord screen = LHSys::GetMouse().Pos();
+		LH3DTech::Get3DPointFromScreen(screen, TempleHandPos, LH3DObject::g_last_distance);
+		CreatureUnderMouse = true;
+	}
+}
+
+void CreatureRoom::DrawAdditional(bool reflection)
+{
+	PlayCavePositionalSample(LH_SAMPLE_G_FIRECREATURECAVE_01, CPController::MovementMatrices[1].GetPos());
+	PlayCavePositionalSample(
+		LH_SAMPLE_G_WATERCREATURECAVE_01,
+		LHPoint(CREATURE_ROOM_WATER_SAMPLE_X, CREATURE_ROOM_WATER_SAMPLE_Y, CREATURE_ROOM_WATER_SAMPLE_Z));
+	if (!reflection)
+	{
+		InitNameScrollTexts();
+		NameScrollsUseAlternateAxis = true;
+		DrawNameScrolls(CREATURE_ROOM_NUM_NAME_SCROLLS, CREATURE_ROOM_NAME_SCROLL_FADE,
+		                CREATURE_ROOM_NAME_SCROLL_NO_HIGHLIGHT, NameScrollTexts, NULL,
+		                CREATURE_ROOM_NAME_SCROLL_TEXT_SIZE, CREATURE_ROOM_NAME_SCROLL_WIDTH);
+		NameScrollsUseAlternateAxis = false;
+		if (C3D != NULL)
+		{
+			DrawCreature(this);
+		}
+		for (int i = 0; i < CREATURE_ROOM_NUM_FLAMES; i++)
+		{
+			FlameSprite[i].SetFrame(
+				(CREATURE_ROOM_FLAME_FRAMES - 1) -
+				(((GetTickCount() >> CREATURE_ROOM_FLAME_FRAME_SHIFT) + i * CREATURE_ROOM_FLAME_FRAME_STAGGER) &
+				 (CREATURE_ROOM_FLAME_FRAMES - 1)));
+			FlameSprite[i].Draw();
+		}
+	}
+	TempleRoom::DrawAdditional(reflection);
 }
