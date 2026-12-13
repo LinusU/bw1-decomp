@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>
 #include <Lionhead/LHFile/ver3.0/LHReleasedOSFile.h>
 
@@ -23,6 +24,8 @@
 #define SAVE_GAME_ROOM_LO_RES_PICTURES_PER_FILE 8
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS   2
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_ROWS      4
+#define SAVE_GAME_ROOM_PICTURE_TEXTURE_FLAGS    (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
+#define SAVE_GAME_ROOM_PICTURE_RENDER_MODE      LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA
 #define SAVE_GAME_ROOM_PATH_FORMAT              "%s\\%s"
 #define SAVE_GAME_ROOM_TEMPORARY_PICTURE        "save_game_picture_temporary.raw"
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT    "save_game_picture_lores_%i.raw"
@@ -390,4 +393,15 @@ void SaveGameRoom::FindPictureAndUVHiRes(unsigned long index, float& u0, float& 
 	u1 = u0 + 1.0f;
 	v1 = v0 + 1.0f / SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE;
 	FindTextureFilenameHiResWithPath(path, index / SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE);
+}
+
+void SaveGameRoom::InitPictureTextures()
+{
+	for (uint32_t i = 0; i < PICTURE_ROOM_PICTURE_TEXTURE_COUNT; i++)
+	{
+		char path[MAX_PATH];
+		FindTextureFilenameLoResWithPath(path, i);
+		PictureTextures[i] = LH3DTexture::Create(path, SAVE_GAME_ROOM_PICTURE_TEXTURE_FLAGS, 0, NULL);
+		PictureMaterials[i] = LH3DRender::CreateMaterial(SAVE_GAME_ROOM_PICTURE_RENDER_MODE, PictureTextures[i]);
+	}
 }
