@@ -458,6 +458,21 @@ void SpellSeed::ClearSpellLink()
 	}
 }
 
+bool32_t SpellSeed::InterfaceSetOutMagicHand(GInterfaceStatus* status)
+{
+	status->SetLastSpellGained(GetSeedType());
+	if (Icon.Get())
+		Icon->CancelCharge(status);
+	if (status == GGame::g_game->MyInterface()->GetStatus())
+	{
+		CHand* hand = GGame::g_game->MyInterface()->GetRenderHand();
+		hand->SpellInHandStop();
+		((PHandFX*)hand->HandFx)->SetPULevel(0, false);
+		((PHandFX*)hand->HandFx)->StopTribalPowerRing();
+	}
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
