@@ -465,3 +465,13 @@ void MobileStatic::GetBoundingSphere(LHPoint& centre, float& radius)
 	centre.x = (float)Pos.x * METRES_PER_MAP_UNIT;
 	centre.z = (float)Pos.z * METRES_PER_MAP_UNIT;
 }
+
+// BW1W120 006088b0 BW1M119 013c8650
+GPlayer* MobileStatic::GetPlayer()
+{
+	if (Parent != NULL)
+	{
+		return Parent->GetPlayer();
+	}
+	return GGame::g_game->GetNeutralPlayer();
+}
