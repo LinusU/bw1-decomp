@@ -51040,6 +51040,7 @@ _FirstDesintegration = .data:0x00D20194; // type:object size:0x4 scope:local
 ?DrawObjectCount@GLandscape@@2HA = .data:0x00D20198; // type:object size:0x4 scope:global
 _?lastRebuildTurn@?1??ProcessAllObjectsOnCells@@YAXXZ@4IA = .data:0x00D2019C; // type:object size:0x4 scope:local
 _?count@?1??GoolooGooloo@@YAXPAVObject@@@Z@4HA = .data:0x00D201A0; // type:object size:0x4 scope:local
+_White = .data:0x00D201A4; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00D201C0; // type:object size:0x4 scope:local
 ?Instance@LHNetBase@@2V1@A = .data:0x00D204A8; // type:object size:0xA4 scope:global
 ?MessageBox@LHNetBase@@2PAUSetupBox@@A = .data:0x00D2054C; // type:object size:0x4 scope:global
