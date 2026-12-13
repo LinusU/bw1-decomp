@@ -4,6 +4,10 @@
 
 // BW1W120 00e36138
 GatheringText* TempleRoom::ScrollFont;
+// BW1W120 00c2a1bc
+unsigned long TempleRoom::ScrollVisibleLines = 0x18;
+// BW1W120 00e36104
+unsigned long TempleRoom::ScrollLineHeight = 0x100 / 0x18;
 
 // BW1W120 00e360b8
 LHPoint TempleHandUp(0.0f, 1.0f, 0.0f);
@@ -599,4 +603,20 @@ void TempleRoom::InitNameScrolls(char** names, int count)
 			}
 		}
 	}
+}
+
+// BW1W120 0079a6a0 BW1M119 015455f0
+long TempleRoom::FindProperTextOffset(unsigned long num_lines, long offset)
+{
+	if (offset < 0)
+	{
+		offset = 0;
+	}
+	unsigned long visibleHeight = ScrollLineHeight * ScrollVisibleLines;
+	long          maxOffset = visibleHeight > num_lines ? 0 : num_lines - visibleHeight;
+	if (offset > maxOffset)
+	{
+		offset = maxOffset;
+	}
+	return offset;
 }

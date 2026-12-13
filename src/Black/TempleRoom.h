@@ -139,6 +139,10 @@ public:
 	static KEYALIGN ToolTipAlign;
 	// BW1W120 00e36138
 	static GatheringText* ScrollFont;
+	// BW1W120 00e36104
+	static unsigned long ScrollLineHeight;
+	// BW1W120 00c2a1bc
+	static unsigned long ScrollVisibleLines;
 
 	// Virtual methods
 
@@ -230,6 +234,10 @@ public:
 	static void InitCommon();
 	// BW1W120 0079a8d0 BW1M119 0154adc0
 	static void AddRawText(wchar_t* text, wchar_t* raw_text);
+	// BW1W120 0079c650 BW1M119 01549050
+	static void SubstituteText(wchar_t* text, wchar_t* source, wchar_t* replacement);
+	// BW1W120 0079c550 BW1M119 015491e0
+	static void SubstituteInteger(wchar_t* text, wchar_t* source, unsigned long value);
 	// BW1W120 0079c770 BW1M119 015489f0
 	static void SeeIfAnyCuttingUpOfTheTextNeedsDoing(wchar_t* text, wchar_t* new_text);
 #ifdef VERSION_BW1WCI
@@ -237,7 +245,7 @@ public:
 	static void AddText(wchar_t* text, unsigned long help_text, unsigned long param_3, Creature* creature = NULL);
 #else
 	// BW1W120 0079a910 BW1M119 01549350
-	static void AddText(wchar_t* text, unsigned long help_text, unsigned long param_3);
+	static void AddText(wchar_t* text, unsigned long help_text, unsigned long creature_index);
 #endif
 	// BW1W120 0079a6a0 BW1M119 015455f0
 	static long FindProperTextOffset(unsigned long num_lines, long offset);
