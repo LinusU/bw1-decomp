@@ -27,7 +27,7 @@ class MagicFireBall : public Object
 public:
 	LHListNode<MagicFireBall> next;
 	bool                      field_0x58;
-	uint32_t                  field_0x5c;
+	AtomCore*                 Atom;
 
 	// Override methods
 
