@@ -265,6 +265,11 @@ TRIBE_TYPE SpellSeed::GetTribalPowerTribe() const
 	return GetMagicInfo()->GetMagicEffectInfo()->GetTribalPowerTribe(GetPlayer());
 }
 
+SCRIPT_OBJECT_TYPE SpellSeed::GetScriptObjectType()
+{
+	return OneShot ? SCRIPT_OBJECT_TYPE_ONE_SHOT_SPELL : SCRIPT_OBJECT_TYPE_SPELL_SEED;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
