@@ -510,6 +510,27 @@ bool32_t SpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
 	return GAME_RETURNS_RESOURCE_TAKEN;
 }
 
+void SpellSeed::DoPreCastThings(const GMagicInfo* magic, PSysProcessInfo* info, SpellCastData* data)
+{
+	SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+	ClearSpellLink();
+	if (Icon.Get())
+	{
+		SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+		ClearSpellLink();
+	}
+	GInterfaceStatus* status = GetInterfaceStatus();
+	status->UpdateSpellInfo(NULL, info);
+	HandPhysicsInfo& physics = status->GetHandPhysics();
+	info->GesturePosition = physics.HandPos;
+	info->HandVelocity = physics.ThrowVelocity;
+	info->GestureAngularVelocity = physics.ThrowAngularVelocity.y;
+	data->Duration = magic->GetTimerWhenPlayerCasting() * DurationMultiplier;
+	data->Life = magic->GetMagicEffectInfo()->Life * DurationMultiplier;
+	if (magic->SpellSeedType == SPELL_SEED_TYPE_FIRE)
+		data->Radius = 1.0f;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
