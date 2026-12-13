@@ -119,3 +119,12 @@ bool32_t GMagicHand::Load(GameOSFile& file)
 	file.ReadPtrArray((GameThing**)&ObjectInHand);
 	return true;
 }
+
+// BW1W120 005fb2a0 BW1M119 013b4e50
+void GMagicHand::CleanUpForSerialisation()
+{
+	if (!HasObjectInHand)
+	{
+		ObjectInHand = NULL;
+	}
+}
