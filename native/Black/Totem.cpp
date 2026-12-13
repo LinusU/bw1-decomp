@@ -7,3 +7,10 @@ void Totem::ToBeDeleted(int delete_now)
 	DeleteDependancys();
 	Abode::ToBeDeleted(delete_now);
 }
+
+// BW1W120 00737410 BW1M119 0154c480
+void Totem::Delete()
+{
+	DeleteDependancys();
+	Abode::Delete();
+}
