@@ -2,6 +2,7 @@
 #include <Black/Living.h>
 #include <Black/MagicTeleport.h>
 #include <Black/Player.h>
+#include <Black/Reaction.h>
 
 // Forgets every pair that was recorded for the living thing.
 static void RemovePairsOfLiving(LHLinkedList<LivingMapCoordsPair>& pairs, Living* living)
@@ -61,4 +62,29 @@ void GPlayer::ProcessTeleports()
 			ForgetStaleLivings(teleport);
 		}
 	}
+}
+
+// BW1W120 005fc310 BW1M119 013b8630
+void MagicTeleport::ToBeDeleted(int delete_now)
+{
+	Reaction::RemoveAllReactionsInitiatedByObject(this);
+	if (TeleportReaction != NULL)
+	{
+		delete TeleportReaction;
+		TeleportReaction = NULL;
+	}
+	if (!(Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		GPlayer* owner = GetPlayer();
+		if (owner == NULL)
+		{
+			return;
+		}
+		owner->teleports.Remove(this);
+		while (LivingMapCoordsPairs.GetStart() != NULL)
+		{
+			RemovePairsOfLiving(LivingMapCoordsPairs, LivingMapCoordsPairs.GetStart()->payload.LivingThing);
+		}
+	}
+	MobileStatic::ToBeDeleted(delete_now);
 }
