@@ -414,3 +414,27 @@ void SaveGameRoom::MakeHiResPicture(unsigned long index)
 	HiResPictureTexture = LH3DTexture::Create(path, SAVE_GAME_ROOM_PICTURE_TEXTURE_FLAGS, 0, NULL);
 	HiResPictureMaterial = LH3DRender::CreateMaterial(SAVE_GAME_ROOM_PICTURE_RENDER_MODE, HiResPictureTexture);
 }
+
+bool32_t SaveGameRoom::SaveGameInfo(char* path, TempleSaveGame* save_game)
+{
+	LHReleasedOSFile file;
+	char             fileName[MAX_PATH];
+	sprintf(fileName, SAVE_GAME_ROOM_INFO_FILE_FORMAT, path);
+	if (file.Open(fileName, LH_FILE_READ_WRITE))
+	{
+		return false;
+	}
+	size_t   written;
+	uint32_t slotInLand = save_game->Slot % SAVE_GAME_ROOM_SLOTS_PER_LAND;
+	file.Write(&slotInLand, sizeof(slotInLand), &written);
+	wchar_t dateAndTime[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH + 1];
+	wchar_t name[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH + 1];
+	memset(dateAndTime, 0, sizeof(dateAndTime));
+	memset(name, 0, sizeof(name));
+	wcscpy(dateAndTime, save_game->DateAndTime);
+	file.Write(dateAndTime, SAVE_GAME_ROOM_INFO_TEXT_BYTES, &written);
+	wcscpy(name, save_game->Name);
+	file.Write(name, SAVE_GAME_ROOM_INFO_TEXT_BYTES, &written);
+	file.Close();
+	return true;
+}
