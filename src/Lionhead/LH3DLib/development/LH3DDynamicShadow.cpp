@@ -180,7 +180,11 @@ void LH3DDynamicShadow::Prepare(LH3DObject* object)
 	ShadowInfo->MinDepth = LH3D_SHADOW_FAR;
 	ShadowInfo->GroundHeight = 0.0f;
 	LH3DMesh::g_current_lod = 1;
+#if defined(BW1_NATIVE)
+	LH3DTech::g_current_matrix = &LH3DTech::g_local_to_clipping;
+#else
 	LH3DTech::g_current_matrix = NULL;
+#endif
 	LH3DTech::g_local_to_clipping.Set(object->matrix);
 	LH3DObject::g_current_object_in_draw = object;
 	object->GetMesh()->CalculateShadow(&object->matrix, ShadowInfo);
