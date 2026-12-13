@@ -1086,6 +1086,27 @@ void OneOffSpellSeed::ToBeDeleted(bool32_t delete_now)
 	MobileObject::ToBeDeleted(false);
 }
 
+void OneOffSpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	MobileObject::CallVirtualFunctionsForCreation(coords);
+	MaterialProperties props;
+	props.Transparent = true;
+	props.Additive = true;
+	props.AlphaBlend = true;
+	props.cull = false;
+	props.ApplyToMesh = true;
+	Game3dObject->SetMesh(GJUtils::GetSharedMesh(ONE_OFF_SPELL_SEED_MESH_PATH, props), NULL, NULL);
+	Game3dObject->SetNeedSorting(true);
+	Game3dObject->SetCastDynamicShadow(false);
+	Game3dObject->SetShadowOnTexture(false);
+	if (!(GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		Graphic.Set(SpellSeedGraphic::Create(coords, SeedType, GGame::g_game->GetNeutralPlayer(), 1.0f, PowerUp));
+		if (Graphic.Get() != NULL)
+			Graphic->SetAutoUpdate(false);
+	}
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
