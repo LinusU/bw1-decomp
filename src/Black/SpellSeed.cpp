@@ -285,6 +285,15 @@ bool32_t SpellSeed::ValidForPlaceInHand(GInterfaceStatus* status)
 	return false;
 }
 
+uint32_t SpellSeed::ValidToApplyThisToObject(GInterfaceStatus* status, Object* object)
+{
+	if (!DrawnInHand)
+		return false;
+	if (object->IsScriptHighlight())
+		return false;
+	return CanCast(object, status->GetPlayer());
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
