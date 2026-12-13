@@ -17,6 +17,7 @@
 #include <Black/GameInfo.h>
 #include <Black/Global.h>
 #include <Black/HelpSystem.h>
+#include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 #include <Black/Rand.h>
@@ -413,4 +414,26 @@ void GGuidance::ProcessTownDesireSFX(GInterfaceStatus& status)
 	                            TOWN_DESIRE_SFX_VOLUME, TOWN_DESIRE_SFX_PITCH, TOWN_DESIRE_SFX_PAN, thing->Pos, range,
 	                            true);
 	status.guidance->field_0x98 = desire_type;
+}
+
+// How close, in map units, the hand of another player has to be to where this player is looking, to be noticed.
+#define PLAYER_WATCHING_DISTANCE 100.0f
+
+// BW1W120 0071d100 BW1M119 01514f40
+void GGuidance::HelpSpritesCheckPlayerWatching(GPlayer* player)
+{
+	if (player == NULL || player == GGame::g_game->MyPlayer())
+	{
+		return;
+	}
+	MapCoords watched = GGame::g_game->MyInterface()->interface_collide.GetPos();
+	for (GInterfaceStatus* status = player->GetNextInterfaceStatus(NULL); status != NULL;
+	     status = player->GetNextInterfaceStatus(status))
+	{
+		MapCoords handCoords = status->GetHandMapCoords();
+		if (watched.GetDistance(handCoords) < PLAYER_WATCHING_DISTANCE)
+		{
+			HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE_PLAYER_WATCHING);
+		}
+	}
 }
