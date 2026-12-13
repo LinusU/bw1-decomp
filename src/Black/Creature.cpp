@@ -2416,7 +2416,11 @@ void Creature::BeCutAndScarredByEffect(EffectValues& values)
 			LHPoint direction = anus - pos;
 			if (direction.GetNorm() > CREATURE_CUT_MIN_DISTANCE_SQUARED)
 			{
+#if defined(BW1_NATIVE)
+				long cuts = (int)GAME_RAND(2835, 5) - 2 - (long)(damage * CREATURE_MAX_CUTS - CREATURE_MAX_CUTS);
+#else
 				long cuts = GAME_RAND(2835, 5) - 2 - (long)(damage * CREATURE_MAX_CUTS - CREATURE_MAX_CUTS);
+#endif
 				if (cuts > 0)
 				{
 					if (cuts >= CREATURE_MAX_CUTS)
@@ -2443,7 +2447,11 @@ void Creature::BeCutAndScarredByEffect(EffectValues& values)
 				LHPoint direction = anus - pos;
 				if (direction.GetNorm() > CREATURE_CUT_MIN_DISTANCE_SQUARED)
 				{
+#if defined(BW1_NATIVE)
+					long cuts = (int)GAME_RAND(2861, 5) - 2 - (long)(damage * CREATURE_MAX_CUTS - CREATURE_MAX_CUTS);
+#else
 					long cuts = GAME_RAND(2861, 5) - 2 - (long)(damage * CREATURE_MAX_CUTS - CREATURE_MAX_CUTS);
+#endif
 					if (cuts > 0)
 					{
 						if (cuts >= CREATURE_MAX_CUTS)
