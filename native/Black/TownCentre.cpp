@@ -9,7 +9,9 @@
 #include <Black/GJUtils.h>
 #include <Black/PSysGlobal.h>
 #include <Black/SpellSeedInfo.h>
+#include <Black/AbodeInfo.h>
 #include <Black/TotemStatue.h>
+#include <Black/TownSpellIcon.h>
 #include <Black/Town.h>
 #include <Black/WorshipSite.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
@@ -209,4 +211,53 @@ void TownCentre::ResolveLoad()
 	{
 		CreatePSys();
 	}
+}
+
+// BW1W120 00743b40 BW1M119 01565000
+void TownCentre::ToBeDeleted(int delete_now)
+{
+	delete psys;
+	psys = NULL;
+	DeleteDependancys();
+	if (totem_statue.Get() != NULL)
+	{
+		totem_statue->ToBeDeleted(delete_now);
+	}
+	GGame::g_game->GameLists.TownCentres.Remove(this);
+	Abode::ToBeDeleted(delete_now);
+}
+
+// BW1W120 00743be0 BW1M119 01564da0
+void TownCentre::DeleteDependancys()
+{
+	if (GetTown() != NULL)
+	{
+		Abode* replacement = NULL;
+		if (GetTown()->town_centre == this)
+		{
+			for (replacement = GetTown()->AbodeList.Get(); replacement != NULL; replacement = replacement->next)
+			{
+				if (replacement->GetInfo()->AbodeType == ABODE_TYPE_TOWN_CENTRE && replacement->IsFunctional() &&
+				    this != replacement)
+				{
+					break;
+				}
+			}
+		}
+		GetTown()->town_centre = (TownCentre*)replacement;
+	}
+	for (int i = 0; i < MAX_TOWN_CENTRE_SPELLS; i++)
+	{
+		TownCentreSpellIcon* icon = icons[i];
+		if (icon != NULL)
+		{
+			icons[i] = NULL;
+			icon->Centre = NULL;
+			if (icon->IsAvailable())
+			{
+				icon->ToBeDeleted(false);
+			}
+		}
+	}
+	Abode::DeleteDependancys();
 }
