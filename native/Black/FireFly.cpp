@@ -135,6 +135,17 @@ static LH3DMaterial* FireFlyMaterial;
 // BW1W120 00be9da0 BW1M119 inlined
 static bool32_t FireFliesAreHome = true;
 
+// BW1W120 0052a1e0 BW1M119 010deda0
+void FireFly::OnClearMap()
+{
+	for (int type = 0; type < MAGIC_TYPE_LAST; type++)
+	{
+		SpellRewardProbabilities[type] = 0.0f;
+		SpellRewardCumulativeProbabilities[type] = 0.0f;
+	}
+	FireFliesAreHome = true;
+}
+
 // BW1W120 0052b1a0 BW1M119 inlined
 static bool32_t IsHidingPlace(Object* object)
 {
