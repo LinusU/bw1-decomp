@@ -84,3 +84,18 @@ bool32_t SpellIcon::Save(GameOSFile& file)
 	file.WriteIt(SpecularColor);
 	return true;
 }
+
+// BW1W120 007260a0 BW1M119 0152cbe0
+void SpellIcon::ToBeDeleted(int delete_now)
+{
+	if (IsObjectInMap())
+	{
+		RemoveMapObject();
+	}
+	if (graphic.Get() != NULL)
+	{
+		graphic.Get()->ToBeDeleted(0);
+		graphic.Clear();
+	}
+	MultiMapFixed::ToBeDeleted(delete_now);
+}
