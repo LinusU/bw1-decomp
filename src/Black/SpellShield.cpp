@@ -3,6 +3,7 @@
 #include "SpellShield.h"
 
 #include "ColourConstants.h" /* For White */
+#include "MagicInfo.h"
 #include "MagicShield.h"
 #include "PhysicalShield.h"
 #include "PhysicsConstantsType.h" /* For PHYSICS_CONSTANTS_TYPE_SPELL_SHIELD */
@@ -48,6 +49,11 @@ uint32_t SpellShield::GetSaveType()
 char* SpellShield::GetDebugText()
 {
 	return "SpellShield:";
+}
+
+GMagicInfo* SpellShield::GetMagicInfo() const
+{
+	return GMagicInfo::Infos[magic_type];
 }
 
 void SpellShield::CloseDown()
