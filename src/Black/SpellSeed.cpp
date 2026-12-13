@@ -199,6 +199,12 @@ MESH_LIST SpellSeed::GetMesh() const
 	return GetSpellSeedInfo()->Mesh;
 }
 
+float SpellSeed::GetChantNeededForSpellSeed(POWER_UP_TYPE power_up)
+{
+	float chants = ChantStore;
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate() - chants;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
