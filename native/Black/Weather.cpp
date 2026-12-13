@@ -47,6 +47,23 @@ const double   RAIN_RANDOM_SCALE = 0.02;
 const float    RAIN_MAX = 1.0f;
 const float    WIND_RAIN_CENTRE = 0.5f;
 const float    WIND_RAIN_SPREAD = 5.0f;
+const float    CLIMATE_STORM_START_HEIGHT = 300.0f;
+const float    CLIMATE_STORM_FADE = 10.0f;
+const float    CLIMATE_STORM_MIN_TIME = 20.0f;
+const float    CLIMATE_STORM_INTENSITY = 1.0f;
+const float    CLIMATE_STORM_TIME_PER_TURN = 10.0f;
+const float    CLIMATE_STORM_OUTER_RADIUS_SCALE = 1.1f;
+const uint32_t CLIMATE_STORM_MIN_RADIUS = 160;
+const uint32_t CLIMATE_STORM_MAX_RADIUS = 900;
+const uint32_t CLIMATE_GLOBAL_STORM_RADIUS_RANGE = 1000;
+const float    CLIMATE_STORM_TEMPERATURE_CENTRE = 30.0f;
+const float    CLIMATE_STORM_TEMPERATURE_SPREAD = 1.0f / 15.0f;
+const float    CLIMATE_STORM_CLOUD_SPREAD = 0.2f;
+const float    CLIMATE_STORM_PERCENT = 100.0f;
+const float    CLIMATE_STORM_RADIUS_METRES_PER_CELL = 10.0f;
+const float    CLIMATE_STORM_SPAWN_RADIUS_SCALE = 0.1f;
+const uint32_t CLIMATE_STORM_GLOBAL_MAP_CELLS = 0x200;
+const int      CLIMATE_STORM_PLACEMENT_ATTEMPTS = 20;
 
 // Rain adjustments over the year and over the day, and the rain's own gain. The original reads them from a data
 // block that nothing in the game ever fills, so they stay zero.
@@ -779,4 +796,124 @@ bool32_t GClimate::Load(GameOSFile& file)
 	file.ReadIt(field_0x80);
 	file.ReadIt(field_0x84);
 	return true;
+}
+
+// The cell a storm is sent to: inside a local climate's radius, or anywhere on the map for the global climate as long as
+// no local climate is close by. A spot on the water is tried again a few times.
+// BW1W120 00772be0 BW1M119 015a7b90
+MapCoords GClimate::FindWhereToCreateStorm()
+{
+	MapCoords coords;
+	int       attempts = 0;
+	bool      accepted;
+	do
+	{
+		accepted = true;
+		if ((Flags & CLIMATE_FLAG_DISABLED) == 0)
+		{
+			float angle = GAME_FLOAT_RAND(868, TWO_PI);
+			float fraction = GAME_FLOAT_RAND(870, 1.0f);
+			float distance = fraction * fraction * InnerRadius * CLIMATE_STORM_SPAWN_RADIUS_SCALE;
+			coords.SetMapX((uint16_t)(int)(cosf(angle) * distance + Pos.MapX()));
+			coords.SetMapZ((uint16_t)(int)(sinf(angle) * distance + Pos.MapZ()));
+			coords.altitude = 0.0f;
+		}
+		else
+		{
+			coords.SetMapX((uint16_t)GAME_RAND(888, CLIMATE_STORM_GLOBAL_MAP_CELLS));
+			coords.SetMapZ((uint16_t)GAME_RAND(889, CLIMATE_STORM_GLOBAL_MAP_CELLS));
+			coords.altitude = 0.0f;
+			LHPoint spot(coords.x * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL),
+			             LH3DIsland::GetAltitude(coords) + coords.altitude,
+			             coords.z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL));
+			for (GClimate* other = GGame::g_game->GameLists.climates.FindNext(NULL); other != NULL;
+			     other = GGame::g_game->GameLists.climates.FindNext(other))
+			{
+				LHPoint centre(other->Pos.x * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL),
+				               LH3DIsland::GetAltitude(other->Pos) + other->Pos.altitude,
+				               other->Pos.z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL));
+				if (GUtils::GetDistance(centre, spot) < OuterRadius)
+				{
+					accepted = false;
+					break;
+				}
+			}
+		}
+		attempts++;
+	} while (accepted && attempts < CLIMATE_STORM_PLACEMENT_ATTEMPTS && coords.IsWater() == 1);
+	return coords;
+}
+
+// Starts a storm over the climate while the rain has not yet gone on for its full time.
+// BW1W120 00772e00 BW1M119 015a7540
+void GClimate::CreateStorm()
+{
+	if ((float)Rain.TurnsRaining * CLIMATE_TURNS_RAINING_SCALE >= Info->Rain[Season])
+	{
+		Rain.Reset();
+		return;
+	}
+	if (Storms.count >= field_0x58)
+	{
+		return;
+	}
+	MapCoords spot = FindWhereToCreateStorm();
+	LHPoint   storm_pos(spot.x * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL),
+	                    LH3DIsland::GetAltitude(spot) + spot.altitude,
+	                    spot.z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL));
+	LHPoint   climate_pos(Pos.x * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL),
+	                      LH3DIsland::GetAltitude(Pos) + Pos.altitude,
+	                      Pos.z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL));
+	uint32_t  radius = (Flags & CLIMATE_FLAG_DISABLED) != 0 ? GAME_RAND(969, CLIMATE_GLOBAL_STORM_RADIUS_RANGE)
+	                                                        : (uint32_t)GUtils::GetDistance(storm_pos, climate_pos);
+	radius = max(CLIMATE_STORM_MIN_RADIUS, min(radius, CLIMATE_STORM_MAX_RADIUS));
+	LHPoint   start(spot.CellX * CLIMATE_STORM_RADIUS_METRES_PER_CELL, CLIMATE_STORM_START_HEIGHT,
+	                spot.CellZ * CLIMATE_STORM_RADIUS_METRES_PER_CELL);
+	StormInfo info(start, (float)radius, (float)(int)(radius * (double)CLIMATE_STORM_OUTER_RADIUS_SCALE));
+	info.Fade = CLIMATE_STORM_FADE;
+	info.Time = Info->Rain[Season] * CLIMATE_STORM_TIME_PER_TURN * CLIMATE_STORM_TIME_PER_TURN;
+	if (Info->RainTime[Season] >= (float)Rain.TurnsRaining * CLIMATE_TURNS_RAINING_SCALE)
+	{
+		info.Time = ((double)Info->Rain[Season] * CLIMATE_STORM_PERCENT - (float)Rain.TurnsRaining) *
+		            CLIMATE_STORM_TIME_PER_TURN;
+	}
+	info.Time = max(info.Time, CLIMATE_STORM_MIN_TIME);
+	info.Intensity = CLIMATE_STORM_INTENSITY;
+	int8_t temperature = (int8_t)(int)Temp.ActualTemp;
+	info.Height = (float)field_0x68;
+	info.FallSpeed = field_0x6c;
+	double warmth = ((double)temperature - CLIMATE_STORM_TEMPERATURE_CENTRE) * CLIMATE_STORM_TEMPERATURE_SPREAD;
+	info.Shade = (float)exp(-warmth * warmth);
+	info.Weather.Temperature = temperature;
+	if ((double)temperature > CLIMATE_STORM_TEMPERATURE_CENTRE || field_0x84 != 0)
+	{
+		info.SheetLightningMin = field_0x74;
+		info.SheetLightningMax = field_0x78;
+		info.ForkLightningMin = field_0x7c;
+		info.ForkLightningMax = field_0x80;
+		info.Shade = (float)field_0x84;
+	}
+	info.Weather.Cloud = (int8_t)(int)(info.Shade * CLIMATE_STORM_PERCENT);
+	if (temperature < 0)
+	{
+		info.Weather.Snow = (int8_t)CLIMATE_STORM_PERCENT;
+		info.Weather.Rain = 0;
+	}
+	else
+	{
+		double spread = (double)temperature * CLIMATE_STORM_CLOUD_SPREAD;
+		int    snow = (int)(exp(-spread * spread) * CLIMATE_STORM_PERCENT);
+		info.Weather.Snow = (int8_t)snow;
+		info.Weather.Rain = (int8_t)((int)CLIMATE_STORM_PERCENT - snow);
+	}
+	info.Weather.WindX = (int8_t)(int)Wind.X;
+	info.Weather.WindZ = (int8_t)(int)Wind.Z;
+	LH3DStorm* storm = LH3DStorm::CreateStorm(info);
+	if (storm != NULL)
+	{
+		Storms.head.Set(new LHLinkedNode<LH3DStorm*>(storm, Storms.head.Get()));
+		Storms.count++;
+	}
+	Rain.Raining |= RAIN_FLAG_RAINING;
+	Rain.Reset();
 }
