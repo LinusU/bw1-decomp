@@ -10,8 +10,12 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h> /* For LH3DTech::g_game_time_inc */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For NEW */
 
+#include <chlasm/LHSample.h> /* For LH_SAMPLE_G_SPELLPOWERUPBAND */
+
+#include <Black/Audio.h>
 #include <Black/Creature3D.h>
 #include <Black/Game.h>
+#include <Black/Global.h>
 #include <Black/GJUtils.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
@@ -22,6 +26,36 @@
 #define MILLISECONDS_TO_SECONDS  0.001f
 #define HAND_FX_HELD_OBJECT_GLOW 0.8f
 #define HAND_FX_GLOW_VISIBLE     0.01f
+
+#define HAND_FX_BAND_SCALE              10.0f
+#define HAND_FX_BAND_FIELD_0X10         100.0f
+#define HAND_FX_BAND_SPIN_SPEED         12.0f
+#define HAND_FX_BAND_HEIGHT             10.0f
+#define HAND_FX_BAND_SPACING            40.0f
+#define HAND_FX_CHARGE_END_ALPHA_WEAK   15
+#define HAND_FX_CHARGE_START_ALPHA_WEAK 3
+#define HAND_FX_CHARGE_END_ALPHA_FULL   50
+#define HAND_FX_CHARGE_START_ALPHA_FULL 5
+#define HAND_FX_CHARGE_DURATION_WEAK    3.5f
+#define HAND_FX_CHARGE_DURATION_FULL    1.0f
+#define HAND_FX_CHARGE_INTERVAL_WEAK    6.0f
+#define HAND_FX_CHARGE_INTERVAL_FULL    0.3f
+#define HAND_FX_TEMP_BAND_END_ALPHA     120
+#define HAND_FX_TEMP_BAND_START_ALPHA   20
+#define HAND_FX_PERM_BAND_END_ALPHA     130
+#define HAND_FX_PERM_BAND_START_ALPHA   20
+#define HAND_FX_BAND_DURATION           0.85f
+#define HAND_FX_BAND_START_DISTANCE     4.0f
+#define HAND_FX_BAND_START_SCALE        0.5f
+#define HAND_FX_GLOW_SCROLL_SPEED       -20.0f
+#define HAND_FX_GLOW_FRAME_COUNT        0x20
+
+#define HAND_FX_BAND_SPIN_STAGGER  0.2f
+#define HAND_FX_BAND_PULSE_SPACING 0.1f
+#define HAND_FX_PU_PULSE_DURATION  2.4f
+#define HAND_FX_PU_PULSE_DELAY     2.1f
+#define HAND_FX_MAX_PU_LEVEL       5
+#define HAND_FX_SHAKE_SAMPLE       LH_SAMPLE_G_SHAKEHAND_01
 
 #define HAND_GLOW_MESH                  0x20d
 #define HAND_GLOW_MATERIAL_TYPE         3
@@ -55,48 +89,54 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 PHandFX::PHandFX()
 {
 	BandMesh = NULL;
-	field_0x8 = 0;
-	field_0xc = 10.0f;
-	field_0x10 = 100.0f;
-	field_0x14 = 12.0f;
-	field_0x18 = 10.0f;
-	field_0x1c = 40.0f;
-	field_0x20 = 15;
-	field_0x21 = 3;
-	field_0x22 = 50;
-	field_0x23 = 5;
-	field_0x24 = 3.5f;
-	field_0x28 = 1.0f;
-	field_0x2c = 6.0f;
-	field_0x30 = 0.3f;
-	field_0x34 = 120;
-	field_0x35 = 20;
-	field_0x36 = 130;
-	field_0x37 = 20;
-	field_0x38 = 0.85f;
-	field_0x3c = 4.0f;
-	field_0x40 = 0.5f;
-	field_0x54 = 0;
-	field_0x58 = 0;
-	field_0x5c = -20.0f;
-	field_0x60 = 0x20;
-	field_0x64 = 0;
-	field_0x68 = 0;
-	field_0x6c = 0;
-	field_0x70 = 0;
-	field_0x71 = 0;
+	TribalPowerRing = NULL;
+	BandScale = HAND_FX_BAND_SCALE;
+	field_0x10 = HAND_FX_BAND_FIELD_0X10;
+	BandSpinSpeed = HAND_FX_BAND_SPIN_SPEED;
+	BandHeight = HAND_FX_BAND_HEIGHT;
+	BandSpacing = HAND_FX_BAND_SPACING;
+	ChargeEndAlphaWeak = HAND_FX_CHARGE_END_ALPHA_WEAK;
+	ChargeStartAlphaWeak = HAND_FX_CHARGE_START_ALPHA_WEAK;
+	ChargeEndAlphaFull = HAND_FX_CHARGE_END_ALPHA_FULL;
+	ChargeStartAlphaFull = HAND_FX_CHARGE_START_ALPHA_FULL;
+	ChargeDurationWeak = HAND_FX_CHARGE_DURATION_WEAK;
+	ChargeDurationFull = HAND_FX_CHARGE_DURATION_FULL;
+	ChargeIntervalWeak = HAND_FX_CHARGE_INTERVAL_WEAK;
+	ChargeIntervalFull = HAND_FX_CHARGE_INTERVAL_FULL;
+	TempBandEndAlpha = HAND_FX_TEMP_BAND_END_ALPHA;
+	TempBandStartAlpha = HAND_FX_TEMP_BAND_START_ALPHA;
+	PermBandEndAlpha = HAND_FX_PERM_BAND_END_ALPHA;
+	PermBandStartAlpha = HAND_FX_PERM_BAND_START_ALPHA;
+	BandDuration = HAND_FX_BAND_DURATION;
+	BandStartDistance = HAND_FX_BAND_START_DISTANCE;
+	BandStartScale = HAND_FX_BAND_START_SCALE;
+	HandGlowAmount = 0.0f;
+	GlowScroll = 0.0f;
+	GlowScrollSpeed = HAND_FX_GLOW_SCROLL_SPEED;
+	GlowFrameCount = HAND_FX_GLOW_FRAME_COUNT;
+	GlowTexture = NULL;
+	GlowMaterial = NULL;
+	ChargeTimer = 0.0f;
+	WasCharging = false;
+	IsCharging = false;
 }
 
 // BW1W120 0068c9d0 BW1M119 01417a90
 HandFX* PSysHandFX::CreateHandFX()
 {
 	PHandFX* fx = NEW(147) PHandFX();
-	if (fx->BandMesh == NULL)
+	fx->LoadBandMesh();
+	return (HandFX*)fx;
+}
+
+// BW1W120 0068cc70 BW1M119 inlined
+void PHandFX::LoadBandMesh()
+{
+	if (BandMesh == NULL)
 	{
 		MaterialProperties props = {true, false, true, true, true};
-		fx->BandMesh = GJUtils::GetSharedMesh(".\\data\\spells\\meshes\\Power_Up_Band.L3d", props);
+		BandMesh = GJUtils::GetSharedMesh(".\\data\\spells\\meshes\\Power_Up_Band.L3d", props);
 	}
-	return (HandFX*)fx;
 }
 
 // Only the plain hand is native so far; the glow, the charging of a spell and the bands round the hand trap.
@@ -107,28 +147,28 @@ void PHandFX::Draw(float time)
 	GInterfaceStatus* status = my_interface->status;
 	GPlayer*          player = status->GetPlayer();
 
-	field_0x54 = 0;
+	HandGlowAmount = 0;
 	if (status->HandHoldingSomething)
 	{
 		Object* object = status->GetFirstObjectInCurrentHand();
 		if (object->info->type == OBJECT_TYPE_MAGIC || object->info->type == OBJECT_TYPE_MAGIC_LIVING ||
 		    object->IsSpellSeed() != NULL)
 		{
-			field_0x54 = HAND_FX_HELD_OBJECT_GLOW;
+			HandGlowAmount = HAND_FX_HELD_OBJECT_GLOW;
 		}
 	}
 
-	field_0x70 = field_0x71;
-	field_0x71 = player->GetHasSpellCharging(status);
-	if (field_0x70 && !field_0x71)
+	WasCharging = IsCharging;
+	IsCharging = player->GetHasSpellCharging(status);
+	if (WasCharging && !IsCharging)
 	{
 		my_interface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
 	}
-	if (field_0x71)
+	if (IsCharging)
 	{
 		bw1_trap_missing_function("PHandFX::Draw while a spell charges [BW1W120 0068d0c0]");
 	}
-	if (field_0x54 > HAND_FX_GLOW_VISIBLE)
+	if (HandGlowAmount > HAND_FX_GLOW_VISIBLE)
 	{
 		bw1_trap_missing_function("PHandFX::Draw glow of the hand [BW1W120 0068d0c0]");
 	}
@@ -159,6 +199,147 @@ PHandFX__Band::~PHandFX__Band()
 		Object->Release();
 		Object = NULL;
 	}
+}
+
+// BW1W120 0068ca30 BW1M119 014178a0
+PHandFX__Band::PHandFX__Band(LH3DMesh* mesh, long index, float delay, bool attached, float duration,
+                             uint8_t start_alpha, uint8_t end_alpha, bool reversed, uint32_t start_colour,
+                             uint32_t end_colour)
+{
+	Previous = NULL;
+	Next = NULL;
+	Index = index;
+	Delay = delay;
+	Attached = attached;
+	Duration = duration;
+	StartAlpha = start_alpha;
+	EndAlpha = end_alpha;
+	StartColour = start_colour;
+	EndColour = end_colour;
+	Reversed = reversed;
+	Object = NULL;
+	Angle = 0.0f;
+	Age = 0.0f;
+	Finished = false;
+	field_0x45 = 0;
+	Object = LH3DObject::Create(LH3DObject::STATIC);
+	Object->SetMesh(mesh, NULL, NULL);
+}
+
+// BW1W120 0068ccc0 BW1M119 inlined
+void PHandFX::AddPermBand(float delay)
+{
+	PHandFX__Band* band = NEW(269) PHandFX__Band(BandMesh, PermBands.Count + 1, delay, true, BandDuration,
+	                                             PermBandStartAlpha, PermBandEndAlpha, false, 0, 0);
+	PermBands.InsertIntoList(band);
+}
+
+// BW1W120 0068cd30 BW1M119 inlined
+void PHandFX::AddTempBand(float delay)
+{
+	PHandFX__Band* band = NEW(274) PHandFX__Band(BandMesh, Bands.Count, delay, false, BandDuration, TempBandStartAlpha,
+	                                             TempBandEndAlpha, false, 0, 0);
+	Bands.InsertIntoList(band);
+}
+
+// BW1W120 0068cda0 BW1M119 inlined
+void PHandFX::AddChargeBand(float fraction)
+{
+	float          duration = ChargeDurationWeak + (ChargeDurationFull - ChargeDurationWeak) * fraction;
+	float          startAlpha = ChargeStartAlphaWeak + (ChargeStartAlphaFull - ChargeStartAlphaWeak) * fraction;
+	float          endAlpha = ChargeEndAlphaWeak + (ChargeEndAlphaFull - ChargeEndAlphaWeak) * fraction;
+	PHandFX__Band* band = NEW(283) PHandFX__Band(BandMesh, Bands.Count, 0.0f, false, duration,
+	                                             (uint8_t)(long)startAlpha, (uint8_t)(long)endAlpha, false, 0, 0);
+	Bands.InsertIntoList(band);
+}
+
+// BW1W120 0068d000 BW1M119 inlined
+void PHandFX::RemovePermBand()
+{
+	if (PermBands.Count != 0)
+	{
+		PermBands.DeleteFromList(PermBands.First);
+	}
+}
+
+// BW1W120 0068ccb0 BW1M119 01417640
+uint32_t PHandFX::GetPULevel()
+{
+	return PermBands.Count;
+}
+
+// BW1W120 0068d060 BW1M119 014174a0
+void PHandFX::RemoveAllPermBands()
+{
+	while (PermBands.First != NULL)
+	{
+		PermBands.DeleteFromList(PermBands.First);
+	}
+}
+
+// BW1W120 0068dda0 BW1M119 01416960
+void PHandFX::SetPULevel(long level, bool charging)
+{
+	long difference = level - GetPULevel();
+	if (difference > 0)
+	{
+		for (long added = 0; added < difference; added++)
+		{
+			if (PermBands.Count == HAND_FX_MAX_PU_LEVEL)
+			{
+				break;
+			}
+			AddPermBand(charging ? PSysHandFX::GetPUPulseDuration() : 0.0f);
+		}
+	}
+	else if (difference < 0)
+	{
+		for (long removed = 0; removed < -difference; removed++)
+		{
+			if (PermBands.Count == 0)
+			{
+				break;
+			}
+			RemovePermBand();
+		}
+	}
+}
+
+// BW1W120 0068de20 BW1M119 01416800
+void PHandFX::AddSpellToHandVisuals(bool charging)
+{
+	float delay = charging ? PSysHandFX::GetPUPulseDuration() : 0.0f;
+	for (int band = 1; band <= HAND_FX_MAX_PU_LEVEL; band++)
+	{
+		AddTempBand(band * HAND_FX_BAND_PULSE_SPACING + delay);
+	}
+	GGlobal::Global.audio->PlaySoundEffect(NULL, LH_SAMPLE_G_SPELLPOWERUPBAND, LH_SAMPLE_PLAY_TYPE_RESTART, 0, false,
+	                                       false, AUDIO_SFX_BANK_TYPE_IN_GAME);
+}
+
+// BW1W120 0068ce90 BW1M119 01417500
+void PHandFX::DoRemoveFromHandVisual()
+{
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME);
+	options.Positional = false;
+	options.SampleNumber = HAND_FX_SHAKE_SAMPLE;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+	PHandFX__Band* band = NEW(304) PHandFX__Band(BandMesh, Bands.Count, 0.0f, false, ChargeDurationFull,
+	                                             ChargeStartAlphaFull, ChargeEndAlphaFull, true, 0, 0);
+	Bands.InsertIntoList(band);
+}
+
+// BW1W120 0068de90 BW1M119 01416770
+float PSysHandFX::GetPUPulseDuration()
+{
+	return HAND_FX_PU_PULSE_DURATION;
+}
+
+// BW1W120 0068dea0 BW1M119 014167c0
+float PSysHandFX::GetPUPulseDelay()
+{
+	return HAND_FX_PU_PULSE_DELAY;
 }
 
 // BW1W120 0068cbc0 BW1M119 inlined
