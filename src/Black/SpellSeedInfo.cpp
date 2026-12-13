@@ -38,6 +38,11 @@ MAGIC_TYPE GSpellSeedInfo::GetMagicType(GESTURE_TYPE gesture) const
 	return type;
 }
 
+GMagicInfo* GSpellSeedInfo::GetMagicInfo(GESTURE_TYPE gesture) const
+{
+	return GMagicInfo::GetInfo()[GetMagicType(gesture)];
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
