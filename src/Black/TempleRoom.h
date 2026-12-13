@@ -26,12 +26,24 @@ enum TempleRoomsEnum
 	TEMPLE_ROOM_COUNT = 0x7
 };
 
+// BW1W120 00bec284
+extern TempleRoomsEnum CurrentRoom;
+
+// Whether a control of the room has captured the mouse.
+enum TEMPLE_ROOM_MOUSE_STATE
+{
+	TEMPLE_ROOM_MOUSE_IDLE = 0,
+	TEMPLE_ROOM_MOUSE_ON_CONTROL = 1,
+	TEMPLE_ROOM_MOUSE_OFF_CONTROL = 2,
+};
+
 // Forward Declares
 
 class CPController;
 class Creature;
 struct GatheringText;
 class GlowManager;
+class VolLightManager;
 struct InnerCamera;
 struct LH3DMaterial;
 struct LH3DMesh;
@@ -64,20 +76,27 @@ static_assert(sizeof(ControlDescriptionData) == 0x40, "Data type is of wrong siz
 
 struct InnerRoom
 {
-	LHPoint      Position;
-	float        field_0xc;
-	uint8_t      field_0x10;
-	LH3DMesh*    Mesh;
-	LH3DObject*  Object;
-	uint32_t     field_0x1c;
-	uint32_t     field_0x20;
-	GlowManager* Glow;
-	uint32_t     field_0x28;
+	LHPoint          Position;
+	float            Radius;
+	uint8_t          HasFloor;
+	LH3DMesh*        Mesh;
+	LH3DObject*      Object;
+	LH3DMesh*        FloorMesh;
+	LH3DObject*      FloorObject;
+	GlowManager*     Glow;
+	VolLightManager* VolLights;
+
+	// Static members
+
+	// BW1W120 00c2a18c
+	static int CurrentDoor;
 
 	// Constructors
 
 	// BW1W120 00795030 BW1M119 01544ee0
 	InnerRoom();
+	// BW1W120 00795090 BW1M119 01544df0
+	~InnerRoom();
 
 	// Non-virtual methods
 
@@ -86,11 +105,25 @@ struct InnerRoom
 	// BW1W120 00795430 BW1M119 01544520
 	void DrawFloor(int alpha);
 	// BW1W120 00795310 BW1M119 01544630
-	void Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
+	int Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
+	// BW1W120 007950b0 BW1M119 01544d10
+	void InitLights(char* name);
+	// BW1W120 00795140 BW1M119 01544b70
+	void CloseLights();
+	// BW1W120 00795210 BW1M119 01544980
+	void InitMesh(const LHPoint& position, char* mesh_name, char* floor_mesh_name);
+	// BW1W120 007952c0 BW1M119 015448b0
+	void CloseMesh();
 	// BW1W120 00794e30 BW1M119 015450c0
 	static void SetDoorMatrices();
 	// BW1W120 00794f70 BW1M119 01544f90
 	static void FastCloseDoor();
+	// BW1W120 00794ee0 BW1M119 01545270
+	static void UpdateDoorState(float delta_time);
+	// BW1W120 00794f10 BW1M119 01545040
+	static void OpenDoor(int door, float position, float speed);
+	// BW1W120 00794fb0
+	static void CloseDoor(int door, float speed);
 };
 
 class TempleRoom
@@ -149,20 +182,39 @@ public:
 	SubMeshDrawData* ControlDrawData;
 	int              NumControls;
 	uint32_t         field_0x30;
-	int32_t          field_0x34;
+	int32_t          SelectedControl;
 	int32_t          field_0x38;
 	char             HelpScriptName[0x40];
-	CPController*    People;
+	uint32_t         MouseState;
 	uint8_t          field_0x80[0x40];
 	InnerRoom*       inner_room;
 	InnerCamera*     camera;
-	int32_t          field_0xc8;
-	uint8_t          field_0xcc[0x4];
+	int32_t          HitSubMesh;
+	int32_t          CurrentHitSubMesh;
 	LHPoint          field_0xd0;
 	uint32_t         field_0xdc;
 	bool32_t         EngineInitialised;
 	float            FogMin;
 	float            FogMax;
+
+	// Static members
+
+	// BW1W120 00e3611c
+	static bool DrawHandPending;
+	// BW1W120 00e3610c
+	static int MouseHeld;
+	// BW1W120 00e36110
+	static int ScrollState;
+	// BW1W120 00e36118
+	static int PressedControl;
+	// BW1W120 00e36130
+	static int FrameCounter;
+	// BW1W120 00e36134
+	static float HighlightTime;
+	// BW1W120 00e360f8
+	static LHPoint HitUV;
+	// BW1W120 00e360d8
+	static LHPoint HandPosition;
 
 	// Static methods
 

@@ -16,14 +16,28 @@ struct LH3DMesh;
 
 enum INNER_CAMERA_STATE
 {
+	INNER_CAMERA_STATE_INTRO = 0,
+	INNER_CAMERA_STATE_IDLE = 1,
+	INNER_CAMERA_STATE_FREE_LOOK = 2,
 	INNER_CAMERA_STATE_THROUGH_DOOR = 3,
 	INNER_CAMERA_STATE_FOCUSED = 4,
+};
+
+// What the camera does once it has moved through a door; set by the rooms' cameras.
+enum INNER_CAMERA_EXIT_MODE
+{
+	INNER_CAMERA_EXIT_MODE_NONE = 0,
+	INNER_CAMERA_EXIT_MODE_TO_ROOM = 1,
+	INNER_CAMERA_EXIT_MODE_TO_LAND_FROM_ROOM = 2,
+	INNER_CAMERA_EXIT_MODE_FADE_TO_ROOM = 3,
 };
 
 enum INNER_CAMERA_HIT
 {
 	INNER_CAMERA_HIT_NONE = -1,
 	INNER_CAMERA_HIT_NEAR = 1,
+	INNER_CAMERA_HIT_FLOOR = 2,
+	INNER_CAMERA_HIT_WALL = 3,
 };
 
 struct InnerCamera
@@ -31,54 +45,56 @@ struct InnerCamera
 	Zoomer3d    ZoomerPos;
 	Zoomer3d    ZoomerFoc;
 	uint32_t    State;
-	uint32_t    field_0x128;
+	uint32_t    ExitMode;
 	int32_t     HighlightedDoor;
 	int         TargetRoom;
-	uint32_t    field_0x134;
-	LHCoord*    field_0x138;
+	uint32_t    PreviousClick;
+	uint32_t    PreviousRightHeld;
 	uint32_t    ClickHitType;
-	uint32_t    field_0x140;
-	float       field_0x144;
-	uint32_t    field_0x148;
-	uint32_t    field_0x14c;
-	uint32_t    field_0x150;
-	uint32_t    field_0x154;
-	int         field_0x158;
-	int         field_0x15c;
+	float       ClickAngle;
+	float       ClickDistance;
+	float       ClickHeight;
+	LHPoint     ClickPoint;
+	int         ClickX;
+	int         ClickY;
 	char        filename[0x100];
-	LHPoint     field_0x260;
-	LHPoint     field_0x26c;
-	Zoomer3d    field_0x278;
-	Zoomer3d    field_0x308;
-	uint8_t     field_0x398;
-	uint8_t     field_0x399;
+	LHPoint     IntroEndFoc;
+	LHPoint     IntroEndPos;
+	Zoomer3d    SnapFoc;
+	Zoomer3d    SnapPos;
+	uint8_t     SnapActive;
+	uint8_t     IntroBlend;
 	uint8_t     field_0x39a;
 	uint8_t     field_0x39b;
-	LHPoint     Pos0x39c;
-	LHPoint     Foc0x3a8;
-	uint8_t     field_0x3b4[0x18];
+	LHPoint     ReturnPos;
+	LHPoint     ReturnFoc;
+	LHPoint     ExitPos;
+	LHPoint     ExitFoc;
 	float       StateTime;
-	float       field_0x3d0;
+	float       IntroTime;
 	LHPoint     current_pos;
 	LHPoint     CurrentFoc;
-	Point2D     field_0x3ec;
-	uint8_t     field_0x3f4;
+	float       PositionBlendTime;
+	float       FocusBlendTime;
+	uint8_t     BlendToCurrent;
 	uint8_t     field_0x3f5[0x3];
 	uint32_t    MouseHitType;
-	float       field_0x3fc;
-	float       field_0x400;
-	uint8_t     field_0x404[0x1c];
-	float       field_0x420;
-	float       field_0x424;
-	uint32_t    field_0x428;
-	LHPoint     field_0x42c;
-	uint32_t    field_0x438;
+	float       MouseX;
+	float       MouseY;
+	LHPoint     MouseHitPoint;
+	float       MouseDistance;
+	float       MouseAngle;
+	float       MouseHeight;
+	bool        MouseOnFloor;
+	LHPoint     Rotation;
+	LHPoint     Velocity;
+	uint32_t    RequestedState;
 	LH3DCamera* lh3dcamera;
-	uint8_t     field_0x440[0xc];
-	int32_t     field_0x44c;
+	LHPoint     HitNormal;
+	int32_t     FocusedSubMesh;
 	float       ZoomProgress;
-	LHPoint     field_0x454;
-	LHPoint     field_0x460;
+	LHPoint     FocusPosition;
+	LHPoint     FocusTarget;
 
 	// Override methods
 
@@ -109,6 +125,12 @@ struct InnerCamera
 	virtual void TriggerIntro(bool param_1, Zoomer3d* param_2, Zoomer3d* param_3);
 	// BW1W120 007974d0 BW1M119 015420d0
 	virtual ~InnerCamera();
+
+	// Non-virtual methods
+
+	// BW1W120 00795980 BW1M119 015435b0
+	bool RayCast(int x, int y, InnerRoom* room, float* distance, float* angle, float* height, bool* on_floor,
+	             LHPoint* point);
 
 	// Constructors
 

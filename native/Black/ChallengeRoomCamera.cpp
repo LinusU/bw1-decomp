@@ -33,7 +33,7 @@ void ChallengeRoomCamera::Init(char* param_1)
 {
 	field_0x558 = false;
 	InnerCamera::Init(param_1);
-	field_0x44c = -1;
+	FocusedSubMesh = -1;
 	ZoomProgress = 0.0f;
 	LHPoint position;
 	LHPoint focus;
@@ -61,19 +61,19 @@ void ChallengeRoomCamera::Update(InnerRoom* param_1, float param_2, int param_3,
 void ChallengeRoomCamera::UpdateState(InnerRoom* param_1, float param_2, int param_3, int param_4,
                                       const LHCoord& param_5, bool param_6)
 {
-	if (field_0x438 != State)
+	if (RequestedState != State)
 	{
-		if (field_0x438 == 1)
+		if (RequestedState == 1)
 		{
-			field_0x3d0 = 0.0f;
-			field_0x44c = -1;
+			IntroTime = 0.0f;
+			FocusedSubMesh = -1;
 			if (State == INNER_CAMERA_STATE_FOCUSED)
 			{
 				Distance = CHALLENGE_ROOM_CAMERA_DEFAULT_DISTANCE;
 			}
 			State = 1;
 		}
-		else if (field_0x438 == INNER_CAMERA_STATE_FOCUSED)
+		else if (RequestedState == INNER_CAMERA_STATE_FOCUSED)
 		{
 			State = INNER_CAMERA_STATE_FOCUSED;
 		}

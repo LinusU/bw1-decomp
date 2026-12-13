@@ -140,7 +140,7 @@ void PictureRoomBase::InitEngine()
 
 	// The inner room starts at the room's position.
 	inner_room->Position = RoomPosition;
-	inner_room->field_0xc = PICTURE_ROOM_INNER_ROOM_FIELD_0XC;
+	inner_room->Radius = PICTURE_ROOM_INNER_ROOM_FIELD_0XC;
 
 	DomeMesh = LH3DMesh::CreateFromHD(DomeMeshName, false);
 	DomeObject = LH3DObject::Create(LH3DObject::STATIC);
