@@ -233,7 +233,6 @@ namespace
 enum
 {
 	SMOKE_PUFF_COUNT = 10,
-	SMOKE_STRUCT_SIZE = 0x110,
 };
 
 const float SMOKE_PUFF_SPACING = 0.5f;
@@ -273,10 +272,10 @@ LH3DSmoke* LH3DSmoke::Create(const LHPoint* position)
 	{
 		origin = *position;
 	}
-	LH3DSmoke* smoke = (LH3DSmoke*)LH3DMem::Alloc(SMOKE_STRUCT_SIZE);
+	LH3DSmoke* smoke = (LH3DSmoke*)LH3DMem::Alloc(sizeof(LH3DSmoke));
 	if (smoke != NULL)
 	{
-		memset(smoke, 0, SMOKE_STRUCT_SIZE);
+		memset(smoke, 0, sizeof(LH3DSmoke));
 	}
 	smoke->color = LH3DColor(SMOKE_START_COLOUR);
 	smoke->sprite = LH3DSprite::Create(SMOKE_PUFF_COUNT, false);
