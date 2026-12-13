@@ -205,6 +205,11 @@ float SpellSeed::GetChantNeededForSpellSeed(POWER_UP_TYPE power_up)
 	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate() - chants;
 }
 
+float SpellSeed::GetChantRequiredForSpellSeed(POWER_UP_TYPE power_up)
+{
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate();
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
