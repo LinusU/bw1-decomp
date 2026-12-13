@@ -11,6 +11,7 @@
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
+#include <Black/Creature.h>
 #include <Black/Game.h>
 #include <Black/Interface.h>
 #include <Black/Network.h>
@@ -342,7 +343,7 @@ void PlayerSymbol::RebuildLocalTattoo(PlayerProfile* profile, Creature* creature
 		}
 		SymbolsTexture->Unlock();
 	}
-	if (creature != NULL && tattooSurface.Surface != NULL)
+	if (creature != NULL && tattooSurface.Surface != NULL && creature->TattooData != NULL)
 	{
 		BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo for a creature's tattoos");
 	}
