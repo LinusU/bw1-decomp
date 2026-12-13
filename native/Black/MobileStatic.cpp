@@ -442,3 +442,15 @@ uint32_t MobileStatic::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCo
 	ThrowObjectFromHand(status, false);
 	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
+
+// BW1W120 006096b0 BW1M119 013c62b0
+RESOURCE_TYPE MobileStatic::GetResourceType()
+{
+	return IsFence() ? RESOURCE_TYPE_WOOD : RESOURCE_TYPE_NONE;
+}
+
+// BW1W120 006096d0 BW1M119 013c6210
+int MobileStatic::GetDefaultResource()
+{
+	return IsFence() ? (int)GetWoodValue() : 0;
+}
