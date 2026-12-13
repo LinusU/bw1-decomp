@@ -12,6 +12,8 @@
 
 // Forward Declares
 
+struct SetupBox;
+struct SetupControl;
 struct SubmeshName;
 
 enum SAVE_GAME_ROOM_SLOT
@@ -101,6 +103,10 @@ public:
 	static LH3DTexture* PictureTexture;
 	// BW1W120 00e05fdc
 	static LH3DMaterial* PictureMaterial;
+	// BW1W120 00e05fb4
+	static long ScrollOffset;
+	// BW1W120 00e05fb8
+	static unsigned long ScrollNumLines;
 
 	// BW1W120 00c2864c
 	static uint32_t SlotNames[SAVE_GAME_ROOM_SLOT_COUNT];
@@ -175,9 +181,37 @@ public:
 	static void SaveGameScrollGet(CallbackData& data);
 	// BW1W120 00792c30 BW1M119 014d4010
 	static void ComfirmForDeleteGame();
+	// BW1W120 00792b70 BW1M119 014d4150
+	static void ComfirmForLoadGame();
+	// BW1W120 00792bd0 BW1M119 014d40b0
+	static void ComfirmForSaveGame();
+	// BW1W120 00793230 BW1M119 014d3710
+	static void LoadGame();
+	// BW1W120 007934c0 BW1M119 014d3210
+	static void DeleteGame();
+	// BW1W120 00793910 BW1M119 014d2950
+	static bool32_t HasPictureIndexGotAChallenge(unsigned long index);
+	// BW1W120 00792780 BW1M119 inlined
+	static LH3DMaterial* FindPictureAndUV(unsigned long index, float& u0, float& v0, float& u1, float& v1);
+	// BW1W120 00793680 BW1M119 014d3150
+	static void __stdcall SaveGameCallback(int message, SetupBox* box, SetupControl* control, int data1, int data2);
+	// BW1W120 007936b0 BW1M119 014d3000
+	static void __stdcall LoadGameCallback(int message, SetupBox* box, SetupControl* control, int data1, int data2);
+	// BW1W120 007937b0 BW1M119 014d2f60
+	static void __stdcall DeleteGameCallback(int message, SetupBox* box, SetupControl* control, int data1, int data2);
 
 	// Override methods
 
+	// BW1W120 007937e0 BW1M119 014d2ec0
+	virtual bool32_t IsAvailable();
+	// BW1W120 007938e0 BW1M119 014d2a50
+	virtual void OnEnterRoom();
+	// BW1W120 007908f0 BW1M119 014dae80
+	virtual void Update();
+	// BW1W120 00790900 BW1M119 014dae00
+	virtual void UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
+	// BW1W120 00790920 BW1M119 014dada0
+	virtual void UpdateKeyboard(LH_KEY key, uint16_t modifiers);
 	// BW1W120 0078fb00 BW1M119 014dbc00
 	virtual void CloseEngine();
 	// BW1W120 0078fd10 BW1M119 014db770
