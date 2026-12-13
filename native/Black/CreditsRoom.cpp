@@ -597,3 +597,42 @@ void CreditsRoom::Draw()
 		ScrollTextZoomed = false;
 	}
 }
+
+void CreditsRoom::InitEngine()
+{
+	if (EngineInitialised)
+	{
+		return;
+	}
+	PictureRoomBase::InitEngine();
+	HistoryPage = 0;
+	for (int i = 0; i < CREDITS_ROOM_SCROLL_COUNT; i++)
+	{
+		ScrollViews[i].Texture =
+			LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH, CREDITS_ROOM_SCROLL_TEXTURE_FLAGS, 0, NULL);
+	}
+	for (int i = 0; i < CREDITS_ROOM_SCROLL_COUNT; i++)
+	{
+		ScrollViews[i].Material = LH3DRender::CreateMaterial(
+			LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, ScrollViews[i].Texture);
+	}
+	SubmeshNameData* submeshNames = reinterpret_cast<SubmeshNameData*>(inner_room->Mesh->GetNameData());
+	for (uint32_t i = 0; i < submeshNames->Count; i++)
+	{
+		for (int view = 0; view < CREDITS_ROOM_SCROLL_COUNT; view++)
+		{
+			if (!_stricmp(ScrollSubMeshNames[view], submeshNames->Names[i].Name))
+			{
+				ScrollViews[view].SubMesh = &submeshNames->Names[i];
+			}
+		}
+	}
+	MakeCreditsText(false);
+	MakeNavigationText(false);
+	MakeCreatureText(false);
+	MakeVillageLifeText(false);
+	MakeMiraclesText(false);
+	MakeMiscText(false);
+	MakeHistoryText(false);
+	InitNameScrolls(NameScrollNames, CREDITS_ROOM_NUM_NAME_SCROLLS);
+}
