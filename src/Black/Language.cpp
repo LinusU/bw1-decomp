@@ -18,3 +18,13 @@ GLanguage::~GLanguage()
 		Library = NULL;
 	}
 }
+
+void GLanguage::Load()
+{
+	Library = LHDLL::Create(LANGUAGE_PLUGIN_PATH);
+	if (Library != NULL)
+	{
+		Library->Load(NULL);
+		Library->Initialise();
+	}
+}

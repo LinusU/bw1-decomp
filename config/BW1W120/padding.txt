@@ -630,6 +630,7 @@
 0x005CAACB call_rel32 0x004017F9  # HelpText
 0x005CB00B call_rel32 0x004017F9  # HelpText
 0x005E674B call_rel32 0x004017F9  # Language
+0x005E67EA call_indirect 0x008A910C  # Language: __imp__ImmAssociateContext@4
 0x005E79DB call_rel32 0x004017F9  # LHInetWeather
 0x005E7AAB call_rel32 0x004017F9  # LHInetWeather
 0x005E7FAA call_indirect 0x008A9328  # LHInetWeather: __imp_LHEditBox...

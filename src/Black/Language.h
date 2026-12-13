@@ -6,6 +6,8 @@
 
 #include "Base.h" /* For struct Base */
 
+#define LANGUAGE_PLUGIN_PATH "Plug Ins\\Language"
+
 class LHDLL;
 
 class GLanguage : public Base

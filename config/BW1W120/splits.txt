@@ -1755,13 +1755,14 @@ Black/Language.cpp:
 	.rdata      start:0x0092B340 end:0x0092B360
 	.rdata$r    start:0x009B1878 end:0x009B18C4
 	.CRT$XCU    start:0x009C6DA4 end:0x009C6DAC align:4
-	.data       start:0x00BF3600 end:0x00BF3638
+	.data       start:0x00BF3600 end:0x00BF362A
 	.bss        start:0x00D201A4 end:0x00D201A8
 
 Black/LeashStatus.cpp:
 	.text       start:0x005E6820 end:0x005E76C0
 	.rdata      start:0x0092B360 end:0x0092B384
 	.CRT$XCU    start:0x009C6DAC end:0x009C6DCC align:4
+	.data       start:0x00BF362C end:0x00BF3634
 	.bss        start:0x00D201A8 end:0x00D201C8
 
 Black/LevelOfDetail.cpp:
