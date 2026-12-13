@@ -24,6 +24,12 @@ void SpellSeed::RemoveFromSpellIcon()
 	}
 }
 
+void SpellSeed::ClearSpellIconLink()
+{
+	RemoveFromSpellIcon();
+	Icon.Clear();
+}
+
 void SpellSeed::InsertMapObject() {}
 
 void SpellSeed::RemoveMapObject() {}
