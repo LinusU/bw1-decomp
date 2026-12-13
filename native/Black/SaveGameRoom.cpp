@@ -405,3 +405,12 @@ void SaveGameRoom::InitPictureTextures()
 		PictureMaterials[i] = LH3DRender::CreateMaterial(SAVE_GAME_ROOM_PICTURE_RENDER_MODE, PictureTextures[i]);
 	}
 }
+
+void SaveGameRoom::MakeHiResPicture(unsigned long index)
+{
+	DestroyHiResPicture();
+	char path[MAX_PATH];
+	FindTextureFilenameHiResWithPath(path, index / SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE);
+	HiResPictureTexture = LH3DTexture::Create(path, SAVE_GAME_ROOM_PICTURE_TEXTURE_FLAGS, 0, NULL);
+	HiResPictureMaterial = LH3DRender::CreateMaterial(SAVE_GAME_ROOM_PICTURE_RENDER_MODE, HiResPictureTexture);
+}
