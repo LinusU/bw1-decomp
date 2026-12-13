@@ -1047,6 +1047,17 @@ float SpellSeed::GetPSysPower() const
 	return PSysPower;
 }
 
+OneOffSpellSeed* OneOffSpellSeed::Create(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
+                                         float duration)
+{
+	if (type <= SPELL_SEED_TYPE_NONE || type >= SPELL_SEED_TYPE_LAST)
+		return NULL;
+	OneOffSpellSeed* seed = NEW(1516) OneOffSpellSeed(MapCoords(coords), type, power_up, duration, NULL, 0.0f, 1.0f);
+	if (seed != NULL)
+		seed->CallVirtualFunctionsForCreation(MapCoords(coords));
+	return seed;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
