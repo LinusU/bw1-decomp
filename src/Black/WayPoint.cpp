@@ -1,4 +1,5 @@
 #include "WayPoint.h"
+#include "Game.h"
 
 inline uint32_t WayPoint::GetSaveType()
 {
@@ -20,3 +21,10 @@ WayPoint::WayPoint(const MapCoords& coords) : GameThingWithPos(coords) {}
 WayPoint::WayPoint() {}
 
 WayPoint::~WayPoint() {}
+
+WayPoint* WayPoint::Create(const MapCoords& coords)
+{
+	WayPoint* waypoint = NEW(38) WayPoint(coords);
+	GGame::g_game->GameLists.waypoints.AddToFirst(waypoint);
+	return waypoint;
+}
