@@ -163,6 +163,17 @@ SPELL_SEED_TYPE GSpellSeedInfo::GetInfoFromMagicType(MAGIC_TYPE magic_type)
 	return SPELL_SEED_TYPE_LAST;
 }
 
+SPELL_SEED_TYPE GSpellSeedInfo::GetTypeFromInfo(const GSpellSeedInfo* info)
+{
+	if (info >= Infos)
+	{
+		int index = info - Infos;
+		if (index < SPELL_SEED_TYPE_LAST)
+			return (SPELL_SEED_TYPE)index;
+	}
+	return SPELL_SEED_TYPE_NONE;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
