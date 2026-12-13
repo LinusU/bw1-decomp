@@ -9,7 +9,8 @@
 #include <Black/Living.h>
 #include <Black/Town.h>
 
-#define FLOCK_FIRST_RANK 5
+#define FLOCK_FIRST_RANK                5
+#define FLOCK_SEPARATED_ALLOCATION_LINE 201
 
 // BW1W120 005302e0 BW1M119 010e9370
 void Flock::SetToZero()
@@ -125,6 +126,16 @@ void Flock::RemoveLivingFromFlock(Living* living, bool32_t delete_if_empty)
 	{
 		ToBeDeleted(false);
 	}
+}
+
+// BW1W120 0052fe10 BW1M119 010ea170
+Flock* Flock::SeperateLivingIntoNewFlock(Living* living, bool32_t delete_if_empty)
+{
+	RemoveLivingFromFlock(living, delete_if_empty);
+	Flock* flock = NEW(FLOCK_SEPARATED_ALLOCATION_LINE) Flock(living);
+	flock->DomainRadius = DomainRadius;
+	flock->FlockDistance = FlockDistance;
+	return flock;
 }
 
 // BW1W120 00530570 BW1M119 0106ac10
