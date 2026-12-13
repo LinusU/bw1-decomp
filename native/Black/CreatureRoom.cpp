@@ -27,6 +27,7 @@
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+#include <Lionhead/LHLib/ver5.0/LHJpeg.h>
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <Black/CitadelPeople.h>
 #include <Black/CreatureCitadel.h>
@@ -63,6 +64,8 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #define CREATURE_ROOM_FIGHT_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomActionsLearntScroll"
 #define CREATURE_ROOM_LIKES_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomLikesScroll"
 #define CREATURE_ROOM_MAGIC_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomMagicScroll"
+#define CREATURE_ROOM_SCREEN_SHOT_WIDTH        400
+#define CREATURE_ROOM_SCREEN_SHOT_HEIGHT       300
 #define CREATURE_ROOM_SCREEN_SHOT_SIZE         0x57e40
 #define CREATURE_ROOM_SCREEN_SHOT_PATH_FORMAT  "%s\\creatureshot_%i.jpg"
 #define CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH  0x104
@@ -307,20 +310,27 @@ void CreatureRoom::UpdateKeyboard(LH_KEY key, uint16_t modifiers)
 	TempleRoom::UpdateKeyboard(key, modifiers);
 }
 
-// Saving the screen shot as a JPEG is not native yet, so only the case of no screen shot waiting is.
+// BW1W120 00de0fc4
+static uint8_t* ScreenShotBuffer;
+// BW1W120 00dd0c10
+static char ScreenShotPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
+
+// Writes the screen shot that has been taken as the JPEG a creature's portrait is shown from.
 // BW1W120 007899f0 BW1M119 01093ca0
 void CreatureRoom::ProcessScreenShot()
 {
 	if (ScriptedScreenShot::g_b_fullscreen_ready == true)
 	{
-		bw1_trap_missing_function("CreatureRoom::ProcessScreenShot saving a JPEG [BW1W120 007899f0]");
+		LHJpeg jpeg;
+		jpeg.SetFilename(ScreenShotPath);
+		jpeg.SetImageHeader(CREATURE_ROOM_SCREEN_SHOT_WIDTH, CREATURE_ROOM_SCREEN_SHOT_HEIGHT);
+		jpeg.SetSourceBuffer((char*)ScreenShotBuffer);
+		jpeg.Compress();
+		delete[] ScreenShotBuffer;
+		ScreenShotBuffer = NULL;
+		ScriptedScreenShot::g_b_fullscreen_ready = false;
 	}
 }
-
-// BW1W120 00de0fc4
-static uint8_t* ScreenShotBuffer;
-// BW1W120 00dd0c10
-static char ScreenShotPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
 
 void CreatureRoom::TakeScreenShot(uint8_t index, wchar_t* name)
 {
