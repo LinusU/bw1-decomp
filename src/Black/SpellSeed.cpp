@@ -842,6 +842,28 @@ uint32_t SpellSeed::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoord
 	return false;
 }
 
+uint32_t SpellSeed::ApplyThisToObject(GInterfaceStatus* status, Object* object, GestureSystemPacketData* data)
+{
+	Spell* spell = NULL;
+	if (!CanCast(object, status->GetPlayer()))
+		return GAME_RETURNS_NONE;
+	if (object->IsSpellDispenser())
+		return ApplyToSpellDispenser(status->GetPlayer(), object);
+	if (ValidToApplyToWorshipSite(status->GetPlayer(), object))
+		return ApplyToWorshipSite(status->GetPlayer(), object);
+	if (ValidToApplyToMagicFireBall(status->GetPlayer(), object))
+		return ApplyToMagicFireBall(status->GetPlayer(), object);
+	uint32_t result = Cast(object, &spell, data);
+	if (result)
+	{
+		if (spell != NULL && IsSpellKeptInHand())
+			return true;
+		GParticleContainer::CreateSpotVisual(object->Pos, SPOT_VISUAL_SPELL_SUCCEED_CAST, 1.0f, spell);
+		result = GAME_RETURNS_REMOVE_FROM_HAND;
+	}
+	return result;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
