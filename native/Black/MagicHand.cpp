@@ -1,4 +1,5 @@
 // Native, non-matching implementations of GMagicHand functions that upstream has not decompiled yet.
+#include <Black/GameOSFile.h>
 #include <Black/MagicHand.h>
 
 #include <Black/Player.h>
@@ -99,5 +100,22 @@ bool32_t GMagicHand::AddToHand(Object* object, GInterfaceStatus* status)
 	object->Pos = MapCoords(hand_pos.x, hand_pos.z);
 	object->Flags |= GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE;
 	object->SetPlayer(status->GetPlayer());
+	return true;
+}
+
+// BW1W120 005fb2c0 BW1M119 013b4d60
+bool32_t GMagicHand::Save(GameOSFile& file)
+{
+	CleanUpForSerialisation();
+	file.WriteIt(HasObjectInHand);
+	file.WritePtrArray((GameThing**)&ObjectInHand, 1);
+	return true;
+}
+
+// BW1W120 005fb320 BW1M119 013b4c90
+bool32_t GMagicHand::Load(GameOSFile& file)
+{
+	file.ReadIt(HasObjectInHand);
+	file.ReadPtrArray((GameThing**)&ObjectInHand);
 	return true;
 }
