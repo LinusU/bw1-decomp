@@ -1234,6 +1234,21 @@ bool32_t OneOffSpellSeed::IsOneOffSpellToRestoreHealth(Creature* creature)
 	return GetSeedInfo()->GetMagicInfoFromPULevel(POWER_UP_TYPE_NONE)->RestoresHealth;
 }
 
+uint32_t OneOffSpellSeed::SaveObject(LHOSFile& file, const MapCoords* origin)
+{
+	bool32_t saved = CheckAndSetSaved();
+	if (saved)
+	{
+		char      command[200];
+		char      position[100];
+		MapCoords coords = origin != NULL ? Pos - *origin : Pos;
+		sprintf(command, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_ONE_SHOT_SPELL_PU),
+		        coords.ConvertToText(position), GetMagicInfo()->GetMagicInfoText());
+		GSetup::WriteToFile(this, file, command, strlen(command));
+	}
+	return saved;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
