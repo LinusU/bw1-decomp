@@ -707,6 +707,115 @@ CAnim* Morphable::GetAnim(long anim_index, long param_3)
 	return GetSetAnim(anim_index, CurrentMesh, param_3);
 }
 
+#define MORPHABLE_SOUND_EFFECT_COUNT 16
+
+enum MORPHABLE_ANIM_EVENT_TYPE
+{
+	MORPHABLE_ANIM_EVENT_SOUND = 0,
+	MORPHABLE_ANIM_EVENT_HAIR_GROUP = 1,
+	MORPHABLE_ANIM_EVENT_SOUND_FLAGGED = 2,
+};
+
+// BW1W120 006178c0 BW1M119 inlined
+void Morphable::AddSoundEvent(float fraction, int sound, int param, bool flag)
+{
+	if (NumSoundEffects == MORPHABLE_SOUND_EFFECT_COUNT)
+	{
+		return;
+	}
+	int index = 0;
+	while (index < NumSoundEffects && fraction > SoundEffects[index].Fraction)
+	{
+		index++;
+	}
+	for (int i = NumSoundEffects; i > index; i--)
+	{
+		SoundEffects[i] = SoundEffects[i - 1];
+	}
+	SoundEffects[index].Fraction = fraction;
+	SoundEffects[index].Sound = sound;
+	SoundEffects[index].Param = param;
+	SoundEffects[index].Flag = flag;
+	NumSoundEffects++;
+}
+
+// BW1W120 00617970 BW1M119 01111d40
+void Morphable::CheckSounds(long anim_index, long from_time, long to_time)
+{
+	if (from_time == to_time)
+	{
+		return;
+	}
+	for (MorphableAnimEvent* event = AnimEvents[anim_index]; event != NULL; event = event->Next)
+	{
+		if (event->Time < from_time || event->Time >= to_time)
+		{
+			continue;
+		}
+		switch (event->Type)
+		{
+		case MORPHABLE_ANIM_EVENT_SOUND:
+		case MORPHABLE_ANIM_EVENT_SOUND_FLAGGED:
+			AddSoundEvent((float)(event->Time - from_time) / (float)(to_time - from_time), event->Index, event->Param,
+			              event->Type == MORPHABLE_ANIM_EVENT_SOUND_FLAGGED);
+			break;
+		case MORPHABLE_ANIM_EVENT_HAIR_GROUP:
+			HairGroups[event->Index]->field_0x0 = event->Param == 0;
+			break;
+		}
+	}
+}
+
+// BW1W120 00617a10 BW1M119 01111c30
+long Morphable::AdvanceCyclic(long anim_index, long time, long delta)
+{
+	CAnim* anim = GetAnim(anim_index, 0);
+	long   end_time = time + delta;
+	if (delta == 0)
+	{
+		return time;
+	}
+	CheckSounds(anim_index, time, end_time);
+	if (end_time >= anim->Duration)
+	{
+		end_time -= anim->Duration;
+		if (end_time > 0)
+		{
+			CheckSounds(anim_index, time - anim->Duration, end_time);
+		}
+	}
+	if (end_time >= anim->Duration)
+	{
+		end_time = anim->Duration - 1;
+	}
+	return end_time;
+}
+
+// BW1W120 00617a80 BW1M119 01111b50
+long Morphable::AdvanceSimple(long anim_index, long time, long delta)
+{
+	CAnim* anim = GetAnim(anim_index, 0);
+	long   end_time = time + delta;
+	if (end_time > anim->Duration)
+	{
+		end_time = anim->Duration;
+	}
+	CheckSounds(anim_index, time, end_time);
+	return end_time;
+}
+
+// BW1W120 00617860 BW1M119 null
+void Morphable::SetCycleAnim(long anim_index)
+{
+	if (anim_index == -1)
+	{
+		CycleAnim[0] = NULL;
+		return;
+	}
+	CycleAnim[0] = GetAnim(anim_index, 0);
+	CycleWeight[0] = 1.0f;
+}
+
 // BW1W120 00617eb0 BW1M119 01111500
 void Morphable::SetAnimTime(int anim_index, int duration)
 {

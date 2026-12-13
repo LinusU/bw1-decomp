@@ -122,6 +122,10 @@ public:
 	void SelectMesh(int param_1);
 	// BW1W120 00617860 BW1M119 null
 	void SetCycleAnim(long anim_index);
+#if defined(BW1_NATIVE)
+	// BW1W120 006178c0 BW1M119 inlined
+	void AddSoundEvent(float fraction, int sound, int param, bool flag);
+#endif
 	// BW1W120 00617ae0 BW1M119 011116d0
 	uint32_t ReadBinary(LHFile* file, AnimInfo* info_1, AnimInfo* info_2);
 	// BW1W120 00617ee0 BW1M119 01111220
