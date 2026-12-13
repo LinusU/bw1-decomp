@@ -194,6 +194,11 @@ uint32_t SpellSeed::ValidForLockedApplyProcess(GInterfaceStatus* status)
 	return IsSpellCastInHand() != false;
 }
 
+MESH_LIST SpellSeed::GetMesh() const
+{
+	return GetSpellSeedInfo()->Mesh;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
