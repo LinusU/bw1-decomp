@@ -36,6 +36,12 @@ float SpellSeed::GetHoldLoweringMultiplier()
 	return ((const GSpellSeedInfo*)info)->HoldLoweringMultiplier;
 }
 
+float SpellSeed::GetHoldRadius()
+{
+	const GSpellSeedInfo* seedInfo = (const GSpellSeedInfo*)info;
+	return seedInfo->HoldRadius * GetScale();
+}
+
 bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
 {
 	return coords.IsLand() != false;

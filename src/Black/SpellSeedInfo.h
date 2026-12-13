@@ -25,7 +25,8 @@ public:
 	float        DrawScale;
 	uint8_t      field_0x148[0x4];
 	float        HoldLoweringMultiplier;
-	uint8_t      field_0x150[0x2c];
+	float        HoldRadius;
+	uint8_t      field_0x154[0x28];
 	bool32_t     Enabled; /* 0x17c */
 	uint8_t      field_0x180[0x10];
 
