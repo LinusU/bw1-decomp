@@ -403,6 +403,21 @@ uint32_t SpellSeed::RemoveFromHand(GInterfaceStatus* status, const MapCoords& co
 	return GAME_RETURNS_PLACE_ON_MAP;
 }
 
+uint32_t SpellSeed::ApplyUnlockProcess(GInterfaceStatus* status)
+{
+	if (IsThisSeedDeletedOnceCast())
+	{
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	if (!StoreChantsAndAgeFromSpell())
+	{
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
