@@ -21,6 +21,15 @@
 
 #include <Black/Creature.h>
 #include <Black/Creature3D.h>
+#include <Black/CitadelPeople.h>
+#include <Black/CreatureCitadel.h>
+#include <Black/CreatureRoomCamera.h>
+#include <Black/GJUtils.h>
+#include <Black/Rand.h>
+#include <Lionhead/LH3DLib/development/LH3DLevelOfDetail.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LHRandom.h>
+#include <chlasm/CreatureSpec.h>
 #include <Black/CreatureRoomScreenShots.h>
 #include <Black/WorldRoom.h>
 #include <Black/InnerCamera.h>
@@ -41,47 +50,94 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 #define CREATURE_ROOM_SCROLL_TEXT_LENGTH 0x2000
 
-#define CREATURE_ROOM_SCROLL_CAMERA_PITCH     -30.0f
-#define CREATURE_ROOM_NUM_SCROLL_SQUEAKS      (LH_SAMPLE_G_SCROLLSQUEAK_06 - LH_SAMPLE_G_SCROLLSQUEAK_01 + 1)
-#define CREATURE_ROOM_CREATURE_SCROLL_SCRIPT  (char*)"CitadelCreatureRoomAttributesScroll"
-#define CREATURE_ROOM_FIGHT_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomActionsLearntScroll"
-#define CREATURE_ROOM_LIKES_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomLikesScroll"
-#define CREATURE_ROOM_MAGIC_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomMagicScroll"
-#define CREATURE_ROOM_SCREEN_SHOT_SIZE        0x57e40
-#define CREATURE_ROOM_SCREEN_SHOT_PATH_FORMAT "%s\\creatureshot_%i.jpg"
-#define CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH 0x104
-#define CREATURE_ROOM_PERCENT_FORMAT          L"%i%%"
-#define CREATURE_ROOM_PERCENT_TEXT_LENGTH     16
-#define CREATURE_ROOM_FULL_PERCENT            100.0f
-#define CREATURE_ROOM_FIRST_ACTION            1
-#define CREATURE_ROOM_LAST_ACTION             5
-#define CREATURE_ROOM_NO_DESIRE               NUM_CREATURE_DESIRES
-#define CREATURE_ROOM_ICON_TEXTURE_PATH       ".\\data\\Textures\\icons.raw"
-#define CREATURE_ROOM_ICON_PATH_FORMAT        "data\\citadel\\icons\\%s"
-#define CREATURE_ROOM_ICON_TEXTURE_FLAGS      (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
-#define CREATURE_ROOM_ICON_TEXTURE_ID         0xffffffff
-#define CREATURE_ROOM_BELT_FIRST_OBJECT       16
-#define CREATURE_ROOM_BELT_COUNT              14
-#define CREATURE_ROOM_BELT_COLOURS            7
-#define CREATURE_ROOM_BELT_STRIPES            4
-#define CREATURE_ROOM_BELT_STEPS              5
-#define CREATURE_ROOM_BELT_SCALE              34.0
-#define CREATURE_ROOM_BELT_UNKNOWN_LEVEL      24
-#define CREATURE_ROOM_BELT_COLOUR             0xffa0a0a0
-#define CREATURE_ROOM_MEDAL_FIRST_OBJECT      6
-#define CREATURE_ROOM_MEDAL_COUNT             5
-#define CREATURE_ROOM_MEDAL_FIRST_ICON        27
-#define CREATURE_ROOM_MEDAL_LEVELS            25
-#define CREATURE_ROOM_MEDAL_PERCENT_SCALE     0.01f
-#define CREATURE_ROOM_MEDAL_WOOD_LEVELS       5
-#define CREATURE_ROOM_MEDAL_COLOUR            0xff808080
-#define CREATURE_ROOM_SPIN_OBJECT_LIFT        1.5f
-#define CREATURE_ROOM_SPIN_OBJECT_COLOUR      0xffa0a0a0
-#define CREATURE_ROOM_SEED_FIRST_EXTRA_POS    7
-#define CREATURE_ROOM_SEED_EXTRA_POS_STEP     2
-#define CREATURE_ROOM_SEED_SIZE               1.0f
-#define CREATURE_ROOM_NO_SPELL_SEED           (-1)
-#define CREATURE_ROOM_NO_POWER_UP             (-1)
+#define CREATURE_ROOM_SCROLL_CAMERA_PITCH      -30.0f
+#define CREATURE_ROOM_NUM_SCROLL_SQUEAKS       (LH_SAMPLE_G_SCROLLSQUEAK_06 - LH_SAMPLE_G_SCROLLSQUEAK_01 + 1)
+#define CREATURE_ROOM_CREATURE_SCROLL_SCRIPT   (char*)"CitadelCreatureRoomAttributesScroll"
+#define CREATURE_ROOM_FIGHT_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomActionsLearntScroll"
+#define CREATURE_ROOM_LIKES_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomLikesScroll"
+#define CREATURE_ROOM_MAGIC_SCROLL_SCRIPT      (char*)"CitadelCreatureRoomMagicScroll"
+#define CREATURE_ROOM_SCREEN_SHOT_SIZE         0x57e40
+#define CREATURE_ROOM_SCREEN_SHOT_PATH_FORMAT  "%s\\creatureshot_%i.jpg"
+#define CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH  0x104
+#define CREATURE_ROOM_CREATURE_MESH_LOW_DETAIL "data\\citadel\\engine\\creaturelo.l3d"
+#define CREATURE_ROOM_CREATURE_MESH            "data\\citadel\\engine\\creature.l3d"
+#define CREATURE_ROOM_WATER_MESH_LOW_DETAIL    "data\\citadel\\engine\\creaturewaterlo.l3d"
+#define CREATURE_ROOM_WATER_MESH               "data\\citadel\\engine\\creaturewater.l3d"
+#define CREATURE_ROOM_LIGHTS_PATH              "data\\citadel\\engine\\creature.glw"
+#define CREATURE_ROOM_CAMERA_PATH              "data\\citadel\\engine\\creature.cam"
+#define CREATURE_ROOM_FLAME_TEXTURE_PATH       ".\\data\\textures\\S_Fire.raw"
+#define CREATURE_ROOM_SCROLL_TEXTURE_PATH      "Data\\Textures\\ChallengeScroll.raw"
+#define CREATURE_ROOM_SCROLL_TEXTURE_FLAGS     (LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA)
+#define CREATURE_ROOM_POSITION_X               120.0f
+#define CREATURE_ROOM_POSITION_Z               -120.0f
+#define CREATURE_ROOM_RADIUS                   45.0f
+#define CREATURE_ROOM_NUM_FLAMES               4
+#define CREATURE_ROOM_FLAME_COLOUR             0x80ff8040
+#define CREATURE_ROOM_FLAME_FRAMES_PER_ROW     8
+#define CREATURE_ROOM_FLAME_MIN_SIZE           0.8f
+#define CREATURE_ROOM_FLAME_MAX_SIZE           1.2f
+#define CREATURE_ROOM_FLAME_SIZE_STEP          0.5f
+#define CREATURE_ROOM_FLAME_BASE_SIZE          2.0f
+#define CREATURE_ROOM_FLAME_MAX_LIFT           2.0f
+#define CREATURE_ROOM_ASLEEP_CHANCES           2
+#define CREATURE_ROOM_LARGE_CREATURE_SIZE      1.25f
+#define CREATURE_ROOM_SLEEP_SIZE_RANGE         2.0f
+#define CREATURE_ROOM_SIZE_TO_CAMERA_SCALE     15.0f
+#define CREATURE_ROOM_MIN_CAMERA_SCALE         1.0f
+#define CREATURE_ROOM_MAX_CAMERA_SCALE         20.0f
+#define CREATURE_ROOM_CAMERA_FOCUS_HEIGHT      0.5f
+#define CREATURE_ROOM_CAMERA_DISTANCE          -1.5f
+#define CREATURE_ROOM_CAMERA_HEIGHT            0.75f
+#define CREATURE_ROOM_SMOKE_COLOUR_STEPS       16
+#define CREATURE_ROOM_SMOKE_COLOUR_RANGE       255
+#define CREATURE_ROOM_SMOKE_X                  123.0f
+#define CREATURE_ROOM_SMOKE_Y                  25.0f
+#define CREATURE_ROOM_SMOKE_Y_SPREAD           18.0f
+#define CREATURE_ROOM_SMOKE_Z                  115.0f
+#define CREATURE_ROOM_SMOKE_PUFF_GROWTH        4.0f
+#define CREATURE_ROOM_FIRE_SMOKE_COLOUR        0x404040
+#define CREATURE_ROOM_FIRE_SMOKE_LIFT          2.0f
+#define CREATURE_ROOM_FIRE_SMOKE_PUFF_GROWTH   2.0f
+#define CREATURE_ROOM_MIST_COLOUR              0x204080c0
+#define CREATURE_ROOM_MIST_X                   160.0f
+#define CREATURE_ROOM_MIST_Y                   -45.0f
+#define CREATURE_ROOM_MIST_Y_SPREAD            8.0f
+#define CREATURE_ROOM_MIST_Z                   30.0f
+#define CREATURE_ROOM_MIST_SCALE_FIRST         10
+#define CREATURE_ROOM_OBJECT_DEFAULT_COLOUR    0xff808080
+#define CREATURE_ROOM_HALF_SMOKE               0.5f
+#define CREATURE_ROOM_PERCENT_FORMAT           L"%i%%"
+#define CREATURE_ROOM_PERCENT_TEXT_LENGTH      16
+#define CREATURE_ROOM_FULL_PERCENT             100.0f
+#define CREATURE_ROOM_FIRST_ACTION             1
+#define CREATURE_ROOM_LAST_ACTION              5
+#define CREATURE_ROOM_NO_DESIRE                NUM_CREATURE_DESIRES
+#define CREATURE_ROOM_ICON_TEXTURE_PATH        ".\\data\\Textures\\icons.raw"
+#define CREATURE_ROOM_ICON_PATH_FORMAT         "data\\citadel\\icons\\%s"
+#define CREATURE_ROOM_ICON_TEXTURE_FLAGS       (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
+#define CREATURE_ROOM_ICON_TEXTURE_ID          0xffffffff
+#define CREATURE_ROOM_BELT_FIRST_OBJECT        16
+#define CREATURE_ROOM_BELT_COUNT               14
+#define CREATURE_ROOM_BELT_COLOURS             7
+#define CREATURE_ROOM_BELT_STRIPES             4
+#define CREATURE_ROOM_BELT_STEPS               5
+#define CREATURE_ROOM_BELT_SCALE               34.0
+#define CREATURE_ROOM_BELT_UNKNOWN_LEVEL       24
+#define CREATURE_ROOM_BELT_COLOUR              0xffa0a0a0
+#define CREATURE_ROOM_MEDAL_FIRST_OBJECT       6
+#define CREATURE_ROOM_MEDAL_COUNT              5
+#define CREATURE_ROOM_MEDAL_FIRST_ICON         27
+#define CREATURE_ROOM_MEDAL_LEVELS             25
+#define CREATURE_ROOM_MEDAL_PERCENT_SCALE      0.01f
+#define CREATURE_ROOM_MEDAL_WOOD_LEVELS        5
+#define CREATURE_ROOM_MEDAL_COLOUR             0xff808080
+#define CREATURE_ROOM_SPIN_OBJECT_LIFT         1.5f
+#define CREATURE_ROOM_SPIN_OBJECT_COLOUR       0xffa0a0a0
+#define CREATURE_ROOM_SEED_FIRST_EXTRA_POS     7
+#define CREATURE_ROOM_SEED_EXTRA_POS_STEP      2
+#define CREATURE_ROOM_SEED_SIZE                1.0f
+#define CREATURE_ROOM_NO_SPELL_SEED            (-1)
+#define CREATURE_ROOM_NO_POWER_UP              (-1)
 
 // BW1W120 00c26f38
 static const char* IconNames[CREATURE_ROOM_NUM_ICON_MESHES] = {
@@ -707,4 +763,239 @@ bool32_t CreatureRoom::CreatureScrollMagicGet(CallbackData& data)
 {
 	return GetScroll(data, ScrollViews[CREATURE_ROOM_SCROLL_VIEW_MAGIC], CREATURE_ROOM_SCROLL_MAGIC,
 	                 HELP_TEXT_ROOM_MAGIC_SCROLL_TITLE, MakeMagicScrollText);
+}
+
+// BW1W120 00c2700c
+static char* NameScrollNames[] = {"SIGN ATTRIBUTES", "SIGN LEARNING", "SIGN MIND", "SIGN MIRACLES"};
+
+static void CreateFlames(CreatureRoom* room)
+{
+	room->FlameSprite = LH3DSprite::Create(CREATURE_ROOM_NUM_FLAMES, true);
+	room->FlameMaterial =
+		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ,
+		                           GJUtils::CreateSharedTexture(CREATURE_ROOM_FLAME_TEXTURE_PATH));
+	const LHPoint& look = CPController::MovementMatrices[1].GetPos();
+	for (int i = 0; i < CREATURE_ROOM_NUM_FLAMES; i++)
+	{
+		LH3DSprite& flame = room->FlameSprite[i];
+		flame.material = room->FlameMaterial;
+		flame.colour = LH3DColor(CREATURE_ROOM_FLAME_COLOUR);
+		float z = Random(-1.0f, 1.0f);
+		float y = Random(1.0f, CREATURE_ROOM_FLAME_MAX_LIFT);
+		float x = Random(-1.0f, 1.0f);
+		flame.pos.x = look.x + x;
+		flame.pos.y = look.y + y;
+		flame.pos.z = look.z + z;
+		flame.SetSize(Random(CREATURE_ROOM_FLAME_MIN_SIZE, CREATURE_ROOM_FLAME_MAX_SIZE) +
+		              i * CREATURE_ROOM_FLAME_SIZE_STEP + CREATURE_ROOM_FLAME_BASE_SIZE);
+		flame.FramesPerRow = CREATURE_ROOM_FLAME_FRAMES_PER_ROW;
+	}
+}
+
+static void ClampTo(float& value, float low, float high)
+{
+	if (value <= low)
+	{
+		value = low;
+	}
+	else if (value >= high)
+	{
+		value = high;
+	}
+}
+
+static void CreateCreature(CreatureRoom* room, Creature* creature)
+{
+	room->CreaturePos = CPController::MovementMatrices[0].GetPos();
+	room->C3D = NEW(941) CreatureCitadel(*creature->GetCreature3D(), room->CreaturePos, NULL);
+	room->C3D->SetSize(creature->physical->Size);
+	room->CreatureAsleep = GRand::LocalRand(CREATURE_ROOM_ASLEEP_CHANCES);
+	if (room->C3D->Size1 >= CREATURE_ROOM_LARGE_CREATURE_SIZE)
+	{
+		room->CreatureAsleep = false;
+	}
+	float t = (CREATURE_ROOM_SLEEP_SIZE_RANGE - room->C3D->Size1) * 0.5f;
+	if (room->CreatureAsleep)
+	{
+		t = (t - 0.5f) * 2.0f;
+	}
+	ClampTo(t, 0.0f, 1.0f);
+	const LHPoint& target = CPController::MovementMatrices[2].GetPos();
+	room->CreaturePos.x += (target.x - room->CreaturePos.x) * t;
+	room->CreaturePos.y += (target.y - room->CreaturePos.y) * t;
+	room->CreaturePos.z += (target.z - room->CreaturePos.z) * t;
+	room->CreaturePos.y = room->C3D->GetAltitude(room->CreaturePos);
+	room->C3D->position = room->CreaturePos;
+	room->C3D->UpdateTime(1);
+	const LHPoint& look = CPController::MovementMatrices[1].GetPos();
+	if (room->CreatureAsleep)
+	{
+		room->C3D->StartStaticAction(C_STATIC_SLEEP, GRand::LocalRand(CREATURE_ROOM_ASLEEP_CHANCES) != 0);
+	}
+	else
+	{
+		room->C3D->StartStaticAction(C_STATIC_SIT, GRand::LocalRand(CREATURE_ROOM_ASLEEP_CHANCES) != 0);
+		room->C3D->SetLookPoint(const_cast<LHPoint*>(&look));
+	}
+	LHPoint direction(look.x - room->CreaturePos.x, look.y - room->CreaturePos.y, look.z - room->CreaturePos.z);
+	room->C3D->Heading = angle_correct(heading_from_direction_vector(direction));
+	room->C3D->UpdateTime(1);
+	room->C3D->MorphTexture();
+	room->C3D->PrepareForDrawing();
+
+	float scale = room->C3D->Size1 * CREATURE_ROOM_SIZE_TO_CAMERA_SCALE;
+	ClampTo(scale, CREATURE_ROOM_MIN_CAMERA_SCALE, CREATURE_ROOM_MAX_CAMERA_SCALE);
+	CreatureRoom::CameraFocus =
+		LHPoint(room->C3D->position.x, scale * CREATURE_ROOM_CAMERA_FOCUS_HEIGHT + room->C3D->position.y,
+		        room->C3D->position.z);
+	scale = room->C3D->Size1 * CREATURE_ROOM_SIZE_TO_CAMERA_SCALE;
+	ClampTo(scale, CREATURE_ROOM_MIN_CAMERA_SCALE, CREATURE_ROOM_MAX_CAMERA_SCALE);
+	CreatureRoom::CameraPosition =
+		LHPoint(scale * CREATURE_ROOM_CAMERA_DISTANCE + room->C3D->position.x,
+		        scale * CREATURE_ROOM_CAMERA_HEIGHT + room->C3D->position.y, room->C3D->position.z);
+}
+
+static void CreateSmokes(CreatureRoom* room)
+{
+	for (int i = 0; i < CREATURE_ROOM_NUM_SMOKES; i++)
+	{
+		LH3DSmoke* smoke = LH3DSmoke::Create(NULL);
+		room->Smokes[i] = smoke;
+		int step = i * CREATURE_ROOM_SMOKE_COLOUR_RANGE / CREATURE_ROOM_SMOKE_COLOUR_STEPS;
+		smoke->color =
+			LH3DColor((unsigned long)((((step * 47) << 8) - 0x300000) & LH3D_COLOR_RED_MASK |
+			                          ((step * 16 - 0x1100) & LH3D_COLOR_GREEN_MASK) | LH3D_COLOR_BLUE_MASK));
+		float x = GRand::LocalFloatRand(1.0f) - CREATURE_ROOM_SMOKE_X - CREATURE_ROOM_HALF_SMOKE;
+		float y = -CREATURE_ROOM_SMOKE_Y - GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_Y_SPREAD);
+		float z = GRand::LocalFloatRand(1.0f) + CREATURE_ROOM_SMOKE_Z - CREATURE_ROOM_HALF_SMOKE;
+		smoke->pos = LHPoint(x, y, z);
+		float offsetX = GRand::LocalFloatRand(1.0f) - CREATURE_ROOM_HALF_SMOKE;
+		float offsetY = GRand::LocalFloatRand(1.0f);
+		float offsetZ = GRand::LocalFloatRand(1.0f) - CREATURE_ROOM_HALF_SMOKE;
+		smoke->offset = LHPoint(offsetX, offsetY, offsetZ);
+		smoke->Calm = true;
+		smoke->Burst = true;
+		smoke->PuffGrowth = CREATURE_ROOM_SMOKE_PUFF_GROWTH;
+		smoke->material = g_smoke_mat;
+	}
+	for (int i = 0; i < CREATURE_ROOM_NUM_FIRE_SMOKES; i++)
+	{
+		LH3DSmoke* smoke = LH3DSmoke::Create(NULL);
+		room->FireSmokes[i] = smoke;
+		smoke->color = LH3DColor(CREATURE_ROOM_FIRE_SMOKE_COLOUR);
+		const LHPoint& look = CPController::MovementMatrices[1].GetPos();
+		float          x = Random(-1.0f, 1.0f);
+		float          y = Random(-1.0f, 1.0f);
+		float          z = Random(-1.0f, 1.0f);
+		smoke->pos = LHPoint(look.x + x, look.y + y + CREATURE_ROOM_FIRE_SMOKE_LIFT, look.z + z);
+		smoke->Calm = true;
+		smoke->Burst = false;
+		smoke->PuffGrowth = CREATURE_ROOM_FIRE_SMOKE_PUFF_GROWTH;
+		smoke->material = g_smoke_mat;
+	}
+}
+
+static void CreateMists(CreatureRoom* room)
+{
+	for (int i = 0; i < CREATURE_ROOM_NUM_MISTS; i++)
+	{
+		room->Mists[i] = LH3DObject::Create(LH3DObject::MIST);
+		float x = GRand::LocalFloatRand(1.0f) + CREATURE_ROOM_MIST_X - CREATURE_ROOM_HALF_SMOKE;
+		float y = CREATURE_ROOM_MIST_Y - GRand::LocalFloatRand(CREATURE_ROOM_MIST_Y_SPREAD);
+		float z = GRand::LocalFloatRand(1.0f) - CREATURE_ROOM_MIST_Z - CREATURE_ROOM_HALF_SMOKE;
+		room->Mists[i]->SetPosition(LHPoint(x, y, z), 0.0f, 1.0f);
+		room->Mists[i]->scale = (i + CREATURE_ROOM_MIST_SCALE_FIRST) * CREATURE_ROOM_HALF_SMOKE;
+		unsigned long colour = CREATURE_ROOM_MIST_COLOUR;
+		unsigned long specular = 0;
+		ApplyCitadelColoring(colour, specular);
+		room->Mists[i]->SetColorSpecular(colour, specular);
+	}
+}
+
+static SubmeshName* FindSubMesh(SubmeshNameData* names, const char* name)
+{
+	for (uint32_t i = 0; i < names->Count; i++)
+	{
+		if (!_stricmp(name, names->Names[i].Name))
+		{
+			return &names->Names[i];
+		}
+	}
+	return NULL;
+}
+
+void CreatureRoom::InitEngine()
+{
+	if (EngineInitialised)
+	{
+		return;
+	}
+	TempleRoom::InitEngine((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_CREATURE_MESH_LOW_DETAIL
+	                                                                          : CREATURE_ROOM_CREATURE_MESH),
+	                       NULL, (char*)CREATURE_ROOM_LIGHTS_PATH, (char*)CREATURE_ROOM_CAMERA_PATH);
+	inner_room->Position = LHPoint(CREATURE_ROOM_POSITION_X, 0.0f, CREATURE_ROOM_POSITION_Z);
+	inner_room->Radius = CREATURE_ROOM_RADIUS;
+	CreateFlames(this);
+	WaterMesh =
+		LH3DMesh::CreateFromHD((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_WATER_MESH_LOW_DETAIL
+		                                                                          : CREATURE_ROOM_WATER_MESH),
+		                       false);
+	WaterObject = LH3DObject::Create(LH3DObject::STATIC);
+	WaterObject->SetMesh(WaterMesh, NULL, NULL);
+	WaterObject->SetDynamicLighting(true);
+	WaterObject->SetPosition(LHPoint(0.0f, 0.0f, 0.0f), 0.0f, 1.0f);
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature != NULL && creature->GetCreature3D() != NULL && CreatureInTemple)
+	{
+		CreateCreature(this, creature);
+	}
+	else
+	{
+		C3D = NULL;
+	}
+	CreateSmokes(this);
+	CreateMists(this);
+	memset(IconMeshes, 0, sizeof(IconMeshes));
+	for (int i = 0; i < CREATURE_ROOM_NUM_OBJECTS; i++)
+	{
+		Colours[i] = CREATURE_ROOM_OBJECT_DEFAULT_COLOUR;
+		EnvMaps[i] = LH3DObject::ENV_MAP_TYPE_DEFAULT;
+		Objects[i] = LH3DObject::Create(LH3DObject::STATIC);
+		inner_room->Object->GetExtraPos(i, &Objects[i]->matrix);
+		Objects[i]->matrix.NormaliseMatrixOnly();
+		Objects[i]->matrix.RotateX(-HALF_PI_F);
+		Objects[i]->SetMesh(NULL, NULL, NULL);
+		Objects[i]->SetDynamicLighting(false);
+	}
+	camera->Close();
+	if (camera != NULL)
+	{
+		delete camera;
+	}
+	camera = NEW(1054) CreatureRoomCamera;
+	camera->Init((char*)CREATURE_ROOM_CAMERA_PATH);
+	inner_room->HasFloor = false;
+	for (int view = 0; view < CREATURE_ROOM_SCROLL_VIEW_COUNT; view++)
+	{
+		ScrollViews[view].Texture =
+			LH3DTexture::Create((void*)CREATURE_ROOM_SCROLL_TEXTURE_PATH, CREATURE_ROOM_SCROLL_TEXTURE_FLAGS, 0, NULL);
+		ScrollViews[view].Material = LH3DRender::CreateMaterial(
+			LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, ScrollViews[view].Texture);
+	}
+	for (int seed = 0; seed < CREATURE_ROOM_NUM_SPELL_SEEDS; seed++)
+	{
+		SpellSeedTypes[seed] = CREATURE_ROOM_NO_SPELL_SEED;
+		SpellSeeds[seed] = NULL;
+	}
+	SubmeshNameData* submeshNames = reinterpret_cast<SubmeshNameData*>(inner_room->Mesh->GetNameData());
+	ScrollViews[CREATURE_ROOM_SCROLL_VIEW_CREATURE].SubMesh = FindSubMesh(submeshNames, "LH_SCROLL_CREATURE");
+	ScrollViews[CREATURE_ROOM_SCROLL_VIEW_FIGHT].SubMesh = FindSubMesh(submeshNames, "LH_SCROLL_FIGHT");
+	ScrollViews[CREATURE_ROOM_SCROLL_VIEW_LIKES].SubMesh = FindSubMesh(submeshNames, "LH_SCROLL_LIKES");
+	ScrollViews[CREATURE_ROOM_SCROLL_VIEW_MAGIC].SubMesh = FindSubMesh(submeshNames, "LH_SCROLL_MAGIC");
+	MakeCreatureScrollText(false);
+	MakeActionsLearntScrollText(false);
+	MakePersonalityScrollText(false);
+	MakeMagicScrollText(false);
+	UpdateBeltsAndMedals();
+	InitNameScrolls(NameScrollNames, sizeof(NameScrollNames) / sizeof(NameScrollNames[0]));
 }
