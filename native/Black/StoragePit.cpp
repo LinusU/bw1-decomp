@@ -309,3 +309,31 @@ bool32_t StoragePit::Load(GameOSFile& file)
 	file.ReadPtrArray((GameThing**)WoodPiles);
 	return true;
 }
+
+namespace
+{
+template <class Pile> void ReleasePile(Pile*& pile, int delete_now)
+{
+	if (pile != NULL && pile->IsAvailable())
+	{
+		pile->SetMultiMapFixed(NULL);
+		pile->ToBeDeleted(delete_now);
+		pile = NULL;
+	}
+}
+} // namespace
+
+// BW1W120 00732c30 BW1M119 0115b4d0
+void StoragePit::ToBeDeleted(int delete_now)
+{
+	DeleteDependancys();
+	for (int i = 0; i < MAX_FOOD_PILES; i++)
+	{
+		ReleasePile(FoodPiles[i], delete_now);
+	}
+	for (int i = 0; i < MAX_WOOD_PILES; i++)
+	{
+		ReleasePile(WoodPiles[i], delete_now);
+	}
+	Abode::ToBeDeleted(delete_now);
+}
