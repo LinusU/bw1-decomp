@@ -52,3 +52,8 @@ bool32_t WayPoint::SaveObject(LHOSFile& file, const MapCoords& coords)
 	}
 	return saved;
 }
+
+void WayPoint::DeleteAll()
+{
+	GGame::g_game->GameLists.waypoints.ToBeDeletedAvailable();
+}

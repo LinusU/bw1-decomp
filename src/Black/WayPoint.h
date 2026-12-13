@@ -41,6 +41,8 @@ public:
 	static WayPoint* Create(const MapCoords& coords);
 	// BW1W120 00770c60 BW1M119 01167b20
 	bool32_t SaveObject(LHOSFile& file, const MapCoords& coords);
+	// BW1W120 00770d00 BW1M119 null
+	static void DeleteAll();
 };
 
 #endif /* BW1_DECOMP_WAY_POINT_INCLUDED_H */
