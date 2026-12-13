@@ -323,6 +323,16 @@ public:
 	bool32_t InterfaceActionSetEmptyHandPacket();
 	// BW1W120 005cedc0 BW1M119 01362540
 	void SetActive(bool32_t active);
+	// BW1W120 005cee30 BW1M119 013623c0
+	void StartPowerUpSystem();
+	// BW1W120 005cee80 BW1M119 01362280
+	bool32_t InitPowerUpSystem();
+	// BW1W120 005cf200 BW1M119 01077c70
+	bool32_t IsPowerUpSystem();
+	// BW1W120 005cf010 BW1M119 013620e0
+	bool32_t StartSpellSelectionSystem(GESTURE_TYPE gesture);
+	// BW1W120 005cf040 BW1M119 01361da0
+	bool32_t InitSpellSelectionSystem(GESTURE_TYPE gesture);
 	// BW1W120 005d1ab0 BW1M119 01097d30
 	void InterfaceActionSetLandscapeMovement();
 	// BW1W120 005d1320 BW1M119 010020f0

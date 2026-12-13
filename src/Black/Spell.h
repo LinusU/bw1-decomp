@@ -34,8 +34,14 @@ class WorshipSite;
 
 #define SPELL_CAST_NO_TARGET (-1)
 
+struct GestureSystemPacketData;
 struct SpellCastData
 {
+	// BW1W120 inlined BW1M119 inlined
+	SpellCastData() {}
+	// BW1W120 0071fa10 BW1M119 015214c0
+	SpellCastData(GestureSystemPacketData* data, long target);
+
 	float Radius;
 	float Life;
 	float Duration;
@@ -65,7 +71,13 @@ public:
 	void InitialiseDefaultEffectAndPayForIt(EffectValues* values);
 	// BW1W120 null BW1M119 0151f350
 	void InitialiseDefaultEffect(EffectValues* values);
-	// BW1W120 null BW1M119 015205f0
+	// BW1W120 00720f90 BW1M119 0151eb00
+	void SetInitialAge(float age);
+	// BW1W120 inlined BW1M119 inlined
+	float GetAge() const { return Age; }
+	// BW1W120 00720fa0 BW1M119 0151eac0
+	void SetInitialChants(float chants);
+	// BW1W120 007201f0 BW1M119 015205f0
 	void SetInterfaceCasting(GInterfaceStatus* status);
 	// BW1W120 null BW1M119 01520890
 	void AddTarget(Object* target);
@@ -79,7 +91,9 @@ public:
 	uint32_t        field_0x30;
 	uint32_t        field_0x34;
 	float           Life;
-	uint32_t        field_0x3c[0x3];
+	uint32_t        field_0x3c;
+	bool32_t        ClosedDown;
+	uint32_t        field_0x44;
 	bool32_t        CreatureCasting;
 	uint32_t        field_0x4c;
 	float           TimeRemaining;
@@ -106,7 +120,8 @@ public:
 	SpellSeed*        SpellSeedLink;
 	uint32_t          field_0xb0;
 	MAGIC_TYPE        magic_type;
-	float             field_0xb8[0x2];
+	float             Age;
+	float             field_0xbc;
 	MapCoords         field_0xc0;
 	MapCoords         SpellCastPos;
 	uint32_t          field_0xd8[0x3];

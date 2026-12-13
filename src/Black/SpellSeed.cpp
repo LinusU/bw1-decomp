@@ -1,11 +1,47 @@
 #include "GameTimeConstants.h"
 #include "SpellSeed.h"
 
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <chlasm/AllMeshes.h>     /* For MSH_DUMMY */
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
+#include "Alignment.h"
+#include "Audio.h"
+#include "ControlHand.h"
+#include "GJUtils.h"
+#include "Game.h"
+#include "Game3DObject.h"
+#include "GameInfo.h"
+#include "GameOSFile.h"
+#include "Global.h"
+#include "HelpProfile.h"
+#include "Influence.h"
+#include "Interface.h"
+#include "InterfaceStatus.h"
+#include "JPSysInterface.h"
+#include "Landscape.h"
+#include "MagicEffectInfo.h"
+#include "MagicFireBall.h"
+#include "MagicFlockFlyingInfo.h"
+#include "MagicInfo.h"
 #include "OneOffSpellSeed.h"
+#include "PSysHandFX.h"
+#include "ParticleContainer.h"
+#include "Player.h"
+#include "Spell.h"
+#include "SpellDispenser.h"
 #include "SpellSeedInfo.h"
+#include "SpellSystemInfo.h"
+#include "ToolTips.h"
+#include "WorshipSite.h"
 #include "WorshipSpellIcon.h"
+#include "WorshipTotem.h"
+
+SpellSeed::SpellSeed()
+{
+	SetToZero();
+}
 
 SpellSeed* SpellSeed::IsSpellSeed()
 {
@@ -89,7 +125,7 @@ uint32_t SpellSeed::GetOrigin()
 	return OBJECT_ORIGIN_MAGIC;
 }
 
-uint32_t SpellSeed::SaveObject(LHOSFile& param_1, const MapCoords* param_2)
+uint32_t SpellSeed::SaveObject(LHOSFile& file, const MapCoords* coords)
 {
 	return 0;
 }
@@ -104,7 +140,7 @@ bool SpellSeed::InteractsWithPhysicsObjects()
 	return false;
 }
 
-bool32_t SpellSeed::IsEffectReceiver(EffectValues* param_1)
+bool32_t SpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
 }

@@ -18,6 +18,11 @@ class Base;
 class EffectValues;
 class GInterfaceStatus;
 class GMagicInfo;
+class GPlayer;
+class GSpellSeedInfo;
+class Spell;
+struct SpellCastData;
+struct PSysProcessInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
@@ -30,25 +35,38 @@ class WorshipSpellIcon;
 enum SPELL_SEED_FLAG
 {
 	SPELL_SEED_FLAG_IN_SPELL_ICON_LIST = 0x1,
+	SPELL_SEED_FLAG_PREVENT_PICKUP = 0x2,
 };
 
 class SpellSeed : public Object
 {
 public:
-	uint8_t                 SpellSeedFlags; /* 0x54 */
-	uint8_t                 field_0x55[0x7];
-	LHPTR<WorshipSpellIcon> Icon; /* 0x5c */
-	uint8_t                 field_0x60[0x28];
-	float                   DurationMultiplier; /* 0x88 */
-	float                   PSysPower;          /* 0x8c */
-	uint8_t                 DrawnInHand;        /* 0x90 */
-	uint8_t                 field_0x91[0xb];
-	LHListNode<SpellSeed>   next; /* 0x9c */
+	uint8_t                     SpellSeedFlags; /* 0x54 */
+	LHPTR<const GSpellSeedInfo> SeedInfo;
+	LHPTR<WorshipSpellIcon>     Icon; /* 0x5c */
+	LHPTR<Spell>                ActiveSpell;
+	LHPTR<GInterfaceStatus>     Status;
+	LHPTR<GameThing>            Creator;
+	POWER_UP_TYPE               PowerUp;
+	bool                        HasBeenCast;
+	bool                        AlreadyLearnedFrom;
+	bool                        OneShot;
+	float                       ChantStore;
+	float                       InitialChants;
+	float                       StoredLife;
+	int                         MaxObjectsToCreate;
+	float                       StoredAge;
+	float                       DurationMultiplier; /* 0x88 */
+	float                       PSysPower;          /* 0x8c */
+	bool                        DrawnInHand;        /* 0x90 */
+	long                        TurnsInHand;
+	MAGIC_TYPE                  CastMagicType;
+	LHListNode<SpellSeed>       next; /* 0x9c */
 
 	// Override methods
 
 	// BW1W120 00728280 BW1M119 01534b90
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 00727fb0 BW1M119 01535540
 	virtual char* GetDebugText();
 	// BW1W120 00729fb0 BW1M119 01530530
@@ -94,49 +112,128 @@ public:
 	// BW1W120 00728600 BW1M119 015342c0
 	virtual bool IsG3DObjectDrawnInHand();
 	// BW1W120 00728360 BW1M119 015346f0
-	virtual void CallVirtualFunctionsForCreation(const MapCoords& param_1);
+	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
 	// BW1W120 00728580 BW1M119 015343a0
-	virtual bool32_t ValidForPlaceInHand(GInterfaceStatus* param_1);
+	virtual bool32_t ValidForPlaceInHand(GInterfaceStatus* status);
 	// BW1W120 00728810 BW1M119 015339f0
-	virtual bool32_t InterfaceSetInMagicHand(GInterfaceStatus* param_1);
+	virtual bool32_t InterfaceSetInMagicHand(GInterfaceStatus* status);
 	// BW1W120 00728940 BW1M119 015338d0
-	virtual bool32_t InterfaceSetOutMagicHand(GInterfaceStatus* param_1);
+	virtual bool32_t InterfaceSetOutMagicHand(GInterfaceStatus* status);
 	// BW1W120 00728760 BW1M119 01533cf0
 	virtual bool32_t ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords);
 	// BW1W120 00728f00 BW1M119 01532c60
 	virtual uint32_t RemoveFromHand(GInterfaceStatus* status, const MapCoords& coords);
 	// BW1W120 007286d0 BW1M119 01533ed0
-	virtual uint32_t ValidToApplyThisToObject(GInterfaceStatus* param_1, Object* param_2);
+	virtual uint32_t ValidToApplyThisToObject(GInterfaceStatus* status, Object* object);
 	// BW1W120 00728d10 BW1M119 01532f20
-	virtual uint32_t ApplyThisToObject(GInterfaceStatus* param_1, Object* param_2, GestureSystemPacketData* param_3);
+	virtual uint32_t ApplyThisToObject(GInterfaceStatus* status, Object* object, GestureSystemPacketData* data);
 	// BW1W120 00728720 BW1M119 01533e00
 	virtual uint32_t ValidToApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords);
 	// BW1W120 00728e20 BW1M119 01532dd0
 	virtual uint32_t ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords,
-	                                     GestureSystemPacketData* param_3);
+	                                     GestureSystemPacketData* data);
 	// BW1W120 00728750 BW1M119 01533d80
-	virtual uint32_t ValidForLockedApplyProcess(GInterfaceStatus* param_1);
+	virtual uint32_t ValidForLockedApplyProcess(GInterfaceStatus* status);
 	// BW1W120 00728eb0 BW1M119 01532d00
-	virtual uint32_t ApplyUnlockProcess(GInterfaceStatus* param_1);
+	virtual uint32_t ApplyUnlockProcess(GInterfaceStatus* status);
 	// BW1W120 007286a0 BW1M119 01534030
 	virtual uint32_t IsInterfacePowerUpWhenInHand() const;
 	// BW1W120 007286b0 BW1M119 01533fc0
 	virtual uint32_t ApplyOnlyAfterRecSystem();
 	// BW1W120 0072acd0 BW1M119 0152ebf0
-	virtual uint32_t ThrowObjectFromHand(GInterfaceStatus* param_1, int param_2);
+	virtual uint32_t ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_replant);
 	// BW1W120 00728f50 BW1M119 01532b90
-	virtual bool32_t IsEffectReceiver(EffectValues* param_1);
+	virtual bool32_t IsEffectReceiver(EffectValues* values);
 	// BW1W120 00728570 BW1M119 015344a0
 	virtual bool InteractsWithPhysicsObjects();
 	// BW1W120 00729930 BW1M119 01531560
 	virtual uint32_t ProcessInHand();
 	// BW1W120 00727f90 BW1M119 015354b0
-	virtual uint32_t SaveObject(LHOSFile& param_1, const MapCoords* param_2);
+	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* coords);
 	// BW1W120 0072a2d0 BW1M119 015304c0
 	virtual IMMERSION_EFFECT_TYPE GetInHandImmersionTexture();
 
 	// BW1W120 00727f20 BW1M119 01535290
 	SpellSeed();
+	// BW1W120 00727ff0 BW1M119 01535110
+	SpellSeed(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status, POWER_UP_TYPE power_up,
+	          float duration);
+	// BW1W120 007280a0 BW1M119 01534f40
+	SpellSeed(const MapCoords& coords, const GSpellSeedInfo* seed_info, GInterfaceStatus* status,
+	          POWER_UP_TYPE power_up, float duration);
+	// BW1W120 00728450 BW1M119 015344f0
+	static void ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* object, GPlayer* player);
+	// BW1W120 00729c40 BW1M119 null
+	void PlayPowerUpSound(POWER_UP_TYPE power_up);
+	// BW1W120 00728140 BW1M119 01534eb0
+	void SetToZero();
+	// BW1W120 007281a0 BW1M119 01534e60
+	void SetSpell(Spell* spell);
+	// BW1W120 007281f0 BW1M119 01534d10
+	bool32_t IsThisSeedDeletedOnceCast();
+	// BW1W120 00728300 BW1M119 01534940
+	static SpellSeed* Create(const MapCoords& coords, const GSpellSeedInfo* seed_info, GInterfaceStatus* status,
+	                         POWER_UP_TYPE power_up, float duration);
+	// BW1W120 00728780 BW1M119 01533be0
+	bool32_t StoreChantsAndAgeFromSpell();
+	// BW1W120 007289c0 BW1M119 01533820
+	uint32_t ApplyToWorshipSite(WorshipSite* site);
+	// BW1W120 00728a20 BW1M119 015336e0
+	bool32_t ValidToApplyToMagicFireBall(GPlayer* player, Object* object) const;
+	// BW1W120 00728a50 BW1M119 01533590
+	bool32_t ValidToApplyToWorshipSite(GPlayer* player, Object* object) const;
+	// BW1W120 00728ae0 BW1M119 015334d0
+	bool32_t ApplyToMagicFireBall(GPlayer* player, Object* object);
+	// BW1W120 00728b30 BW1M119 015332b0
+	uint32_t ApplyToWorshipSite(GPlayer* player, Object* object);
+	// BW1W120 00728c50 BW1M119 null
+	bool32_t ValidToApplyToSpellDispenser(GPlayer* player, Object* object) const;
+	// BW1W120 00728c80 BW1M119 01533160
+	bool32_t ApplyToSpellDispenser(GPlayer* player, Object* object);
+	// BW1W120 00728f70 BW1M119 01532ac0
+	uint32_t ProcessFromSpell();
+	// BW1W120 00728fc0 BW1M119 015329e0
+	bool IsDrawFromSpell();
+	// BW1W120 00729020 BW1M119 01532890
+	void DrawFromSpell();
+	// BW1W120 007290e0 BW1M119 01532850
+	const GSpellSeedInfo* GetSpellSeedInfo() const;
+	// BW1W120 00729110 BW1M119 015327a0
+	GameThing* GetCreator() const;
+	// BW1W120 00729120 BW1M119 015326f0
+	bool32_t CanCastAtPosition(const MapCoords& coords) const;
+	// BW1W120 00729150 BW1M119 01532630
+	bool32_t CanCast(const MapCoords& coords, GPlayer* player) const;
+	// BW1W120 00729190 BW1M119 01532450
+	bool32_t CanCast(Object* object, GPlayer* player) const;
+	// BW1W120 00729260 BW1M119 015320d0
+	void DoPostCastThings(const MapCoords& coords, Spell* spell);
+	// BW1W120 00729460 BW1M119 01531f70
+	void DoPreCastThings(const GMagicInfo* magic, PSysProcessInfo* info, SpellCastData* data);
+	// BW1W120 00729520 BW1M119 01531da0
+	bool32_t Cast(const MapCoords& coords, Spell** spell, GestureSystemPacketData* data);
+	// BW1W120 00729690 BW1M119 01531bd0
+	bool32_t Cast(Object* object, Spell** spell, GestureSystemPacketData* data);
+	// BW1W120 00729800 BW1M119 01531b60
+	GPlayer* GetPlayer() const;
+	// BW1W120 00729810 BW1M119 01531b20
+	GInterfaceStatus* GetInterfaceStatus();
+	// BW1W120 00729820 BW1M119 01531ac0
+	bool32_t IsSpellCastInHand() const;
+	// BW1W120 00729840 BW1M119 01531a60
+	bool32_t IsSpellKeptInHand() const;
+	// BW1W120 00729a50 BW1M119 null
+	float SetChantStore(float chants);
+	// BW1W120 00729a70 BW1M119 01531480
+	SPELL_SEED_TYPE GetSeedType() const;
+	// BW1W120 00729a80 BW1M119 015313b0
+	uint32_t ApplyToWorshipSite();
+	// BW1W120 00729ac0 BW1M119 01531350
+	GESTURE_TYPE GetCastGesture() const;
+	// BW1W120 00729ad0 BW1M119 015312c0
+	TRIBE_TYPE GetTribalPowerTribe() const;
+	// BW1W120 00729af0 BW1M119 01531220
+	bool32_t GestureWillCast(uint8_t gesture) const;
 
 	// Non-virtual methods
 
@@ -163,7 +260,7 @@ public:
 
 	// BW1W120 007282a0 BW1M119 01534a60
 	static SpellSeed* Create(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status,
-	                         POWER_UP_TYPE power_up, float power);
+	                         POWER_UP_TYPE power_up, float duration);
 
 	// Non-virtual methods
 

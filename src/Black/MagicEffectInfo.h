@@ -15,10 +15,13 @@
 
 class Base;
 class GBaseInfo;
+class GPlayer;
 
 class GMagicEffectInfo : public GEffectInfo
 {
 public:
+	// BW1W120 005fb710 BW1M119 013b5a30
+	TRIBE_TYPE       GetTribalPowerTribe(GPlayer* player) const;
 	char             name[0x30]; /* 0x34 */
 	uint32_t         field_0x64;
 	uint32_t         field_0x68;
@@ -63,7 +66,7 @@ public:
 	uint32_t         LearntHelpText;
 	uint32_t         field_0x108;
 	uint32_t         field_0x10c;
-	uint32_t         field_0x110;
+	HELP_TEXT        PowerUpHelpText;
 	float            field_0x114;
 	float            field_0x118;
 #ifdef VERSION_BW1WCI

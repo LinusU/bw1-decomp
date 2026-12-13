@@ -14,7 +14,8 @@ class Base;
 class GSpellSystemInfo : public GBaseInfo
 {
 public:
-	uint8_t  field_0x10[0x18];
+	uint8_t  field_0x10[0x14];
+	float    ActivationDelay;
 	uint32_t SpecialMoveGesture;
 	uint8_t  field_0x2c[0x20];
 

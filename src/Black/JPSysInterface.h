@@ -1,6 +1,7 @@
 #ifndef BW1_DECOMP_JP_SYS_INTERFACE_INCLUDED_H
 #define BW1_DECOMP_JP_SYS_INTERFACE_INCLUDED_H
 
+#include <chlasm/Enum.h>
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
@@ -22,6 +23,8 @@ struct PSysProcessInfo;
 class GJPSysInterface : public PSysInterface
 {
 public:
+	// BW1W120 0068f240 BW1M119 01418ef0
+	static void  LoadFileData(PARTICLE_TYPE type);
 	PSysManager* manager; /* 0x14 */
 
 	// Override methods

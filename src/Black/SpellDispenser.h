@@ -21,6 +21,8 @@ class Object;
 class SpellDispenser : public Abode
 {
 public:
+	// BW1W120 00722b30 BW1M119 01522bb0
+	MapCoords  GetOneOffSpellSeedCreatePos();
 	uint32_t   field_0xc4;
 	uint32_t   ProduceEvery;
 	GameThing* field_0xcc;

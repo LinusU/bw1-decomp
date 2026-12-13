@@ -129,6 +129,10 @@ public:
 	bool32_t IsSpaceInHands();
 	// BW1W120 005dc830 BW1M119 01096240
 	SpellSeed* GetSpellSeedInMagicHand();
+	// BW1W120 005dc610 BW1M119 01070850
+	void ValidateHands();
+	// BW1W120 005dca20 BW1M119 013756f0
+	void SetLastSpellGained(SPELL_SEED_TYPE type);
 	// BW1W120 005dc890 BW1M119 0107d920
 	bool32_t IsHandReadyForObject();
 	// BW1W120 005dc8b0 BW1M119 010384a0

@@ -19,9 +19,16 @@ class GSpellSeedInfo : public GObjectInfo
 {
 public:
 	GESTURE_TYPE Gesture;
-	uint8_t      field_0x104[0x20];
+	uint8_t      field_0x104[0x8];
+	GESTURE_TYPE CastGesture;
+	bool32_t     ApplyAfterReaction;
+	bool32_t     KeepInHand;
+	bool32_t     CanCastOnObjects;
+	uint32_t     field_0x11c;
+	bool32_t     DrawFromSpell;
 	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
-	uint8_t      field_0x134[0x10];
+	uint8_t      field_0x134[0xc];
+	MESH_LIST    Mesh;
 	float        DrawScale;
 	uint8_t      field_0x148[0x4];
 	float        HoldLoweringMultiplier;
@@ -29,7 +36,9 @@ public:
 	float        HoldYRotate;
 	HOLD_TYPE    HoldType;
 	bool32_t     DrawAtGraspPos;
-	uint8_t      field_0x160[0x1c];
+	uint8_t      field_0x160[8];
+	bool32_t     DeleteOnceCast;
+	uint8_t      field_0x16c[0x10];
 	bool32_t     Enabled; /* 0x17c */
 	uint8_t      field_0x180[0x10];
 
@@ -66,6 +75,8 @@ public:
 	POWER_UP_TYPE GetPowerUpFromMagicType(MAGIC_TYPE magic_type) const;
 	// BW1W120 0072afc0 BW1M119 01536110
 	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
+	// BW1W120 0072afe0 BW1M119 01536070
+	GMagicInfo* GetMagicInfoFromPULevel(POWER_UP_TYPE power_up) const;
 	// BW1W120 0072b060 BW1M119 inlined
 	bool SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
 	// BW1W120 0072b230 BW1M119 01535610

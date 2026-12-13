@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
+#include <chlasm/AllMeshes.h>
 #include "MagicInfo.h" /* For struct GMagicInfo */
 
 // Forward Declares
@@ -23,6 +24,8 @@ public:
 	virtual Spell* AllocSpell(GameThing* caster) const;
 
 	// Non-virtual methods
+	// BW1W120 00723140 BW1M119 015261e0
+	MESH_LIST GetMeshFromAlignment(float alignment) const;
 
 	// TODO(#377): The original declared this class in SpellFlock.h.
 	// Out of line: LoadBinary at 0042f2b0, Load at 0042f240.
