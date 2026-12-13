@@ -124,17 +124,7 @@ void InnerRoom::CloseLights()
 		{
 			for (int i = VolLights->NumLights - 1; i >= 0; i--)
 			{
-				VolLight& light = VolLights->Lights[i];
-				for (int buffer = 0; buffer < 4; buffer++)
-				{
-					operator delete(light.Buffers[buffer]);
-				}
-				if (light.Material != NULL)
-				{
-					LH3DMaterial::g_count--;
-					light.Material->texture = NULL;
-					operator delete(light.Material);
-				}
+				VolLights->Lights[i].~VolLight();
 			}
 			operator delete(VolLights->Lights);
 		}
@@ -811,48 +801,5 @@ void InnerCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int a
 	default:
 		RequestedState = INNER_CAMERA_STATE_FREE_LOOK;
 		break;
-	}
-}
-
-#define SUB_MESH_NAME_FLAG_VOLUME_LIGHT 1
-
-// BW1W120 0083d520
-void VolLightManager::Init(LH3DObject* object, float scale)
-{
-	NumLights = 0;
-	Lights = NULL;
-	if (object == NULL)
-	{
-		return;
-	}
-	LH3DMesh* mesh = object->GetMesh();
-	if (mesh == NULL || !mesh->IsContainsNameData())
-	{
-		return;
-	}
-	SubmeshNameData* names = (SubmeshNameData*)mesh->GetNameData();
-	for (uint32_t i = 0; i < names->Count; i++)
-	{
-		if (names->Names[i].field_0x20[0x20] & SUB_MESH_NAME_FLAG_VOLUME_LIGHT)
-		{
-			NumLights++;
-		}
-	}
-	Lights = static_cast<VolLight*>(operator new(NumLights * sizeof(VolLight) + sizeof(VolLight)));
-	memset(Lights, 0, NumLights * sizeof(VolLight));
-	for (uint32_t i = 0; i < names->Count; i++)
-	{
-		if (names->Names[i].field_0x20[0x20] & SUB_MESH_NAME_FLAG_VOLUME_LIGHT)
-		{
-			BuildLight(names->Names[i], scale);
-		}
-	}
-}
-
-void VolLightManager::Draw()
-{
-	for (int i = 0; i < NumLights; i++)
-	{
-		Lights[i].Draw();
 	}
 }
