@@ -2,6 +2,7 @@
 #include <Black/GameOSFile.h>
 #include <Black/LeashStatus.h>
 
+#include <Black/Game.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
@@ -84,4 +85,10 @@ bool32_t GLeashStatus::Load(GameOSFile& file)
 	file.ReadPtr((GameThing**)&InterfaceStatus);
 	file.ReadIt(field_0x34);
 	return true;
+}
+
+// BW1W120 005e7630 BW1M119 01382c20
+GPlayer* GLeashStatus::GetPlayer()
+{
+	return GGame::g_game->GetPlayer(static_cast<uint32_t>(player_number));
 }
