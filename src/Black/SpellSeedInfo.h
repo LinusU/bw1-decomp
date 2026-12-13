@@ -27,7 +27,7 @@ public:
 	uint32_t     field_0x11c;
 	bool32_t     DrawFromSpell;
 	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
-	uint8_t      field_0x134[0xc];
+	GESTURE_TYPE PowerUpGestures[POWER_UP_TYPE_LAST];
 	MESH_LIST    Mesh;
 	float        DrawScale;
 	uint8_t      field_0x148[0x4];
@@ -52,7 +52,7 @@ public:
 	// Override methods
 
 	// BW1W120 0072ae70 BW1M119 015367e0
-	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
+	virtual GBaseInfo* GetBaseInfo(uint32_t& info_count);
 	// BW1W120 0072ae60 BW1M119 015367a0
 	virtual MESH_LIST GetMesh() const { return Mesh; }
 
@@ -73,12 +73,16 @@ public:
 
 	// BW1W120 0072af70 BW1M119 01536200
 	POWER_UP_TYPE GetPowerUpFromMagicType(MAGIC_TYPE magic_type) const;
+	// BW1W120 0072afa0 BW1M119 01536180
+	int GetNumMagicTypes() const;
 	// BW1W120 0072afc0 BW1M119 01536110
-	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
+	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_up) const;
 	// BW1W120 0072afe0 BW1M119 01536070
 	GMagicInfo* GetMagicInfoFromPULevel(POWER_UP_TYPE power_up) const;
+	// BW1W120 0072b010 BW1M119 01535fa0
+	GESTURE_TYPE GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up) const;
 	// BW1W120 0072b060 BW1M119 inlined
-	bool SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
+	bool32_t SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
 	// BW1W120 0072b230 BW1M119 01535610
 	MAGIC_TYPE GetFirstMagicType() const;
 	// BW1W120 0072af10 BW1M119 01536360
@@ -90,6 +94,8 @@ public:
 	INFO_DATA_BLOCK(Gesture, field_0x188)
 	INFO_DERIVED_LOADERS(43, "SpellSeedInfo.h", GObjectInfo)
 
+	// BW1W120 0072b160 BW1M119 inlined
+	const char* GetInfoText() const;
 	// BW1W120 0072b170 BW1M119 01535af0
 	static SPELL_SEED_TYPE GetInfoFromText(char* text);
 };
