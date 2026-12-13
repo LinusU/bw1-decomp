@@ -294,6 +294,13 @@ uint32_t SpellSeed::ValidToApplyThisToObject(GInterfaceStatus* status, Object* o
 	return CanCast(object, status->GetPlayer());
 }
 
+uint32_t SpellSeed::ValidToApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords)
+{
+	if (!DrawnInHand)
+		return false;
+	return CanCast(coords, status->GetPlayer());
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
