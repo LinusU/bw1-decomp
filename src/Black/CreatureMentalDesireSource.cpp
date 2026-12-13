@@ -129,17 +129,7 @@ void CreatureDesires::InitialiseSources()
 {
 	for (uint32_t i = 0; i < NUM_CREATURE_DESIRES; i++)
 	{
-		for (;;)
-		{
-			LHLinkedNode<CreatureDesireSource*>* node = SourceLists[i].head.Get();
-			if (node == NULL)
-			{
-				break;
-			}
-			CreatureDesireSource* source = node->payload;
-			SourceLists[i].Remove(source);
-			delete source;
-		}
+		SourceLists[i].DeleteAll();
 
 		for (uint32_t j = 0; j < MAX_NUM_SOURCES_FOR_EACH_DESIRE; j++)
 		{
