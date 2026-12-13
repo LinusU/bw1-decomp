@@ -81,6 +81,25 @@ GMagicInfo* GSpellSeedInfo::GetMagicInfoFromPULevel(POWER_UP_TYPE power_up) cons
 	return GMagicInfo::GetInfo()[MagicTypes[0]];
 }
 
+GESTURE_TYPE GSpellSeedInfo::GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up) const
+{
+	if (power_up)
+		*power_up = POWER_UP_TYPE_NONE;
+	if (MagicTypes[0] == magic_type)
+		return GESTURE_TYPE_NONE;
+	for (int i = 0; i < POWER_UP_TYPE_LAST; ++i)
+	{
+		if (MagicTypes[i + 1] == magic_type)
+		{
+			GESTURE_TYPE gesture = PowerUpGestures[i];
+			if (power_up)
+				*power_up = (POWER_UP_TYPE)i;
+			return gesture;
+		}
+	}
+	return GESTURE_TYPE_NONE;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
