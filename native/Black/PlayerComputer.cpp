@@ -187,3 +187,38 @@ bool32_t GComputerPlayer::Load(GameOSFile& file)
 	InitialiseComputerPlayer(this);
 	return true;
 }
+
+// BW1W120 00656f20 BW1M119 014b06a0
+void GComputerPlayer::ToBeDeleted(int delete_now)
+{
+	if (DecisionPlayer != NULL)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::ToBeDeleted with a decision tree");
+	}
+	if (ActionState != NULL)
+	{
+		ActionState->ToBeDeleted(delete_now);
+		ActionState = NULL;
+	}
+	Seen.ToBeDeletedAll();
+	for (int i = 0; i < static_cast<int>(sizeof(AttitudeToPlayer) / sizeof(AttitudeToPlayer[0])); i++)
+	{
+		if (AttitudeToPlayer[i] != NULL)
+		{
+			AttitudeToPlayer[i]->ToBeDeleted(0);
+			AttitudeToPlayer[i] = NULL;
+		}
+	}
+	if (GetPlayer() != NULL)
+	{
+		GetPlayer()->ComputerPlayer = NULL;
+	}
+	SpellCasts.ToBeDeletedAll();
+	if (LookAndLearn.head != NULL)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::ToBeDeleted with look and learn records");
+	}
+	Queue.ToBeDeletedAvailable();
+	Queue.Clear();
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
