@@ -1265,6 +1265,14 @@ HELP_TEXT OneOffSpellSeed::GetQueryFirstEnumText()
 	return text;
 }
 
+HELP_TEXT OneOffSpellSeed::GetQueryLastEnumText()
+{
+	HELP_TEXT text = GetSeedInfo()->HelpEndEnum;
+	if (!text)
+		return Object::GetQueryLastEnumText();
+	return text;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
