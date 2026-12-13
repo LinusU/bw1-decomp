@@ -1,6 +1,12 @@
 // Native definitions of statics whose storage the original linked into this unit and that upstream has not
 // defined yet, and of the unit's functions that upstream has not recovered: the intro cinematic.
+#include <Black/DeadTree.h>
 #include <Black/Intro.h>
+#include <Black/JCMisc.h>
+#include <Black/Map.h>
+#include <Black/MapCoords.h>
+#include <Black/Object.h>
+#include <Black/Tree.h>
 #include <Black/PlayerSymbol.h>
 #include <Lionhead/LH3DLib/development/CheveauxDeFeu.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
@@ -783,4 +789,52 @@ void PetitNavire::PostDraw()
 	Person->SetCurrentAnim(ScrubbingAnim);
 	Person->SetCurrentCycleTime(Time % ScrubbingAnim->Duration);
 	Person->AddDrawing();
+}
+
+// The slots handed out in turn to things that do not ask for a particular one.
+static const long FLYING_OBJECTS_FIRST_FREE_INDEX = 3;
+// Metres to map cells.
+static const float FLYING_OBJECTS_CELLS_PER_METRE = 0.1f;
+
+// Notes where something flies and tells the trees around it which slot to look it up in when they are drawn.
+// BW1W120 005df1b0 BW1M119 0102d0b0
+void FlyingObjects::Add(LHPoint* pos, long index, float radius)
+{
+	static long next_free_index = FLYING_OBJECTS_FIRST_FREE_INDEX;
+	if (index == -1)
+	{
+		index = next_free_index++;
+		if (next_free_index >= FLYING_OBJECTS_LIST_SIZE)
+		{
+			next_free_index = FLYING_OBJECTS_FIRST_FREE_INDEX;
+		}
+	}
+	g_list[index].Pos = *pos;
+	g_list[index].Radius = radius;
+	int centre_x = (int)(pos->x * FLYING_OBJECTS_CELLS_PER_METRE);
+	int centre_z = (int)(pos->z * FLYING_OBJECTS_CELLS_PER_METRE);
+	for (int cell_x = centre_x - 1; cell_x <= centre_x + 1; cell_x++)
+	{
+		for (int cell_z = centre_z - 1; cell_z <= centre_z + 1; cell_z++)
+		{
+			JustMapXZ coords((unsigned short)cell_x, (unsigned short)cell_z);
+			if (!coords.InBounds())
+			{
+				continue;
+			}
+			MapCell* cell = coords.ToMap();
+			for (Object* object = cell->FirstObjectFixed; object != NULL; object = object->GetMapChild(*cell))
+			{
+				SCRIPT_OBJECT_TYPE type = object->GetScriptObjectType();
+				if (type == SCRIPT_OBJECT_TYPE_TREE)
+				{
+					static_cast<Tree*>(object)->DrawIndex = index;
+				}
+				else if (type == SCRIPT_OBJECT_TYPE_DEAD_TREE)
+				{
+					static_cast<DeadTree*>(object)->AngleIndex = index;
+				}
+			}
+		}
+	}
 }
