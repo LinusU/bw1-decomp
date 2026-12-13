@@ -43,6 +43,11 @@ SpellSeed::SpellSeed()
 	SetToZero();
 }
 
+char* SpellSeed::GetDebugText()
+{
+	return "SpellSeed:";
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
