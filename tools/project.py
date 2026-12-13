@@ -1063,7 +1063,8 @@ def generate_build_ninja(
         cl_implicit: List[Optional[Path]] = [compilers_implicit or cl if compilers is not None else None, wrapper_implicit]
         cl_implicit += local_compiler_dirs
 
-        cl_prefix = ""
+        macos_wibo = sys.platform == "darwin" and wrapper is not None and wrapper.name == "wibo"
+        cl_prefix = "${cl_pch_runner}" if macos_wibo else ""
         n.variable("cl_exe", "cl.exe")
         n.newline()
         # CL6_MAP for the patched MSVC 6 compilers (tools/cl6_paths.py); other compilers ignore it.
@@ -1490,6 +1491,9 @@ def generate_build_ninja(
 
             if cl6:
                 cflags = cl6_flags(config, cflags)
+                # Both /Yc over an existing file and /Yu can fault mapping a PCH under macOS wibo.
+                if macos_wibo and obj.options["pch"] is not None:
+                    cflags.append("/d1BMOVE")
                 all_cflags = cflags + cl6_flags(config, extra_cflags)
                 cflags_str = make_flags_str(all_cflags)
 
@@ -1538,6 +1542,9 @@ def generate_build_ninja(
                         unit_order_only.append(pdb)
                     # extra_cflags differing from the PCH's flags override them (cl warns C4652).
                     pch_flags = [*([f"/FI{header}"] if pch.get("forced", True) else []), f"/Yu{header}", f"/Fp{pch_out}"]
+                    if macos_wibo and cl6:
+                        cl_variables["cl_pch_runner"] = "$python tools/wibo-pch.py "
+                        unit_implicit.append("tools/wibo-pch.py")
                     unit_implicit.append(pch_out)
                     cflags_str = make_flags_str(all_cflags + pch_flags)
                 n.comment(f"{obj.name}: {lib_name} (linked {obj.completed})")
