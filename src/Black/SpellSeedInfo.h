@@ -23,7 +23,9 @@ public:
 	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
 	uint8_t      field_0x134[0x10];
 	float        DrawScale;
-	uint8_t      field_0x148[0x34];
+	uint8_t      field_0x148[0x4];
+	float        HoldLoweringMultiplier;
+	uint8_t      field_0x150[0x2c];
 	bool32_t     Enabled; /* 0x17c */
 	uint8_t      field_0x180[0x10];
 

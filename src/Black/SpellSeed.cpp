@@ -4,6 +4,7 @@
 #include <chlasm/AllMeshes.h>     /* For MSH_DUMMY */
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
 #include "OneOffSpellSeed.h"
+#include "SpellSeedInfo.h"
 #include "WorshipSpellIcon.h"
 
 SpellSeed* SpellSeed::IsSpellSeed()
@@ -28,6 +29,11 @@ void SpellSeed::ClearSpellIconLink()
 {
 	RemoveFromSpellIcon();
 	Icon.Clear();
+}
+
+float SpellSeed::GetHoldLoweringMultiplier()
+{
+	return ((const GSpellSeedInfo*)info)->HoldLoweringMultiplier;
 }
 
 bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
