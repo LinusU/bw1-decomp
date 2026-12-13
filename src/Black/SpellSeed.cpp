@@ -276,6 +276,15 @@ IMMERSION_EFFECT_TYPE SpellSeed::GetInHandImmersionTexture()
 	                                                        : IMMERSION_EFFECT_TYPE_NONE;
 }
 
+bool32_t SpellSeed::ValidForPlaceInHand(GInterfaceStatus* status)
+{
+	if ((GGame::g_game->GameFlags & GAME_FLAG_ACTIVATE_CREATURE_DESIRES) && GetPlayer()->IsNeutral())
+		return true;
+	if (GetPlayer() == status->GetPlayer() && IsAvailable())
+		return true;
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
