@@ -3,11 +3,13 @@
 #include <Black/GameOSFile.h>
 
 #include <math.h>
+#include <string.h>
 
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DSky.h>
 #include <Lionhead/LH3DLib/development/LH3DSprite.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 
 #include <Black/Game.h>
@@ -127,6 +129,20 @@ void FireFly::CheckForFireFly(const MapCoords& coords)
 #define FIREFLY_SPAWN_TREE_CHANCE                2
 #define FIREFLY_SEARCH_SKIP_CHANCE               2
 #define FIREFLY_SEARCH_KEEP_CHANCE               3
+#define FIREFLY_FAR_DISTANCE_SQUARED             90000.0f
+#define FIREFLY_NEAR_DISTANCE_SQUARED            10000.0f
+#define FIREFLY_MAX_ALPHA                        190.0f
+#define FIREFLY_ALPHA_SHIFT                      24
+#define FIREFLY_WHITE_RGB                        0xffffff
+#define FIREFLY_FADE_OUT_START                   0.8f
+#define FIREFLY_FADE_IN_END                      0.2f
+#define FIREFLY_FADE_SCALE                       5.0f
+#define FIREFLY_SLOW_ORBIT_RATE                  0.1f
+#define FIREFLY_SLOW_ORBIT_RADIUS                8.0f
+#define FIREFLY_FAST_ORBIT_RATE_FIRST            1.0f
+#define FIREFLY_FAST_ORBIT_RATE_SECOND           1.21f
+#define FIREFLY_FAST_ORBIT_RADIUS                1.0f
+#define FIREFLY_ORBIT_HEIGHT_SCALE               0.5f
 
 // The sprite sheet material shared by all fireflies.
 // BW1W120 00ccfc60 BW1M119 inlined
@@ -617,4 +633,85 @@ bool32_t FireFly::Load(GameOSFile& file)
 	file.ReadIt(fliesAreHome);
 	FireFliesAreHome = fliesAreHome;
 	return true;
+}
+
+// BW1W120 inlined BW1M119 010dd940
+void FireFly::UpdateDrawPos()
+{
+	float time;
+	memcpy(&time, &field_0x90, sizeof(time));
+	time += (float)LH3DTech::g_game_time_inc * FIREFLY_MILLISECONDS_TO_SECONDS;
+	memcpy(&field_0x90, &time, sizeof(time));
+
+	float slow_time = time * Speed;
+	float fast_time = time * field_0xa4;
+	float slow_first = fmod(slow_time * FIREFLY_SLOW_ORBIT_RATE + Phases[0], FIREFLY_PHASE_RANGE);
+	float slow_second = fmod(slow_time * FIREFLY_SLOW_ORBIT_RATE + Phases[1], FIREFLY_PHASE_RANGE);
+	float fast_first = fmod(fast_time * FIREFLY_FAST_ORBIT_RATE_FIRST + Phases[3], FIREFLY_PHASE_RANGE);
+	float fast_second = fmod(fast_time * FIREFLY_FAST_ORBIT_RATE_SECOND + Phases[4], FIREFLY_PHASE_RANGE);
+
+	float blend;
+	memcpy(&blend, &field_0x94, sizeof(blend));
+	switch (State)
+	{
+	case FIREFLY_STATE_HIDDEN:
+		blend = 0.0f;
+		break;
+	case FIREFLY_STATE_MILLING:
+		blend = 1.0f;
+		break;
+	case FIREFLY_STATE_GOING_TO_HIDE:
+		blend =
+			Progress > FIREFLY_FADE_OUT_START ? 1.0f - (Progress - FIREFLY_FADE_OUT_START) * FIREFLY_FADE_SCALE : 1.0f;
+		break;
+	case FIREFLY_STATE_GOING_TO_MILL:
+		blend = Progress < FIREFLY_FADE_IN_END ? Progress * FIREFLY_FADE_SCALE : 1.0f;
+		break;
+	}
+	memcpy(&field_0x94, &blend, sizeof(blend));
+
+	LHPoint fast_orbit(cosf(fast_second) * cosf(fast_first) * FIREFLY_FAST_ORBIT_RADIUS,
+	                   sinf(fast_second) * FIREFLY_ORBIT_HEIGHT_SCALE * FIREFLY_FAST_ORBIT_RADIUS,
+	                   cosf(fast_second) * sinf(fast_first) * FIREFLY_FAST_ORBIT_RADIUS);
+	LHPoint slow_orbit(cosf(slow_second) * cosf(slow_first) * FIREFLY_SLOW_ORBIT_RADIUS,
+	                   sinf(slow_second) * FIREFLY_ORBIT_HEIGHT_SCALE * FIREFLY_SLOW_ORBIT_RADIUS,
+	                   cosf(slow_second) * sinf(slow_first) * FIREFLY_SLOW_ORBIT_RADIUS);
+
+	LHPoint current = Pos.GetLHPoint();
+	LHPoint previous = PreviousPos.GetLHPoint();
+	float   fraction = GGame::g_game->TurnFraction;
+	LHPoint draw_pos(blend * (slow_orbit.x + fast_orbit.x) + previous.x + (current.x - previous.x) * fraction,
+	                 blend * (slow_orbit.y + fast_orbit.y) + previous.y + (current.y - previous.y) * fraction,
+	                 blend * (slow_orbit.z + fast_orbit.z) + previous.z + (current.z - previous.z) * fraction);
+	memcpy(field_0x84, &draw_pos, sizeof(draw_pos));
+}
+
+// BW1W120 0052aa90 BW1M119 010dde70
+void FireFly::Draw()
+{
+	if (sprite == NULL)
+	{
+		return;
+	}
+	LHPoint draw_pos;
+	memcpy(&draw_pos, field_0x84, sizeof(draw_pos));
+	float dx = LH3DTech::g_camera.pos.x - draw_pos.x;
+	float dy = LH3DTech::g_camera.pos.y - draw_pos.y;
+	float dz = LH3DTech::g_camera.pos.z - draw_pos.z;
+	float distance_squared = dx * dx + dy * dy + dz * dz;
+	if (distance_squared > FIREFLY_FAR_DISTANCE_SQUARED)
+	{
+		return;
+	}
+	uint8_t alpha = (uint8_t)FIREFLY_MAX_ALPHA;
+	if (distance_squared > FIREFLY_NEAR_DISTANCE_SQUARED)
+	{
+		alpha = (uint8_t)((1.0f - (distance_squared - FIREFLY_NEAR_DISTANCE_SQUARED) /
+		                              (FIREFLY_FAR_DISTANCE_SQUARED - FIREFLY_NEAR_DISTANCE_SQUARED)) *
+		                  FIREFLY_MAX_ALPHA);
+	}
+	sprite->colour = LH3DColor((alpha << FIREFLY_ALPHA_SHIFT) | FIREFLY_WHITE_RGB);
+	UpdateDrawPos();
+	memcpy(&sprite->pos, field_0x84, sizeof(draw_pos));
+	sprite->AddDrawing();
 }
