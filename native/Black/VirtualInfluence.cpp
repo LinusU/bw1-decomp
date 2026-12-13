@@ -4,7 +4,9 @@
 #include <Black/Citadel.h>
 #include <Black/ControlHand.h>
 #include <Black/GJUtils.h>
+#include <Black/Global.h>
 #include <Black/PSysGlobal.h>
+#include <Black/Audio.h>
 #include <Black/CitadelInfo.h>
 #include <Black/Game.h>
 #include <Black/Influence.h>
@@ -14,6 +16,7 @@
 #include <Black/Utils.h>
 #include <Black/VirtualInfluence.h>
 #include <Black/WorshipSite.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 
 // Each turn spent inside the player's influence raises the strength by this much.
 static const float STRENGTH_GAIN = 0.1f;
@@ -23,6 +26,8 @@ static const float MIN_STRENGTH = 0.1f;
 static const float MAX_DISTANCE_PER_INFLUENCE_POWER = 0.2f;
 static const float MAX_TIME_PER_INFLUENCE_POWER = 0.2f;
 static const float INITIAL_FIELD_0X34 = 10.0f;
+// The sound's strength is played as a pitch, in percent.
+static const float SOUND_PITCH_PERCENT = 100.0f;
 
 // BW1W120 0076cca0 BW1M119 011628d0
 GVirtualInfluence::GVirtualInfluence(GInterfaceStatus* status)
@@ -186,4 +191,42 @@ void GVirtualInfluence::Draw()
 	PSysGlobal sprites;
 	sprites.AddManaPathSprite(ManaPathStart, hand_coords, player->GetPlayer3DColor(), strength);
 	SetSoundFraction(max(Strength, SoundStrength));
+}
+
+// BW1W120 0076ced0 BW1M119 01162690
+void GVirtualInfluence::StartSound(float strength)
+{
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME);
+	options.SampleNumber = LH_SAMPLE_G_VIRTUALINFLUENCE_04;
+	options.AttachedObject = (Base*)InterfaceStatus->GetPlayer();
+	options.Positional = false;
+	options.Follow = false;
+	options.Pitch = (uint32_t)(strength * SOUND_PITCH_PERCENT);
+	options.PlayType = LH_SAMPLE_PLAY_TYPE_ONCE;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+	SoundPlaying = true;
+}
+
+// BW1W120 0076cf60 BW1M119 inlined
+void GVirtualInfluence::StopSound()
+{
+	GGlobal::Global.audio->StopPlayingSoundEffect(LH_SAMPLE_G_VIRTUALINFLUENCE_04,
+	                                              (uint32_t)(uintptr_t)InterfaceStatus->GetPlayer(),
+	                                              AUDIO_SFX_BANK_TYPE_IN_GAME);
+	SoundPlaying = false;
+}
+
+// BW1W120 0076cf90 BW1M119 01162590
+void GVirtualInfluence::SetSoundFraction(float fraction)
+{
+	if (!GGlobal::Global.audio->IsSamplePlaying((unsigned long)(uintptr_t)InterfaceStatus->GetPlayer(),
+	                                            LH_SAMPLE_G_VIRTUALINFLUENCE_04, AUDIO_SFX_BANK_TYPE_IN_GAME))
+	{
+		StartSound(fraction);
+	}
+	GGlobal::Global.audio->SampleSetPitch(GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME),
+	                                      (unsigned long)(uintptr_t)InterfaceStatus->GetPlayer(),
+	                                      LH_SAMPLE_G_VIRTUALINFLUENCE_04,
+	                                      (unsigned long)(fraction * SOUND_PITCH_PERCENT));
 }
