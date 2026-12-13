@@ -1,5 +1,6 @@
 // Native implementation of the flock construction that upstream has not decompiled yet.
 #include <Black/Flock.h>
+#include <Black/GameOSFile.h>
 
 #include <Black/Game.h>
 #include <Black/Animal.h>
@@ -194,5 +195,89 @@ bool32_t Flock::ForceLeaderInFlock(Living* living)
 	delete node;
 	Members.Size--;
 	Members.Add(living);
+	return true;
+}
+
+// Three words that Flock::Save writes ahead of its pointers and that nothing reads.
+#define FLOCK_SAVED_UNUSED_WORD_ZERO 0
+#define FLOCK_SAVED_UNUSED_WORD_NONE (-1)
+
+// BW1W120 005305a0 BW1M119 010e8590
+bool32_t Flock::Save(GameOSFile& file)
+{
+	if (!Container::Save(file))
+	{
+		return false;
+	}
+	int unusedWord = FLOCK_SAVED_UNUSED_WORD_ZERO;
+	file.WriteIt(unusedWord);
+	unusedWord = FLOCK_SAVED_UNUSED_WORD_NONE;
+	file.WriteIt(unusedWord);
+	file.WriteIt(unusedWord);
+	file.WritePtr((GameThing*)Shepherd);
+	file.WritePtr((GameThing*)town.Get());
+	file.WritePtr((GameThing*)citadel_heart.Get());
+	uint32_t count = Members.Size;
+	file.WriteIt(count);
+	for (SLLNode<Living>* node = Members.First; node != NULL; node = node->Next)
+	{
+		file.WritePtr((GameThing*)node->Data);
+	}
+	file.WriteIt(MaxMembers);
+	file.WriteIt(TurnsSinceLeaderReturned);
+	file.WriteIt(DomainRadius);
+	file.WriteIt(FlockDistance);
+	file.WriteIt(FlyingHeight);
+	file.WriteIt(FollowShepherd);
+	file.WriteIt(FeedingDisabled);
+	file.WriteIt(SavedDomainCentre);
+	file.WriteIt(LandingPos);
+	file.WriteIt(FormationState);
+	file.WriteIt(DestinationState);
+	file.WriteIt(Formation);
+	file.WritePtr(SavedThing);
+	file.WriteIt(ID);
+	return true;
+}
+
+// BW1W120 00530930 BW1M119 010e7cf0
+bool32_t Flock::Load(GameOSFile& file)
+{
+	if (!Container::Load(file))
+	{
+		return false;
+	}
+	int unusedWord;
+	file.ReadIt(unusedWord);
+	file.ReadIt(unusedWord);
+	file.ReadIt(unusedWord);
+	file.ReadPtr((GameThing**)&Shepherd);
+	file.ReadPtr((GameThing**)&town);
+	file.ReadPtr((GameThing**)&citadel_heart);
+	uint32_t count;
+	file.ReadIt(count);
+	for (uint32_t i = 0; i < count; i++)
+	{
+		Living* member;
+		file.ReadPtr((GameThing**)&member);
+		if (member != NULL)
+		{
+			Members.Add(member);
+		}
+	}
+	file.ReadIt(MaxMembers);
+	file.ReadIt(TurnsSinceLeaderReturned);
+	file.ReadIt(DomainRadius);
+	file.ReadIt(FlockDistance);
+	file.ReadIt(FlyingHeight);
+	file.ReadIt(FollowShepherd);
+	file.ReadIt(FeedingDisabled);
+	file.ReadIt(SavedDomainCentre);
+	file.ReadIt(LandingPos);
+	file.ReadIt(FormationState);
+	file.ReadIt(DestinationState);
+	file.ReadIt(Formation);
+	file.ReadPtr(&SavedThing);
+	file.ReadIt(ID);
 	return true;
 }
