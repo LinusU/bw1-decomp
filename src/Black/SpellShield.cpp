@@ -3,6 +3,7 @@
 #include "SpellShield.h"
 
 #include "ColourConstants.h" /* For White */
+#include "Creature.h"
 #include "MagicInfo.h"
 #include "MagicShield.h"
 #include "PhysicalShield.h"
@@ -106,6 +107,15 @@ GPlayer* MapShield::GetPlayer()
 		return spell->GetPlayer();
 	}
 	return SingleMapFixed::GetPlayer();
+}
+
+bool32_t MapShield::CreatureMustAvoid(Creature* creature)
+{
+	if (creature != NULL && !creature->IsControlledByScript() && creature->GetPlayer() != GetPlayer())
+	{
+		return true;
+	}
+	return false;
 }
 
 float MapShield::GetTopPos()

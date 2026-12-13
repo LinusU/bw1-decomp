@@ -56,7 +56,7 @@ public:
 	// BW1W120 0072c1d0 BW1M119 01539ed0
 	virtual bool32_t CanBecomeAPhysicsObject();
 	// BW1W120 0072c170 BW1M119 01539f90
-	virtual bool32_t CreatureMustAvoid(Creature* param_1);
+	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 0072c020 BW1M119 0153cb40
 	virtual uint32_t SaveObject(LHOSFile& param_1, const MapCoords* param_2);
 
