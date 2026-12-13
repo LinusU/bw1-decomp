@@ -1133,6 +1133,30 @@ GMagicInfo* OneOffSpellSeed::GetMagicInfo() const
 	return GetSeedInfo()->GetMagicInfoFromPULevel(PowerUp);
 }
 
+uint32_t OneOffSpellSeed::InterfaceTap(GInterfaceStatus* status)
+{
+	SPELL_SEED_TYPE type = SeedType;
+	SpellSeed*      seed = CreateSpellIntoHand(status, type, PowerUp, DurationMultiplier);
+	if (seed != NULL)
+	{
+		status->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_ONE_SHOT_SPELL_POP, IMM_EFFECT_DONT_CHANGE);
+		LHPoint              pos = status->GetHandPos();
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.SampleNumber = LH_SAMPLE_G_SPELLBUBBLEPOP_04;
+		options.AttachedObject = this;
+		options.Positional = true;
+		options.XPos = pos.x;
+		options.YPos = pos.y;
+		options.ZPos = pos.z;
+		options.Follow = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	return GAME_RETURNS_NONE;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
