@@ -71,6 +71,10 @@ public:
 #endif
 	// BW1W120 005e6f70 BW1M119 01383450
 	void SetOn(Creature* creature, bool32_t on);
+#if defined(BW1_NATIVE)
+	// BW1W120 005e6b00 BW1M119 01383f90
+	void DoConsequencesOfTypeChange(LEASH_TYPE type, GPlayer* player);
+#endif
 	// BW1W120 005e6ae0 BW1M119 01384170
 	void SetType(LEASH_TYPE type, GPlayer* player);
 	// BW1W120 005e6bd0 BW1M119 01383840

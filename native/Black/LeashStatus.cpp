@@ -9,6 +9,21 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 
+#include <Black/Audio.h>
+#include <Black/Citadel.h>
+#include <Black/CitadelHeart.h>
+#include <Black/Creature3D.h>
+#include <Black/CreatureMental.h>
+#include <Black/GestureSystem.h>
+#include <Black/Global.h>
+#include <Black/ShowNeeds.h>
+#include <Black/ShowNeedsVisuals.h>
+#include <Black/TownCentre.h>
+#include <Black/TownDesireFlags.h>
+#include <Black/WorshipTotem.h>
+#include <Lionhead/LH3DLib/development/Leash.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+
 #define LEASH_TREE_LENGTH_PER_HEIGHT      6.0f
 #define LEASH_TREE_MAX_LENGTH             40.0f
 #define LEASH_OBJECT_DISTANCE_SCALE       1.5f
@@ -19,6 +34,7 @@
 #define LEASH_FREE_HALF_LENGTH_PER_HEIGHT 0.7f
 #define LEASH_FREE_LENGTH_BASE            32.0f
 #define LEASH_FREE_LENGTH_PER_HEIGHT      3.0f
+#define LEASH_TOWN_CENTRE_DESIRE_SECONDS  120.0f
 
 // BW1W120 005db940 BW1M119 01382a70
 GLeashStatus::~GLeashStatus() {}
@@ -149,4 +165,182 @@ void GLeashStatus::UpdateLeashLengthWhenAttachedToObject(Creature* creature, Gam
 		LeashLength = LEASH_OBJECT_MAX_LENGTH;
 	}
 	HalfLeashLength = LeashLength * LEASH_HALF;
+}
+
+// What the type of a leash changes in the player: the leash on the citadel heart, the mood of the creature.
+// BW1W120 005e6b00 BW1M119 01383f90
+void GLeashStatus::DoConsequencesOfTypeChange(LEASH_TYPE type, GPlayer* player)
+{
+	if (player == NULL)
+	{
+		return;
+	}
+	if (player->citadel.Get() != NULL && player->citadel->GetCitadelHeart() != NULL)
+	{
+		player->citadel->GetCitadelHeart()->SetLeash(type);
+	}
+	if (player->creature.Get() != NULL)
+	{
+		player->creature->UpdateMoodsFromLeash(type);
+	}
+	if (player == GGame::g_game->MyPlayer())
+	{
+		GGame::g_game->gesture_system->Reset();
+	}
+}
+
+// BW1W120 005e6ae0 BW1M119 01384170
+void GLeashStatus::SetType(LEASH_TYPE type, GPlayer* player)
+{
+	LeashType = type;
+	DoConsequencesOfTypeChange(type, player);
+}
+
+// BW1W120 005e6f70 BW1M119 01383450
+void GLeashStatus::SetOn(Creature* creature, bool32_t on)
+{
+	if (creature == NULL)
+	{
+		return;
+	}
+	if (on && creature->LeashEnabled[LEASH_TYPE_ROPE])
+	{
+		Activated = true;
+		LH3DCreature* creature3d = creature->GetCreature3D();
+		LHPoint       start_point;
+		InterfaceStatus->GetInterface()->GetLeashStartPoint(&start_point, true);
+		LHPoint* creature_point = &creature3d->SafeBuffer0[creature3d->HeadGrowBone].GetPos();
+		InterfaceStatus->GetInterface()->LocalLeash->Init(creature_point, &start_point);
+		DoConsequencesOfTypeChange(LeashType, creature->GetPlayer());
+		CalculateLeashLengthFromCreature(creature);
+		if (this == GGame::g_game->MyInterfaceStatus()->LeashStatus)
+		{
+			if (ObjectAttachedTo == NULL)
+			{
+				InterfaceStatus->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL,
+				                                                IMM_EFFECT_DONT_CHANGE);
+			}
+			else
+			{
+				InterfaceStatus->GetInterface()->StopImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL);
+			}
+		}
+		return;
+	}
+
+	Activated = false;
+	ObjectAttachedTo = NULL;
+	if (LeashType != LEASH_TYPE_ROPE)
+	{
+		CreatureDesires& desires = creature->mind->desires;
+		if (desires.CheatDominantDesire != INVALID_CREATURE_DESIRE)
+		{
+			desires.UnsuppressAllDesires();
+		}
+		desires.CheatDominantDesire = INVALID_CREATURE_DESIRE;
+	}
+	creature->GetCreature3D()->LeashForce = 0.0f;
+	creature->LeashControl = LEASH_CONTROL_NONE;
+	creature->ConfinementRadius = 0.0f;
+	for (int action = 0; action < NUM_CREATURE_ACTIONS; action++)
+	{
+		creature->mind->agenda.ActionUnavailableWhenConfined[action] = false;
+	}
+	InterfaceStatus->GetInterface()->StopImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL);
+	if (GetPlayer() == GGame::g_game->MyPlayer())
+	{
+		GGame::g_game->gesture_system->Reset();
+	}
+}
+
+// BW1W120 005e6ea0 BW1M119 013836f0
+void GLeashStatus::SetOnHand(Creature* creature)
+{
+	static int attach_sound_toggle = 0;
+
+	ObjectAttachedTo = NULL;
+	SetOn(creature, true);
+	if (creature != NULL && creature->GetPlayer() == GGame::g_game->MyPlayer() &&
+	    InterfaceStatus == GGame::g_game->MyInterfaceStatus())
+	{
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.Follow = false;
+		options.AttachedObject = NULL;
+		options.Positional = false;
+		attach_sound_toggle = !attach_sound_toggle;
+		options.SampleNumber = LH_SAMPLE_G_LEASHATTACH_01 + attach_sound_toggle;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+}
+
+// BW1W120 005e6bd0 BW1M119 01383840
+void GLeashStatus::SetOnObject(Creature* creature, GameThingWithPos* object)
+{
+	static int attach_sound_toggle = 0;
+
+	if (object != NULL || ObjectAttachedTo != NULL)
+	{
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.Follow = false;
+		attach_sound_toggle = !attach_sound_toggle;
+		options.SampleNumber = LH_SAMPLE_G_LEASHATTACH_01 + attach_sound_toggle;
+		if (creature->GetPlayer() == GGame::g_game->MyPlayer() && InterfaceStatus == GGame::g_game->MyInterfaceStatus())
+		{
+			options.AttachedObject = NULL;
+			options.Positional = false;
+		}
+		else
+		{
+			LHPoint pos = (object != NULL ? object : ObjectAttachedTo)->GetPos().GetLHPoint();
+			options.XPos = pos.x;
+			options.YPos = pos.y;
+			options.ZPos = pos.z;
+			options.AttachedObject = creature->GetPlayer();
+			options.Positional = true;
+		}
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+
+	ObjectAttachedTo = object;
+	field_0x34 = GGame::g_game->data.GameTurn;
+	SetOn(creature, true);
+	UpdateLeashLengthWhenAttachedToObject(creature, object);
+	creature->LearnLessonFromLeashInstruction(static_cast<Object*>(object));
+
+	CreatureMental*  mind = creature->mind;
+	TownDesireFlags* desire_flags = dynamic_cast<TownDesireFlags*>(object);
+	if (desire_flags != NULL)
+	{
+		mind->TownDesireToHelp = desire_flags->DesireType;
+		if (CreatureDesireActionEntry::GetCompassionForTownActionTable()[mind->TownDesireToHelp].Actions[0] ==
+		    CREATURE_ERROR)
+		{
+			mind->TownDesireToHelp = TOWN_DESIRE_INFO_NONE;
+			mind->CanChooseTownDesireToHelp = true;
+		}
+		else
+		{
+			mind->CanChooseTownDesireToHelp = false;
+		}
+	}
+	if (dynamic_cast<TownCentre*>(object) != NULL && LeashType != LEASH_TYPE_EVIL)
+	{
+		mind->SetCheatDominantDesire(CREATURE_DESIRE_TO_IMPRESS, LEASH_TOWN_CENTRE_DESIRE_SECONDS, false);
+	}
+	ShowNeedsVisuals* visuals = dynamic_cast<ShowNeedsVisuals*>(object);
+	if (visuals != NULL && visuals->game_thing.Get() != NULL)
+	{
+		ShowNeeds* needs = dynamic_cast<ShowNeeds*>(visuals->game_thing.Get());
+		if (needs != NULL && needs->thing.Get() != NULL)
+		{
+			WorshipTotem* totem = dynamic_cast<WorshipTotem*>(needs->thing.Get());
+			if (totem != NULL && totem->Site.Get() != NULL)
+			{
+				mind->agenda.ForcedActionFunction = &Creature::GiveFoodToWorshippers;
+				mind->agenda.ForcedActionBelief = mind->AddBeliefAboutObject(creature, visuals);
+			}
+		}
+	}
 }
