@@ -1229,6 +1229,11 @@ bool32_t OneOffSpellSeed::IsOneOffSpellPlayful(Creature* creature)
 	return GetSeedInfo()->GetMagicInfoFromPULevel(POWER_UP_TYPE_NONE)->Playful;
 }
 
+bool32_t OneOffSpellSeed::IsOneOffSpellToRestoreHealth(Creature* creature)
+{
+	return GetSeedInfo()->GetMagicInfoFromPULevel(POWER_UP_TYPE_NONE)->RestoresHealth;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
