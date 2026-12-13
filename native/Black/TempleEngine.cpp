@@ -575,7 +575,7 @@ uint32_t InnerCamera::CalcDoorHit(InnerRoom* room, LHCoord coord, float radius, 
 	bool    on_floor;
 	LHPoint hit_point;
 	if (RayCast(coord.x, coord.y, room, &hit_distance, &hit_angle, &hit_height, &on_floor, &hit_point) &&
-	    hit_distance <= INNER_CAMERA_HIT_NEAR_DISTANCE && !on_floor && hit_height > INNER_CAMERA_DOOR_MIN_HEIGHT &&
+	    hit_distance > INNER_CAMERA_HIT_NEAR_DISTANCE && !on_floor && hit_height > INNER_CAMERA_DOOR_MIN_HEIGHT &&
 	    hit_height < INNER_CAMERA_DOOR_MAX_HEIGHT)
 	{
 		int   slot = 0;
