@@ -184,6 +184,11 @@ bool32_t SpellSeed::IsSpellCastInHand() const
 	return !GetSpellSeedInfo()->ApplyAfterReaction;
 }
 
+bool32_t SpellSeed::IsSpellKeptInHand() const
+{
+	return GetSpellSeedInfo()->KeepInHand;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
