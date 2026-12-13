@@ -5,6 +5,8 @@
 #include <Black/Player.h>
 
 #include <Black/FireEffect.h>
+#include <Black/Game.h>
+#include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Object.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
@@ -20,6 +22,17 @@ GMagicHand::GMagicHand()
 Object* GMagicHand::GetObjectFromHand() const
 {
 	return HasObjectInHand ? ObjectInHand : NULL;
+}
+
+// Draws whatever the hand holds, as long as it is still there to be drawn.
+// BW1W120 005faf80 BW1M119 01019fb0
+void GMagicHand::DrawContents() const
+{
+	Object* object = GetObjectFromHand();
+	if (object != NULL && object->IsAvailable())
+	{
+		object->DrawInHand(GGame::g_game->MyInterface()->status);
+	}
 }
 
 // BW1W120 005fb0b0 BW1M119 013b5150
