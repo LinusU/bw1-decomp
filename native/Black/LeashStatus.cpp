@@ -1,4 +1,5 @@
 // Native, non-matching implementations of GLeashStatus functions that upstream has not decompiled yet.
+#include <Black/GameOSFile.h>
 #include <Black/LeashStatus.h>
 
 #include <Black/Interface.h>
@@ -43,4 +44,44 @@ void GLeashStatus::ResolveLoadForCreature()
 	{
 		SetOn(player->GetCreature(), Activated);
 	}
+}
+
+// BW1W120 005e7230 BW1M119 01382f70
+bool32_t GLeashStatus::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(Activated);
+	file.WriteIt(LeashWorks);
+	file.WriteIt(LeashType);
+	file.WriteIt(player_number);
+	file.WriteIt(AppliedForce);
+	file.WritePtr((GameThing*)ObjectAttachedTo);
+	file.WriteIt(HalfLeashLength);
+	file.WriteIt(LeashLength);
+	file.WritePtr((GameThing*)InterfaceStatus);
+	file.WriteIt(field_0x34);
+	return true;
+}
+
+// BW1W120 005e7430 BW1M119 01382c80
+bool32_t GLeashStatus::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(Activated);
+	file.ReadIt(LeashWorks);
+	file.ReadIt(LeashType);
+	file.ReadIt(player_number);
+	file.ReadIt(AppliedForce);
+	file.ReadPtr((GameThing**)&ObjectAttachedTo);
+	file.ReadIt(HalfLeashLength);
+	file.ReadIt(LeashLength);
+	file.ReadPtr((GameThing**)&InterfaceStatus);
+	file.ReadIt(field_0x34);
+	return true;
 }
