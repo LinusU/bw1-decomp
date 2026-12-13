@@ -232,6 +232,12 @@ void SpellSeed::SetWaitBeforeActive(bool wait)
 	}
 }
 
+float SpellSeed::AddToChantStore(float amount)
+{
+	float chants = ChantStore;
+	return SetChantStore(chants + amount);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
