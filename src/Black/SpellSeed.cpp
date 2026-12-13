@@ -1058,6 +1058,16 @@ OneOffSpellSeed* OneOffSpellSeed::Create(const MapCoords& coords, SPELL_SEED_TYP
 	return seed;
 }
 
+OneOffSpellSeed::OneOffSpellSeed(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up, float duration,
+                                 Object* parent, float y_angle, float scale)
+	: MobileObject(coords, &GMobileObjectInfo::GetInfo()[MOBILE_OBJECT_INFO_ONEOFF_SPELLSEED], parent, y_angle, scale)
+{
+	SetToZero();
+	SeedType = type;
+	DurationMultiplier = duration;
+	PowerUp = power_up;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
