@@ -210,6 +210,15 @@ float SpellSeed::GetChantRequiredForSpellSeed(POWER_UP_TYPE power_up)
 	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate();
 }
 
+float SpellSeed::GetPower() const
+{
+	float chants = ChantStore;
+	float power = chants / GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp)->GetChantsRequiredToCreate();
+	if (1.0f < power)
+		power = 1.0f;
+	return power;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
