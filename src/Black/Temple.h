@@ -19,7 +19,8 @@ struct SnapShotData;
 
 struct Temple
 {
-	static void UpdateFade(); // 00794280
+	// BW1W120 00794280
+	static void UpdateFade();
 	// BW1W120 00c2a150
 	static float FadeLevel;
 	// BW1W120 00e06020
@@ -38,6 +39,10 @@ struct Temple
 	static int FadeCount;
 	// BW1W120 00e0602c
 	static float DoorPosition;
+	// BW1W120 00e06030
+	static float DoorSpeed;
+	// BW1W120 00c2a154
+	static int RoomDoors[TEMPLE_ROOM_COUNT];
 	// BW1W120 00e06000
 	static LHPoint ExitCameraPos;
 	// BW1W120 00e05ff0
@@ -47,15 +52,15 @@ struct Temple
 
 	TempleRoom* rooms[0x7];
 	TempleRoom* ActiveRoom;
-	uintptr_t   field_0x20;
-	uint32_t    field_0x24;
+	TempleRoom* NextRoom;
+	uint32_t    EngineInitialised;
 	float       fov;
-	float       field_0x2c;
-	float       field_0x30;
-	float       field_0x34;
-	float       field_0x38;
-	float       field_0x3c;
-	float       field_0x40;
+	float       FogMin;
+	float       FogMax;
+	float       FogRed;
+	float       FogGreen;
+	float       FogBlue;
+	float       FogMaxDensity;
 	uint32_t    HelpSuppressed;
 	uint8_t     field_0x48;
 	uint8_t     field_0x49;
@@ -65,7 +70,7 @@ struct Temple
 	uint8_t     field_0x4d;
 	uint8_t     field_0x4e;
 	uint8_t     field_0x4f;
-	uint32_t    field_0x50;
+	int         CreatureRoomTime;
 
 	// Static methods
 
@@ -86,7 +91,11 @@ struct Temple
 	// BW1W120 00793ee0 BW1M119 0153fe70
 	void Update();
 	// BW1W120 00793d90 BW1M119 01540450
-	void GoToRoom(TempleRoomsEnum room);
+	bool32_t GoToRoom(TempleRoomsEnum room);
+	// BW1W120 00794790
+	void SetNextRoom(TempleRoomsEnum room);
+	// BW1W120 00794900
+	bool32_t ProcessAction(int action);
 	// BW1W120 007946d0 BW1M119 0153f670
 	void SetSelectedRoom(TempleRoomsEnum room);
 	// BW1W120 00794370 BW1M119 0153f7c0
@@ -94,7 +103,7 @@ struct Temple
 	// BW1W120 007947c0 BW1M119 0153f560
 	void ProcessMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message);
 	// BW1W120 00794830 BW1M119 0153f3f0
-	void ProcessKey(LH_KEY key, unsigned short modifier);
+	bool32_t ProcessKey(LH_KEY key, unsigned short modifier);
 	// BW1W120 00794a00 BW1M119 0153f060
 	void CalculateTooltipsInsideCitadel(BINDABLE_ACTIONS* action, unsigned long* text, KEYALIGN* align);
 	// BW1W120 00794a20 BW1M119 0153f010
