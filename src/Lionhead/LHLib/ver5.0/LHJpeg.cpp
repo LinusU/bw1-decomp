@@ -21,3 +21,13 @@ bool LHJpeg::SetFilename(char* filename)
 	jpeg_stdio_dest(&Compressor, OutputFile);
 	return false;
 }
+
+bool LHJpeg::SetImageHeader(unsigned long width, unsigned long height)
+{
+	Compressor.image_width = width;
+	Compressor.image_height = height;
+	Compressor.input_components = LH_JPEG_RGB_COMPONENTS;
+	Compressor.in_color_space = JCS_RGB;
+	jpeg_set_defaults(&Compressor);
+	return false;
+}

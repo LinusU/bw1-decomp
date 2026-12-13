@@ -8,6 +8,8 @@ extern "C"
 #include <jpeg/jpeglib.h>
 }
 
+#define LH_JPEG_RGB_COMPONENTS 3
+
 class LHJpeg
 {
 public:
