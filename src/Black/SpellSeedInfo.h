@@ -51,8 +51,6 @@ public:
 
 	// Override methods
 
-	// BW1W120 0072aee0 BW1M119 01535870
-	virtual ~GSpellSeedInfo();
 	// BW1W120 0072ae70 BW1M119 015367e0
 	virtual GBaseInfo* GetBaseInfo(uint32_t& param_1);
 	// BW1W120 0072ae60 BW1M119 015367a0
