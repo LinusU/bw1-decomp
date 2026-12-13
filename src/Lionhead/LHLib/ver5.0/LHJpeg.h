@@ -1,9 +1,21 @@
 #ifndef BW1_DECOMP_LH_JPEG_INCLUDED_H
 #define BW1_DECOMP_LH_JPEG_INCLUDED_H
 
+#include <stdio.h>
+
+extern "C"
+{
+#include <jpeg/jpeglib.h>
+}
+
 class LHJpeg
 {
 public:
+	jpeg_compress_struct Compressor;
+	jpeg_error_mgr       ErrorManager;
+	JSAMPLE*             SourceBuffer;
+	FILE*                OutputFile;
+
 	// BW1W120 00898450 BW1M119 011724e0 (LHCombined Release)
 	LHJpeg();
 	// BW1W120 008984a0 BW1M119 01172450 (LHCombined Release)
