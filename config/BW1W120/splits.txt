@@ -2993,30 +2993,31 @@ Black/SpellIcon.cpp:
 	.rdata      start:0x00981A00 end:0x00981FAC
 	.rdata$r    start:0x009B9398 end:0x009B9444
 	.CRT$XCU    start:0x009C77D0 end:0x009C77E4 align:4
-	.data       start:0x00C226CC end:0x00C22714
-	.bss        start:0x00D9D3C8 end:0x00D9D650
+	.data       start:0x00C226CC end:0x00C226F0
+	.bss        start:0x00D9D3C8 end:0x00D9D648
 
 Black/SpellSeed.cpp:
 	.text       start:0x00727E90 end:0x0072AD30
 	.rdata      start:0x00981FAC end:0x00982828
 	.rdata$r    start:0x009B9448 end:0x009B949C
 	.CRT$XCU    start:0x009C77E4 end:0x009C77F4 align:4
-	.data       start:0x00C22714 end:0x00C227C8
-	.bss        start:0x00D9D650 end:0x00D9D670
+	.data       start:0x00C226F0 end:0x00C22732
+	.bss        start:0x00D9D648 end:0x00D9D660
 
 Black/SpellSeedInfo.cpp:
 	.text       start:0x0072AD30 end:0x0072B270
 	.rdata      start:0x00982828 end:0x009828A0
 	.rdata$r    start:0x009B94A0 end:0x009B9544
 	.CRT$XCU    start:0x009C77F4 end:0x009C7808 align:4
-	.bss        start:0x00D9D670 end:0x00DA05B4
+	.data       start:0x00C22738 end:0x00C22775
+	.bss        start:0x00D9D660 end:0x00DA05B4
 
 Black/SpellShield.cpp:
 	.text       start:0x0072B270 end:0x0072DD60
 	.rdata      start:0x009828A0 end:0x00984D30
 	.rdata$r    start:0x009B9548 end:0x009B9784
 	.CRT$XCU    start:0x009C7808 end:0x009C7830 align:4
-	.data       start:0x00C227C8 end:0x00C228E4
+	.data       start:0x00C22778 end:0x00C228E4
 	.bss        start:0x00DA05B4 end:0x00DA0808
 
 Black/SpellWater.cpp:

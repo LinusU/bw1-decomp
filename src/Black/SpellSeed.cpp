@@ -1,5 +1,15 @@
 #include "GameTimeConstants.h"
+#include "ZeroPointConstants.h"
+#include "HalfLifeConstants.h"
 #include "SpellSeed.h"
+#include <stdio.h>
+#include <string.h>
+#include <chlasm/LHSample.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LH3DLib/development/LHMatrixOperators.h>
+#include "MobileObjectInfo.h"
+#include "Setup.h"
+#include "SpellSeedGraphic.h"
 
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
@@ -37,6 +47,9 @@
 #include "WorshipSite.h"
 #include "WorshipSpellIcon.h"
 #include "WorshipTotem.h"
+
+static const float OneOffSpellSeedFrameRate = ONE_OFF_SPELL_SEED_FRAME_RATE;
+static const float OneOffSpellSeedFrameSize = ONE_OFF_SPELL_SEED_FRAME_SIZE;
 
 SpellSeed::SpellSeed()
 {

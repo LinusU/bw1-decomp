@@ -53,6 +53,7 @@
 #include "MobileStatic.h"
 #include "MobileStaticInfo.h"
 #include "Object.h"
+#include "SpellSeed.h"
 #include "OneOffSpellSeed.h"
 #include "PhysicsObject.h"
 #include "Player.h"

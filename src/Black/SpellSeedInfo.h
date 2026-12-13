@@ -40,7 +40,9 @@ public:
 	bool32_t     DeleteOnceCast;
 	uint8_t      field_0x16c[0x10];
 	bool32_t     Enabled; /* 0x17c */
-	uint8_t      field_0x180[0x10];
+	uint8_t      field_0x180[4];
+	HELP_TEXT    PickUpHelpText;
+	uint8_t      field_0x188[8];
 
 	// Static data
 
@@ -87,7 +89,7 @@ public:
 	GMagicInfo* GetMagicInfo(GESTURE_TYPE gesture) const;
 
 	// Out of line: LoadBinary at 0042f620, Load at 0042f5b0.
-	INFO_DATA_BLOCK(Gesture, field_0x180)
+	INFO_DATA_BLOCK(Gesture, field_0x188)
 	INFO_DERIVED_LOADERS(43, "SpellSeedInfo.h", GObjectInfo)
 
 	// BW1W120 0072b170 BW1M119 01535af0

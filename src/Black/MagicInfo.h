@@ -37,7 +37,11 @@ public:
 	POWER_UP_TYPE         PowerUpType;
 	uint8_t               field_0x34[4];
 	bool32_t              DrawInHand;
-	uint8_t               field_0x3c[0x18];
+	uint8_t               field_0x3c[8];
+	bool32_t              Playful;
+	bool32_t              Aggressive;
+	bool32_t              Compassionate;
+	bool32_t              RestoresHealth;
 	PARTICLE_TYPE         InHandParticleType;
 
 	// Out of line: LoadBinary at 0042d6b0, Load at 0042d670.

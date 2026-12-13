@@ -17,7 +17,9 @@ class Base;
 class Creature;
 class EffectValues;
 class GInterfaceStatus;
+class GMagicInfo;
 class GSpellSeedInfo;
+class SpellSeed;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
@@ -27,18 +29,26 @@ struct MapCoords;
 class Object;
 class SpellSeedGraphic;
 
+#define ONE_OFF_SPELL_SEED_MESH_PATH      ".\\data\\spells\\meshes\\O_Bibble_up.l3d"
+#define ONE_OFF_SPELL_SEED_FRAME_RATE     18.0f
+#define ONE_OFF_SPELL_SEED_FRAMES_PER_ROW 4
+#define ONE_OFF_SPELL_SEED_FRAME_COUNT    (ONE_OFF_SPELL_SEED_FRAMES_PER_ROW * ONE_OFF_SPELL_SEED_FRAMES_PER_ROW)
+#define ONE_OFF_SPELL_SEED_FRAME_SIZE     (1.0f / ONE_OFF_SPELL_SEED_FRAMES_PER_ROW)
+#define ONE_OFF_SPELL_SEED_GRAPHIC_SCALE  0.6f
+
 class OneOffSpellSeed : public MobileObject
 {
 public:
 	SPELL_SEED_TYPE         SeedType;
 	float                   DurationMultiplier;
 	LHPTR<SpellSeedGraphic> Graphic;
-	uint8_t                 field_0x74[0x8];
+	float                   Frame;
+	POWER_UP_TYPE           PowerUp;
 
 	// Override methods
 
 	// BW1W120 0072a420 BW1M119 015300e0
-	virtual void ToBeDeleted(int param_1);
+	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 0055d140 BW1M119 0152eb30
 	virtual GComputerSeen* GetComputerSeen() { return (GComputerSeen*)this; }
 	// BW1W120 0055d130 BW1M119 0152eaf0
@@ -56,19 +66,19 @@ public:
 	// BW1W120 0072ac80 BW1M119 0152edd0
 	virtual uint32_t GetOverwriteTapToolTip();
 	// BW1W120 004e48f0 BW1M119 015ec590
-	virtual bool32_t CanBeEatenByCreature(Creature* param_1);
+	virtual bool32_t CanBeEatenByCreature(Creature* creature);
 	// BW1W120 004e4ab0 BW1M119 015ebf60
-	virtual bool32_t IsOneOffSpellBelongingToOtherPlayer(Creature* param_1);
+	virtual bool32_t IsOneOffSpellBelongingToOtherPlayer(Creature* creature);
 	// BW1W120 0072ab00 BW1M119 0152f1c0
-	virtual bool32_t IsOneOffSpellAggressive(Creature* param_1);
+	virtual bool32_t IsOneOffSpellAggressive(Creature* creature);
 	// BW1W120 0072ab20 BW1M119 0152f130
-	virtual bool32_t IsOneOffSpellCompassionate(Creature* param_1);
+	virtual bool32_t IsOneOffSpellCompassionate(Creature* creature);
 	// BW1W120 0072ab40 BW1M119 0152f0a0
-	virtual bool32_t IsOneOffSpellPlayful(Creature* param_1);
+	virtual bool32_t IsOneOffSpellPlayful(Creature* creature);
 	// BW1W120 0072ab60 BW1M119 0152f000
-	virtual bool32_t IsOneOffSpellToRestoreHealth(Creature* param_1);
+	virtual bool32_t IsOneOffSpellToRestoreHealth(Creature* creature);
 	// BW1W120 004e4040 BW1M119 015ede70
-	virtual bool32_t IsStealableSpell(Creature* param_1);
+	virtual bool32_t IsStealableSpell(Creature* creature);
 	// BW1W120 0072ac90 BW1M119 0152ed30
 	virtual HELP_TEXT GetQueryFirstEnumText();
 	// BW1W120 0072acb0 BW1M119 0152eca0
@@ -80,22 +90,27 @@ public:
 	// BW1W120 00518c50 BW1M119 010cba80
 	virtual void DrawOutOfMap(bool selectable);
 	// BW1W120 0072a450 BW1M119 0152fee0
-	virtual void CallVirtualFunctionsForCreation(const MapCoords& param_1);
+	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
 	// BW1W120 0072a530 BW1M119 0152fdc0
-	virtual bool32_t InterfaceSetInMagicHand(GInterfaceStatus* param_1);
+	virtual bool32_t InterfaceSetInMagicHand(GInterfaceStatus* status);
 	// BW1W120 0072a630 BW1M119 0152fb20
-	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* status);
 	// BW1W120 0072a640 BW1M119 0152f9c0
-	virtual uint32_t InterfaceTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceTap(GInterfaceStatus* status);
 	// BW1W120 0072a520 BW1M119 0152fe90
-	virtual bool32_t IsEffectReceiver(EffectValues* param_1);
+	virtual bool32_t IsEffectReceiver(EffectValues* values);
 	// BW1W120 0072a920 BW1M119 0152f540
 	virtual PHYSICS_CONSTANTS_TYPE GetPhysicsConstantsType();
 	// BW1W120 0072ab80 BW1M119 0152eec0
-	virtual uint32_t SaveObject(LHOSFile& param_1, const MapCoords* param_2);
+	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* origin);
 
 	// BW1W120 inlined BW1M119 inlined
 	OneOffSpellSeed() { SetToZero(); }
+	// BW1W120 0072a3a0 BW1M119 015301d0
+	OneOffSpellSeed(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up, float duration,
+	                Object* parent, float y_angle, float scale);
+	// BW1W120 0072a610 BW1M119 0152fb80
+	GMagicInfo* GetMagicInfo() const;
 
 	// Non-virtual methods
 
@@ -113,10 +128,11 @@ public:
 	float GetDurationMultiplier() { return DurationMultiplier; }
 
 	// BW1W120 0072a2f0 BW1M119 01530300
-	static OneOffSpellSeed* Create(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up, float scale);
+	static OneOffSpellSeed* Create(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
+	                               float duration);
 	// BW1W120 0072a730 BW1M119 0152f740
-	static OneOffSpellSeed* CreateSpellIntoHand(GInterfaceStatus* status, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
-	                                            float scale);
+	static SpellSeed* CreateSpellIntoHand(GInterfaceStatus* status, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
+	                                      float duration);
 };
 
 #endif /* BW1_DECOMP_ONE_OFF_SPELL_SEED_INCLUDED_H */
