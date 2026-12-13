@@ -301,6 +301,11 @@ uint32_t SpellSeed::ValidToApplyThisToMapCoord(GInterfaceStatus* status, const M
 	return CanCast(coords, status->GetPlayer());
 }
 
+bool32_t SpellSeed::CanCastAtPosition(const MapCoords& coords) const
+{
+	return GetMagicInfo()->IsCastRuleOKAtPos(coords, GetPlayer()) != false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
