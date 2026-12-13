@@ -389,6 +389,13 @@ uint32_t SpellSeed::ApplyToWorshipSite()
 	return GAME_RETURNS_RESOURCE_TAKEN;
 }
 
+uint32_t SpellSeed::ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_replant)
+{
+	if (dont_replant && ApplyToWorshipSite() == GAME_RETURNS_RESOURCE_TAKEN)
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	return Object::ThrowObjectFromHand(status, dont_replant);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
