@@ -180,6 +180,31 @@ bool32_t MobileStatic::IsFence()
 	return mesh == MSH_B_AMCN_FENCE || (mesh >= MSH_B_CELT_FENCE_SHORT && mesh <= MSH_B_CELT_FENCE_TALL);
 }
 
+// BW1W120 00609020 BW1M119 013c7590
+bool32_t MobileStatic::IsToy(Creature* creature)
+{
+	MESH_LIST mesh = info->GetMesh();
+	return mesh >= MSH_O_TOY_BALL && mesh <= MSH_O_TOY_SKITTLE;
+}
+
+// BW1W120 00609050 BW1M119 013c7510
+bool32_t MobileStatic::IsToyBall(Creature* creature)
+{
+	return info->GetMesh() == MSH_O_TOY_BALL;
+}
+
+// BW1W120 00609070 BW1M119 013c7490
+bool32_t MobileStatic::IsToyDie(Creature* creature)
+{
+	return info->GetMesh() == MSH_O_TOY_DIE;
+}
+
+// BW1W120 00609090 BW1M119 013c7410
+bool32_t MobileStatic::IsToyCuddly(Creature* creature)
+{
+	return info->GetMesh() == MSH_O_TOY_CUDDLY;
+}
+
 // BW1W120 00608ac0 BW1M119 013c8210
 void MobileStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
                                   void(__cdecl* add_function)(RPHandle, Point2D, float, int))
