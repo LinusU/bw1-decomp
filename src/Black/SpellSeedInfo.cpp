@@ -148,6 +148,21 @@ SPELL_SEED_TYPE GSpellSeedInfo::GetInfoFromText(char* text)
 	return SPELL_SEED_TYPE_LAST;
 }
 
+SPELL_SEED_TYPE GSpellSeedInfo::GetInfoFromMagicType(MAGIC_TYPE magic_type)
+{
+	for (uint32_t i = 0; i < SPELL_SEED_TYPE_LAST; ++i)
+	{
+		if (Infos[i].MagicTypes[0] == magic_type)
+			return (SPELL_SEED_TYPE)i;
+		for (uint32_t j = 0; j < POWER_UP_TYPE_LAST; ++j)
+		{
+			if (Infos[i].MagicTypes[j + 1] == magic_type)
+				return (SPELL_SEED_TYPE)i;
+		}
+	}
+	return SPELL_SEED_TYPE_LAST;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
