@@ -330,6 +330,13 @@ bool32_t SpellSeed::CanCast(Object* object, GPlayer* player) const
 	return result;
 }
 
+bool32_t SpellSeed::ValidToApplyToSpellDispenser(GPlayer* player, Object* object) const
+{
+	if (CastMagicType == MAGIC_TYPE_NONE && object->IsSpellDispenser())
+		return true;
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
