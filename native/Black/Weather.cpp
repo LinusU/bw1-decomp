@@ -11,6 +11,7 @@
 #include <Black/ClimateInfo.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
+#include <Black/GameOSFile.h>
 #include <Black/MapCoords.h>
 #include <Black/Rand.h>
 #include <Black/Utils.h>
@@ -663,4 +664,119 @@ void GClimate::Process(bool new_day)
 			CreateStorm();
 		}
 	}
+}
+
+// The rain state ends in a byte followed by this much padding in the save file.
+#define CLIMATE_RAIN_PADDING_BYTES 3
+
+// BW1W120 00773320 BW1M119 015a6820
+bool32_t GClimate::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(Pos);
+	file.WriteIt(InnerRadius);
+	file.WriteIt(OuterRadius);
+	file.WriteIt(Id);
+	file.WriteIt(NextId);
+	file.WriteInfo((const GBaseInfo*)Info);
+	file.WriteIt(LastDay);
+	file.WriteIt(Season);
+	file.WriteIt(LastSeason);
+	file.WriteIt(Rain.Rain);
+	file.WriteIt(Rain.TurnsSinceRain);
+	file.WriteIt(Rain.TurnsRaining);
+	file.WriteIt(Rain.Raining);
+	uint8_t padding[CLIMATE_RAIN_PADDING_BYTES] = {};
+	file.WriteIt(padding);
+	file.WriteIt(Temp.ActualTemp);
+	file.WriteIt(Temp.GoalTemp);
+	file.WriteIt(Wind.X);
+	file.WriteIt(Wind.Z);
+	file.WriteIt(Wind.Angle);
+	file.WriteIt(field_0x58);
+	uint8_t flags = (uint8_t)Flags;
+	file.WriteIt(flags);
+	uint32_t count = 0;
+	for (LHLinkedNode<LH3DStorm*>* node = Storms.head.Get(); node != NULL; node = node->next.Get())
+	{
+		count++;
+	}
+	file.WriteIt(count);
+	for (LHLinkedNode<LH3DStorm*>* node = Storms.head.Get(); node != NULL; node = node->next.Get())
+	{
+		LH3DStorm* storm = node->payload;
+		file.WriteIt(storm->Info.Pos);
+		file.WriteIt(storm->Info);
+		file.WriteIt(storm->Lifetime);
+		file.WriteIt(storm->Speed);
+		file.WriteIt(storm->Destination);
+	}
+	file.WriteIt(field_0x68);
+	file.WriteIt(field_0x6c);
+	file.WriteIt(field_0x70);
+	file.WriteIt(field_0x74);
+	file.WriteIt(field_0x78);
+	file.WriteIt(field_0x7c);
+	file.WriteIt(field_0x80);
+	file.WriteIt(field_0x84);
+	return true;
+}
+
+// BW1W120 007736e0 BW1M119 015a5f50
+bool32_t GClimate::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(Pos);
+	file.ReadIt(InnerRadius);
+	file.ReadIt(OuterRadius);
+	file.ReadIt(Id);
+	file.ReadIt(NextId);
+	file.ReadInfo((const GBaseInfo**)&Info);
+	file.ReadIt(LastDay);
+	file.ReadIt(Season);
+	file.ReadIt(LastSeason);
+	file.ReadIt(Rain.Rain);
+	file.ReadIt(Rain.TurnsSinceRain);
+	file.ReadIt(Rain.TurnsRaining);
+	file.ReadIt(Rain.Raining);
+	uint8_t padding[CLIMATE_RAIN_PADDING_BYTES];
+	file.ReadIt(padding);
+	file.ReadIt(Temp.ActualTemp);
+	file.ReadIt(Temp.GoalTemp);
+	file.ReadIt(Wind.X);
+	file.ReadIt(Wind.Z);
+	file.ReadIt(Wind.Angle);
+	file.ReadIt(field_0x58);
+	uint8_t flags;
+	file.ReadIt(flags);
+	Flags = flags;
+	uint32_t count;
+	file.ReadIt(count);
+	for (uint32_t i = 0; i < count; i++)
+	{
+		LHPoint position;
+		file.ReadIt(position);
+		StormInfo info(position, 0.0f, 0.0f);
+		file.ReadIt(info);
+		LH3DStorm* storm = LH3DStorm::CreateStorm(info);
+		file.ReadIt(storm->Lifetime);
+		file.ReadIt(storm->Speed);
+		file.ReadIt(storm->Destination);
+		Storms.AddToEnd(storm);
+	}
+	file.ReadIt(field_0x68);
+	file.ReadIt(field_0x6c);
+	file.ReadIt(field_0x70);
+	file.ReadIt(field_0x74);
+	file.ReadIt(field_0x78);
+	file.ReadIt(field_0x7c);
+	file.ReadIt(field_0x80);
+	file.ReadIt(field_0x84);
+	return true;
 }
