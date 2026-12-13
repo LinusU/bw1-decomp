@@ -84,6 +84,12 @@ void PlayerActionState::SaveExtraData(GameOSFile& file)
 	file.WriteIt(playerNumber);
 }
 
+// BW1W120 00650c40 BW1M119 014a20b0
+PlayerSubAction::~PlayerSubAction()
+{
+	Arguments.DeleteAll();
+}
+
 // BW1W120 00651d80 BW1M119 014a0130
 bool32_t PlayerSubAction::Save(GameOSFile& file)
 {
