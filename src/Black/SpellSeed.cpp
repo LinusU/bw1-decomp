@@ -164,6 +164,11 @@ GInterfaceStatus* SpellSeed::GetInterfaceStatus()
 	return Status.Get();
 }
 
+PARTICLE_TYPE SpellSeed::GetInHandParticleType() const
+{
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp)->InHandParticleType;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
