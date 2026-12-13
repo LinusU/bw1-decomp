@@ -2,6 +2,7 @@
 #include <Black/Mist.h>
 
 #include <Black/Game.h>
+#include <Black/MapCoords.h>
 #include <Black/Utils.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMist.h>
@@ -119,4 +120,10 @@ void Mist::Process()
 		Alpha = MIST_OPACITY_RANGE;
 	}
 	MistObject->Alpha = (uint32_t)Alpha;
+}
+
+// BW1W120 00606af0 BW1M119 0110e230
+void Mist::ResolveLoad()
+{
+	CallVirtualFunctionsForCreation(Pos);
 }
