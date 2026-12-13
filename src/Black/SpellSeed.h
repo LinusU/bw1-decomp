@@ -65,28 +65,32 @@ public:
 
 	// Override methods
 
+	// BW1W120 00727f50 BW1M119 015353b0
+	virtual SpellSeed* IsSpellSeed() { return this; }
+	// BW1W120 00727f60 BW1M119 015353e0
+	virtual bool32_t HandShouldFeelWithMeshIntersect() { return false; }
+	// BW1W120 00727f70 BW1M119 01535430
+	virtual uint32_t GetCreatureBeliefType() { return CREATURE_BELIEF_TYPE_SPELL_SEED; }
+	// BW1W120 00727f80 BW1M119 01535470
+	virtual uint32_t GetOrigin() { return OBJECT_ORIGIN_MAGIC; }
+	// BW1W120 00727f90 BW1M119 015354b0
+	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* coords) { return 0; }
+	// BW1W120 00727fa0 BW1M119 01535500
+	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_SEED; }
+	// BW1W120 00727fb0 BW1M119 01535540
+	virtual char* GetDebugText() { return "SpellSeed:"; }
 	// BW1W120 00728280 BW1M119 01534b90
 	virtual void ToBeDeleted(bool32_t delete_now);
-	// BW1W120 00727fb0 BW1M119 01535540
-	virtual char* GetDebugText();
 	// BW1W120 00729fb0 BW1M119 01530530
 	virtual bool32_t Load(GameOSFile& file);
 	// BW1W120 00729ca0 BW1M119 01530a30
 	virtual bool32_t Save(GameOSFile& file);
-	// BW1W120 00727fa0 BW1M119 01535500
-	virtual uint32_t GetSaveType();
-	// BW1W120 00727f70 BW1M119 01535430
-	virtual uint32_t GetCreatureBeliefType();
-	// BW1W120 00727f80 BW1M119 01535470
-	virtual uint32_t GetOrigin();
 	// BW1W120 007298b0 BW1M119 01531840
 	virtual float GetPower() const;
 	// BW1W120 007298f0 BW1M119 01531800
 	virtual float GetPSysPower() const;
 	// BW1W120 00728a00 BW1M119 01533790
 	virtual WorshipSite* GetWorshipSite();
-	// BW1W120 00727f50 BW1M119 015353b0
-	virtual SpellSeed* IsSpellSeed();
 	// BW1W120 00729c90 BW1M119 01530f80
 	virtual SCRIPT_OBJECT_TYPE GetScriptObjectType();
 	// BW1W120 00728f30 BW1M119 01532c20
@@ -101,8 +105,6 @@ public:
 	virtual float GetHoldLoweringMultiplier();
 	// BW1W120 00728670 BW1M119 015340f0
 	virtual float GetHoldYRotate();
-	// BW1W120 00727f60 BW1M119 015353e0
-	virtual bool32_t HandShouldFeelWithMeshIntersect();
 	// BW1W120 00729850 BW1M119 01531a10
 	virtual MESH_LIST GetMesh() const;
 	// BW1W120 00518710 BW1M119 010cc360
@@ -148,8 +150,6 @@ public:
 	virtual bool InteractsWithPhysicsObjects();
 	// BW1W120 00729930 BW1M119 01531560
 	virtual uint32_t ProcessInHand();
-	// BW1W120 00727f90 BW1M119 015354b0
-	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* coords);
 	// BW1W120 0072a2d0 BW1M119 015304c0
 	virtual IMMERSION_EFFECT_TYPE GetInHandImmersionTexture();
 
