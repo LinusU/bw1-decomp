@@ -1107,6 +1107,13 @@ void OneOffSpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	}
 }
 
+bool32_t OneOffSpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
+{
+	status->GetPlayer()->SetMagicTypeEverBeenEnabled(
+		GSpellSeedInfo::GetInfo()[SeedType].GetMagicTypeFromPULevel(PowerUp));
+	return true;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
