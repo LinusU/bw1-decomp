@@ -3,6 +3,10 @@
 
 #include <Black/Game.h>
 #include <Black/Script.h>
+#include <Black/PSysInterface.h>
+#include <Black/PSysUtilityPSys.h>
+#include <Black/SpellPointInf.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LHVideoPlayer.h>
 
 // The intro movie, which the script can play as a sequence.
@@ -104,4 +108,34 @@ void PSysGlobal::StopAVISequence(SCRIPT_AVI_SEQUENCE sequence)
 	{
 		GGame::g_game->EndFallingSpellVideo();
 	}
+}
+
+// The mana path leaves a sprite behind once this much has built up, which takes longer for a fainter path.
+static const float MANA_PATH_SPRITE_INTERVAL = 10.0f;
+static const float MANA_PATH_SPRITE_SPEED = 1.0f;
+static const float MANA_PATH_ALPHA_SCALE = 255.0f;
+
+// BW1W120 0068fb20 BW1M119 inlined
+void PSysGlobal::AddManaPathSprite(const MapCoords& start, const MapCoords& end, LH3DColor color, float alpha)
+{
+	static float elapsed = 0.0f;
+	elapsed += (float)LH3DTech::g_game_time_inc * alpha;
+	if (elapsed <= MANA_PATH_SPRITE_INTERVAL)
+	{
+		return;
+	}
+	elapsed = 0.0f;
+	uint32_t       scale = (uint8_t)(int)(alpha * MANA_PATH_ALPHA_SCALE);
+	PSysInterface* psys = PSysUtilityPSys::Instance->GetOrCreateSpellPointPSys();
+	if (psys == NULL)
+	{
+		return;
+	}
+	uint32_t word = *(uint32_t*)&color;
+	uint32_t scaled = 0;
+	for (int shift = 0; shift < 32; shift += 8)
+	{
+		scaled |= (((word >> shift) & 0xff) * scale >> 8) << shift;
+	}
+	psys->AddTarget(NEW(0x34) SpellPointInf(start.GetLHPoint(), MANA_PATH_SPRITE_SPEED, end.GetLHPoint(), scaled));
 }
