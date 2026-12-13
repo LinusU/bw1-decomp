@@ -48283,6 +48283,7 @@ lbl_00C225DD = .data:0x00C225DD; // type:object size:0x3
 lbl_00C226A7 = .data:0x00C226A7; // type:object size:0x25
 ??_R0?AVSpellSeed@@@8 = .data:0x00C226F0; // type:object size:0x18
 ??_C@_0L@DMOP@SpellSeed?3?$AA@ = .data:0x00C22708; // type:object size:0xB scope:global data:string
+??_C@_0BO@OCDD@C?3?2dev?2MP?2Black?2SpellSeed?4cpp?$AA@ = .data:0x00C22714; // type:object size:0x1E scope:global data:string
 ??_R0?AVGSpellSystemInfo@@@8 = .data:0x00C22738; // type:object size:0x1F
 ??_R0?AVGSpellSeedInfo@@@8 = .data:0x00C22758; // type:object size:0x1D
 ??_R0?AVSpellShield@@@8 = .data:0x00C22778; // type:object size:0x1A

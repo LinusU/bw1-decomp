@@ -107,6 +107,15 @@ SpellSeed::SpellSeed(const MapCoords& coords, const GSpellSeedInfo* seed_info, G
 	SetScale(GetSpellSeedInfo()->DrawScale);
 }
 
+SpellSeed* SpellSeed::Create(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status,
+                             POWER_UP_TYPE power_up, float duration)
+{
+	SpellSeed* seed = NEW(189) SpellSeed(coords, icon, status, power_up, duration);
+	if (seed != NULL)
+		seed->CallVirtualFunctionsForCreation(coords);
+	return seed;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
