@@ -1,0 +1,7 @@
+#include "CellSize.h"
+
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+
+#include <string>
+
+#include "MapCoordsMeters.h"
