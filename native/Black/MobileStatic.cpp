@@ -475,3 +475,9 @@ GPlayer* MobileStatic::GetPlayer()
 	}
 	return GGame::g_game->GetNeutralPlayer();
 }
+
+// BW1W120 00608b10 BW1M119 013c8190
+uint32_t MobileStatic::GetCreatureBeliefType()
+{
+	return IsRock() ? CREATURE_BELIEF_TYPE_ROCK : CREATURE_BELIEF_TYPE_MOBILE_OBJECT;
+}
