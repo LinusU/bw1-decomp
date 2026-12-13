@@ -688,6 +688,30 @@ void SpellSeed::PlayPowerUpSound(POWER_UP_TYPE power_up)
 		                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
 }
 
+void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
+{
+	bool reduced = power_up < PowerUp;
+	PowerUp = power_up;
+	float        surplus = -GetChantNeededForSpellSeed(power_up);
+	WorshipSite* site = GetWorshipSite();
+	if (surplus > 0.0f && site)
+	{
+		site->AddToChantStore(surplus);
+		SetChantStore(ChantStore - surplus);
+	}
+	if (GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+	{
+		ToolTips::ForceToolTips(GetMagicInfo()->GetMagicEffectInfo()->PowerUpHelpText, 0.0f);
+		CHand* hand = GetPlayer()->GetRenderHand();
+		hand->SpellInHandStart(this);
+		((PHandFX*)hand->HandFx)->SetPULevel(PowerUp + 1, true);
+		if (!reduced)
+			((PHandFX*)hand->HandFx)->AddSpellToHandVisuals(false);
+		GJPSysInterface::LoadFileData(GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->CastParticleType);
+		PlayPowerUpSound(PowerUp);
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
