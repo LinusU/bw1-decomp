@@ -1068,6 +1068,14 @@ OneOffSpellSeed::OneOffSpellSeed(const MapCoords& coords, SPELL_SEED_TYPE type, 
 	PowerUp = power_up;
 }
 
+void OneOffSpellSeed::SetToZero()
+{
+	Frame = 0.0f;
+	DurationMultiplier = 1.0f;
+	SeedType = SPELL_SEED_TYPE_NONE;
+	PowerUp = POWER_UP_TYPE_NONE;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
