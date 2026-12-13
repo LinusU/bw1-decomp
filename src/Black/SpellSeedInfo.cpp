@@ -73,6 +73,14 @@ MAGIC_TYPE GSpellSeedInfo::GetMagicTypeFromPULevel(POWER_UP_TYPE power_up) const
 	return MagicTypes[power_up + 1];
 }
 
+GMagicInfo* GSpellSeedInfo::GetMagicInfoFromPULevel(POWER_UP_TYPE power_up) const
+{
+	MAGIC_TYPE type = GetMagicTypeFromPULevel(power_up);
+	if (type != MAGIC_TYPE_NONE)
+		return GMagicInfo::GetInfo()[type];
+	return GMagicInfo::GetInfo()[MagicTypes[0]];
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
