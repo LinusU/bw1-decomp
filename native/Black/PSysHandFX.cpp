@@ -10,17 +10,21 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h> /* For LH3DTech::g_game_time_inc */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For NEW */
 
-#include <chlasm/LHSample.h> /* For LH_SAMPLE_G_SPELLPOWERUPBAND */
+#include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_TRIBEPOWER_01 */
+#include <chlasm/LHSample.h>      /* For LH_SAMPLE_G_SPELLPOWERUPBAND */
 
 #include <Black/Audio.h>
+#include <Black/ControlHand.h>
 #include <Black/Creature3D.h>
 #include <Black/Game.h>
 #include <Black/Global.h>
 #include <Black/GJUtils.h>
+#include <Black/HelpText.h> /* For struct HelpTextData */
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Object.h>
 #include <Black/Player.h>
+#include <Black/PowerSpin.h>
 #include <Black/PSysHandFX.h>
 
 #define MILLISECONDS_TO_SECONDS  0.001f
@@ -54,6 +58,7 @@
 #define HAND_FX_BAND_PULSE_SPACING 0.1f
 #define HAND_FX_PU_PULSE_DURATION  2.4f
 #define HAND_FX_PU_PULSE_DELAY     2.1f
+#define HAND_FX_OPAQUE             0xff000000
 #define HAND_FX_MAX_PU_LEVEL       5
 #define HAND_FX_SHAKE_SAMPLE       LH_SAMPLE_G_SHAKEHAND_01
 
@@ -340,6 +345,55 @@ float PSysHandFX::GetPUPulseDuration()
 float PSysHandFX::GetPUPulseDelay()
 {
 	return HAND_FX_PU_PULSE_DELAY;
+}
+
+static wchar_t* GetTribePowerText(TRIBE_TYPE tribe)
+{
+	if (tribe < 0 || tribe >= TRIBE_TYPE_LAST)
+	{
+		return NULL;
+	}
+	return HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_TRIBEPOWER_01 + tribe);
+}
+
+// BW1W120 0068def0 BW1M119 014166a0
+void PSysHandFX::CreateTribalPowerColumn(TRIBE_TYPE type, const LHPoint& position, uint32_t colour)
+{
+	PowerSpinRunner::Create(GetTribePowerText(type), position, LH3DColor(colour), false);
+}
+
+// BW1W120 0068df20 BW1M119 01416510
+void PHandFX::StartTribalPowerRing(TRIBE_TYPE tribe)
+{
+	StopTribalPowerRing();
+	LHPoint   position = *LH3DTech::GetCameraPosition();
+	LH3DColor colour(GGame::g_game->MyPlayer()->GetPlayerColour() | HAND_FX_OPAQUE);
+	TribalPowerRing = PowerSpinRunner::Create(GetTribePowerText(tribe), position, colour, true);
+}
+
+// BW1W120 0068dfa0 BW1M119 01416480
+void PHandFX::StopTribalPowerRing()
+{
+	if (TribalPowerRing != NULL)
+	{
+		delete TribalPowerRing;
+		TribalPowerRing = NULL;
+	}
+}
+
+// BW1W120 0068dfc0 BW1M119 01416310
+void PHandFX::ReleaseOrCreateTribalPowerRing(TRIBE_TYPE tribe)
+{
+	LHPoint handPosition = GGame::g_game->MyInterface()->hand.Get()->position;
+	if (TribalPowerRing != NULL)
+	{
+		TribalPowerRing->Held = false;
+		TribalPowerRing->Time = 0.0f;
+		TribalPowerRing->Target = handPosition;
+		TribalPowerRing = NULL;
+		return;
+	}
+	PSysHandFX::CreateTribalPowerColumn(tribe, handPosition, GGame::g_game->MyPlayer()->GetPlayerColour());
 }
 
 // BW1W120 0068cbc0 BW1M119 inlined

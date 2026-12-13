@@ -5,6 +5,8 @@
 #include <uchar.h>
 #include <Lionhead/LH3DLib/development/LHMatrix.h>
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 #include "DrawingObject.h" /* For struct DrawingObject */
 
 class PowerSpin : public DrawingObject
@@ -29,6 +31,12 @@ class PowerSpinRunner : public PowerSpin
 {
 public:
 	PowerSpinRunner* Next; // 0x9b4; do not allocate this partial type using sizeof
+	float            Time; // 0x9b8
+	bool             Held;
+	LHPoint          Target; // 0x9c0
+	// Returns the runner only while it is held; otherwise it plays out and deletes itself.
+	// BW1W120 0066f730 BW1M119 01127980
+	static PowerSpinRunner* Create(wchar_t* text, const LHPoint& position, const LH3DColor& colour, bool held);
 	// Descriptive list-head name; destructor unlinks itself.
 	// BW1W120 00d4de74
 	static PowerSpinRunner* First;
