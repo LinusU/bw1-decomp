@@ -707,6 +707,19 @@ CAnim* Morphable::GetAnim(long anim_index, long param_3)
 	return GetSetAnim(anim_index, CurrentMesh, param_3);
 }
 
+// BW1W120 00617eb0 BW1M119 01111500
+void Morphable::SetAnimTime(int anim_index, int duration)
+{
+	for (int anim_set = 0; anim_set < MORPHABLE_ANIM_SET_COUNT; anim_set++)
+	{
+		CAnim* anim = GetSetAnim(anim_index, anim_set, 0);
+		if (anim != NULL)
+		{
+			anim->Duration = duration;
+		}
+	}
+}
+
 // BW1W120 00619690 BW1M119 01086830
 CAnim* Morphable::GetSetAnim(long param_1, long param_2, long param_3)
 {
