@@ -56,6 +56,11 @@ HOLD_TYPE SpellSeed::GetHoldType()
 	return ((const GSpellSeedInfo*)info)->HoldType;
 }
 
+bool SpellSeed::IsDrawAtGraspPos()
+{
+	return ((const GSpellSeedInfo*)info)->DrawAtGraspPos == true;
+}
+
 bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
 {
 	return coords.IsLand() != false;

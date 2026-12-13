@@ -28,7 +28,8 @@ public:
 	float        HoldRadius;
 	float        HoldYRotate;
 	HOLD_TYPE    HoldType;
-	uint8_t      field_0x15c[0x20];
+	bool32_t     DrawAtGraspPos;
+	uint8_t      field_0x160[0x1c];
 	bool32_t     Enabled; /* 0x17c */
 	uint8_t      field_0x180[0x10];
 
