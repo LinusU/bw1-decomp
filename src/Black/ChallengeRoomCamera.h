@@ -29,6 +29,11 @@ public:
 	LHPoint EndPosition; /* 0x54c */
 	bool    field_0x558;
 
+	// Non-virtual methods
+
+	// BW1W120 00785580 BW1M119 011bf2f0
+	void CalcPosFoc(LHPoint* position, LHPoint* focus, InnerRoom* room);
+
 	// Override methods
 
 	// BW1W120 00785300 BW1M119 011bf8a0
