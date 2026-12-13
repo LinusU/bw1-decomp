@@ -1114,6 +1114,15 @@ bool32_t OneOffSpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
 	return true;
 }
 
+void OneOffSpellSeed::UpdateFrame()
+{
+	Frame = (float)fmod(Frame + (float)LH3DTech::GetGameTimeInc() * OneOffSpellSeedFrameRate * 0.001f,
+	                    ONE_OFF_SPELL_SEED_FRAME_COUNT);
+	int frame = (int)Frame;
+	Game3dObject->SetAnimatedUV((frame % ONE_OFF_SPELL_SEED_FRAMES_PER_ROW) * OneOffSpellSeedFrameSize,
+	                            (frame / ONE_OFF_SPELL_SEED_FRAMES_PER_ROW) * OneOffSpellSeedFrameSize);
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
