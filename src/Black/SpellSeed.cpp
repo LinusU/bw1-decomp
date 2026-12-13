@@ -380,6 +380,15 @@ uint32_t SpellSeed::ApplyToWorshipSite(WorshipSite* site)
 	return GAME_RETURNS_RESOURCE_TAKEN;
 }
 
+uint32_t SpellSeed::ApplyToWorshipSite()
+{
+	WorshipSpellIcon* icon = Icon.Get();
+	if (icon && icon->GetWorshipSite())
+		return ApplyToWorshipSite(icon->GetWorshipSite());
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
