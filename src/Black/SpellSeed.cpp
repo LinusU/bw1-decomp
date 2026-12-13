@@ -253,6 +253,13 @@ GESTURE_TYPE SpellSeed::GetCastGesture() const
 	return GetSpellSeedInfo()->CastGesture;
 }
 
+bool32_t SpellSeed::GestureWillCast(uint8_t gesture) const
+{
+	if (GetCastGesture() != GESTURE_TYPE_NONE)
+		return gesture == GetCastGesture();
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
