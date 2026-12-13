@@ -1214,6 +1214,11 @@ bool32_t OneOffSpellSeed::Load(GameOSFile& file)
 	return false;
 }
 
+bool32_t OneOffSpellSeed::IsOneOffSpellAggressive(Creature* creature)
+{
+	return GetSeedInfo()->GetMagicInfoFromPULevel(POWER_UP_TYPE_NONE)->Aggressive;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
