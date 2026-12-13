@@ -632,6 +632,22 @@ void SpellSeed::ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* obj
 	}
 }
 
+void SpellSeed::DrawFromSpell()
+{
+	if (IsDrawFromSpell() && ActiveSpell.Get() != NULL)
+	{
+		MapCoords coords = Pos;
+		coords.SetAltitude(Pos.GetAltitudeOfHighestObjectExcluding(this, true));
+		ActiveSpell->AdjustSpellSeedPos(&coords);
+		Game3DObject* object = Game3dObject;
+		LHPoint       point;
+		GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(coords, point);
+		point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(coords, &object->color, &object->specular);
+		object->LH3DObject::SetPosition(point, 0.0f, 1.0f);
+		object->AddForDrawing(this);
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
