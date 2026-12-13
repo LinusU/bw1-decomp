@@ -116,3 +116,75 @@ FireGraphic* FireEffect::CreateSprites()
 	}
 	return Graphic;
 }
+
+// BW1W120 00732ab0 BW1M119 inlined
+void FireEffect::SetNextCaused(FireEffect* fire)
+{
+	NextCaused = fire;
+}
+
+// BW1W120 00732ac0 BW1M119 inlined
+void FireEffect::SetFirstCaused(FireEffect* fire)
+{
+	FirstCaused = fire;
+}
+
+// BW1W120 00732ad0 BW1M119 011512f0
+FireEffect* FireEffect::GetNextCaused()
+{
+	return NextCaused;
+}
+
+// BW1W120 00732ae0 BW1M119 011512b0
+FireEffect* FireEffect::GetFirstCaused()
+{
+	return FirstCaused;
+}
+
+// BW1W120 00730a40 BW1M119 01154860
+bool32_t FireEffect::IsHeadOfGroup()
+{
+	return GetFirstCaused() == this;
+}
+
+// The temperature at or above which an object counts as burning, whatever it is made of.
+#define FIRE_ALWAYS_BURNING_TEMPERATURE 100.0f
+
+// BW1W120 00730380 BW1M119 01155cb0
+bool32_t FireEffect::IsAboveReactionTemperature()
+{
+	return Temperature >= FIRE_ALWAYS_BURNING_TEMPERATURE || GetObjectCombustionTemperature() <= Temperature;
+}
+
+// BW1W120 007303b0 BW1M119 01155be0
+bool32_t FireEffect::IsLessThanReactionTemperature()
+{
+	return Temperature < FIRE_ALWAYS_BURNING_TEMPERATURE && GetObjectCombustionTemperature() > Temperature;
+}
+
+// BW1W120 00730600 BW1M119 01155710
+float FireEffect::GetObjectsTotalHeat()
+{
+	return (GetObjectTemperature() - GetObjectMapTemperature()) * GetObjectHeatCapacity();
+}
+
+#define FIRE_SMOULDER_FRACTION        0.8f
+#define FIRE_LIFE_FRACTION_MULTIPLIER 2.0f
+
+// How far the burning object is from smouldering to blazing, from 0 to 1.
+// BW1W120 007303e0 BW1M119 01155a90
+float FireEffect::GetFireFraction()
+{
+	float smoulder = GetObjectCombustionTemperature() * FIRE_SMOULDER_FRACTION;
+	float fraction = (Temperature - smoulder) / (GetObjectCombustionCeiling() - smoulder);
+	float life_limit = BurningObject->GetLife() * FIRE_LIFE_FRACTION_MULTIPLIER;
+	if (life_limit <= fraction)
+	{
+		fraction = life_limit;
+	}
+	if (fraction <= 0.0f)
+	{
+		return 0.0f;
+	}
+	return fraction < 1.0f ? fraction : 1.0f;
+}
