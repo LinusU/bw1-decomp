@@ -481,3 +481,10 @@ uint32_t MobileStatic::GetCreatureBeliefType()
 {
 	return IsRock() ? CREATURE_BELIEF_TYPE_ROCK : CREATURE_BELIEF_TYPE_MOBILE_OBJECT;
 }
+
+// BW1W120 00609210 BW1M119 013c6e20
+bool MobileStatic::PhysicallyDestroysAbodes()
+{
+	PHYSICS_CONSTANTS_TYPE type = GetPhysicsConstantsType();
+	return type == PHYSICS_CONSTANTS_TYPE_ROCK || type == PHYSICS_CONSTANTS_TYPE_BOWLING_BALL;
+}
