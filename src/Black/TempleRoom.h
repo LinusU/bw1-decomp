@@ -74,6 +74,8 @@ struct ControlDescriptionData
 };
 static_assert(sizeof(ControlDescriptionData) == 0x40, "Data type is of wrong size");
 
+#define TEMPLE_ROOM_MAX_NAME_SCROLLS 16
+
 struct InnerRoom
 {
 	LHPoint          Position;
@@ -186,7 +188,7 @@ public:
 	int32_t          field_0x38;
 	char             HelpScriptName[0x40];
 	uint32_t         MouseState;
-	uint8_t          field_0x80[0x40];
+	int              NameScrollSubMeshes[TEMPLE_ROOM_MAX_NAME_SCROLLS];
 	InnerRoom*       inner_room;
 	InnerCamera*     camera;
 	int32_t          HitSubMesh;

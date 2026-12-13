@@ -573,3 +573,30 @@ void TempleRoom::InitCommon()
 {
 	ScrollFont = GatheringText::gamefont[GAME_FONT_DEFAULT];
 }
+
+// Finds, for each name, the sub mesh of the room that is named so; sub meshes that are missing stay at -1.
+// BW1W120 00798350 BW1M119 01548850
+void TempleRoom::InitNameScrolls(char** names, int count)
+{
+	SubmeshNameData* subMeshNames = NULL;
+	if (inner_room->Mesh->flags & LH3D_MESH_FLAGS_CONTAINS_NAME_DATA)
+	{
+		subMeshNames = reinterpret_cast<SubmeshNameData*>(inner_room->Mesh->GetNameData());
+	}
+	for (int i = 0; i < count; i++)
+	{
+		NameScrollSubMeshes[i] = -1;
+		if (subMeshNames == NULL)
+		{
+			continue;
+		}
+		for (unsigned long index = 0; index < subMeshNames->Count; index++)
+		{
+			if (_stricmp(names[i], subMeshNames->Names[index].Name) == 0)
+			{
+				NameScrollSubMeshes[i] = index;
+				break;
+			}
+		}
+	}
+}
