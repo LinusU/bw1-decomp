@@ -648,6 +648,24 @@ void SpellSeed::DrawFromSpell()
 	}
 }
 
+uint32_t SpellSeed::ProcessInHand()
+{
+	if (TurnsInHand == 0 && GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus() &&
+	    IsInterfacePowerUpWhenInHand())
+		GetInterfaceStatus()->GetInterface()->StartPowerUpSystem();
+	++TurnsInHand;
+	if (!DrawnInHand && (float)TurnsInHand * GGameInfo::Info.MillisecondsPerGameTurn * 0.001f >
+	                        GSpellSystemInfo::GetInfo()->ActivationDelay)
+	{
+		DrawnInHand = true;
+		if (GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+			GetInterfaceStatus()->GetInterface()->InterfaceActionForceToNormal();
+	}
+	if (ActiveSpell.Get() != NULL && ActiveSpell->ClosedDown)
+		ToBeDeleted(false);
+	return Object::ProcessInHand();
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
