@@ -308,7 +308,12 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 		rec = (char*)ctx + count * 248;
 		GUID* g = (GUID*)(rec + 0xcc);
 		*g = *guid;
+#if defined(BW1_NATIVE)
+		// The record keeps a 4-byte pointer slot before the GUID; natively a pointer is 8 bytes and would overwrite
+		// the GUID's first half. Nothing reads the slot: the GUID is found at its fixed offset.
+#else
 		*(GUID**)(rec + 0xc8) = g;
+#endif
 		Report3D("  Specific device.\n");
 		*(int*)(rec + 0xec) = 1;
 	}
@@ -316,7 +321,11 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 	{
 		Report3D("  Primary device.\n");
 		rec = (char*)ctx + count * 248;
+#if defined(BW1_NATIVE)
+		*(uint32_t*)(rec + 0xc8) = 0;
+#else
 		*(GUID**)(rec + 0xc8) = NULL;
+#endif
 		memset(rec + 0xcc, 0, 16);
 		*(int*)(rec + 0xec) = 0;
 	}
