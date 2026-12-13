@@ -1,10 +1,11 @@
 #ifndef BW1_DECOMP_PATH_CREATOR_INCLUDED_H
 #define BW1_DECOMP_PATH_CREATOR_INCLUDED_H
 
-#include <assert.h> /* For static_assert */
-#include <stdint.h> /* For uint8_t */
-#include <stdlib.h> /* For _MAX_PATH */
-#include <uchar.h>  /* For char16_t */
+#include <assert.h>    /* For static_assert */
+#include <re_common.h> /* For bool32_t */
+#include <stdint.h>    /* For uint8_t */
+#include <stdlib.h>    /* For _MAX_PATH */
+#include <uchar.h>     /* For char16_t */
 
 struct PathCreator
 {
@@ -42,6 +43,8 @@ struct PathCreator
 	void GetCurrentGamePath(char* path);
 	// BW1W120 0078eb20 BW1M119 012a8040
 	void GetAutoSavePath(char* path);
+	// BW1W120 0078ebf0 BW1M119 011ace60
+	static bool32_t CreateDir(char* path);
 	// BW1W120 0078efc0 BW1M119 011a2b10
 	bool CheckAndRecreateSaveGamePaths();
 	// BW1W120 0078ef60 BW1M119 01183640
