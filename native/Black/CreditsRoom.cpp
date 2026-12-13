@@ -525,3 +525,75 @@ bool32_t CreditsRoom::CreditsScrollTextHistoryGet(CallbackData& data)
 	}
 	return true;
 }
+
+void CreditsRoom::Draw()
+{
+	PictureRoomBase::Draw();
+	if (!NameScrollTextsInitialised)
+	{
+		NameScrollTextsInitialised = true;
+		NameScrollTexts[0] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_02);
+		NameScrollTexts[1] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_03);
+		NameScrollTexts[2] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_01);
+		NameScrollTexts[3] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_06);
+		NameScrollTexts[4] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_07);
+		NameScrollTexts[5] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_05);
+		NameScrollTexts[6] = (wchar_t*)HelpTextData::GetTextL(HELP_TEXT_TEMPLE_SCROLLS_04);
+	}
+	NameScrollsUseAlternateAxis = true;
+	DrawNameScrolls(CREDITS_ROOM_NUM_NAME_SCROLLS, CREDITS_ROOM_NAME_SCROLL_FADE, CREDITS_ROOM_NAME_SCROLL_NONE,
+	                NameScrollTexts, NULL, CREDITS_ROOM_NAME_SCROLL_SIZE, CREDITS_ROOM_NAME_SCROLL_WIDTH);
+	NameScrollsUseAlternateAxis = false;
+	if (camera->ZoomProgress > CREDITS_ROOM_ZOOMED_IN)
+	{
+		ScrollTextZoomed = true;
+		switch (CurrentScroll)
+		{
+		case CREDITS_ROOM_SCROLL_CREDITS:
+			MakeCreditsText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_NAVIGATION:
+			MakeNavigationText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_CREATURE:
+			MakeCreatureText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_VILLAGE_LIFE:
+			MakeVillageLifeText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_MIRACLES:
+			MakeMiraclesText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_MISC:
+			MakeMiscText(true);
+			break;
+		case CREDITS_ROOM_SCROLL_HISTORY: {
+			FrontEnd::HistoryDialog->Show();
+			HelpSystem* helpSystem = GGame::g_game->help_system;
+			int         numEntries = helpSystem != NULL ? helpSystem->NumHistoryEntries : 0;
+			if (HistoryPage >= numEntries)
+			{
+				HistoryPage = numEntries - 1;
+			}
+			if (HistoryPage < 0)
+			{
+				HistoryPage = 0;
+			}
+			MakeHistoryText(true);
+			break;
+		}
+		}
+	}
+	else if (ScrollTextZoomed)
+	{
+		MakeCreditsText(false);
+		MakeNavigationText(false);
+		MakeCreatureText(false);
+		MakeVillageLifeText(false);
+		MakeMiraclesText(false);
+		MakeMiscText(false);
+		MakeHistoryText(false);
+		DialogBoxBase::Hide();
+		ScrollTextZoomed = false;
+	}
+}
