@@ -314,6 +314,22 @@ bool32_t SpellSeed::CanCast(const MapCoords& coords, GPlayer* player) const
 	return result;
 }
 
+bool32_t SpellSeed::CanCast(Object* object, GPlayer* player) const
+{
+	bool32_t result = false;
+	if (object->GetPlayer() == player && object->IsSpellSeedReturnPoint())
+	{
+		if (object->IsSpellDispenser())
+			return ValidToApplyToSpellDispenser(player, object) != false;
+		return ValidToApplyToWorshipSite(player, object) != false;
+	}
+	if (object->IsMagicFireBall())
+		return ValidToApplyToMagicFireBall(player, object) != false;
+	if (GetSpellSeedInfo()->CanCastOnObjects && CanCastAtPosition(object->Pos))
+		result = GetMagicInfo()->CanCast(object, GetCreator());
+	return result;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
