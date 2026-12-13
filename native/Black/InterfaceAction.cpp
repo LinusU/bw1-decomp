@@ -1,5 +1,6 @@
 // Native, non-matching implementations of the GInterface action functions that upstream has not decompiled yet.
 #include <Black/CreatureMentalEditor.h>
+#include <Black/DialogBoxBase.h>
 #include <Black/FrontEnd.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
@@ -119,9 +120,30 @@ int GInterface::InterfaceActionProcessFirstGUIFeatures()
 		}
 	}
 
+	SetupBox::Showing = false;
 	if (SetupBox::GetCurrentActiveBox())
 	{
-		BW1_UNIMPLEMENTED("GInterface::InterfaceActionProcessFirstGUIFeatures while a setup box is active");
+		bool wants_mouse = true;
+		if (DialogBoxBase::LastShown != NULL && DialogBoxBase::LastShown->setup_box == SetupBox::GetCurrentActiveBox())
+		{
+			wants_mouse = DialogBoxBase::LastShown->WantsMouseControl();
+		}
+		if (wants_mouse)
+		{
+			SetupThing::MouseCaptured =
+				(LHSys::TheSystem.mouse.Buttons &
+				 (LH_MOUSE_BUTTON_LEFT_DOWN | LH_MOUSE_BUTTON_RIGHT_DOWN | LH_MOUSE_BUTTON_MIDDLE_DOWN)) != 0;
+			if (!FrontEnd::CursorOn)
+			{
+				FrontEnd::SetCursorOn();
+			}
+			SetupBox::Showing = true;
+			return HELP_INTERFACE_RESULT_RESET;
+		}
+		if (FrontEnd::CursorOn)
+		{
+			FrontEnd::SetCursorOff();
+		}
 	}
 
 	if (FrontEnd::CursorOn)
