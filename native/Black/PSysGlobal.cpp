@@ -1,7 +1,12 @@
 // The particle engine's global switches, which upstream has no definitions for yet.
 #include <Black/PSysGlobal.h>
 
+#include <Black/Audio.h>
 #include <Black/Game.h>
+#include <Black/Global.h>
+#include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <Black/Script.h>
 #include <Black/PSysInterface.h>
 #include <Black/PSysUtilityPSys.h>
@@ -138,4 +143,80 @@ void PSysGlobal::AddManaPathSprite(const MapCoords& start, const MapCoords& end,
 		scaled |= (((word >> shift) & 0xff) * scale >> 8) << shift;
 	}
 	psys->AddTarget(NEW(0x34) SpellPointInf(start.GetLHPoint(), MANA_PATH_SPRITE_SPEED, end.GetLHPoint(), scaled));
+}
+
+// Handling food or wood is felt and heard while the player's own hand does it.
+static const float PICKUP_PITCH_PER_FRACTION = 180.0f;
+static const float PICKUP_PITCH_BASE = 60.0f;
+
+static bool IsPickupWood(PSysGlobal::PICKUP_TYPE type)
+{
+	return type == PSysGlobal::PICKUP_TYPE_WOOD;
+}
+
+static IMMERSION_EFFECT_TYPE PickupImmersion(bool wood)
+{
+	return wood ? IMMERSION_EFFECT_TYPE_SPRINKLE_WOOD : IMMERSION_EFFECT_TYPE_SPRINKLE_FOOD;
+}
+
+static uint32_t PickupSample(bool wood)
+{
+	return wood ? LH_SAMPLE_G_PICKUPWOOD : LH_SAMPLE_G_PICKUPFOOD;
+}
+
+// BW1W120 0068f8c0 BW1M119 014184d0
+void PSysGlobal::StartMultiPickup(GInterfaceStatus* status, const MapCoords& pos, PICKUP_TYPE type)
+{
+	if (status != GGame::g_game->MyInterface()->status)
+	{
+		return;
+	}
+	status->GetInterface()->StartImmersion(PickupImmersion(IsPickupWood(type)), IMM_EFFECT_DONT_CHANGE);
+	PSysUtilityPSys::Instance->CreatePickupPSys(type);
+}
+
+// BW1W120 0068f930 BW1M119 01418330
+void PSysGlobal::SetMultiPickUpFraction(GInterfaceStatus* status, PICKUP_TYPE type, float fraction)
+{
+	if (status != GGame::g_game->MyInterface()->status)
+	{
+		return;
+	}
+	uint32_t             sample = PickupSample(IsPickupWood(type));
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME);
+	options.SampleNumber = sample;
+	options.AttachedObject = NULL;
+	options.Positional = true;
+	options.Follow = false;
+	options.XPos = status->ReportedHandPos.x;
+	options.YPos = status->ReportedHandPos.y;
+	options.ZPos = status->ReportedHandPos.z;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+	GGlobal::Global.audio->SampleSetPitch(GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_IN_GAME), 0, sample,
+	                                      (unsigned long)(fraction * PICKUP_PITCH_PER_FRACTION + PICKUP_PITCH_BASE));
+}
+
+// BW1W120 0068fa50 BW1M119 01418240
+void PSysGlobal::StopMultiPickup(GInterfaceStatus* status)
+{
+	if (status != GGame::g_game->MyInterface()->status)
+	{
+		return;
+	}
+	status->GetInterface()->StopImmersion(PickupImmersion(false));
+	status->GetInterface()->StopImmersion(PickupImmersion(true));
+	PSysUtilityPSys::Instance->ResetPickupPSys();
+	GGlobal::Global.audio->StopPlayingSoundEffect(PickupSample(false), 0, AUDIO_SFX_BANK_TYPE_IN_GAME);
+	GGlobal::Global.audio->StopPlayingSoundEffect(PickupSample(true), 0, AUDIO_SFX_BANK_TYPE_IN_GAME);
+}
+
+// BW1W120 0068fae0 BW1M119 01418160
+void PSysGlobal::StartMultiPutdown(GInterfaceStatus* status, RESOURCE_TYPE type, bool poisoned, float scale)
+{
+	if (status != GGame::g_game->MyInterface()->status)
+	{
+		return;
+	}
+	PSysUtilityPSys::Instance->CreatePutdownPSys(type, poisoned, scale);
 }
