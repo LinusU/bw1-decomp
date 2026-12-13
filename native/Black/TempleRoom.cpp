@@ -14,6 +14,7 @@ LHPoint TempleHandUp(0.0f, 1.0f, 0.0f);
 // BW1W120 00e360c8
 LHPoint TempleHandPos;
 
+#include <math.h>
 #include <string.h>
 
 #include <Black/InnerCamera.h>
@@ -619,4 +620,169 @@ long TempleRoom::FindProperTextOffset(unsigned long num_lines, long offset)
 		offset = maxOffset;
 	}
 	return offset;
+}
+
+#define TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH      256
+#define TEMPLE_ROOM_SCROLL_TEXTURE_PIXELS     0x10000
+#define TEMPLE_ROOM_SCROLL_TEXT_LINE_LENGTH   64
+#define TEMPLE_ROOM_SCROLL_TEXT_ASPECT        1.75f
+#define TEMPLE_ROOM_SCROLL_TEXT_AREA_WIDTH    237.0f
+#define TEMPLE_ROOM_SCROLL_TEXT_AREA_HEIGHT   255.0f
+#define TEMPLE_ROOM_SCROLL_TEXT_SHADOW_COLOUR 0xf000
+#define TEMPLE_ROOM_SCROLL_TEXT_COLOUR        0xfff0
+#define TEMPLE_ROOM_SCROLL_TEXT_Z             -0.7f
+#define TEMPLE_ROOM_SCROLL_TEXT_AXIS_X        2
+#define TEMPLE_ROOM_SCROLL_TEXT_AXIS_Y        1
+#define TEMPLE_ROOM_SCROLL_CENTRE             128.0f
+#define TEMPLE_ROOM_SCROLL_MARKUP_GESTURE     0xf8ff
+#define TEMPLE_ROOM_SCROLL_MARKUP_KEY         0xf900
+
+// BW1W120 00e3612c
+static unsigned long ScrollLineCounter;
+// BW1W120 00e06038
+static wchar_t ScrollLine[TEMPLE_ROOM_SCROLL_TEXT_LINE_LENGTH];
+
+// BW1W120 0079a2c0
+static void ResetScrollTexture(LH3DTexture* texture, unsigned long offset);
+// BW1W120 00799df0
+static wchar_t* NextScrollLine(wchar_t* text);
+
+// BW1W120 0079a2c0
+static void ResetScrollTexture(LH3DTexture* texture, unsigned long offset)
+{
+	unsigned long rows = (offset & 0xff) * TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH;
+	uint16_t*     pixels = texture->GetSRamTex()->Lock256x256(false);
+	uint16_t*     destination = pixels;
+	for (unsigned long i = rows; i < TEMPLE_ROOM_SCROLL_TEXTURE_PIXELS; i++)
+	{
+		const uint8_t* source = &ScrollTexturePixels[i * 3];
+		*destination++ = 0xf000 | ((source[0] & 0xf0) << 4) | (source[1] & 0xf0) | (source[2] >> 4);
+	}
+	for (unsigned long i = 0; i < rows; i++)
+	{
+		const uint8_t* source = &ScrollTexturePixels[i * 3];
+		*destination++ = 0xf000 | ((source[0] & 0xf0) << 4) | (source[1] & 0xf0) | (source[2] >> 4);
+	}
+	texture->GetSRamTex()->UnlockLock256x256();
+}
+
+// BW1W120 00799df0
+static wchar_t* NextScrollLine(wchar_t* text)
+{
+	for (int i = 0; i < TEMPLE_ROOM_SCROLL_TEXT_LINE_LENGTH; i++)
+	{
+		if (text[i] != '<')
+		{
+			continue;
+		}
+		if (text[i + 1] == 'E')
+		{
+			wcsncpy(ScrollLine, text, i);
+			return NULL;
+		}
+		if (text[i + 1] == 'N')
+		{
+			wcsncpy(ScrollLine, text, i);
+			ScrollLineCounter++;
+			return &text[i + wcslen(TEMPLE_ROOM_NEW_LINE)];
+		}
+	}
+	return NULL;
+}
+
+// BW1W120 007991c0 BW1M119 015469c0
+unsigned long TempleRoom::FormatTextureForScroll(LH3DTexture* texture, GatheringText* font, wchar_t* text,
+                                                 unsigned long offset, SubmeshName* sub_mesh)
+{
+	unsigned long lineOffset = offset / ScrollLineHeight;
+	ResetScrollTexture(texture, offset);
+	uint16_t* pixels = texture->GetSRamTex()->Lock256x256(false);
+	ScrollLineCounter = 0;
+	LH3DTech::g_current_matrix = &LH3DTech::g_world_to_clipping;
+	LHMatrix matrix;
+	float    widthScale = 0.0f;
+	float    heightScale = 0.0f;
+	if (sub_mesh != NULL)
+	{
+		matrix = sub_mesh->Transform;
+		LHPoint high = sub_mesh->BoxMax;
+		LHPoint low = sub_mesh->BoxMin;
+		LHPoint worldHigh(high.x * matrix._11 + high.y * matrix._21 + high.z * matrix._31 + matrix._41,
+		                  high.x * matrix._12 + high.y * matrix._22 + high.z * matrix._32 + matrix._42,
+		                  high.x * matrix._13 + high.y * matrix._23 + high.z * matrix._33 + matrix._43);
+		LHPoint worldLow(low.x * matrix._11 + low.y * matrix._21 + low.z * matrix._31 + matrix._41,
+		                 low.x * matrix._12 + low.y * matrix._22 + low.z * matrix._32 + matrix._42,
+		                 low.x * matrix._13 + low.y * matrix._23 + low.z * matrix._33 + matrix._43);
+		matrix._41 = (worldHigh.x + worldLow.x) * 0.5f;
+		matrix._42 = (worldHigh.y + worldLow.y) * 0.5f;
+		matrix._43 = (worldHigh.z + worldLow.z) * 0.5f;
+		LHMatrix normalised = sub_mesh->Transform;
+		normalised.NormaliseMatrixOnly();
+		LHMatrix inverse;
+		inverse.SetInverse(normalised);
+		float highY = worldHigh.x * inverse._12 + worldHigh.y * inverse._22 + worldHigh.z * inverse._32 + inverse._42;
+		float highZ = worldHigh.x * inverse._13 + worldHigh.y * inverse._23 + worldHigh.z * inverse._33 + inverse._43;
+		float lowY = worldLow.x * inverse._12 + worldLow.y * inverse._22 + worldLow.z * inverse._32 + inverse._42;
+		float lowZ = worldLow.x * inverse._13 + worldLow.y * inverse._23 + worldLow.z * inverse._33 + inverse._43;
+		matrix._21 = -matrix._21;
+		matrix._22 = -matrix._22;
+		matrix._23 = -matrix._23;
+		matrix._31 = -matrix._31;
+		matrix._32 = -matrix._32;
+		matrix._33 = -matrix._33;
+		widthScale = fabsf(highZ - lowZ) / (TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH * TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH /
+		                                    TEMPLE_ROOM_SCROLL_TEXT_AREA_WIDTH);
+		heightScale = fabsf(highY - lowY) / (TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH * TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH /
+		                                     TEMPLE_ROOM_SCROLL_TEXT_AREA_HEIGHT);
+	}
+	float    row = 0.0f;
+	wchar_t* next = text;
+	memset(ScrollLine, 0, sizeof(ScrollLine));
+	while ((next = NextScrollLine(next)) != NULL)
+	{
+		float lineHeight = (float)ScrollLineHeight;
+		if (ScrollLine[0] == TEMPLE_ROOM_SCROLL_MARKUP_GESTURE || ScrollLine[0] == TEMPLE_ROOM_SCROLL_MARKUP_KEY)
+		{
+			if (ScrollLineCounter > lineOffset)
+			{
+				row += 1.0f;
+			}
+			memset(ScrollLine, 0, sizeof(ScrollLine));
+			continue;
+		}
+		float width = font->GetStringWidth(ScrollLine, wcslen(ScrollLine), lineHeight) * TEMPLE_ROOM_SCROLL_TEXT_ASPECT;
+		float left = (TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH - width) * 0.5f;
+		if (ScrollLineCounter > lineOffset)
+		{
+			float y = lineHeight * row - (float)(offset % ScrollLineHeight);
+			if (sub_mesh == NULL)
+			{
+				font->DrawText2Texture(pixels, TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH, ScrollLine, wcslen(ScrollLine),
+				                       left + 1.0f, y + 1.0f, lineHeight, TEMPLE_ROOM_SCROLL_TEXT_ASPECT,
+				                       TEMPLE_ROOM_SCROLL_TEXT_SHADOW_COLOUR);
+				font->DrawText2Texture(pixels, TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH, ScrollLine, wcslen(ScrollLine), left,
+				                       y, lineHeight, TEMPLE_ROOM_SCROLL_TEXT_ASPECT, TEMPLE_ROOM_SCROLL_TEXT_COLOUR);
+			}
+			else if (-lineHeight <= y && y <= TEMPLE_ROOM_SCROLL_TEXTURE_WIDTH)
+			{
+				float     aspect = widthScale * TEMPLE_ROOM_SCROLL_TEXT_ASPECT / heightScale;
+				float     top = (y - TEMPLE_ROOM_SCROLL_CENTRE) * heightScale;
+				float     leftOffset = left - TEMPLE_ROOM_SCROLL_CENTRE;
+				LH3DColor shadow(0, 0, 0, 0xff);
+				LH3DColor colour(0xff, 0xff, 0xff, 0xff);
+				font->DrawTextRawOriented(matrix, TEMPLE_ROOM_SCROLL_TEXT_AXIS_X, TEMPLE_ROOM_SCROLL_TEXT_AXIS_Y,
+				                          ScrollLine, wcslen(ScrollLine), (leftOffset + 1.0f) * widthScale,
+				                          top + heightScale, TEMPLE_ROOM_SCROLL_TEXT_Z, lineHeight * heightScale,
+				                          aspect, &shadow, true, NULL);
+				font->DrawTextRawOriented(matrix, TEMPLE_ROOM_SCROLL_TEXT_AXIS_X, TEMPLE_ROOM_SCROLL_TEXT_AXIS_Y,
+				                          ScrollLine, wcslen(ScrollLine), leftOffset * widthScale, top,
+				                          TEMPLE_ROOM_SCROLL_TEXT_Z, lineHeight * heightScale, aspect, &colour, true,
+				                          NULL);
+			}
+			row += 1.0f;
+		}
+		memset(ScrollLine, 0, sizeof(ScrollLine));
+	}
+	texture->GetSRamTex()->UnlockLock256x256();
+	return ScrollLineCounter * ScrollLineHeight;
 }
