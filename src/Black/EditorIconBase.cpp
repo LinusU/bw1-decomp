@@ -4,8 +4,9 @@
 
 #include <Lionhead/LH3DLib/development/LH3DDivers.h> /* For BackgroundBox */
 #include <Lionhead/LH3DLib/development/LH3DText.h>   /* For GatheringText, CHAR2WCHAR */
-#include <Lionhead/LHLib/ver5.0/LHSystem.h>          /* For LHSys::TheSystem */
-#include <Lionhead/LHLib/ver5.0/LHWin.h>             /* For NEW */
+#include <Lionhead/LH3DLib/development/LHRegionInline.h>
+#include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For LHSys::TheSystem */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>    /* For NEW */
 
 #include "EditorIconBase.h"
 
@@ -154,11 +155,11 @@ void EditorIconBase::DrawBubbleBox(LHRegion* region, LH3DColor* color)
 void EditorIconBase::DrawOutlineBox(LHRegion* region, LH3DColor* color)
 {
 	LHRegion box = *region;
-	box.end.x = box.start.x + region->Width();
-	box.end.y = box.start.y + EDITOR_ICON_OUTLINE_WIDTH;
+	box.SetWidth(region->Width());
+	box.SetHeight(EDITOR_ICON_OUTLINE_WIDTH);
 	DrawBox(&box, color, LH3D_COLOR_OPAQUE, false);
-	box.end.x = box.start.x + EDITOR_ICON_OUTLINE_WIDTH;
-	box.end.y = box.start.y + region->Height();
+	box.SetWidth(EDITOR_ICON_OUTLINE_WIDTH);
+	box.SetHeight(region->Height());
 	DrawBox(&box, color, LH3D_COLOR_OPAQUE, false);
 	box.Set(region->X2(), region->Y1(), EDITOR_ICON_OUTLINE_WIDTH, region->Height());
 	DrawBox(&box, color, LH3D_COLOR_OPAQUE, false);

@@ -41,6 +41,12 @@ struct LHRegion
 	long Width() const { return X2() - X1() + 1; }
 	// BW1W120 inlined BW1M119 01344950
 	long Height() const { return Y2() - Y1() + 1; }
+	// Inliner IL size: <= 40
+	// BW1W120 inlined BW1M119 012baf00
+	void SetWidth(unsigned long width);
+	// Inliner IL size: <= 40
+	// BW1W120 inlined BW1M119 012baec0
+	void SetHeight(unsigned long height);
 	// BW1W120 inlined BW1M119 013e81c0
 	void Set(long x, long y, unsigned long width, unsigned long height)
 	{
