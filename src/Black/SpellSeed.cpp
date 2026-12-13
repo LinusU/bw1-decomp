@@ -344,6 +344,14 @@ bool32_t SpellSeed::ValidToApplyToMagicFireBall(GPlayer* player, Object* object)
 	return false;
 }
 
+bool32_t SpellSeed::ApplyToMagicFireBall(GPlayer* player, Object* object)
+{
+	if (!ValidToApplyToMagicFireBall(player, object))
+		return false;
+	MagicFireBall* fireBall = dynamic_cast<MagicFireBall*>(object);
+	return fireBall->DeleteAndPutIntoSpellSeed(this) != false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
