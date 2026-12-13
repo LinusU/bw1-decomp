@@ -21,6 +21,7 @@
 
 #include <Black/Creature.h>
 #include <Black/Creature3D.h>
+#include <Black/CreatureAttitudeToCreature.h>
 #include <Black/CreatureMental.h>
 #include <Black/CreaturePhysical.h>
 #include <Black/Landscape.h>
@@ -28,11 +29,21 @@
 #include <Black/Player.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
+#include <chlasm/HelpTextEnums.h>
+#include <Black/MagicEffectInfo.h>
+#include <Black/MagicInfo.h>
 
 extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 #define CREATURE_ROOM_SCROLL_TEXT_LENGTH 0x2000
 
+#define CREATURE_ROOM_PERCENT_FORMAT       L"%i%%"
+#define CREATURE_ROOM_PERCENT_TEXT_LENGTH  16
+#define CREATURE_ROOM_FULL_PERCENT         100.0f
+#define CREATURE_ROOM_FIRST_ACTION         1
+#define CREATURE_ROOM_LAST_ACTION          5
+#define CREATURE_ROOM_NO_DESIRE            NUM_CREATURE_DESIRES
 #define CREATURE_ROOM_ICON_TEXTURE_PATH    ".\\data\\Textures\\icons.raw"
 #define CREATURE_ROOM_ICON_PATH_FORMAT     "data\\citadel\\icons\\%s"
 #define CREATURE_ROOM_ICON_TEXTURE_FLAGS   (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
@@ -329,4 +340,205 @@ void CreatureRoom::UpdateBeltsAndMedals()
 			SpellSeeds[seed]->SetAutoUpdate(false);
 		}
 	}
+}
+
+static void FormatScrollView(CreatureRoomScrollView& view, bool32_t use_scroll_submesh)
+{
+	view.NumLines = TempleRoom::FormatTextureForScroll(view.Texture, TempleRoom::ScrollFont, view.Text, view.Offset,
+	                                                   use_scroll_submesh ? view.SubMesh : NULL);
+	LH3DTexture* texture = view.Material->texture;
+	uint32_t     textureType = texture->GetType();
+	if (textureType == LH3D_TEXTURE_TYPE_NAMED || textureType == LH3D_TEXTURE_TYPE_SYSTEM_MEMORY)
+	{
+		texture->ReloadPending = true;
+	}
+}
+
+void CreatureRoom::MakeCreatureScrollText(int param_1)
+{
+	CreatureRoomScrollView& view = ScrollViews[CREATURE_ROOM_SCROLL_VIEW_CREATURE];
+	ClearText(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_TITLE, 0);
+	AddNewLine(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NAME, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_AGE, 0);
+	AddNewLine(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_HEALTH, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_ALIGNMENT, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_ENERGY, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_STRENGTH, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_FATNESS, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_EXHAUSTION, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_DEHYDRATION, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_WARMTH, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_ILLNESS, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_SPELLS_RECEIVED, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_AMOUNTOFPOO, 0);
+	AddNewLine(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFPEOPLEKILLED, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFANIMALSKILLED, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFCREATURESKILLED, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFBATTLESFOUGHT, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFBATTLESWON, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFPOOS, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_CREATURE_SCROLL_NUMBEROFMUSHROOMSEATEN, 0);
+	EndText(view.Text);
+	FormatScrollView(view, param_1);
+}
+
+void CreatureRoom::MakeActionsLearntScrollText(int param_1)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL)
+	{
+		return;
+	}
+	CreatureRoomScrollView& view = ScrollViews[CREATURE_ROOM_SCROLL_VIEW_FIGHT];
+	ClearText(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_ACTIONS_LEARNT_SCROLL_TITLE, 0);
+	AddNewLine(view.Text);
+	for (unsigned long action = CREATURE_ROOM_FIRST_ACTION; action <= CREATURE_ROOM_LAST_ACTION; action++)
+	{
+		bool32_t known = creature->mind->ActionsKnownAbout.KnowsAction(CREATURE_ACTION_LEARNING_TYPE_NORMAL, action);
+		AddText(view.Text,
+		        known ? HELP_TEXT_CREATURE_LESSON_LEARN_NORMAL_ACTION_01 + action
+		              : HELP_TEXT_CREATURE_LESSON_HASNT_LEARN_NORMAL_ACTION_01 + action,
+		        0);
+		AddNewLine(view.Text);
+	}
+	EndText(view.Text);
+	FormatScrollView(view, param_1);
+}
+
+void CreatureRoom::MakePersonalityScrollText(int param_1)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL)
+	{
+		return;
+	}
+	CreatureRoomScrollView& view = ScrollViews[CREATURE_ROOM_SCROLL_VIEW_LIKES];
+	CreatureMental*         mind = creature->mind;
+	ClearText(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_LIKES_SCROLL_TITLE, 0);
+	AddNewLine(view.Text);
+	if (mind->desires.IsActivated(CREATURE_DESIRE_HUNGER))
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_GREEDY, 0);
+	}
+	if (mind->desires.IsActivated(CREATURE_DESIRE_TIREDNESS))
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_LETHARGIC, 0);
+	}
+	float compassion = mind->desires.Levels[CREATURE_DESIRE_COMPASSION];
+	float anger = mind->desires.Levels[CREATURE_DESIRE_ANGER];
+	if (mind->desires.IsActivated(CREATURE_DESIRE_ANGER) && compassion < anger)
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_ANGRY, 0);
+	}
+	if (mind->desires.IsActivated(CREATURE_DESIRE_COMPASSION) && anger < compassion)
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_COMPASSIONATE, 0);
+	}
+	if (mind->desires.IsActivated(CREATURE_DESIRE_FEAR))
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_TERRIFIED, 0);
+	}
+	if (mind->desires.IsActivated(CREATURE_DESIRE_TO_PLAY))
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_PLAYFUL, 0);
+	}
+	AddNewLine(view.Text);
+	if (creature->physical->NumGameTicksAlive != 0 &&
+	    (double)mind->AttitudeToPlayer.TicksSinceInteraction / creature->physical->NumGameTicksAlive > 0.0)
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_ATTITUDE_TO_PLAYER, 0);
+	}
+	AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_HOW_MUCH_ATTENTION_PLAYER_HAS_GIVEN_ME, 0);
+	if (mind->AttitudeToPlayer.PerceivedPlayerDesires.GetDominantDesire(creature) < CREATURE_ROOM_NO_DESIRE)
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_PERCEIVED_PLAYER_DESIRE, 0);
+	}
+	AddNewLine(view.Text);
+	unsigned long index = 0;
+	for (LHLinkedNode<CreatureAttitudeToCreature*>* node = mind->AttitudesToCreatures.GetStart(); node != NULL;
+	     node = node->next.Get())
+	{
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_ATTITUDE_TO_CREATURE_START, index);
+		AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_ATTITUDE_TO_CREATURE_END, index);
+		if (node->payload->HowMuchAttentionPaidToMe > 0.0f)
+		{
+			AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_ATTITUDE_TO_CREATURE_HOW_WELL_I_KNOW_HIM, index);
+		}
+		index++;
+	}
+	AddNewLine(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_BELIEFS_ABOUT_CREATURES, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_BELIEFS_ABOUT_CITADELS, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_BELIEFS_ABOUT_FLOCKS, 0);
+	AddText(view.Text, HELP_TEXT_ROOM_PERSONALITY_BELIEFS_ABOUT_FORESTS, 0);
+	FormatScrollView(view, param_1);
+}
+
+void CreatureRoom::MakeMagicScrollText(int param_1)
+{
+	CreatureRoomScrollView& view = ScrollViews[CREATURE_ROOM_SCROLL_VIEW_MAGIC];
+	MagicLearnt = 0.0f;
+	ClearText(view.Text);
+	AddText(view.Text, HELP_TEXT_ROOM_MAGIC_SCROLL_TITLE, 0);
+	AddNewLine(view.Text);
+	for (int seed = 0; seed < CREATURE_ROOM_NUM_SPELL_SEEDS; seed++)
+	{
+		SpellSeedTypes[seed] = CREATURE_ROOM_NO_SPELL_SEED;
+		SpellSeedProgress[seed] = 0.0f;
+	}
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature != NULL)
+	{
+		for (unsigned long type = 1; type < MAGIC_TYPE_LAST; type++)
+		{
+			if (!creature->mind->ActionsKnownAbout.KnowsAction(CREATURE_ACTION_LEARNING_TYPE_MAGIC, type))
+			{
+				continue;
+			}
+			float ratio = (float)creature->mind->learning.NumTimesMagicActionSeen[type] /
+			              creature->NumTimesMagicActionMustBeSeenBeforeItIsLearnt(type);
+			if (ratio > 1.0f)
+			{
+				ratio = 1.0f;
+			}
+			float   percent = ratio * CREATURE_ROOM_FULL_PERCENT;
+			wchar_t percentText[CREATURE_ROOM_PERCENT_TEXT_LENGTH];
+			UNICODE_sprintf(percentText, CREATURE_ROOM_PERCENT_FORMAT, (int)percent);
+			unsigned long learntHelpText = GMagicEffectInfo::Infos[type].LearntHelpText;
+			if (learntHelpText == 0)
+			{
+				continue;
+			}
+			AddText(view.Text, learntHelpText, 0);
+			AddRawText(view.Text, percentText);
+			AddNewLine(view.Text);
+			MagicLearnt += percent;
+			if (percent > SpellSeedProgress[CREATURE_ROOM_NUM_SPELL_SEEDS - 1])
+			{
+				SpellSeedProgress[CREATURE_ROOM_NUM_SPELL_SEEDS - 1] = percent;
+				SpellSeedTypes[CREATURE_ROOM_NUM_SPELL_SEEDS - 1] = GMagicInfo::Infos[type]->SpellSeedType;
+				for (int rank = CREATURE_ROOM_NUM_SPELL_SEEDS - 1; rank > 0; rank--)
+				{
+					if (SpellSeedProgress[rank] > SpellSeedProgress[rank - 1])
+					{
+						float progress = SpellSeedProgress[rank];
+						int   seedType = SpellSeedTypes[rank];
+						SpellSeedProgress[rank] = SpellSeedProgress[rank - 1];
+						SpellSeedTypes[rank] = SpellSeedTypes[rank - 1];
+						SpellSeedProgress[rank - 1] = progress;
+						SpellSeedTypes[rank - 1] = seedType;
+					}
+				}
+			}
+		}
+	}
+	EndText(view.Text);
+	FormatScrollView(view, param_1);
+	MagicLearnt /= MAGIC_TYPE_LAST;
 }
