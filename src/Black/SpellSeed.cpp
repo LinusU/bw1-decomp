@@ -30,6 +30,11 @@ void SpellSeed::ClearSpellIconLink()
 	Icon.Clear();
 }
 
+bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
+{
+	return coords.IsLand() != false;
+}
+
 void SpellSeed::InsertMapObject() {}
 
 void SpellSeed::RemoveMapObject() {}
