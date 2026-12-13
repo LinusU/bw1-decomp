@@ -64,9 +64,17 @@ struct TempleChallenge
 
 	// BW1W120 00781210 BW1M119 011be570
 	TempleChallenge(GameOSFile& file);
+	// BW1W120 00781230 BW1M119 011be4a0
+	TempleChallenge(uint16_t id, char* script_name, unsigned long help_text, float success, float alignment,
+	                const LHPoint& position, const LHPoint& focus, unsigned long num_values, void** values,
+	                VMType* types);
 
 	// Non-virtual methods
 
+	// BW1W120 007812a0 BW1M119 011be1e0
+	void SetupValues(char* script_name, unsigned long help_text, float alignment, float success,
+	                 const LHPoint& position, const LHPoint& focus, unsigned long num_values, void** values,
+	                 VMType* types);
 	// BW1W120 00781460 BW1M119 011be010
 	void StartScript(int set_camera);
 	// BW1W120 007817a0 BW1M119 011bd0c0
@@ -137,6 +145,16 @@ public:
 	static void DestroyPictureTextures();
 	// BW1W120 00784510 BW1M119 011b5740
 	static void FindTextureFilenameLoResWithPath(char* path, unsigned long index);
+	// BW1W120 00784450 BW1M119 011b5810
+	static void FindTextureFilenameHiResWithPath(char* path, unsigned long index);
+	// BW1W120 00784570 BW1M119 inlined
+	static LH3DMaterial* FindPictureAndUV(unsigned long index, float& u0, float& v0, float& u1, float& v1);
+	// BW1W120 00784640 BW1M119 011b5690
+	static void MakeHiResPicture(unsigned long index);
+	// BW1W120 00784690 BW1M119 011b55c0
+	static void FindScreenShot(unsigned long index);
+	// BW1W120 00784100 BW1M119 011b5c00
+	static void MakeScrollText(int use_scroll_submesh);
 	// BW1W120 007821f0 BW1M119 011bc4a0
 	static void ChallengePicturesSet(CallbackData& data, unsigned long index);
 	// BW1W120 00782260 BW1M119 011bc1a0
@@ -196,8 +214,6 @@ public:
 	void UpdateChallenge(SnapShotData& data, unsigned long count, void** values, VMType* types, int take_picture);
 	// BW1W120 00784c70 BW1M119 011b4a70
 	void ChallengeSave(GameOSFile& file);
-	// BW1W120 00784100 BW1M119 011b5c00
-	void MakeScrollText(int offset);
 };
 
 #endif /* BW1_DECOMP_CHALLENGE_ROOM_INCLUDED_H */
