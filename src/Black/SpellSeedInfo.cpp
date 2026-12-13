@@ -133,6 +133,11 @@ GESTURE_TYPE GSpellSeedInfo::GetFirstGestureForMagicType(MAGIC_TYPE magic_type, 
 	return GESTURE_TYPE_NONE;
 }
 
+const char* GSpellSeedInfo::GetInfoText() const
+{
+	return DebugString;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
