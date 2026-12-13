@@ -1128,6 +1128,11 @@ const GSpellSeedInfo* OneOffSpellSeed::GetSeedInfo() const
 	return &GSpellSeedInfo::GetInfo()[SeedType];
 }
 
+GMagicInfo* OneOffSpellSeed::GetMagicInfo() const
+{
+	return GetSeedInfo()->GetMagicInfoFromPULevel(PowerUp);
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
