@@ -34,6 +34,8 @@ NewCollideDescriptor::~NewCollideDescriptor()
 	array = NULL;
 }
 
+#if defined(BW1_NATIVE)
+#else
 void NewCollideDescriptor::Init(Game3DObject* obj)
 {
 	count = 0;
@@ -132,3 +134,4 @@ MapCell* NewCollideDescriptor::GetNext()
 
 	return NULL;
 }
+#endif
