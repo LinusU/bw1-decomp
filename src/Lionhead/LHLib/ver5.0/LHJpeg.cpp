@@ -31,3 +31,18 @@ bool LHJpeg::SetImageHeader(unsigned long width, unsigned long height)
 	jpeg_set_defaults(&Compressor);
 	return false;
 }
+
+bool LHJpeg::Compress()
+{
+	jpeg_start_compress(&Compressor, true);
+	JDIMENSION rowStride = Compressor.image_width * LH_JPEG_RGB_COMPONENTS;
+	while (Compressor.next_scanline < Compressor.image_height)
+	{
+		JSAMPROW row = &SourceBuffer[Compressor.next_scanline * rowStride];
+		jpeg_write_scanlines(&Compressor, &row, 1);
+	}
+	jpeg_finish_compress(&Compressor);
+	jpeg_destroy_compress(&Compressor);
+	fclose(OutputFile);
+	return false;
+}
