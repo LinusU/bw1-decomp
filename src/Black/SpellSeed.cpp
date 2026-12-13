@@ -35,6 +35,15 @@ bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoo
 	return coords.IsLand() != false;
 }
 
+WorshipSite* SpellSeed::GetWorshipSite()
+{
+	if (Icon.Get() != NULL)
+	{
+		return Icon->GetWorshipSite();
+	}
+	return NULL;
+}
+
 void SpellSeed::InsertMapObject() {}
 
 void SpellSeed::RemoveMapObject() {}
