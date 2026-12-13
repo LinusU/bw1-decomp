@@ -352,6 +352,26 @@ bool32_t SpellSeed::ApplyToMagicFireBall(GPlayer* player, Object* object)
 	return fireBall->DeleteAndPutIntoSpellSeed(this) != false;
 }
 
+bool32_t SpellSeed::ValidToApplyToWorshipSite(GPlayer* player, Object* object) const
+{
+	if (!object->IsSpellSeedReturnPoint())
+		return false;
+	WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object);
+	WorshipSite*  site;
+	if (totem)
+		site = totem->Site.Get();
+	else
+	{
+		SpellIcon* icon = dynamic_cast<SpellIcon*>(object);
+		if (!icon)
+			return false;
+		site = icon->GetWorshipSite();
+	}
+	if (site && site->GetSpellIconFromSpellSeedInfo(GetSpellSeedInfo()))
+		return true;
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
