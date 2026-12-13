@@ -14,6 +14,7 @@
 #include <Black/CitadelHeart.h>
 #include <Black/Creature.h>
 #include <Black/Game.h>
+#include <Black/Game3DObject.h>
 #include <Black/GameInfo.h>
 #include <Black/Global.h>
 #include <Black/HelpSystem.h>
@@ -22,8 +23,10 @@
 #include <Black/Player.h>
 #include <Black/Rand.h>
 #include <Black/Town.h>
+#include <Black/Villager.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DSky.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
 
 // BW1W120 00980188 BW1M119 01699580
 extern const float DestroyBuildingGuidanceFraction = 0.4f;
@@ -287,6 +290,69 @@ void GGuidance::HelpSpritesLowOnFood(Town& town, float strength)
 void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
 {
 	BW1_UNIMPLEMENTED("help sprites warning that a town is low on wood");
+}
+
+// The guidance sound that every help sprites message waits on, and the one for villagers that are being killed.
+#define GUIDANCE_SFX_TYPE_HELP_SPRITES   ((GGuidance::GUIDANCE_SFX_TYPE)8)
+#define GUIDANCE_SFX_TYPE_KILLING_PEOPLE ((GGuidance::GUIDANCE_SFX_TYPE)0x18)
+#define GUIDANCE_SFX_TYPE_SPOKEN_ONLY    ((GGuidance::GUIDANCE_SFX_TYPE)0x1f)
+#define HELP_SET_CATEGORY_HELP_SPRITES   HELP_SET_CATEGORY_8
+#define GUIDANCE_SFX_TYPE_COUNT          0x21
+#define HELP_SPRITES_SAMPLE_COUNT        0x22
+
+// Picks one of the samples that the help sprites have for what they are saying.
+// BW1W120 0071d300 BW1M119 01514c60
+uint32_t GHelpSpritesGuidance::GetRandomSample() const
+{
+	const uint32_t* samples = (const uint32_t*)field_0x10;
+	uint32_t        count = 0;
+	while (count < HELP_SPRITES_SAMPLE_COUNT && samples[count] != 0)
+	{
+		count++;
+	}
+	if (count == HELP_SPRITES_SAMPLE_COUNT)
+	{
+		count--;
+	}
+	return samples[GRand::LocalRand(count)];
+}
+
+// Shows what the help sprites say, and notes when they last spoke of it.
+// BW1W120 0071d270 BW1M119 01514d30
+void GGuidance::HelpSpiritSay(unsigned long text, GUIDANCE_SFX_TYPE sfx)
+{
+	if (sfx == GUIDANCE_SFX_TYPE_SPOKEN_ONLY)
+	{
+		GGame::g_game->help_system->RunMessage(text, text, "MultiHelpJustTalkWithNoText");
+	}
+	else
+	{
+		GGame::g_game->help_system->RunMessage(text, text, "MultiHelpJustTalkWithText");
+	}
+	GGame::g_game->help_system->TriggerCategory(HELP_SET_CATEGORY_HELP_SPRITES);
+	if ((int)sfx < GUIDANCE_SFX_TYPE_COUNT)
+	{
+		field_0xc[sfx] = GGame::g_game->GetGameTurn();
+	}
+	field_0xc[GUIDANCE_SFX_TYPE_HELP_SPRITES] = GGame::g_game->GetGameTurn();
+}
+
+// Whether it is time for the help sprites to say something of this kind.
+// BW1W120 0071aff0 BW1M119 inlined
+static bool32_t HelpSpritesPlayNow(GGuidance& guidance, GGuidance::GUIDANCE_SFX_TYPE type)
+{
+	return guidance.PlayNow(GUIDANCE_SFX_TYPE_HELP_SPRITES) && guidance.PlayNow(type);
+}
+
+// The help sprites speak up when a villager that is on screen has been killed.
+// BW1W120 0071ce70 BW1M119 01515960
+void GGuidance::HelpSpritesKillingPeople(Villager& villager)
+{
+	if (HelpSpritesPlayNow(*this, GUIDANCE_SFX_TYPE_KILLING_PEOPLE) && IsObjectOnScreen(villager.Game3dObject))
+	{
+		HelpSpiritSay(GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_KILLING_PEOPLE].GetRandomSample(),
+		              GUIDANCE_SFX_TYPE_KILLING_PEOPLE);
+	}
 }
 
 // How much of the smoothed alignment change survives each game turn.
