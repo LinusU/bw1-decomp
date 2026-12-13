@@ -1312,3 +1312,9 @@ void Living::ToBeDeleted(int delete_now)
 	}
 	reaction_done_when.Head.Set(NULL);
 }
+
+// BW1W120 005eca20 BW1M119 0138a1b0
+float Living::CalculateDesireChangeByDistance(float distance, float max_distance)
+{
+	return GUtils::GetDistanceModifier(distance, max_distance);
+}
