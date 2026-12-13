@@ -46,3 +46,9 @@ bool LHJpeg::Compress()
 	fclose(OutputFile);
 	return false;
 }
+
+bool LHJpeg::SetSourceBuffer(char* buffer)
+{
+	SourceBuffer = (JSAMPLE*)buffer;
+	return false;
+}
