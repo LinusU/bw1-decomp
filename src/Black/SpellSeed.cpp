@@ -781,6 +781,40 @@ uint32_t SpellSeed::ProcessFromSpell()
 	return true;
 }
 
+uint32_t SpellSeed::ApplyToWorshipSite(GPlayer* player, Object* object)
+{
+	if (ValidToApplyToWorshipSite(player, object))
+	{
+		WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object);
+		if (totem)
+		{
+			if (totem->Site.Get())
+				return ApplyToWorshipSite(totem->Site.Get());
+		}
+		else
+		{
+			SpellIcon* icon = dynamic_cast<SpellIcon*>(object);
+			if (icon)
+			{
+				bool         different = icon->seed_info.Get() != GetSpellSeedInfo();
+				WorshipSite* site = icon->GetWorshipSite();
+				if (site)
+					site->AddToChantStore(ChantStore);
+				SetChantStore(0.0f);
+				ToBeDeleted(false);
+				GInterfaceStatus* status = GetInterfaceStatus();
+				status->ValidateHands();
+				WorshipSpellIcon* worshipIcon = icon->GetWorshipSpellIcon();
+				if (different && icon->GetPlayer() == GetPlayer() && worshipIcon &&
+				    worshipIcon->ValidForPutFullyChargedPowerUpSeedInHand(status) == true)
+					worshipIcon->PutFullyChargedPowerUpSeedInHand(status);
+				return GAME_RETURNS_RESOURCE_TAKEN;
+			}
+		}
+	}
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
