@@ -6,6 +6,7 @@
 GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
 #include <Black/Game.h>
+#include <Black/GameOSFile.h>
 #include <Black/SpellSeedGraphic.h>
 
 #include <Black/PSysInterface.h>
@@ -57,3 +58,29 @@ void SpellSeedGraphic::ProcessSpellSeedGraphics()
 
 // BW1W120 00725fe0 BW1M119 010179f0
 void SpellIcon::UpdateChargingData() {}
+
+// BW1W120 00727a00 BW1M119 01529310
+bool32_t SpellIcon::Load(GameOSFile& file)
+{
+	if (!MultiMapFixed::Load(file))
+	{
+		return false;
+	}
+	file.ReadInfo((const GBaseInfo**)&seed_info);
+	file.ReadIt(SpellCoords);
+	file.ReadIt(SpecularColor);
+	return true;
+}
+
+// BW1W120 00727940 BW1M119 01529440
+bool32_t SpellIcon::Save(GameOSFile& file)
+{
+	if (!MultiMapFixed::Save(file))
+	{
+		return false;
+	}
+	file.WriteInfo((const GBaseInfo*)seed_info.Get());
+	file.WriteIt(SpellCoords);
+	file.WriteIt(SpecularColor);
+	return true;
+}
