@@ -66,6 +66,16 @@ SpecialVillager::SpecialVillager(const MapCoords& coords, const GVillagerInfo* v
 	SetAge(age);
 }
 
+// BW1W120 0071f170 BW1M119 0114f530
+SpecialVillager::~SpecialVillager()
+{
+	GSpecialVillagerInfo* info = GetSpecialInfo();
+	if (info != NULL)
+	{
+		info->field_0x5c--;
+	}
+}
+
 // BW1W120 0071f1a0 BW1M119 0114f3c0
 SpecialVillager* SpecialVillager::Create(const MapCoords& coords, const GVillagerInfo* villager_info, uint32_t age,
                                          bool32_t skeleton, GSpecialVillagerInfo* info)
