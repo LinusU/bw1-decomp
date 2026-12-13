@@ -166,23 +166,22 @@ void CreatureSelect::ChooseCreatureType(long creature_type)
 {
 	switch (Target)
 	{
-	case CREATURE_SELECT_TARGET_NEW: {
-		short z = GGame::g_game->MyInterfaceStatus()->Pos.CellZ;
-		short x = GGame::g_game->MyInterfaceStatus()->Pos.CellX;
-		GGame::g_game->SetPacket(PACKET_TYPE_SET_CREATURE, x, z, creature_type);
-	}
-	break;
-	case CREATURE_SELECT_TARGET_OTHER: {
-		short z = GGame::g_game->MyInterfaceStatus()->Pos.CellZ;
-		short x = GGame::g_game->MyInterfaceStatus()->Pos.CellX;
-		GGame::g_game->SetPacket(PACKET_TYPE_SET_OTHER_CREATURE, x, z, creature_type);
-	}
-	break;
+	case CREATURE_SELECT_TARGET_NEW:
+		GGame::g_game->SetPacket(PACKET_TYPE_SET_CREATURE,
+		                         (short)GGame::g_game->MyInterfaceStatus()->GetHandCollide().MapX(),
+		                         (short)GGame::g_game->MyInterfaceStatus()->GetHandCollide().MapZ(), creature_type);
+		Terminate();
+		return;
+	case CREATURE_SELECT_TARGET_OTHER:
+		GGame::g_game->SetPacket(PACKET_TYPE_SET_OTHER_CREATURE,
+		                         (short)GGame::g_game->MyInterfaceStatus()->GetHandCollide().MapX(),
+		                         (short)GGame::g_game->MyInterfaceStatus()->GetHandCollide().MapZ(), creature_type);
+		Terminate();
+		return;
 	case CREATURE_SELECT_TARGET_CONVERT:
 		Terminate();
 		return;
 	default:
 		return;
 	}
-	Terminate();
 }
