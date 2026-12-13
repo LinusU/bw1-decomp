@@ -19,6 +19,8 @@ namespace
 {
 const float METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
 const float UNIT_SCALE = 1.0f;
+const float GATE_TOTEM_HOLD_LOWERING_MULTIPLIER = 0.7f;
+const float SINGING_STONE_HOLD_LOWERING_MULTIPLIER = 0.4f;
 const float NO_ROTATION = 0.0f;
 
 // The one 3D object that every base is drawn with, whichever mesh it is given.
@@ -338,4 +340,36 @@ PHYSICS_CONSTANTS_TYPE MobileStatic::GetPhysicsConstantsType()
 		return PHYSICS_CONSTANTS_TYPE_SKITTLE;
 	}
 	return PHYSICS_CONSTANTS_TYPE_ROCK;
+}
+
+// BW1W120 006091b0 BW1M119 01099370
+HOLD_TYPE MobileStatic::GetHoldType()
+{
+	if (IsGateTotemOrWeepingStone(info) || IsSingingStone(info))
+	{
+		return HOLD_TYPE_SIDE;
+	}
+	if (IsToy(NULL))
+	{
+		MESH_LIST mesh = info->GetMesh();
+		if (mesh == MSH_O_TOY_CUDDLY || mesh == MSH_O_TOY_SKITTLE)
+		{
+			return HOLD_TYPE_SIDE;
+		}
+	}
+	return HOLD_TYPE_ABOVE;
+}
+
+// BW1W120 00609230 BW1M119 01099460
+float MobileStatic::GetHoldLoweringMultiplier()
+{
+	if (IsGateTotemOrWeepingStone(info))
+	{
+		return GATE_TOTEM_HOLD_LOWERING_MULTIPLIER;
+	}
+	if (IsSingingStone(info))
+	{
+		return SINGING_STONE_HOLD_LOWERING_MULTIPLIER;
+	}
+	return Object::GetHoldLoweringMultiplier();
 }
