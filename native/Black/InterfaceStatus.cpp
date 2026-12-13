@@ -519,3 +519,16 @@ void GInterfaceStatus::ResolveLoad()
 {
 	guidance->Init(*this);
 }
+
+// BW1W120 005dbb00 BW1M119 01376e00
+void GInterfaceStatus::ToBeDeleted(int delete_now)
+{
+	Reaction::RemoveAllReactionsInitiatedByObject(this);
+	if (LeashStatus != NULL)
+	{
+		LeashStatus->ToBeDeleted(0);
+		LeashStatus = NULL;
+	}
+	GameThingWithPos::ToBeDeleted(delete_now);
+	iface = NULL;
+}
