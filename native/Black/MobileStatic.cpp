@@ -6,6 +6,7 @@
 #include <Black/AnimatedStatic.h>
 #include <Black/AnimatedStaticInfo.h>
 #include <Black/Bonfire.h>
+#include <Black/Game.h>
 #include <Black/Game3DObject.h>
 #include <Black/GameReturns.h>
 #include <Black/Landscape.h> /* For GoolooGooloo */
