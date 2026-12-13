@@ -17,6 +17,13 @@ void JustMapXZ::Init(const MapCoords& coords)
 	z = coords.CellZ;
 }
 
+// BW1W120 005e1900 BW1M119 011085d0
+void JustWholeMapXZ::Init(const MapCoords& coords)
+{
+	x = coords.x;
+	z = coords.z;
+}
+
 // BW1W120 005e1920 BW1M119 01108550
 void JustMapXZ::Init(MapCell* cell)
 {
