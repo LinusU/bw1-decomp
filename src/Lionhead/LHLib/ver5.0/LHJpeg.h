@@ -1,6 +1,13 @@
 #ifndef BW1_DECOMP_LH_JPEG_INCLUDED_H
 #define BW1_DECOMP_LH_JPEG_INCLUDED_H
 
+#if defined(BW1_NATIVE)
+#include <stdio.h>
+
+struct jpeg_compress_struct;
+struct jpeg_error_mgr;
+#endif
+
 class LHJpeg
 {
 public:
@@ -17,6 +24,14 @@ public:
 	bool Compress();
 	// BW1W120 008985b0 BW1M119 01172150 (LHCombined Release)
 	bool SetSourceBuffer(char* buffer);
+
+#if defined(BW1_NATIVE)
+private:
+	jpeg_compress_struct* cinfo;
+	jpeg_error_mgr*       jerr;
+	char*                 SourceBuffer;
+	FILE*                 File;
+#endif
 };
 
 #endif /* BW1_DECOMP_LH_JPEG_INCLUDED_H */
