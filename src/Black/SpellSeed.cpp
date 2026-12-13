@@ -65,6 +65,13 @@ void SpellSeed::SetToZero()
 	StoredAge = 0.0f;
 }
 
+void SpellSeed::SetSpell(Spell* spell)
+{
+	ActiveSpell.Set(spell);
+	if (spell != NULL)
+		HasBeenCast = true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
