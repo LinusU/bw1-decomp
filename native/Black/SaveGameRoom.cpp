@@ -10,9 +10,15 @@
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>
-#include <Lionhead/LHFile/ver3.0/LHReleasedOSFile.h>
+#include <Lionhead/LH3DLib/development/ScriptedScreenShot.h>
+#include <Lionhead/LHLib/ver5.0/LHWin.h>
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
 
+#include <Black/ChallengeRoom.h>
 #include <Black/Game.h>
+#include <Black/GameOSFile.h>
+#include <Black/HelpText.h>
+#include <Black/PathCreator.h>
 #include <Black/Temple.h>
 #include <Black/alexmfc.h>
 
@@ -31,6 +37,9 @@
 #define SAVE_GAME_ROOM_HI_RES_PICTURE_HEIGHT    128
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_WIDTH     128
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_HEIGHT    64
+#define SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT    "%s\\%i"
+#define SAVE_GAME_ROOM_FIRST_LAND_SLOT          SAVE_GAME_ROOM_VORTEX_SLOT
+#define SAVE_GAME_ROOM_LAST_LAND_SLOT           18
 #define SAVE_GAME_ROOM_PATH_FORMAT              "%s\\%s"
 #define SAVE_GAME_ROOM_TEMPORARY_PICTURE        "save_game_picture_temporary.raw"
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT    "save_game_picture_lores_%i.raw"
@@ -517,4 +526,55 @@ void SaveGameRoom::CopyTemporarySavePictureToProperSavePicture(unsigned long ind
 	{
 		loRes->Release();
 	}
+}
+
+void SaveGameRoom::InstantSaveGame(long slot)
+{
+	ScriptedScreenShot::Shot shot;
+	shot.FullScreen = NULL;
+	shot.Thumbnail = CITADEL_ENTRY_SCREEN_SHOT_THUMBNAIL;
+	shot.Half = 0;
+	FindTextureFilenameTemporaryWithPath(shot.PictureTexture);
+	FindTextureFilenameTemporaryWithPath(shot.ThumbnailTexture);
+	ScriptedScreenShot::Request(&shot, false, NULL, NULL);
+	CurrentSlot = slot;
+	double  landNumber = GGame::g_game->LandNumber;
+	wchar_t slotName[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH];
+	UNICODE_sprintf(slotName, HelpTextDataBase::HelpTextDatabase.GetHelpText(SlotNames[slot]), landNumber);
+	wcscpy(SaveGameName, slotName);
+	char savePath[MAX_PATH];
+	char path[MAX_PATH];
+	GGame::g_game->path_creator.GetSaveGamePath(savePath);
+	sprintf(path, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, savePath, static_cast<int>(slot));
+	PathCreator::CreateDir(path);
+	if (slot >= SAVE_GAME_ROOM_FIRST_LAND_SLOT && slot <= SAVE_GAME_ROOM_LAST_LAND_SLOT)
+	{
+		char landPath[MAX_PATH];
+		sprintf(landPath, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, path, static_cast<int>(GGame::g_game->LandNumber));
+		strcpy(path, landPath);
+		PathCreator::CreateDir(path);
+		CurrentSaveGame = NEW(2794) TempleSaveGame(slot + GGame::g_game->LandNumber * SAVE_GAME_ROOM_SLOTS_PER_LAND);
+	}
+	else
+	{
+		CurrentSaveGame = NEW(2798) TempleSaveGame(slot);
+	}
+	wcscpy(CurrentSaveGame->Name, SaveGameName);
+	char currentGamePath[MAX_PATH];
+	GGame::g_game->path_creator.GetCurrentGamePath(currentGamePath);
+	ChallengeRoom::CopyChallengeFiles(currentGamePath, path);
+	CopyTemporarySavePictureToProperSavePicture(slot);
+	DestroyPictureTextures();
+	InitPictureTextures();
+	if (HiResPictureIndex == slot)
+	{
+		MakeHiResPicture(slot);
+	}
+	CurrentSaveGame->UpdateDateAndTime();
+	SaveGameInfo(path, CurrentSaveGame);
+	char saveFile[MAX_PATH];
+	sprintf(saveFile, SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT, path, static_cast<int>(slot));
+	GameOSFile::SaveAllGame(saveFile);
+	delete CurrentSaveGame;
+	CurrentSaveGame = NULL;
 }
