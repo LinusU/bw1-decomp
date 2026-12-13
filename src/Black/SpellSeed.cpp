@@ -125,6 +125,13 @@ SpellSeed* SpellSeed::Create(const MapCoords& coords, const GSpellSeedInfo* seed
 	return seed;
 }
 
+void SpellSeed::ToBeDeleted(bool32_t delete_now)
+{
+	ClearSpellIconLink();
+	ClearSpellLink();
+	Object::ToBeDeleted(delete_now);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
