@@ -1,4 +1,5 @@
 // Native implementation of the town totem statue that upstream has not decompiled yet.
+#include <Black/GameOSFile.h>
 #include <Black/TotemStatue.h>
 
 #include <Black/Audio.h>
@@ -305,4 +306,41 @@ void TotemStatue::Draw()
 	LH3DIsland::GetColorAndSpecularWithFog(&statue->matrix.GetPos(), &statue->color, &statue->specular);
 	statue->AddForDrawing(this);
 	LH3DObject::g_b_last_on_screen |= on_screen;
+}
+
+// BW1W120 00738700 BW1M119 0154dab0
+bool32_t TotemStatue::Save(GameOSFile& file)
+{
+	if (!MultiMapFixed::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr((GameThing*)town_centre.Get());
+	file.WriteIt(WorshipSpeed);
+	file.WriteIt(field_0x84);
+	file.WriteIt(WorshipSpeed2);
+	return true;
+}
+
+// BW1W120 00738800 BW1M119 0154d8f0
+bool32_t TotemStatue::Load(GameOSFile& file)
+{
+	if (!MultiMapFixed::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr((GameThing**)&town_centre);
+	file.ReadIt(WorshipSpeed);
+	zoomer.SetPosition(WorshipSpeed);
+	file.ReadIt(field_0x84);
+	file.ReadIt(WorshipSpeed2);
+	Game3dObject = NULL;
+	return true;
+}
+
+// BW1W120 00738940 BW1M119 0154d880
+void TotemStatue::ResolveLoad()
+{
+	Object::ResolveLoad();
+	SetPlayersCreature();
 }
