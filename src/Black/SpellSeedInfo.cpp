@@ -138,6 +138,16 @@ const char* GSpellSeedInfo::GetInfoText() const
 	return DebugString;
 }
 
+SPELL_SEED_TYPE GSpellSeedInfo::GetInfoFromText(char* text)
+{
+	for (uint32_t i = 0; i < SPELL_SEED_TYPE_LAST; ++i)
+	{
+		if (_stricmp(text, Infos[i].GetInfoText()) == 0)
+			return (SPELL_SEED_TYPE)i;
+	}
+	return SPELL_SEED_TYPE_LAST;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
