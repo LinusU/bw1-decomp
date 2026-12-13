@@ -159,6 +159,11 @@ GPlayer* SpellSeed::GetPlayer() const
 	return NULL;
 }
 
+GInterfaceStatus* SpellSeed::GetInterfaceStatus()
+{
+	return Status.Get();
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
