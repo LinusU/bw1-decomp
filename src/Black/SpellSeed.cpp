@@ -169,6 +169,11 @@ PARTICLE_TYPE SpellSeed::GetInHandParticleType() const
 	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp)->InHandParticleType;
 }
 
+bool SpellSeed::IsG3DObjectDrawnInHand()
+{
+	return GetMagicInfo()->DrawInHand == true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
