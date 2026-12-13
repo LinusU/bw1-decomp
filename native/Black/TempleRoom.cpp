@@ -54,7 +54,8 @@ unsigned long TempleRoom::ToolTipText = 0xe77;
 // BW1W120 00e36140
 KEYALIGN TempleRoom::ToolTipAlign;
 
-#define TEMPLE_ROOM_NAME_SIZE 0x20
+#define TEMPLE_ROOM_NAME_SIZE         0x20
+#define TEMPLE_ROOM_HELD_DOUBLE_CLICK 2
 
 InnerRoom::InnerRoom()
 {
@@ -544,6 +545,9 @@ void TempleRoom::UpdateMouse(LHCoord coord, INTERFACE_MESSAGE_TYPES message)
 			held = 0;
 			MouseState = TEMPLE_ROOM_MOUSE_IDLE;
 			break;
+		case INTERFACE_MESSAGE_TYPES_MOVE_BUTTON_DOUBLE_CLICK:
+			held = TEMPLE_ROOM_HELD_DOUBLE_CLICK;
+			break;
 		default:
 			break;
 		}
@@ -790,23 +794,23 @@ unsigned long TempleRoom::FormatTextureForScroll(LH3DTexture* texture, Gathering
 	return ScrollLineCounter * ScrollLineHeight;
 }
 
-#define TEMPLE_ROOM_NAME_SCROLL_PULSE_SPEED     0.006135923f
-#define TEMPLE_ROOM_NAME_SCROLL_PULSE_AMPLITUDE 24.0
-#define TEMPLE_ROOM_NAME_SCROLL_PULSE_BASE      230.0
-#define TEMPLE_ROOM_NAME_SCROLL_PULSE_MASK      0x3ff
-#define TEMPLE_ROOM_NAME_SCROLL_ALPHA_DIVISOR   4
-#define TEMPLE_ROOM_NAME_SCROLL_TEXT_SIZE       2.1f
-#define TEMPLE_ROOM_NAME_SCROLL_TEXT_SCALE      0.8f
-#define TEMPLE_ROOM_NAME_SCROLL_WIDTH_SCALE     0.8f
-#define TEMPLE_ROOM_NAME_SCROLL_SHADOW_OFFSET   0.21f
-#define TEMPLE_ROOM_NAME_SCROLL_SHADOW_Z        -0.4f
-#define TEMPLE_ROOM_NAME_SCROLL_TEXT_Z          -0.6f
-#define TEMPLE_ROOM_NAME_SCROLL_AXIS_X          1
+#define TEMPLE_ROOM_NAME_SCROLL_PULSE_SPEED      0.006135923f
+#define TEMPLE_ROOM_NAME_SCROLL_PULSE_AMPLITUDE  24.0
+#define TEMPLE_ROOM_NAME_SCROLL_PULSE_BASE       230.0
+#define TEMPLE_ROOM_NAME_SCROLL_PULSE_MASK       0x3ff
+#define TEMPLE_ROOM_NAME_SCROLL_ALPHA_DIVISOR    4
+#define TEMPLE_ROOM_NAME_SCROLL_TEXT_SIZE        2.1f
+#define TEMPLE_ROOM_NAME_SCROLL_TEXT_SCALE       0.8f
+#define TEMPLE_ROOM_NAME_SCROLL_WIDTH_SCALE      0.8f
+#define TEMPLE_ROOM_NAME_SCROLL_SHADOW_OFFSET    0.21f
+#define TEMPLE_ROOM_NAME_SCROLL_SHADOW_Z         -0.4f
+#define TEMPLE_ROOM_NAME_SCROLL_TEXT_Z           -0.6f
+#define TEMPLE_ROOM_NAME_SCROLL_AXIS_X           1
 #define TEMPLE_ROOM_NAME_SCROLL_ALTERNATE_AXIS_X 0
-#define TEMPLE_ROOM_NAME_SCROLL_AXIS_Y          2
-#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_RED     0xc8
-#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_GREEN   0xc8
-#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_BLUE    0x32
+#define TEMPLE_ROOM_NAME_SCROLL_AXIS_Y           2
+#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_RED      0xc8
+#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_GREEN    0xc8
+#define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_BLUE     0x32
 
 // BW1W120 00798430 BW1M119 015483d0
 void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t** names, unsigned long (*colours)[3],
@@ -820,7 +824,7 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 		subMeshNames = reinterpret_cast<SubmeshNameData*>(mesh->GetNameData());
 	}
 	LH3DMaterial::g_list_render_func = LH3DMaterial::g_list_render_func_global_alpha;
-	int     axisX = NameScrollsUseAlternateAxis ? TEMPLE_ROOM_NAME_SCROLL_ALTERNATE_AXIS_X : TEMPLE_ROOM_NAME_SCROLL_AXIS_X;
+	int axisX = NameScrollsUseAlternateAxis ? TEMPLE_ROOM_NAME_SCROLL_ALTERNATE_AXIS_X : TEMPLE_ROOM_NAME_SCROLL_AXIS_X;
 	uint8_t pulse = (uint8_t)(int)(sin((float)(GetTickCount() & TEMPLE_ROOM_NAME_SCROLL_PULSE_MASK) *
 	                                   TEMPLE_ROOM_NAME_SCROLL_PULSE_SPEED) *
 	                                   TEMPLE_ROOM_NAME_SCROLL_PULSE_AMPLITUDE +
@@ -856,8 +860,8 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 			float     x = width * -0.5f;
 			float     y = size * -0.5f;
 			LH3DColor shadow(0, 0, 0, alpha);
-			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
-			                          wcslen(name), x, y - param_6 * TEMPLE_ROOM_NAME_SCROLL_SHADOW_OFFSET,
+			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name, wcslen(name), x,
+			                          y - param_6 * TEMPLE_ROOM_NAME_SCROLL_SHADOW_OFFSET,
 			                          TEMPLE_ROOM_NAME_SCROLL_SHADOW_Z, size, scale, &shadow, true, NULL);
 			LH3DColor colour(TEMPLE_ROOM_NAME_SCROLL_DEFAULT_RED, TEMPLE_ROOM_NAME_SCROLL_DEFAULT_GREEN,
 			                 TEMPLE_ROOM_NAME_SCROLL_DEFAULT_BLUE, alpha);
@@ -869,9 +873,8 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 			{
 				colour = LH3DColor((uint8_t)colours[i][0], (uint8_t)colours[i][1], (uint8_t)colours[i][2], alpha);
 			}
-			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
-			                          wcslen(name), x, y, TEMPLE_ROOM_NAME_SCROLL_TEXT_Z, size, scale, &colour, true,
-			                          NULL);
+			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name, wcslen(name), x, y,
+			                          TEMPLE_ROOM_NAME_SCROLL_TEXT_Z, size, scale, &colour, true, NULL);
 		}
 	}
 	LH3DMaterial::g_list_render_func = LH3DMaterial::g_list_render_func_normal;
