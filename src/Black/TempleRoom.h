@@ -263,7 +263,11 @@ public:
 	// BW1W120 00798870 BW1M119 01548280
 	TempleRoom(const char* name);
 	// BW1W120 007989a0 BW1M119 01548160
+#if defined(BW1_NATIVE)
+	virtual ~TempleRoom();
+#else
 	~TempleRoom();
+#endif
 
 	// Non-virtual methods
 
