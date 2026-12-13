@@ -3,7 +3,10 @@
 #include <Lionhead/LH3DLib/development/LH3DObjectHair.h>
 #include <Lionhead/LHFile/ver3.0/LHFile.h> /* For class LHFile */
 
+#include <string.h> /* For memcpy */
+
 #include <Black/HairGroup.h>
+#include <Lionhead/LH3DLib/development/LH3DLevelOfDetail.h> /* For LH3DLevelOfDetail::g_b_use_hair */
 
 // BW1W120 00848340 BW1M119 0104db10
 void LH3DObjectHair::Init(long param_2, HairGroup** param_3)
@@ -108,5 +111,47 @@ void LH3DObjectHair::Draw() const
 	for (long i = 0; i < HairCount; i++)
 	{
 		hairs[i]->Draw();
+	}
+}
+
+// BW1W120 00848350 BW1M119 01146950
+void LH3DObjectHair::Update(LH3DMesh* mesh, float param_2, float param_3, LH3DMaterial* material)
+{
+	for (long i = 0; i < HairCount; i++)
+	{
+		hairs[i]->Update(mesh, param_2, param_3, material);
+	}
+}
+
+// BW1W120 00847c90 BW1M119 inlined
+void HairGroup::Update(LH3DMesh* mesh, float param_2, float param_3, LH3DMaterial* material)
+{
+	field_0x70 = (uint32_t)(uintptr_t)mesh;
+	memcpy(&field_0x68, &param_3, sizeof(field_0x68));
+	field_0x78 = (uint32_t)(uintptr_t)material;
+	if (field_0x0)
+	{
+		for (int i = 0; i < HairCount; i++)
+		{
+			hairs[i].Update(param_3);
+		}
+	}
+}
+
+// BW1W120 008467c0 BW1M119 inlined
+void LH3DHair::Update(float param_1)
+{
+	if (LH3DLevelOfDetail::g_b_use_hair)
+	{
+		BW1_UNIMPLEMENTED("hair strand simulation");
+	}
+}
+
+// BW1W120 00847060 BW1M119 inlined
+void LH3DHair::Draw()
+{
+	if (LH3DLevelOfDetail::g_b_use_hair)
+	{
+		BW1_UNIMPLEMENTED("hair strand drawing");
 	}
 }

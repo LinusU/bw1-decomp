@@ -7,6 +7,8 @@
 // Forward Declares
 
 struct LH3DHair;
+struct LH3DMaterial;
+struct LH3DMesh;
 class LHFile;
 
 struct HairGroup
@@ -39,6 +41,10 @@ struct HairGroup
 	void ReadBinary(LHFile* file);
 	// BW1W120 00847ce0 BW1M119 inlined (LHCombined Release)
 	void Draw();
+#if defined(BW1_NATIVE)
+	// BW1W120 00847c90 BW1M119 inlined (LHCombined Release)
+	void Update(LH3DMesh* mesh, float param_2, float param_3, LH3DMaterial* material);
+#endif
 	// BW1W120 00848040 BW1M119 011399c0 (LHCombined Release)
 	void WriteBinary(LHFile* file);
 };

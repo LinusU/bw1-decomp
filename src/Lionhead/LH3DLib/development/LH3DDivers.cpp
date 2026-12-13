@@ -334,7 +334,12 @@ bool32_t                 LH3DLevelOfDetail::g_b_use_day_and_night = true;
 bool32_t                 LH3DLevelOfDetail::g_b_use_creature_foot_print = true;
 bool32_t                 LH3DLevelOfDetail::g_b_draw_dynamic_shadow = true;
 bool32_t                 LH3DLevelOfDetail::g_b_use_liquid_particle = true;
+#if defined(BW1_NATIVE)
+// The hair strand simulation and drawing are not ported yet, so creatures render without hair.
+bool32_t                 LH3DLevelOfDetail::g_b_use_hair = false;
+#else
 bool32_t                 LH3DLevelOfDetail::g_b_use_hair = true;
+#endif
 bool32_t                 LH3DLevelOfDetail::g_b_objects_cast_shadow = true;
 bool32_t                 LH3DLevelOfDetail::g_b_dynamic_lighting_on_objects = true;
 float                    LH3DLevelOfDetail::g_water_tilling = 1.0f;
