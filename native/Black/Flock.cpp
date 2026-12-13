@@ -348,3 +348,13 @@ void Flock::DeleteDependancys()
 		citadel_heart = NULL;
 	}
 }
+
+// BW1W120 00530140 BW1M119 010e9710
+void Flock::DeleteAllLivingInFlock()
+{
+	Members.Current = Members.First;
+	while (Members.Current != NULL && Members.Current->Data != NULL)
+	{
+		Members.Current->Data->ToBeDeleted(false);
+	}
+}
