@@ -238,6 +238,11 @@ float SpellSeed::AddToChantStore(float amount)
 	return SetChantStore(chants + amount);
 }
 
+float SpellSeed::SetChantStore(float chants)
+{
+	return InitialChants = ChantStore = chants;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
