@@ -11,6 +11,7 @@
 #include <Black/PSysInterface.h>
 #include <Black/PSysUtilityPSys.h>
 #include <Black/SpellPointInf.h>
+#include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LHVideoPlayer.h>
 
@@ -82,6 +83,14 @@ bool32_t PSysGlobal::FadeMeshEdges = false;
 bool32_t PSysGlobal::ChainSharpJoints = false;
 // BW1W120 00d4ec1c
 bool32_t PSysGlobal::ChainUseUpVector = false;
+
+#define CAMERA_SHAKE_MILLISECONDS_PER_SECOND 1000.0f
+
+// BW1W120 0068f400 BW1M119 01418cd0
+void PSysGlobal::StartCameraShake(LHPoint pos, float radius, float amplitude, float duration)
+{
+	LH3DCameraChecker::Create(radius, pos, amplitude, (long)(duration * CAMERA_SHAKE_MILLISECONDS_PER_SECOND), false);
+}
 
 // BW1W120 0068f450 BW1M119 01418b70
 void PSysGlobal::StartAVISequence(SCRIPT_AVI_SEQUENCE sequence)
