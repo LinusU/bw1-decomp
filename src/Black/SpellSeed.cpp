@@ -1183,6 +1183,13 @@ SpellSeed* OneOffSpellSeed::CreateSpellIntoHand(GInterfaceStatus* status, SPELL_
 	return NULL;
 }
 
+void OneOffSpellSeed::GetSpellGraphicPos(LHMatrix* matrix, float* scale)
+{
+	matrix->Set(Game3dObject->matrix);
+	Game3dObject->matrix.TransformPoint(matrix->GetPos(), Game3dObject->GetMesh()->GetBoundingBox().centre);
+	*scale = Game3dObject->scale * ONE_OFF_SPELL_SEED_GRAPHIC_SCALE;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
