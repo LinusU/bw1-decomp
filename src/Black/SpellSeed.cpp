@@ -42,6 +42,11 @@ float SpellSeed::GetHoldRadius()
 	return seedInfo->HoldRadius * GetScale();
 }
 
+float SpellSeed::GetHoldYRotate()
+{
+	return ((const GSpellSeedInfo*)info)->HoldYRotate;
+}
+
 bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
 {
 	return coords.IsLand() != false;
