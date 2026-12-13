@@ -1,4 +1,5 @@
 // Native implementation of the storage pit construction that upstream has not decompiled yet.
+#include <Black/GameOSFile.h>
 #include <Black/StoragePit.h>
 
 #include <Black/Game3DObject.h>
@@ -283,4 +284,28 @@ void StoragePit::SetPoisonedResource(RESOURCE_TYPE type, int poisoned)
 void StoragePit::SetPoisoned(bool32_t poisoned)
 {
 	SetPoisonedResource(RESOURCE_TYPE_FOOD, poisoned);
+}
+
+// BW1W120 007338d0 BW1M119 01159ba0
+bool32_t StoragePit::Save(GameOSFile& file)
+{
+	if (!Abode::Save(file))
+	{
+		return false;
+	}
+	file.WritePtrArray((GameThing**)FoodPiles, MAX_FOOD_PILES);
+	file.WritePtrArray((GameThing**)WoodPiles, MAX_WOOD_PILES);
+	return true;
+}
+
+// BW1W120 00733920 BW1M119 01159b00
+bool32_t StoragePit::Load(GameOSFile& file)
+{
+	if (!Abode::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtrArray((GameThing**)FoodPiles);
+	file.ReadPtrArray((GameThing**)WoodPiles);
+	return true;
 }
