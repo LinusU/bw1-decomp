@@ -244,6 +244,11 @@ float SpellStormAndTornado::Get2DRadius()
 	return GetSpellMagnitude();
 }
 
+uint32_t SpellStormAndTornado::GetSaveType()
+{
+	return GAME_THING_TYPE_SPELL_STORM_AND_TORNADO;
+}
+
 char* SpellStormAndTornado::GetDebugText()
 {
 	return "SpellStormAndTornado:";
