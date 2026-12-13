@@ -9,6 +9,9 @@
 #include <Black/PileWood.h>
 #include <Black/Pot.h>
 #include <Black/PotInfo.h>
+#include <Black/Player.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/Rand.h>
 #include <Black/Town.h>
 #include <Black/TownDesireFlags.h>
 
@@ -378,4 +381,34 @@ int StoragePit::CalulateAmountOverMaximum(RESOURCE_TYPE type)
 		return GetResource(type) - MAX_WOOD_PILES * GPotInfo::GetInfo()[POT_INFO_WOOD_PILE_1].MaxResource;
 	}
 	return GetResource(type) - GPotInfo::GetInfo()[POT_INFO_STORAGE_PIT_FOOD_PILE].MaxResource;
+}
+
+// BW1W120 00733810 BW1M119 0115a360
+bool32_t StoragePit::DoCreatureMimicAfterAddingResource(RESOURCE_TYPE type, GInterfaceStatus& status)
+{
+	if (MultiMapFixed::DoCreatureMimicAfterAddingResource(type, status))
+	{
+		return true;
+	}
+	DETECTED_PLAYER_ACTION action;
+	bool                   fromOwnStore = status.MultiPickupPlayer == status.GetPlayer();
+	if (type == RESOURCE_TYPE_FOOD)
+	{
+		if (fromOwnStore)
+		{
+			action = DETECTED_PLAYER_ACTION_PUT_FOOD_IN_STORAGE_PIT;
+		}
+		else
+		{
+			action = GAME_RAND(688, 2) != 0 ? DETECTED_PLAYER_ACTION_STEAL_FOOD_FROM_STORAGE_PIT
+			                                : DETECTED_PLAYER_ACTION_STEAL_FOOD_FROM_FARM;
+		}
+	}
+	else
+	{
+		action = fromOwnStore ? DETECTED_PLAYER_ACTION_PUT_WOOD_IN_STORAGE_PIT
+		                      : DETECTED_PLAYER_ACTION_STEAL_WOOD_FROM_STORAGE_PIT;
+	}
+	status.GetPlayer()->ConsiderMakingCreatureMimicPlayer(&status, action, this, MAGIC_TYPE_NONE);
+	return true;
 }
