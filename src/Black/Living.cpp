@@ -7,6 +7,9 @@
 #include "LandscapeConstants.h" /* For LandscapeExtent */
 #include "DataPath.h"
 #include "GameOSFile.h" /* For class GameOSFile */
+#ifdef BW1_NATIVE
+#include "ScriptedCamera.h" /* For ScriptedCamera::Create */
+#endif
 
 const uint32_t NumTurnsToDieOver = 600;
 const int16_t  NumTurnsDowned = 300;
@@ -48,6 +51,9 @@ bool32_t DataPath::Load(GameOSFile& file)
 		file.ReadIt(Frame);
 		file.ReadIt(FramesPerTurn);
 		file.ReadIt(field_0x2c);
+#ifdef BW1_NATIVE
+		scripted_camera = ScriptedCamera::Create(TrackNo);
+#endif
 		return true;
 	}
 	return false;
