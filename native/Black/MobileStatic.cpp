@@ -6,6 +6,7 @@
 #include <Black/Bonfire.h>
 #include <Black/Game3DObject.h>
 #include <Black/MobileStaticInfo.h>
+#include <Black/PhysicsObject.h>
 #include <Black/Rock.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DJustFootPrint.h>
@@ -238,4 +239,78 @@ void GBaseOnly::ReleaseAll()
 		ReleaseBase(base);
 		base = following;
 	}
+}
+
+// BW1W120 00609130 BW1M119 inlined
+static bool IsGateTotemOrWeepingStone(const GObjectInfo* info)
+{
+	long type = static_cast<const GMobileStaticInfo*>(info) - GMobileStaticInfo::Infos;
+	return (type >= MOBILE_STATIC_INFO_GATE_TOTEM_APE && type <= MOBILE_STATIC_INFO_GATE_TOTEM_TIGER) ||
+	       type == MOBILE_STATIC_INFO_WEEPING_STONE || type == MOBILE_STATIC_INFO_WEEPING_STONE_REWARD;
+}
+
+// BW1W120 00609180 BW1M119 inlined
+static bool IsSingingStone(const GObjectInfo* info)
+{
+	return static_cast<const GMobileStaticInfo*>(info) - GMobileStaticInfo::Infos == MOBILE_STATIC_INFO_SINGING_STONE_1;
+}
+
+// BW1W120 006090b0 BW1M119 013c7310
+bool MobileStatic::InteractsWithPhysicsObjects()
+{
+	if (IsToy(NULL) || IsGateTotemOrWeepingStone(info) || IsFence() || IsSingingStone(info))
+	{
+		return true;
+	}
+	MOBILE_STATIC_INFO baseOnlyType = static_cast<const GMobileStaticInfo*>(info)->BaseOnlyType;
+	if (baseOnlyType == MOBILE_STATIC_INFO_ROCK || baseOnlyType == MOBILE_STATIC_INFO_IDOL)
+	{
+		return true;
+	}
+	return MultiMapFixed::InteractsWithPhysicsObjects();
+}
+
+// BW1W120 00608fc0 BW1M119 013c7680
+void MobileStatic::ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage)
+{
+	if (IsFence() && !(Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE))
+	{
+		Object* hitBy = physics_object->GetGameObjectWhoHitMe();
+		if (hitBy != NULL && hitBy->IsResourceStore(RESOURCE_TYPE_WOOD))
+		{
+			hitBy->DeleteObjectAndTakeResource(this, physics_object->status);
+		}
+	}
+}
+
+// BW1W120 00609270 BW1M119 013c6c20
+PHYSICS_CONSTANTS_TYPE MobileStatic::GetPhysicsConstantsType()
+{
+	if (IsGateTotemOrWeepingStone(info) || IsSingingStone(info) ||
+	    static_cast<const GMobileStaticInfo*>(info)->BaseOnlyType == MOBILE_STATIC_INFO_ROCK)
+	{
+		return PHYSICS_CONSTANTS_TYPE_ROCK;
+	}
+	if (IsFence())
+	{
+		return PHYSICS_CONSTANTS_TYPE_FENCE;
+	}
+	if (!IsToy(NULL))
+	{
+		return Object::GetPhysicsConstantsType();
+	}
+	switch (info->GetMesh())
+	{
+	case MSH_O_TOY_BALL:
+		return PHYSICS_CONSTANTS_TYPE_TOY_BALL;
+	case MSH_O_TOY_BOWLING_BALL:
+		return PHYSICS_CONSTANTS_TYPE_BOWLING_BALL;
+	case MSH_O_TOY_CUDDLY:
+		return PHYSICS_CONSTANTS_TYPE_TOY_CUDDLY;
+	case MSH_O_TOY_DIE:
+		return PHYSICS_CONSTANTS_TYPE_TOY_DIE;
+	case MSH_O_TOY_SKITTLE:
+		return PHYSICS_CONSTANTS_TYPE_SKITTLE;
+	}
+	return PHYSICS_CONSTANTS_TYPE_ROCK;
 }
