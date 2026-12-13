@@ -1249,6 +1249,14 @@ uint32_t OneOffSpellSeed::SaveObject(LHOSFile& file, const MapCoords* origin)
 	return saved;
 }
 
+uint32_t OneOffSpellSeed::GetOverwritePickUpToolTip()
+{
+	GMagicInfo* magic = GetMagicInfo();
+	if (magic != NULL)
+		return magic->GetMagicEffectInfo()->PowerUpHelpText;
+	return GSpellSeedInfo::GetInfo()[SeedType].PickUpHelpText;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
