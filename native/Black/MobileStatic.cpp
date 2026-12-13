@@ -3,8 +3,12 @@
 
 #include <chlasm/AllMeshes.h> /* For MSH_B_*_FENCE */
 
+#include <Black/AnimatedStatic.h>
+#include <Black/AnimatedStaticInfo.h>
 #include <Black/Bonfire.h>
 #include <Black/Game3DObject.h>
+#include <Black/GameReturns.h>
+#include <Black/Landscape.h> /* For GoolooGooloo */
 #include <Black/MobileStaticInfo.h>
 #include <Black/PhysicsObject.h>
 #include <Black/Rock.h>
@@ -372,4 +376,69 @@ float MobileStatic::GetHoldLoweringMultiplier()
 		return SINGING_STONE_HOLD_LOWERING_MULTIPLIER;
 	}
 	return Object::GetHoldLoweringMultiplier();
+}
+
+namespace
+{
+// Gate stones are the mobile statics whose base-only type is the ape gate totem; they are put on a gate stone plinth.
+bool IsGateStone(const GObjectInfo* info)
+{
+	return static_cast<const GMobileStaticInfo*>(info)->BaseOnlyType == MOBILE_STATIC_INFO_GATE_TOTEM_APE;
+}
+
+bool IsGateStonePlinth(const AnimatedStatic* target)
+{
+	return static_cast<const GAnimatedStaticInfo*>(target->info) - GAnimatedStaticInfo::Infos ==
+	       ANIMATED_STATIC_INFO_GATE_STONE_PLINTH;
+}
+} // namespace
+
+// BW1W120 00608bb0 BW1M119 013c7ee0
+uint32_t MobileStatic::ValidToApplyThisToObject(GInterfaceStatus* status, Object* target)
+{
+	if (IsGateStone(info))
+	{
+		AnimatedStatic* plinth = dynamic_cast<AnimatedStatic*>(target);
+		return plinth != NULL && IsGateStonePlinth(plinth);
+	}
+	return IsFence() && target != NULL && target->IsResourceStore(RESOURCE_TYPE_WOOD);
+}
+
+// BW1W120 00608c30 BW1M119 013c7d30
+uint32_t MobileStatic::ApplyThisToObject(GInterfaceStatus* status, Object* target, GestureSystemPacketData* packet)
+{
+	if (IsGateStone(info))
+	{
+		AnimatedStatic* plinth = dynamic_cast<AnimatedStatic*>(target);
+		if (plinth == NULL)
+		{
+			return GAME_RETURNS_NONE;
+		}
+		plinth->AddGateStone(info->GetMesh());
+		GoolooGooloo(this);
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	if (IsFence() && target != NULL && target->IsResourceStore(RESOURCE_TYPE_WOOD) &&
+	    !(Flags & GAME_THING_WITH_POS_FLAG_INDESTRUCTIBLE) && target->DeleteObjectAndTakeResource(this, status))
+	{
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	return GAME_RETURNS_NONE;
+}
+
+// BW1W120 00608b30 BW1M119 013c8030
+uint32_t MobileStatic::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords,
+                                           GestureSystemPacketData* packet)
+{
+	if (IsFence())
+	{
+		MultiMapFixed* site = Pos.IsWithinBuilingSite();
+		if (site != NULL && site->IsResourceStore(GetResourceType()) && site->DeleteObjectAndTakeResource(this, status))
+		{
+			return GAME_RETURNS_RESOURCE_TAKEN;
+		}
+	}
+	ThrowObjectFromHand(status, false);
+	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
