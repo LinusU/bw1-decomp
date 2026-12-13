@@ -31,6 +31,10 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #include <Black/CameraMode.h>
 #include <Black/ControlMap.h>
 #include <Black/Creature.h>
+#include <Black/Creature3D.h>
+#include <Black/Game3DObject.h>
+#include <Black/MultiMapFixed.h>
+#include <Black/Object.h>
 #include <Black/ParticleContainer.h>
 #include <Black/DisplayGesture.h>
 #include <Black/PSysHandFX.h>
@@ -48,6 +52,7 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #include <math.h>
 
 #define LEASH_HIDE_FIZZ_LEVEL 0.4f
+#define LEASH_HALF            0.5f
 
 // BW1W120 005ce130 BW1M119 01363f90
 GInterface::GInterface()
@@ -1373,4 +1378,63 @@ bool32_t GInterface::SendBubbleCollision(Bubble* bubble, float distance)
 float GInterface::GetLocalLeashAppliedForce()
 {
 	return LocalLeash->Tautness;
+}
+
+// Where the far end of the leash is: on whatever it is attached to, else on the hand.
+// BW1W120 005d8ea0 BW1M119 0136ffa0
+void GInterface::GetLeashStartPoint(LHPoint* point, bool use_safe_buffer)
+{
+	GameThingWithPos* attached = status->LeashStatus->ObjectAttachedTo;
+	if (attached == NULL)
+	{
+		if (GGame::g_game->MyInterface() != this)
+		{
+			*point = status->CameraPos;
+		}
+		else if (use_safe_buffer)
+		{
+			*point = status->ReportedHandPos;
+		}
+		else
+		{
+			*point = hand.Get()->TransformedMatrices[0].GetPos();
+		}
+		return;
+	}
+	if (attached->IsCreature())
+	{
+		LH3DCreature* creature3d = static_cast<Creature*>(attached)->GetCreature3D();
+		LHMatrix*     matrices = use_safe_buffer ? creature3d->SafeBuffer0 : creature3d->TransformedMatrices;
+		*point = matrices[creature3d->HeadGrowBone].GetPos();
+		return;
+	}
+	if (!attached->IsObject())
+	{
+		*point = attached->Pos.GetLHPoint();
+		point->y += attached->GetHeight() * LEASH_HALF;
+		return;
+	}
+	Object*        object = static_cast<Object*>(attached);
+	MultiMapFixed* building = object->AsMultiMapFixed();
+	if (building != NULL && building->GetPercentBuilt() <= LEASH_HALF)
+	{
+		*point = object->Pos.GetLHPoint();
+		return;
+	}
+	LHMatrix  world_matrix;
+	LHMatrix* matrix;
+	if (object->Game3dObject != NULL && !use_safe_buffer)
+	{
+		matrix = &object->Game3dObject->matrix;
+	}
+	else
+	{
+		object->GetWorldMatrix(&world_matrix);
+		matrix = &world_matrix;
+	}
+	LHPoint base = matrix->GetPos();
+	float   along_up = object->GetHeight() * LEASH_HALF / object->GetScale();
+	point->x = base.x + matrix->m[3] * along_up;
+	point->y = base.y + matrix->m[4] * along_up;
+	point->z = base.z + matrix->m[5] * along_up;
 }
