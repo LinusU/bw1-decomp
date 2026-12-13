@@ -389,6 +389,24 @@ unsigned long ChallengeRoom::GetNumOfChallenges()
 	return Challenges.count;
 }
 
+unsigned long ChallengeRoom::GetNumberOfChallenges()
+{
+	return Challenges.count;
+}
+
+unsigned long ChallengeRoom::GetNumberOfCompletedChallenges()
+{
+	unsigned long completed = 0;
+	for (LHLinkedNode<TempleChallenge*>* node = Challenges.GetStart(); node != NULL; node = node->next.Get())
+	{
+		if (node->payload->IsComplete())
+		{
+			completed++;
+		}
+	}
+	return completed;
+}
+
 TempleChallenge* ChallengeRoom::GetChallengeAtPosition(unsigned long position)
 {
 	return Challenges.GetAtPosition(position);

@@ -605,3 +605,15 @@ bool32_t Temple::ProcessAction(int action)
 	}
 	return false;
 }
+
+// BW1W120 007949a0 BW1M119 0153f1d0
+unsigned long Temple::GetNumberOfChallenges()
+{
+	return ((ChallengeRoom*)rooms[TEMPLE_ROOM_CHALLENGE])->GetNumberOfChallenges();
+}
+
+// BW1W120 007949b0 BW1M119 0153f170
+unsigned long Temple::GetNumberOfCompletedChallenges()
+{
+	return ((ChallengeRoom*)rooms[TEMPLE_ROOM_CHALLENGE])->GetNumberOfCompletedChallenges();
+}
