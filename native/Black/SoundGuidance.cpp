@@ -126,6 +126,10 @@ static const float         SOUND_MIN_DISTANCE_FRACTION = 0.333f;
 static const unsigned long SOUND_OVERRIDE_FLAGS = 0x180;
 static const float         MAP_UNITS_TO_METRES = 10.0f / 65536.0f;
 
+extern const unsigned long SOUND_SAMPLE_TABLE_FIRST_ID;
+extern const unsigned long SOUND_SAMPLE_TABLE_END_ID;
+extern const uint16_t      SOUND_SAMPLE_TABLE[];
+
 // BW1W120 0071c6f0 BW1M119 01072920
 void GGuidance::PlaySample(int positional, unsigned long sample, unsigned long object, GUIDANCE_SFX_TYPE type,
                            unsigned long volume, unsigned long pitch, unsigned long pan, const MapCoords& pos,
@@ -136,7 +140,11 @@ void GGuidance::PlaySample(int positional, unsigned long sample, unsigned long o
 	PlayOptions->Pan = pan;
 	if (use_table)
 	{
-		BW1_UNIMPLEMENTED("GGuidance::PlaySample of a sample looked up in the sound table");
+		if (sample < SOUND_SAMPLE_TABLE_FIRST_ID || sample >= SOUND_SAMPLE_TABLE_END_ID)
+		{
+			BW1_UNIMPLEMENTED("GGuidance::PlaySample of a sound id outside the sound table");
+		}
+		sample = SOUND_SAMPLE_TABLE[sample - SOUND_SAMPLE_TABLE_FIRST_ID];
 	}
 	PlayOptions->SampleNumber = sample;
 	PlayOptions->AttachedObject = (Base*)(uintptr_t)object;
@@ -436,4 +444,78 @@ void GGuidance::HelpSpritesCheckPlayerWatching(GPlayer* player)
 			HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE_PLAYER_WATCHING);
 		}
 	}
+}
+
+// How near a town has to be to the dropped resource for its villagers to comment.
+#define RESOURCE_DROP_TOWN_DISTANCE 100.0f
+// At or above this much desire for the resource, the villagers ask for more; below the lower one they have plenty.
+#define RESOURCE_DROP_HIGH_DESIRE     0.5f
+#define RESOURCE_DROP_LOW_DESIRE      0.25f
+#define RESOURCE_DROP_SAMPLE_VARIANTS 3
+#define RESOURCE_DROP_SFX_VOLUME      0x7f
+#define RESOURCE_DROP_SFX_PITCH       0x64
+#define RESOURCE_DROP_SFX_PAN         0x5a
+#define RESOURCE_DROP_SFX_RANGE       200.0f
+
+// The sound ids of the villagers' remarks when a resource is dropped near their town.
+enum
+{
+	RESOURCE_DROP_SAMPLE_FOOD_WANTED = 0x1352,
+	RESOURCE_DROP_SAMPLE_WOOD_WANTED = 0x1355,
+	RESOURCE_DROP_SAMPLE_WOOD_PLENTIFUL = 0x1358,
+	RESOURCE_DROP_SAMPLE_FOOD_PLENTIFUL = 0x135b,
+};
+
+// Picks a remark about the resource, or nothing when the town's desire for it is neither high nor low.
+// BW1W120 0071b5f0 BW1M119 inlined
+static unsigned long GetResourceDropSample(Town& town, RESOURCE_RAIN_TYPE type)
+{
+	TOWN_DESIRE_INFO desire_type;
+	switch (type)
+	{
+	case RESOURCE_RAIN_TYPE_FOOD:
+		desire_type = TOWN_DESIRE_INFO_FOR_FOOD;
+		break;
+	case RESOURCE_RAIN_TYPE_WOOD:
+		desire_type = TOWN_DESIRE_INFO_FOR_WOOD;
+		break;
+	default:
+		return 0;
+	}
+	float desire = town.GetRawDesire(desire_type);
+	if (desire >= RESOURCE_DROP_HIGH_DESIRE)
+	{
+		unsigned long wanted =
+			type == RESOURCE_RAIN_TYPE_FOOD ? RESOURCE_DROP_SAMPLE_FOOD_WANTED : RESOURCE_DROP_SAMPLE_WOOD_WANTED;
+		return wanted + GRand::LocalRand(RESOURCE_DROP_SAMPLE_VARIANTS);
+	}
+	if (desire < RESOURCE_DROP_LOW_DESIRE)
+	{
+		unsigned long plentiful =
+			type == RESOURCE_RAIN_TYPE_FOOD ? RESOURCE_DROP_SAMPLE_FOOD_PLENTIFUL : RESOURCE_DROP_SAMPLE_WOOD_PLENTIFUL;
+		return plentiful + GRand::LocalRand(RESOURCE_DROP_SAMPLE_VARIANTS);
+	}
+	return 0;
+}
+
+// BW1W120 0071b570 BW1M119 01518d40
+void GGuidance::ResourceDropSFX(GInterfaceStatus& status, const MapCoords& pos, RESOURCE_RAIN_TYPE type)
+{
+	if (!status.guidance->PlayNow(GUIDANCE_SFX_TYPE_RESOURCE_DROP))
+	{
+		return;
+	}
+	Town* town = pos.GetNearestTown(RESOURCE_DROP_TOWN_DISTANCE);
+	if (town == NULL)
+	{
+		return;
+	}
+	unsigned long sample = GetResourceDropSample(*town, type);
+	if (sample == 0)
+	{
+		return;
+	}
+	status.guidance->PlaySample(true, sample, status.GetPlayer()->player_number, GUIDANCE_SFX_TYPE_RESOURCE_DROP,
+	                            RESOURCE_DROP_SFX_VOLUME, RESOURCE_DROP_SFX_PITCH, RESOURCE_DROP_SFX_PAN, pos,
+	                            RESOURCE_DROP_SFX_RANGE, true);
 }
