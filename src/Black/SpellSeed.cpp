@@ -1076,6 +1076,16 @@ void OneOffSpellSeed::SetToZero()
 	PowerUp = POWER_UP_TYPE_NONE;
 }
 
+void OneOffSpellSeed::ToBeDeleted(bool32_t delete_now)
+{
+	if (Graphic.Get() != NULL)
+	{
+		Graphic->ToBeDeleted(false);
+		Graphic.Clear();
+	}
+	MobileObject::ToBeDeleted(false);
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
