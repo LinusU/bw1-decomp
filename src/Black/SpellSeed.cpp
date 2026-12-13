@@ -372,6 +372,14 @@ bool32_t SpellSeed::ValidToApplyToWorshipSite(GPlayer* player, Object* object) c
 	return false;
 }
 
+uint32_t SpellSeed::ApplyToWorshipSite(WorshipSite* site)
+{
+	site->AddToChantStore(ChantStore);
+	SetChantStore(0.0f);
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
