@@ -2,10 +2,23 @@
 #include <Black/GameOSFile.h>
 #include <Black/LeashStatus.h>
 
+#include <Black/Creature.h>
 #include <Black/Game.h>
+#include <Black/Utils.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
+
+#define LEASH_TREE_LENGTH_PER_HEIGHT      6.0f
+#define LEASH_TREE_MAX_LENGTH             40.0f
+#define LEASH_OBJECT_DISTANCE_SCALE       1.5f
+#define LEASH_OBJECT_MIN_LENGTH           180.0f
+#define LEASH_OBJECT_MAX_LENGTH           360.0f
+#define LEASH_HALF                        0.5f
+#define LEASH_FREE_HALF_LENGTH_BASE       22.0f
+#define LEASH_FREE_HALF_LENGTH_PER_HEIGHT 0.7f
+#define LEASH_FREE_LENGTH_BASE            32.0f
+#define LEASH_FREE_LENGTH_PER_HEIGHT      3.0f
 
 // BW1W120 005db940 BW1M119 01382a70
 GLeashStatus::~GLeashStatus() {}
@@ -94,4 +107,46 @@ bool32_t GLeashStatus::Load(GameOSFile& file)
 GPlayer* GLeashStatus::GetPlayer()
 {
 	return GGame::g_game->GetPlayer(static_cast<uint32_t>(player_number));
+}
+
+// BW1W120 005e6980 BW1M119 01384380
+void GLeashStatus::CalculateLeashLengthFromCreature(Creature* creature)
+{
+	if (ObjectAttachedTo != NULL)
+	{
+		UpdateLeashLengthWhenAttachedToObject(creature, ObjectAttachedTo);
+		return;
+	}
+	float height = creature->GetCreature3D()->GetStandingHeight();
+	HalfLeashLength = LEASH_FREE_HALF_LENGTH_PER_HEIGHT * height + LEASH_FREE_HALF_LENGTH_BASE;
+	LeashLength = LEASH_FREE_LENGTH_PER_HEIGHT * height + LEASH_FREE_LENGTH_BASE;
+}
+
+// BW1W120 005e69e0 BW1M119 inlined
+void GLeashStatus::UpdateLeashLengthWhenAttachedToObject(Creature* creature, GameThingWithPos* object)
+{
+	if (creature == NULL || object == NULL)
+	{
+		return;
+	}
+	if (object->IsTree())
+	{
+		LeashLength = creature->GetHeight() * LEASH_TREE_LENGTH_PER_HEIGHT;
+		if (LeashLength > LEASH_TREE_MAX_LENGTH)
+		{
+			LeashLength = LEASH_TREE_MAX_LENGTH;
+		}
+		HalfLeashLength = LeashLength * LEASH_HALF;
+		return;
+	}
+	LeashLength = GUtils::GetDistanceInMetres(creature->Pos, object->Pos) * LEASH_OBJECT_DISTANCE_SCALE;
+	if (LeashLength < LEASH_OBJECT_MIN_LENGTH)
+	{
+		LeashLength = LEASH_OBJECT_MIN_LENGTH;
+	}
+	else if (LeashLength > LEASH_OBJECT_MAX_LENGTH)
+	{
+		LeashLength = LEASH_OBJECT_MAX_LENGTH;
+	}
+	HalfLeashLength = LeashLength * LEASH_HALF;
 }

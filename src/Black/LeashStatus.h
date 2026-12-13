@@ -65,6 +65,10 @@ public:
 	void Validate();
 	// BW1W120 005e6980 BW1M119 01384380
 	void CalculateLeashLengthFromCreature(Creature* creature);
+#if defined(BW1_NATIVE)
+	// BW1W120 005e69e0 BW1M119 inlined
+	void UpdateLeashLengthWhenAttachedToObject(Creature* creature, GameThingWithPos* object);
+#endif
 	// BW1W120 005e6f70 BW1M119 01383450
 	void SetOn(Creature* creature, bool32_t on);
 	// BW1W120 005e6ae0 BW1M119 01384170
