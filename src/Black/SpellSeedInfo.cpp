@@ -21,6 +21,23 @@ GBaseInfo* GSpellSeedInfo::GetBaseInfo(uint32_t& info_count)
 	return Infos;
 }
 
+MAGIC_TYPE GSpellSeedInfo::GetMagicType(GESTURE_TYPE gesture) const
+{
+	MAGIC_TYPE type = MAGIC_TYPE_NONE;
+	if (gesture == GESTURE_TYPE_NONE)
+		type = MagicTypes[0];
+	else
+		for (int i = 0; i < POWER_UP_TYPE_LAST; ++i)
+		{
+			if (PowerUpGestures[i] == gesture)
+			{
+				type = MagicTypes[i + 1];
+				break;
+			}
+		}
+	return type;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
