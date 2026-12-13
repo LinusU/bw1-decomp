@@ -48,6 +48,23 @@ char* SpellSeed::GetDebugText()
 	return "SpellSeed:";
 }
 
+void SpellSeed::SetToZero()
+{
+	PowerUp = POWER_UP_TYPE_NONE;
+	HasBeenCast = false;
+	AlreadyLearnedFrom = false;
+	SpellSeedFlags = 0;
+	ActiveSpell.Clear();
+	DurationMultiplier = PSysPower = 1.0f;
+	DrawnInHand = false;
+	TurnsInHand = 0;
+	CastMagicType = MAGIC_TYPE_NONE;
+	OneShot = false;
+	ChantStore = InitialChants = StoredLife = 0.0f;
+	MaxObjectsToCreate = 0;
+	StoredAge = 0.0f;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
