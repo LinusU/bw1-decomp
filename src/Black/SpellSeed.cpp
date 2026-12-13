@@ -828,6 +828,20 @@ bool32_t SpellSeed::ApplyToSpellDispenser(GPlayer* player, Object* object)
 	return true;
 }
 
+uint32_t SpellSeed::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords,
+                                        GestureSystemPacketData* data)
+{
+	Spell* spell = NULL;
+	if (CanCast(coords, status->GetPlayer()) && Cast(coords, &spell, data))
+	{
+		if (spell != NULL && IsSpellKeptInHand())
+			return true;
+		GParticleContainer::CreateSpotVisual(spell->Pos, SPOT_VISUAL_SPELL_SUCCEED_CAST, 1.0f, spell);
+		return GAME_RETURNS_REMOVE_FROM_HAND;
+	}
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
