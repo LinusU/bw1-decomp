@@ -8,7 +8,7 @@
 
 Spell* GMagicCreatureSpellInfo::AllocSpell(GameThing* caster) const
 {
-	return NEW(13) SpellCreature(MagicType, caster);
+	return NEW(13) SpellCreature(GetMagicType(), caster);
 }
 
 const GMagicCreatureSpellInfo* GMagicCreatureSpellInfo::GetCreatureReceiveSpellInfo(CREATURE_RECEIVE_SPELL_TYPE type)
