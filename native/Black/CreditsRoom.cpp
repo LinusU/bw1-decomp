@@ -636,3 +636,28 @@ void CreditsRoom::InitEngine()
 	MakeHistoryText(false);
 	InitNameScrolls(NameScrollNames, CREDITS_ROOM_NUM_NAME_SCROLLS);
 }
+
+void CreditsRoom::CloseEngine()
+{
+	if (!EngineInitialised)
+	{
+		return;
+	}
+	PictureRoomBase::CloseEngine();
+	for (int i = 0; i < CREDITS_ROOM_SCROLL_COUNT; i++)
+	{
+		if (ScrollViews[i].Texture != NULL)
+		{
+			ScrollViews[i].Texture->Release();
+		}
+		ScrollViews[i].Texture = NULL;
+	}
+	for (int i = 0; i < CREDITS_ROOM_SCROLL_COUNT; i++)
+	{
+		if (ScrollViews[i].Material != NULL)
+		{
+			ScrollViews[i].Material->texture = NULL;
+		}
+		ScrollViews[i].Material = NULL;
+	}
+}
