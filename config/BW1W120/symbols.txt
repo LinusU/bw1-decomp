@@ -49698,6 +49698,7 @@ _querystrings = .data:0x00C3ACE0; // type:object size:0x18
 ??_C@_0BJ@GBAL@Unable?5to?5resolve?5master?$AA@ = .data:0x00C3AE48; // type:object size:0x19 align:4 data:string comdat
 ??_C@_0BI@HBEH@Unable?5to?5create?5socket?$AA@ = .data:0x00C3AE64; // type:object size:0x18 align:4 data:string comdat
 _piSocket = .data:0x00C3AE7C; // type:object size:0x4 scope:local align:4
+??_C@_0P@HMNE@can?8t?5open?5?$CFs?6?$AA@ = .data:0x00C3AE80; // type:object size:0xF scope:global data:string comdat
 ??_C@_0CL@KPEE@Application?5transferred?5too?5many@ = .data:0x00C3AE90; // type:object size:0x2B scope:global data:string comdat
 ??_C@_0CL@DGCP@Invalid?5SOS?5parameters?5for?5seque@ = .data:0x00C3AEBC; // type:object size:0x2B scope:global data:string comdat
 ??_C@_0DI@KKMD@Corrupt?5JPEG?5data?3?5found?5marker?5@ = .data:0x00C3AEE8; // type:object size:0x38 scope:global data:string comdat
