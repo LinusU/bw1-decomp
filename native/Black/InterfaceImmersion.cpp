@@ -16,6 +16,9 @@ void GInterface::StartImmersion(IMMERSION_EFFECT_TYPE type, unsigned long iterat
 // BW1W120 005d89f0 BW1M119 0136f2e0
 void GInterface::ActualStartImmersion(IMMERSION_EFFECT_TYPE type, unsigned long iterations) {}
 
+// BW1W120 005d8d00 BW1M119 0136f050
+void GInterface::SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE type, float period) {}
+
 // BW1W120 005d8af0 BW1M119 0136f110
 void GInterface::StopAllImmersion() {}
 

@@ -196,6 +196,8 @@ public:
 	void KeyBoardRepeatSpell();
 	// BW1W120 005d03d0 BW1M119 013607c0
 	void KeyBoardStartSpellSelectionSystem();
+	// BW1W120 005d8d00 BW1M119 0136f050
+	void SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE type, float period);
 	// BW1W120 005d8af0 BW1M119 0136f110
 	void StopAllImmersion();
 	// BW1W120 005d8a80 BW1M119 0136f1a0
