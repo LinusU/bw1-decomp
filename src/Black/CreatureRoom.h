@@ -54,8 +54,10 @@ enum CREATURE_ROOM_SCROLL
 struct CallbackData;
 struct ControlDescriptionData;
 class LH3DCreature;
+struct LH3DMaterial;
 struct LH3DMesh;
 struct LH3DSmoke;
+struct LH3DSprite;
 struct LH3DTexture;
 class SpellSeedGraphic;
 
@@ -117,8 +119,8 @@ public:
 	uint32_t                 field_0x46c;
 	LH3DMesh*                WaterMesh;   /* 0x470 */
 	LH3DObject*              WaterObject; /* 0x474 */
-	uint32_t                 field_0x478;
-	uint32_t                 field_0x47c;
+	LH3DSprite*              FlameSprite;   /* 0x478 */
+	LH3DMaterial*            FlameMaterial; /* 0x47c */
 	LH3DSmoke*               Smokes[CREATURE_ROOM_NUM_SMOKES];          /* 0x480 */
 	LH3DSmoke*               FireSmokes[CREATURE_ROOM_NUM_FIRE_SMOKES]; /* 0x4c0 */
 	LH3DObject*              Mists[CREATURE_ROOM_NUM_MISTS];            /* 0x4c8 */
