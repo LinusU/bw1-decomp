@@ -1,5 +1,6 @@
 // Native, non-matching implementations of the Reaction functions that upstream has not decompiled yet.
 #include <Black/Reaction.h>
+#include <Black/GameOSFile.h>
 
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
@@ -107,4 +108,55 @@ void Reaction::ApplyReactionToLivingObjectsAtSquare(long x, long z, GameThingWit
 		living->reaction.Get()->ReactingLivings.Remove(living);
 		living->StartReacting((REACTION)reaction, initiating_object, spreading_reaction);
 	}
+}
+
+// BW1W120 006e4990 BW1M119 0113d580
+bool32_t Reaction::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr((GameThing*)InitiatingObject);
+	uint32_t count = ReactingLivings.GetSize();
+	file.WriteIt(count);
+	for (int i = (int)count - 1; i >= 0; i--)
+	{
+		Living* living = ReactingLivings.GetNthMember(i);
+		file.WriteSafe((GameThing* const&)living);
+	}
+	file.WriteIt(Stealth);
+	file.WriteIt(type);
+	file.WritePtr((GameThing*)ReactionDance.Get());
+	file.WriteIt(GameTurnStarted);
+	file.WriteIt(Active);
+	file.WritePtr((GameThing*)player);
+	file.WriteIt(Radius);
+	return true;
+}
+
+// BW1W120 006e4ba0 BW1M119 0113d100
+bool32_t Reaction::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr((GameThing**)&InitiatingObject);
+	long count;
+	file.ReadIt(count);
+	for (; count > 0; count--)
+	{
+		Living* living;
+		file.ReadSafe((GameThing*&)living);
+		ReactingLivings.Push(living);
+	}
+	file.ReadIt(Stealth);
+	file.ReadIt(type);
+	file.ReadPtr((GameThing**)&ReactionDance);
+	file.ReadIt(GameTurnStarted);
+	file.ReadIt(Active);
+	file.ReadPtr((GameThing**)&player);
+	file.ReadIt(Radius);
+	return true;
 }
