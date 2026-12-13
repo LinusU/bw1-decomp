@@ -212,6 +212,24 @@ void PSysGlobal::InitializeOneTimeOnly()
 	PSysUtilityPSys::Instance->InitialiseOneTimeOnly();
 }
 
+// BW1W120 0068f7e0 BW1M119 01418680
+void PSysGlobal::CloseOneTimeOnly()
+{
+	PSysUtilityPSys::Instance->Reset();
+	PSysUtilityPSys::Instance->CloseOneTimeOnly();
+	PSysUtilityPSys* instance = PSysUtilityPSys::Instance;
+	if (instance != NULL)
+	{
+		instance->Reset();
+		while (PSysFileData::List != NULL)
+		{
+			delete PSysFileData::List;
+		}
+		delete instance;
+		PSysUtilityPSys::Instance = NULL;
+	}
+}
+
 PSysInterface* PSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
                                      const LHPoint& velocity, float strength, NET_GAME_TYPE game_type)
 {
