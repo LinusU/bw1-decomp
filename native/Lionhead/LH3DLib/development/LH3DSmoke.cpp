@@ -412,3 +412,10 @@ void LH3DSmoke::Draw()
 		State = LH3D_SMOKE_STATE_FINISHED;
 	}
 }
+
+// BW1W120 007f8d10 BW1M119 010b3290 (LHCombined Release)
+void LH3DSmoke::Release()
+{
+	sprite->Release();
+	LH3DMem::Free(this);
+}
