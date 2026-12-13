@@ -1202,6 +1202,18 @@ bool32_t OneOffSpellSeed::Save(GameOSFile& file)
 	return false;
 }
 
+bool32_t OneOffSpellSeed::Load(GameOSFile& file)
+{
+	if (MobileObject::Load(file))
+	{
+		file.ReadIt(PowerUp);
+		file.ReadIt(SeedType);
+		file.ReadIt(DurationMultiplier);
+		return true;
+	}
+	return false;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
