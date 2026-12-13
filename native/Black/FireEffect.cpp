@@ -1,8 +1,11 @@
 // Native implementation of the fire effect functions that upstream has not decompiled yet.
+#include <math.h>
+
 #include <Black/EffectValues.h>
 #include <Black/FireEffect.h>
 #include <Black/MapCoords.h>
 #include <Black/Object.h>
+#include <Black/Villager.h>
 
 // What an object has to be able to receive to catch fire; the same values the fire's own spreading uses.
 static EffectValues NearFireBurnValues(EFFECT_TYPE_BURN, 100.0f, NULL, 1.0f, NULL);
@@ -28,5 +31,52 @@ void FireEffect::CheckToSeeIfObjectIsNearOnFireObject(Object* object)
 		{
 			other->GetFireEffect()->ApplyHeatToCloseObject(object);
 		}
+	}
+}
+
+// Warms or cools the burning object by the heat, but by no more than the limit asks for.
+// BW1W120 00730630 BW1M119 01155630
+void FireEffect::AddHeat(float heat, float max_change)
+{
+	float change = heat / GetObjectHeatCapacity();
+	if (fabsf(max_change) < fabsf(change))
+	{
+		change = max_change;
+	}
+	Temperature += change;
+}
+
+// Heats an object that an effect hits, setting it alight when the effect carries enough fire.
+// BW1W120 00730670 BW1M119 01155470
+void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues& values)
+{
+	Object* target = (Object*)object->GetActualObjectToEffect(values.GetCausedPlayer(), true);
+	if (target == NULL)
+	{
+		return;
+	}
+	float temperature = ConvertToTemperature(values);
+	if (temperature == 0.0f)
+	{
+		return;
+	}
+	FireEffect* fire = target->GetFireEffect();
+	if (fire == NULL)
+	{
+		if (temperature <= 0.0f)
+		{
+			return;
+		}
+		fire = Create(target, values.GetPlayer(), values.AppliedBy);
+		if (fire == NULL)
+		{
+			return;
+		}
+	}
+	float difference = fire->GetObjectMapTemperature() + temperature - fire->GetObjectTemperature();
+	fire->AddHeat(ConvertTempDiffToHeatValue(difference), difference);
+	if (target->IsVillager(NULL) && ((Villager*)target)->GetFinalState() != VILLAGER_STATE_ON_FIRE)
+	{
+		((Villager*)target)->SetupOnFire(NULL);
 	}
 }
