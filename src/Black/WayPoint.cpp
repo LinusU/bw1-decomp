@@ -17,4 +17,6 @@ inline const char* WayPoint::GetText()
 
 WayPoint::WayPoint(const MapCoords& coords) : GameThingWithPos(coords) {}
 
+WayPoint::WayPoint() {}
+
 WayPoint::~WayPoint() {}
