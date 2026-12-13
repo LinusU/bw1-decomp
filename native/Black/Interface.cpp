@@ -52,7 +52,8 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 #include <math.h>
 
 #define LEASH_HIDE_FIZZ_LEVEL 0.4f
-#define LEASH_HALF            0.5f
+#define LEASH_HALF                    0.5f
+#define LEASH_SECONDS_PER_MILLISECOND 0.001f
 
 // BW1W120 005ce130 BW1M119 01363f90
 GInterface::GInterface()
@@ -1101,11 +1102,12 @@ void GInterface::UpdateHandRenderCollide()
 	interface_collide.ValidateObject();
 }
 
-// Moves the leashes of everybody who is holding one. Only the case of nobody holding one is native so far.
+// Moves the leashes of everybody who is holding one.
 // BW1W120 005d9130 BW1M119 01033f60
 void GInterface::UpdateAllLeashes()
 {
 	GGame* game = GGame::g_game;
+	float  seconds = game->TimeInc * LEASH_SECONDS_PER_MILLISECOND;
 
 	GPlayer* player = NULL;
 	while ((player = game->GetNextPlayer(player)) != NULL)
@@ -1115,14 +1117,28 @@ void GInterface::UpdateAllLeashes()
 		{
 			if (interface_status->LeashStatus->Activated && player->GetCreature() != NULL)
 			{
-				bw1_trap_missing_function("GInterface::UpdateAllLeashes with a held leash [BW1W120 005d9130]");
+				LH3DCreature* creature3d = player->GetCreature()->GetCreature3D();
+				LHPoint       creature_point = creature3d->TransformedMatrices[creature3d->HeadGrowBone].GetPos();
+				LHPoint       start_point;
+				interface_status->GetInterface()->GetLeashStartPoint(&start_point, false);
+				interface_status->GetInterface()->LocalLeash->Update(&creature_point, &start_point, seconds);
 			}
 		}
 	}
 
-	if (game->MyInterface()->ActionState == INTERFACE_ACTION_STATE_LEASH_INTERACT)
+	GInterface* my_interface = game->MyInterface();
+	if (my_interface->ActionState == INTERFACE_ACTION_STATE_LEASH_INTERACT)
 	{
-		bw1_trap_missing_function("GInterface::UpdateAllLeashes while interacting with a leash [BW1W120 005d9130]");
+		GameThingWithPos* attached = my_interface->status->LeashStatus->ObjectAttachedTo;
+		LHPoint           hand_point = my_interface->hand.Get()->position;
+		LH3DCreature*     creature3d = game->MyPlayer()->GetCreature()->GetCreature3D();
+		if (attached != NULL)
+		{
+			LHPoint attached_point = attached->Pos.ConvertToLHPoint();
+			LHPoint creature_point = creature3d->TransformedMatrices[creature3d->HeadGrowBone].GetPos();
+			my_interface->Leash0x19c->Update(&creature_point, &hand_point, seconds);
+			my_interface->Leash0x1a0->Update(&attached_point, &hand_point, seconds);
+		}
 	}
 }
 
