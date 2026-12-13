@@ -473,6 +473,43 @@ bool32_t SpellSeed::InterfaceSetOutMagicHand(GInterfaceStatus* status)
 	return true;
 }
 
+bool32_t SpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
+{
+	SetPowerUp(PowerUp);
+	if (status == GGame::g_game->MyInterface()->GetStatus())
+	{
+		if (ActiveSpell.Get())
+			GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_13);
+		else
+			GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_12);
+	}
+	if (StoreChantsAndAgeFromSpell() && !(SpellSeedFlags & SPELL_SEED_FLAG_PREVENT_PICKUP))
+	{
+		status->SetLastSpellGained(GetSeedType());
+		SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+		CastMagicType = MAGIC_TYPE_NONE;
+		HasBeenCast = false;
+		TurnsInHand = 0;
+		DrawnInHand = true;
+		ClearSpellLink();
+		if (Icon.Get())
+		{
+			SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+			ClearSpellLink();
+		}
+		if (status == GGame::g_game->MyInterface()->GetStatus())
+		{
+			GJPSysInterface::LoadFileData(GetMagicInfo()->CastParticleType);
+			TRIBE_TYPE tribe = GetTribalPowerTribe();
+			if (tribe != TRIBE_TYPE_NONE)
+				((PHandFX*)GGame::g_game->MyInterface()->GetRenderHand()->HandFx)->StartTribalPowerRing(tribe);
+		}
+		return true;
+	}
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
