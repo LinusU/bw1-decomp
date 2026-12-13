@@ -1,5 +1,5 @@
-#include "GameTimeConstants.h"
 #include "CreatureAttitudeConstants.h"
+#include "GameTimeConstants.h"
 #include "CreatureSelect.h"
 
 #include "ColourConstants.h" /* For White */
