@@ -454,3 +454,14 @@ int MobileStatic::GetDefaultResource()
 {
 	return IsFence() ? (int)GetWoodValue() : 0;
 }
+
+// BW1W120 00608f40 BW1M119 013c7780
+void MobileStatic::GetBoundingSphere(LHPoint& centre, float& radius)
+{
+	float half_height = GetHeight() * 0.5f;
+	float half_radius = Get2DRadius() * 0.5f;
+	radius = (float)sqrt(half_radius * half_radius + half_height * half_height);
+	centre.y = LH3DIsland::GetAltitude(Pos) + Pos.altitude + half_height;
+	centre.x = (float)Pos.x * METRES_PER_MAP_UNIT;
+	centre.z = (float)Pos.z * METRES_PER_MAP_UNIT;
+}
