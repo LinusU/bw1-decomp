@@ -21,6 +21,8 @@
 
 #include <Black/Creature.h>
 #include <Black/Creature3D.h>
+#include <Black/CreatureRoomScreenShots.h>
+#include <Black/WorldRoom.h>
 #include <Black/InnerCamera.h>
 #include <Black/CreatureAttitudeToCreature.h>
 #include <Black/CreatureMental.h>
@@ -39,44 +41,47 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 #define CREATURE_ROOM_SCROLL_TEXT_LENGTH 0x2000
 
-#define CREATURE_ROOM_SCROLL_CAMERA_PITCH    -30.0f
-#define CREATURE_ROOM_NUM_SCROLL_SQUEAKS     (LH_SAMPLE_G_SCROLLSQUEAK_06 - LH_SAMPLE_G_SCROLLSQUEAK_01 + 1)
-#define CREATURE_ROOM_CREATURE_SCROLL_SCRIPT (char*)"CitadelCreatureRoomAttributesScroll"
-#define CREATURE_ROOM_FIGHT_SCROLL_SCRIPT    (char*)"CitadelCreatureRoomActionsLearntScroll"
-#define CREATURE_ROOM_LIKES_SCROLL_SCRIPT    (char*)"CitadelCreatureRoomLikesScroll"
-#define CREATURE_ROOM_MAGIC_SCROLL_SCRIPT    (char*)"CitadelCreatureRoomMagicScroll"
-#define CREATURE_ROOM_PERCENT_FORMAT         L"%i%%"
-#define CREATURE_ROOM_PERCENT_TEXT_LENGTH    16
-#define CREATURE_ROOM_FULL_PERCENT           100.0f
-#define CREATURE_ROOM_FIRST_ACTION           1
-#define CREATURE_ROOM_LAST_ACTION            5
-#define CREATURE_ROOM_NO_DESIRE              NUM_CREATURE_DESIRES
-#define CREATURE_ROOM_ICON_TEXTURE_PATH      ".\\data\\Textures\\icons.raw"
-#define CREATURE_ROOM_ICON_PATH_FORMAT       "data\\citadel\\icons\\%s"
-#define CREATURE_ROOM_ICON_TEXTURE_FLAGS     (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
-#define CREATURE_ROOM_ICON_TEXTURE_ID        0xffffffff
-#define CREATURE_ROOM_BELT_FIRST_OBJECT      16
-#define CREATURE_ROOM_BELT_COUNT             14
-#define CREATURE_ROOM_BELT_COLOURS           7
-#define CREATURE_ROOM_BELT_STRIPES           4
-#define CREATURE_ROOM_BELT_STEPS             5
-#define CREATURE_ROOM_BELT_SCALE             34.0
-#define CREATURE_ROOM_BELT_UNKNOWN_LEVEL     24
-#define CREATURE_ROOM_BELT_COLOUR            0xffa0a0a0
-#define CREATURE_ROOM_MEDAL_FIRST_OBJECT     6
-#define CREATURE_ROOM_MEDAL_COUNT            5
-#define CREATURE_ROOM_MEDAL_FIRST_ICON       27
-#define CREATURE_ROOM_MEDAL_LEVELS           25
-#define CREATURE_ROOM_MEDAL_PERCENT_SCALE    0.01f
-#define CREATURE_ROOM_MEDAL_WOOD_LEVELS      5
-#define CREATURE_ROOM_MEDAL_COLOUR           0xff808080
-#define CREATURE_ROOM_SPIN_OBJECT_LIFT       1.5f
-#define CREATURE_ROOM_SPIN_OBJECT_COLOUR     0xffa0a0a0
-#define CREATURE_ROOM_SEED_FIRST_EXTRA_POS   7
-#define CREATURE_ROOM_SEED_EXTRA_POS_STEP    2
-#define CREATURE_ROOM_SEED_SIZE              1.0f
-#define CREATURE_ROOM_NO_SPELL_SEED          (-1)
-#define CREATURE_ROOM_NO_POWER_UP            (-1)
+#define CREATURE_ROOM_SCROLL_CAMERA_PITCH     -30.0f
+#define CREATURE_ROOM_NUM_SCROLL_SQUEAKS      (LH_SAMPLE_G_SCROLLSQUEAK_06 - LH_SAMPLE_G_SCROLLSQUEAK_01 + 1)
+#define CREATURE_ROOM_CREATURE_SCROLL_SCRIPT  (char*)"CitadelCreatureRoomAttributesScroll"
+#define CREATURE_ROOM_FIGHT_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomActionsLearntScroll"
+#define CREATURE_ROOM_LIKES_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomLikesScroll"
+#define CREATURE_ROOM_MAGIC_SCROLL_SCRIPT     (char*)"CitadelCreatureRoomMagicScroll"
+#define CREATURE_ROOM_SCREEN_SHOT_SIZE        0x57e40
+#define CREATURE_ROOM_SCREEN_SHOT_PATH_FORMAT "%s\\creatureshot_%i.jpg"
+#define CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH 0x104
+#define CREATURE_ROOM_PERCENT_FORMAT          L"%i%%"
+#define CREATURE_ROOM_PERCENT_TEXT_LENGTH     16
+#define CREATURE_ROOM_FULL_PERCENT            100.0f
+#define CREATURE_ROOM_FIRST_ACTION            1
+#define CREATURE_ROOM_LAST_ACTION             5
+#define CREATURE_ROOM_NO_DESIRE               NUM_CREATURE_DESIRES
+#define CREATURE_ROOM_ICON_TEXTURE_PATH       ".\\data\\Textures\\icons.raw"
+#define CREATURE_ROOM_ICON_PATH_FORMAT        "data\\citadel\\icons\\%s"
+#define CREATURE_ROOM_ICON_TEXTURE_FLAGS      (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
+#define CREATURE_ROOM_ICON_TEXTURE_ID         0xffffffff
+#define CREATURE_ROOM_BELT_FIRST_OBJECT       16
+#define CREATURE_ROOM_BELT_COUNT              14
+#define CREATURE_ROOM_BELT_COLOURS            7
+#define CREATURE_ROOM_BELT_STRIPES            4
+#define CREATURE_ROOM_BELT_STEPS              5
+#define CREATURE_ROOM_BELT_SCALE              34.0
+#define CREATURE_ROOM_BELT_UNKNOWN_LEVEL      24
+#define CREATURE_ROOM_BELT_COLOUR             0xffa0a0a0
+#define CREATURE_ROOM_MEDAL_FIRST_OBJECT      6
+#define CREATURE_ROOM_MEDAL_COUNT             5
+#define CREATURE_ROOM_MEDAL_FIRST_ICON        27
+#define CREATURE_ROOM_MEDAL_LEVELS            25
+#define CREATURE_ROOM_MEDAL_PERCENT_SCALE     0.01f
+#define CREATURE_ROOM_MEDAL_WOOD_LEVELS       5
+#define CREATURE_ROOM_MEDAL_COLOUR            0xff808080
+#define CREATURE_ROOM_SPIN_OBJECT_LIFT        1.5f
+#define CREATURE_ROOM_SPIN_OBJECT_COLOUR      0xffa0a0a0
+#define CREATURE_ROOM_SEED_FIRST_EXTRA_POS    7
+#define CREATURE_ROOM_SEED_EXTRA_POS_STEP     2
+#define CREATURE_ROOM_SEED_SIZE               1.0f
+#define CREATURE_ROOM_NO_SPELL_SEED           (-1)
+#define CREATURE_ROOM_NO_POWER_UP             (-1)
 
 // BW1W120 00c26f38
 static const char* IconNames[CREATURE_ROOM_NUM_ICON_MESHES] = {
@@ -232,6 +237,35 @@ void CreatureRoom::ProcessScreenShot()
 	{
 		bw1_trap_missing_function("CreatureRoom::ProcessScreenShot saving a JPEG [BW1W120 007899f0]");
 	}
+}
+
+// BW1W120 00de0fc4
+static uint8_t* ScreenShotBuffer;
+// BW1W120 00dd0c10
+static char ScreenShotPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
+
+void CreatureRoom::TakeScreenShot(uint8_t index, wchar_t* name)
+{
+	ScreenShotBuffer = NEW(1837) uint8_t[CREATURE_ROOM_SCREEN_SHOT_SIZE];
+	ScriptedScreenShot::Shot shot;
+	shot.FullScreen = ScreenShotBuffer;
+	char userPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
+	GGame::g_game->path_creator.GetCurrentUserPath(userPath);
+	sprintf(ScreenShotPath, CREATURE_ROOM_SCREEN_SHOT_PATH_FORMAT, userPath, index);
+	ScriptedScreenShot::Request(&shot, true, NULL, NULL);
+	wcscpy(CreatureRoomScreenShots::Names[index], name);
+}
+
+bool32_t CreatureRoom::IsAvailable()
+{
+	if (GGame::g_game->IsMultiplayerGame() || GGame::g_game->SkirmishGame)
+	{
+		if (GGame::g_game->MyPlayer()->GetCreature() != NULL)
+		{
+			return true;
+		}
+	}
+	return GGame::g_game->MyPlayer()->GetCreature() != NULL && WorldRoom::RoomsAvailable;
 }
 
 LH3DMesh* CreatureRoom::GetIconMesh(int index)
