@@ -1,4 +1,5 @@
 // Native implementation of the town centre construction that upstream has not decompiled yet.
+#include <Black/GameOSFile.h>
 #include <Black/TownCentre.h>
 
 #include <Black/Game.h>
@@ -173,5 +174,39 @@ void TownCentre::DrawAll()
 			centre->ProcessPSys();
 			centre->DrawPSys();
 		}
+	}
+}
+
+// BW1W120 00744830 BW1M119 01563410
+bool32_t TownCentre::Save(GameOSFile& file)
+{
+	if (!Abode::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr((GameThing*)totem_statue.Get());
+	file.WritePtrArray((GameThing**)icons, MAX_TOWN_CENTRE_SPELLS);
+	return true;
+}
+
+// BW1W120 00744880 BW1M119 01563370
+bool32_t TownCentre::Load(GameOSFile& file)
+{
+	if (!Abode::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr((GameThing**)&totem_statue);
+	file.ReadPtrArray((GameThing**)icons);
+	return true;
+}
+
+// BW1W120 007448c0 BW1M119 015632f0
+void TownCentre::ResolveLoad()
+{
+	Object::ResolveLoad();
+	if (IsFunctional())
+	{
+		CreatePSys();
 	}
 }
