@@ -179,6 +179,11 @@ uint32_t SpellSeed::ApplyOnlyAfterRecSystem()
 	return GetSpellSeedInfo()->ApplyAfterReaction == true;
 }
 
+bool32_t SpellSeed::IsSpellCastInHand() const
+{
+	return !GetSpellSeedInfo()->ApplyAfterReaction;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
