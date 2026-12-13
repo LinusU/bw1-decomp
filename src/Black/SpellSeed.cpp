@@ -147,6 +147,11 @@ GMagicInfo* SpellSeed::GetMagicInfo() const
 	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp);
 }
 
+GameThing* SpellSeed::GetCreator() const
+{
+	return Creator.Get();
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
