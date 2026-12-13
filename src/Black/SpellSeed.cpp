@@ -132,6 +132,11 @@ void SpellSeed::ToBeDeleted(bool32_t delete_now)
 	Object::ToBeDeleted(delete_now);
 }
 
+bool32_t SpellSeed::IsThisSeedDeletedOnceCast()
+{
+	return GetSpellSeedInfo()->DeleteOnceCast;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
