@@ -60,7 +60,10 @@ struct CallbackData
 	bool32_t      Visible;
 	unsigned long SubMesh;
 	bool32_t      Highlighted;
-	float         U0;
+	union {
+		float U0;
+		char* Text;
+	};
 	float         V0;
 	float         U1;
 	float         V1;

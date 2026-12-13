@@ -47,7 +47,7 @@ public:
 class SubOptionEntryButton : public SubOptionEntry
 {
 public:
-	bool32_t field_0x18;
+	bool32_t Pressed; /* 0x18 */
 
 	// Constructors
 
@@ -67,7 +67,7 @@ public:
 class SubOptionEntryCheckBoxChecked : public SubOptionEntry
 {
 public:
-	bool32_t field_0x18;
+	bool32_t Pressed; /* 0x18 */
 
 	// Constructors
 
@@ -87,7 +87,7 @@ public:
 class SubOptionEntryCheckBoxUnChecked : public SubOptionEntry
 {
 public:
-	bool32_t field_0x18;
+	bool32_t Pressed; /* 0x18 */
 
 	// Constructors
 
@@ -125,8 +125,9 @@ public:
 class SubOptionEntryListBox : public SubOptionEntry
 {
 public:
-	uint32_t field_0x18;
-	uint32_t field_0x1c;
+	bool32_t Dragging; /* 0x18 */
+	int      DragDelta;
+	int      LastMouseY;
 
 	// Constructors
 
@@ -164,8 +165,9 @@ public:
 class SubOptionEntryScroll : public SubOptionEntry
 {
 public:
-	uint32_t field_0x18;
-	uint32_t field_0x1c;
+	bool32_t Dragging; /* 0x18 */
+	int      DragDelta;
+	int      LastMouseY;
 
 	// Constructors
 
