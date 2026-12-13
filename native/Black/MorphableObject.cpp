@@ -5,6 +5,7 @@
 #include <Lionhead/LH3DLib/development/CAnim.h>             /* For struct CAnim */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>          /* For struct LH3DAnim, struct LH3DAnimSet */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For struct LH3DComplexObject */
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>        /* For LH3DIsland::GetAltitude */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>      /* For struct LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DMem.h>           /* For LH3DMem */
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>          /* For struct LH3DMesh */
@@ -977,4 +978,11 @@ void Morphable::UpdateMorphing()
 		field_0xb0 = WeakStrong;
 		MorphVertices();
 	}
+}
+
+// BW1W120 006182f0 BW1M119 01110f20
+void Morphable::SetPos(const LHPoint& pos)
+{
+	position = pos;
+	position.y = LH3DIsland::GetAltitude(pos);
 }
