@@ -127,3 +127,15 @@ void Mist::ResolveLoad()
 {
 	CallVirtualFunctionsForCreation(Pos);
 }
+
+// BW1W120 00606300 BW1M119 0110ef00
+void Mist::ToBeDeleted(int delete_now)
+{
+	if (MistObject.Get() != NULL)
+	{
+		MistObject->Release();
+		MistObject = NULL;
+	}
+	GGame::g_game->GameLists.mist.Remove(this);
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
