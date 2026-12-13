@@ -1190,6 +1190,18 @@ void OneOffSpellSeed::GetSpellGraphicPos(LHMatrix* matrix, float* scale)
 	*scale = Game3dObject->scale * ONE_OFF_SPELL_SEED_GRAPHIC_SCALE;
 }
 
+bool32_t OneOffSpellSeed::Save(GameOSFile& file)
+{
+	if (MobileObject::Save(file))
+	{
+		file.WriteIt(PowerUp);
+		file.WriteIt(SeedType);
+		file.WriteIt(DurationMultiplier);
+		return true;
+	}
+	return false;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
