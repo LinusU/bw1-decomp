@@ -188,3 +188,22 @@ bool32_t FishFarm::Load(GameOSFile& file)
 	file.ReadIt(field_0x90[1]);
 	return true;
 }
+
+// BW1W120 0052c6b0 BW1M119 010e1980
+void FishFarm::DeleteDependancys()
+{
+	while (villagers.GetStart() != NULL)
+	{
+		villagers.GetStart()->payload->SetTopState(VILLAGER_STATE_DECIDE_WHAT_TO_DO);
+	}
+	Town* owner = town.Get();
+	if (owner != NULL && owner->FishFarms.IsThisInList(this))
+	{
+		owner->FishFarms.Remove(this, true);
+	}
+	if (IsObjectInMap())
+	{
+		RemoveMapObject();
+	}
+	GGame::g_game->GameLists.FishFarms.Remove(this);
+}
