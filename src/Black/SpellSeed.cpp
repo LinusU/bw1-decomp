@@ -763,6 +763,12 @@ void SpellSeed::DoPostCastThings(const MapCoords& coords, Spell* spell)
 	}
 }
 
+bool SpellSeed::IsDrawFromSpell()
+{
+	return !IsObjectInMap() && !IsSpellCastInHand() && !IsSpellKeptInHand() && GetSpellSeedInfo()->DrawFromSpell &&
+	       (!ActiveSpell.Get() || !ActiveSpell->ClosedDown) && Icon.Get() != NULL;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
