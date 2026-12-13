@@ -243,6 +243,11 @@ float SpellSeed::SetChantStore(float chants)
 	return InitialChants = ChantStore = chants;
 }
 
+SPELL_SEED_TYPE SpellSeed::GetSeedType() const
+{
+	return GSpellSeedInfo::GetTypeFromInfo(GetSpellSeedInfo());
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
