@@ -4,7 +4,9 @@
 
 #include <Black/Game.h>
 #include <Black/Animal.h>
+#include <Black/CitadelHeart.h>
 #include <Black/Living.h>
+#include <Black/Town.h>
 
 #define FLOCK_FIRST_RANK 5
 
@@ -280,4 +282,69 @@ bool32_t Flock::Load(GameOSFile& file)
 	file.ReadPtr(&SavedThing);
 	file.ReadIt(ID);
 	return true;
+}
+
+static void RemoveMemberNode(SLL<Living, &Living::FlockOrder>& members, SLLNode<Living>* node)
+{
+	if (node == members.First)
+	{
+		members.First = node->Next;
+		if (members.First != NULL)
+		{
+			members.First->Prev = NULL;
+		}
+		else
+		{
+			members.Last = NULL;
+		}
+		members.Current = members.First;
+	}
+	else if (node == members.Last)
+	{
+		members.Last = node->Prev;
+		members.Last->Next = NULL;
+		members.Current = members.Last;
+	}
+	else
+	{
+		node->Prev->Next = node->Next;
+		node->Next->Prev = node->Prev;
+		members.Current = node->Prev;
+	}
+	delete node;
+	members.Size--;
+}
+
+// BW1W120 0052fe60 BW1M119 010e9c60
+void Flock::DeleteDependancys()
+{
+	if (GetTown() != NULL)
+	{
+		GetTown()->FlockList.Remove(this, false);
+	}
+	if (Shepherd != NULL)
+	{
+		Shepherd->SetFlock(NULL);
+	}
+	GGame::g_game->GameLists.flocks.Remove(this, false);
+	while (Members.First != NULL)
+	{
+		SLLNode<Living>* node = Members.First;
+		Living*          member = node->Data;
+		if (member != NULL && member->flock.Get() == this)
+		{
+			member->SetFlock(NULL);
+		}
+		else
+		{
+			RemoveMemberNode(Members, node);
+		}
+	}
+	Shepherd = NULL;
+	town = NULL;
+	if (citadel_heart.Get() != NULL)
+	{
+		citadel_heart->AlignmentFlock = NULL;
+		citadel_heart = NULL;
+	}
 }
