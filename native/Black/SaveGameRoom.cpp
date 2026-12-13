@@ -578,3 +578,36 @@ void SaveGameRoom::InstantSaveGame(long slot)
 	delete CurrentSaveGame;
 	CurrentSaveGame = NULL;
 }
+
+// BW1W120 00793380 BW1M119 014d3580
+void SaveGameRoom::InstantLoadGame(long slot)
+{
+	CurrentSlot = slot;
+	char savePath[MAX_PATH];
+	char path[MAX_PATH];
+	GGame::g_game->path_creator.GetSaveGamePath(savePath);
+	sprintf(path, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, savePath, static_cast<int>(slot));
+	char slotPath[MAX_PATH];
+	strcpy(slotPath, path);
+	if (slot >= SAVE_GAME_ROOM_FIRST_CIRCLE_SLOT && slot <= SAVE_GAME_ROOM_LAST_CIRCLE_SLOT)
+	{
+		sprintf(path, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, slotPath, static_cast<int>(GGame::g_game->LandNumber));
+	}
+	if (slot == SAVE_GAME_ROOM_VORTEX_SLOT)
+	{
+		sprintf(path, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, slotPath, static_cast<int>(GGame::g_game->LandNumber) - 1);
+	}
+	else if (slot == SAVE_GAME_ROOM_LAST_LAND_SLOT)
+	{
+		sprintf(path, SAVE_GAME_ROOM_SLOT_DIRECTORY_FORMAT, slotPath, static_cast<int>(GGame::g_game->LandNumber) + 1);
+	}
+	PathCreator::CheckPathExists(path);
+	char currentGamePath[MAX_PATH];
+	GGame::g_game->path_creator.GetCurrentGamePath(currentGamePath);
+	ChallengeRoom::CopyChallengeFiles(path, currentGamePath);
+	sprintf(GGame::LoadGameFilename, SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT, path, static_cast<int>(CurrentSlot));
+	if (LHOSFile::Exists(GGame::LoadGameFilename) == LH_FILE_RESULT_OK)
+	{
+		GGame::g_game->GameMode = GAME_MODE_LOAD_GAME;
+	}
+}
