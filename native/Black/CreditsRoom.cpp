@@ -2,7 +2,25 @@
 
 #include <string.h>
 
+#include <windows.h>
+
 #include <Lionhead/LH3DLib/development/LH3DLevelOfDetail.h>
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LH3DTexture.h>
+#include <Lionhead/LHAudio/ver7.0/LH_AudioSystem.h>
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
+#include <chlasm/HelpTextEnums.h>
+#include <chlasm/LHSample.h>
+
+#include <Black/Audio.h>
+#include <Black/DialogBoxBase.h>
+#include <Black/FrontEnd.h>
+#include <Black/Global.h>
+#include <Black/HelpSystem.h>
+#include <Black/HistoryBox.h>
+#include <Black/InnerCamera.h>
 
 #include <Black/Game.h>
 #include <Black/GameOSFile.h>
@@ -22,7 +40,20 @@
 #define CREDITS_ROOM_SCROLL_CAMERA_ROLL (-30.0f)
 #define CREDITS_ROOM_LAST_DYK_CATEGORY  DYK_MISC
 
-#define CREDITS_ROOM_MAX_DID_YOU_KNOW 0x30
+#define CREDITS_ROOM_MAX_DID_YOU_KNOW       0x30
+#define CREDITS_ROOM_SCROLL_COUNT           7
+#define CREDITS_ROOM_SCROLL_TEXT_LENGTH     0x2000
+#define CREDITS_ROOM_SCROLL_TEXTURE_PATH    "Data\\Textures\\ChallengeScroll.raw"
+#define CREDITS_ROOM_SCROLL_TEXTURE_FLAGS   (LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA)
+#define CREDITS_ROOM_ZOOMED_IN              0.5
+#define CREDITS_ROOM_NAME_SCROLL_FADE       0x3fc
+#define CREDITS_ROOM_NAME_SCROLL_NONE       (-1)
+#define CREDITS_ROOM_NAME_SCROLL_SIZE       0.8f
+#define CREDITS_ROOM_NAME_SCROLL_WIDTH      1.0f
+#define CREDITS_ROOM_NUM_NAME_SCROLLS       7
+#define CREDITS_ROOM_NUM_SCROLL_SQUEAKS     (LH_SAMPLE_G_SCROLLSQUEAK_06 - LH_SAMPLE_G_SCROLLSQUEAK_01 + 1)
+#define CREDITS_ROOM_HISTORY_LINES_PER_PAGE 5
+#define CREDITS_ROOM_HISTORY_NARRATOR_FIRST HELP_TEXT_NARRATOR_GOOD_SPIRIT
 
 uint32_t CreditsRoom::DidYouKnowCount[DYK_LAST];
 
@@ -222,4 +253,275 @@ void CreditsRoom::DYKLoad(GameOSFile& file)
 		}
 		file.ReadIt(DidYouKnowCount[category]);
 	}
+}
+
+// The scroll controls of the room, in the order of CREDITS_ROOM_SCROLL without the none entry.
+struct CreditsRoomScrollView
+{
+	LH3DTexture*  Texture;
+	LH3DMaterial* Material;
+	SubmeshName*  SubMesh;
+	long          Offset;
+	unsigned long NumLines;
+	bool32_t      SoundPlayed;
+	wchar_t       Text[CREDITS_ROOM_SCROLL_TEXT_LENGTH];
+};
+
+// BW1W120 00dfdde0 and following
+static CreditsRoomScrollView ScrollViews[CREDITS_ROOM_SCROLL_COUNT];
+
+static CreditsRoomScrollView& GetView(int scroll)
+{
+	return ScrollViews[scroll - CREDITS_ROOM_SCROLL_CREDITS];
+}
+
+// BW1W120 00e01e08
+static bool32_t ScrollTextZoomed;
+// BW1W120 00e01dfc
+static bool32_t NameScrollTextsInitialised;
+// BW1W120 00e01e0c
+static wchar_t* NameScrollTexts[CREDITS_ROOM_NUM_NAME_SCROLLS];
+
+// BW1W120 00c27d7c
+static char* NameScrollNames[CREDITS_ROOM_NUM_NAME_SCROLLS] = {
+	"SIGN CONTROL", "SIGN CREATURE", "SIGN CREDITS", "SIGN DIDYOUKNOW", "SIGN HISTORY", "SIGN MIRACLES", "SIGN VILLAGE",
+};
+
+static char* ScrollSubMeshNames[CREDITS_ROOM_SCROLL_COUNT] = {
+	"LH_SCROLL_LIB01", "LH_SCROLL_LIB02", "LH_SCROLL_LIB03", "LH_SCROLL_LIB04",
+	"LH_SCROLL_LIB05", "LH_SCROLL_LIB06", "LH_SCROLL_LIB07",
+};
+
+static const wchar_t* CreditsNames[] = {
+	L"Aaron Ludlow",    L"Alex Evans",          L"Andy Bass",         L"Andy Robson",      L"Catherine Tutton",
+	L"Cathy Campos",    L"Christian Bravery",   L"Claire Hedley",     L"Daniel Deptford",  L"Eric Bailey",
+	L"Georg Backer",    L"Giles Jermy",         L"James Leach",       L"Jamie Durrant",    L"Janice Nussey",
+	L"Jason Hutchens",  L"Jean-Claude Cottier", L"Jeremy Chatelaine", L"Joe Borthwick",    L"Jonty Barnes",
+	L"Ken Malcolm",     L"Mark Healey",         L"Mark Webley",       L"Nathan Smethurst", L"Oliver Purkiss",
+	L"Paul McLaughlin", L"Paul Nettleton",      L"Pete Hawley",       L"Peter Molyneux",   L"Richard Evans",
+	L"Russell Shaw",    L"Scawen Roberts",      L"Steve Jackson",     L"Steve Lawrie",     L"Thomas Barnet-Lamb",
+	L"Tim Rance",
+};
+
+static void FormatView(CreditsRoomScrollView& view, bool32_t use_scroll_submesh)
+{
+	view.NumLines = TempleRoom::FormatTextureForScroll(view.Texture, TempleRoom::ScrollFont, view.Text, view.Offset,
+	                                                   use_scroll_submesh ? view.SubMesh : NULL);
+	LH3DTexture* texture = view.Material->texture;
+	uint32_t     textureType = texture->GetType();
+	if (textureType == LH3D_TEXTURE_TYPE_NAMED || textureType == LH3D_TEXTURE_TYPE_SYSTEM_MEMORY)
+	{
+		texture->ReloadPending = true;
+	}
+}
+
+static void MakeDidYouKnowText(CreditsRoomScrollView& view, DYK_CATEGORY category, unsigned long title,
+                               bool32_t use_scroll_submesh)
+{
+	TempleRoom::ClearText(view.Text);
+	TempleRoom::AddText(view.Text, title, 0);
+	TempleRoom::AddNewLine(view.Text);
+	for (uint32_t i = 0; i < CreditsRoom::DidYouKnowCount[category]; i++)
+	{
+		TempleRoom::AddText(view.Text, DidYouKnow[category][i], 0);
+		TempleRoom::AddNewLine(view.Text);
+	}
+	TempleRoom::EndText(view.Text);
+	FormatView(view, use_scroll_submesh);
+}
+
+void CreditsRoom::MakeCreditsText(int page)
+{
+	CreditsRoomScrollView& view = GetView(CREDITS_ROOM_SCROLL_CREDITS);
+	ClearText(view.Text);
+	for (unsigned int i = 0; i < sizeof(CreditsNames) / sizeof(CreditsNames[0]); i++)
+	{
+		AddRawText(view.Text, (wchar_t*)CreditsNames[i]);
+	}
+	EndText(view.Text);
+	FormatView(view, page);
+}
+
+void CreditsRoom::MakeNavigationText(int page)
+{
+	MakeDidYouKnowText(GetView(CREDITS_ROOM_SCROLL_NAVIGATION), DYK_NAVIGATION, HELP_TEXT_LIBRARY_ROOM_02, page);
+}
+
+void CreditsRoom::MakeCreatureText(int page)
+{
+	MakeDidYouKnowText(GetView(CREDITS_ROOM_SCROLL_CREATURE), DYK_CREATURE, HELP_TEXT_LIBRARY_ROOM_03, page);
+}
+
+void CreditsRoom::MakeVillageLifeText(int page)
+{
+	MakeDidYouKnowText(GetView(CREDITS_ROOM_SCROLL_VILLAGE_LIFE), DYK_VILLAGE_LIFE, HELP_TEXT_LIBRARY_ROOM_04, page);
+}
+
+void CreditsRoom::MakeMiraclesText(int page)
+{
+	MakeDidYouKnowText(GetView(CREDITS_ROOM_SCROLL_MIRACLES), DYK_MIRACLES, HELP_TEXT_LIBRARY_ROOM_05, page);
+}
+
+void CreditsRoom::MakeMiscText(int page)
+{
+	MakeDidYouKnowText(GetView(CREDITS_ROOM_SCROLL_MISC), DYK_MISC, HELP_TEXT_LIBRARY_ROOM_06, page);
+}
+
+static unsigned long GetNarratorHelpText(HELP_TEXT_NARRATOR narrator)
+{
+	switch (narrator)
+	{
+	case HELP_TEXT_NARRATOR_GOOD_SPIRIT:
+		return HELP_TEXT_DIALOG_ADDITION_131;
+	case HELP_TEXT_NARRATOR_EVIL_SPIRIT:
+		return HELP_TEXT_DIALOG_ADDITION_128;
+	case HELP_TEXT_NARRATOR_WOMAN:
+		return HELP_TEXT_DIALOG_ADDITION_18;
+	case HELP_TEXT_NARRATOR_MAN:
+		return HELP_TEXT_DIALOG_ADDITION_17;
+	case HELP_TEXT_NARRATOR_OGRE:
+		return HELP_TEXT_DIALOG_ADDITION_133;
+	case HELP_TEXT_NARRATOR_KHAZAR:
+		return HELP_TEXT_DIALOG_ADDITION_79;
+	case HELP_TEXT_NARRATOR_LETHYS:
+		return HELP_TEXT_DIALOG_ADDITION_82;
+	case HELP_TEXT_NARRATOR_NEMESIS:
+		return HELP_TEXT_DIALOG_ADDITION_95;
+	case HELP_TEXT_NARRATOR_BOY:
+		return HELP_TEXT_DIALOG_ADDITION_16;
+	case HELP_TEXT_NARRATOR_BIG_VOICE:
+		return HELP_TEXT_DIALOG_ADDITION_15;
+	case HELP_TEXT_NARRATOR_TRAINER:
+		return HELP_TEXT_DIALOG_ADDITION_134;
+	default:
+		return HELP_TEXT_DIALOG_ADDITION_135;
+	}
+}
+
+void CreditsRoom::MakeHistoryText(int page)
+{
+	CreditsRoomScrollView& view = GetView(CREDITS_ROOM_SCROLL_HISTORY);
+	ClearText(view.Text);
+	AddText(view.Text, HELP_TEXT_LIBRARY_ROOM_07, 0);
+	AddNewLine(view.Text);
+	for (int i = 0; i < CREDITS_ROOM_HISTORY_LINES_PER_PAGE; i++)
+	{
+		HelpHistoryLine* line = GGame::g_game->help_system->GetFromHistory(HistoryPage + i);
+		if (line == NULL)
+		{
+			continue;
+		}
+		if (HistoryPage + i > 0)
+		{
+			LHSPrintfW pageNumber((wchar_t*)HelpTextData::GetTextL(HELP_TEXT_DIALOG_ADDITION_06), HistoryPage + i);
+			AddRawText(view.Text, pageNumber.Text);
+		}
+		AddRawText(view.Text, (wchar_t*)HelpTextData::GetTextL(GetNarratorHelpText(line->Narrator)));
+		AddNewLine(view.Text);
+		AddText(view.Text, line->Text, 0);
+		AddNewLine(view.Text);
+		AddNewLine(view.Text);
+	}
+	EndText(view.Text);
+	FormatView(view, page);
+}
+
+static void PlayScrollSound(long previous_offset, CreditsRoomScrollView& view)
+{
+	if (view.Offset == previous_offset)
+	{
+		view.SoundPlayed = false;
+		return;
+	}
+	if (view.SoundPlayed)
+	{
+		return;
+	}
+	GGlobal::Global.audio->PlaySoundEffect(
+		NULL, LH_SAMPLE_G_SCROLLSQUEAK_01 + GetTickCount() % CREDITS_ROOM_NUM_SCROLL_SQUEAKS, LH_SAMPLE_PLAY_TYPE_ONCE,
+		0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
+	view.SoundPlayed = true;
+}
+
+static bool32_t GetScroll(CallbackData& data, CreditsRoomScrollView& view, void (*make_text)(int))
+{
+	data.Visible = true;
+	data.V0 = 0.0f;
+	data.U0 = 0.0f;
+	data.U1 = data.V1 = 1.0f;
+	data.Material = view.Material;
+	InnerCamera* camera = GGame::g_game->temple->GetRoom(TEMPLE_ROOM_CREDITS)->camera;
+	if (data.ScrollAmount != 0)
+	{
+		long previousOffset = view.Offset;
+		view.Offset -= data.ScrollAmount;
+		view.Offset = TempleRoom::FindProperTextOffset(view.NumLines, view.Offset);
+		if (camera->ZoomProgress <= CREDITS_ROOM_ZOOMED_IN)
+		{
+			make_text(false);
+		}
+		PlayScrollSound(previousOffset, view);
+	}
+	else
+	{
+		view.SoundPlayed = false;
+	}
+	return true;
+}
+
+bool32_t CreditsRoom::CreditsScrollCreditsGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_CREDITS), MakeCreditsText);
+}
+
+bool32_t CreditsRoom::CreditsScrollNavigationGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_NAVIGATION), MakeNavigationText);
+}
+
+bool32_t CreditsRoom::CreditsScrollCreatureGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_CREATURE), MakeCreatureText);
+}
+
+bool32_t CreditsRoom::CreditsScrollVillageLifeGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_VILLAGE_LIFE), MakeVillageLifeText);
+}
+
+bool32_t CreditsRoom::CreditsScrollMiraclesGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_MIRACLES), MakeMiraclesText);
+}
+
+bool32_t CreditsRoom::CreditsScrollMiscalaneusGet(CallbackData& data)
+{
+	return GetScroll(data, GetView(CREDITS_ROOM_SCROLL_MISC), MakeMiscText);
+}
+
+bool32_t CreditsRoom::CreditsScrollTextHistoryGet(CallbackData& data)
+{
+	CreditsRoomScrollView& view = GetView(CREDITS_ROOM_SCROLL_HISTORY);
+	CreditsRoomScrollView& miracles = GetView(CREDITS_ROOM_SCROLL_MIRACLES);
+	data.Visible = true;
+	data.V0 = 0.0f;
+	data.U0 = 0.0f;
+	data.U1 = data.V1 = 1.0f;
+	data.Material = view.Material;
+	InnerCamera* camera = GGame::g_game->temple->GetRoom(TEMPLE_ROOM_CREDITS)->camera;
+	if (data.ScrollAmount != 0)
+	{
+		long previousOffset = view.Offset;
+		view.Offset = TempleRoom::FindProperTextOffset(miracles.NumLines, miracles.Offset);
+		if (camera->ZoomProgress <= CREDITS_ROOM_ZOOMED_IN)
+		{
+			MakeHistoryText(false);
+		}
+		PlayScrollSound(previousOffset, view);
+	}
+	else
+	{
+		view.SoundPlayed = false;
+	}
+	return true;
 }
