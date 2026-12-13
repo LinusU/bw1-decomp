@@ -666,6 +666,28 @@ uint32_t SpellSeed::ProcessInHand()
 	return Object::ProcessInHand();
 }
 
+void SpellSeed::PlayPowerUpSound(POWER_UP_TYPE power_up)
+{
+	unsigned long sample = 0;
+	switch (power_up)
+	{
+	case POWER_UP_TYPE_NONE:
+		return;
+	case POWER_UP_TYPE_ONE:
+		sample = SPELL_DIALOGUE_SAMPLE_ANNOUNCER_VOICE_POWERUP_01;
+		break;
+	case POWER_UP_TYPE_TWO:
+		sample = SPELL_DIALOGUE_SAMPLE_ANNOUNCER_VOICE_POWERUP_02;
+		break;
+	case POWER_UP_TYPE_THREE:
+		sample = SPELL_DIALOGUE_SAMPLE_ANNOUNCER_VOICE_POWERUP_03;
+		break;
+	}
+	if (sample != 0)
+		GGlobal::Global.audio->PlaySoundEffect(NULL, sample, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, false,
+		                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
