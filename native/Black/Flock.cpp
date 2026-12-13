@@ -358,3 +358,6 @@ void Flock::DeleteAllLivingInFlock()
 		Members.Current->Data->ToBeDeleted(false);
 	}
 }
+
+// BW1W120 0052f920 BW1M119 010e7890
+Flock::~Flock() {}
