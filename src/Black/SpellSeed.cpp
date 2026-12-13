@@ -769,6 +769,18 @@ bool SpellSeed::IsDrawFromSpell()
 	       (!ActiveSpell.Get() || !ActiveSpell->ClosedDown) && Icon.Get() != NULL;
 }
 
+uint32_t SpellSeed::ProcessFromSpell()
+{
+	if (IsDrawFromSpell())
+	{
+		GPlayer* player = GetPlayer();
+		if (Influence::CalculatePlayerInfluence(Pos, player, 0, INFL_CALC_TYPE_DEFAULT, true) <= 0.0f &&
+		    ActiveSpell.Get() != NULL && !ActiveSpell->ClosedDown)
+			ActiveSpell->CloseDown();
+	}
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
