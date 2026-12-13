@@ -99,6 +99,15 @@ uint32_t MapShield::GetSaveType()
 	return GAME_THING_TYPE_NONE;
 }
 
+GPlayer* MapShield::GetPlayer()
+{
+	if (spell != NULL)
+	{
+		return spell->GetPlayer();
+	}
+	return SingleMapFixed::GetPlayer();
+}
+
 float MapShield::GetTopPos()
 {
 	return 0.0f;
