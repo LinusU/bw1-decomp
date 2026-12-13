@@ -20,15 +20,16 @@ struct SubmeshName;
 class GlowManager
 {
 public:
-	LH3DColor**       Colours; /* 0x0 */
-	LHPoint**         Points;
-	long**            Indices;
-	float**           UVs;
-	uint8_t           field_0x10[0x8];
+	LH3DColor*        Colours; /* 0x0 */
+	LHPoint*          Points;
+	long*             Indices;
+	float*            UVs;
+	long              NumVertices; /* 0x10 */
+	long              NumIndices;
 	LH3DOrientSprite* Sprite; /* 0x18 */
 	uint32_t          NumGlows;
 	uint8_t*          Data;
-	uint32_t          field_0x24;
+	float             Time;
 
 	// Constructors
 

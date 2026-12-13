@@ -14,6 +14,8 @@
 #include <Lionhead/LH3DLib/development/LH3DSprite.h>
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
+#include <math.h>
+
 #define GLOW_SPRITE_FLAGS_CLEARED 0x29
 #define GLOW_SPRITE_FLAGS_SET     0x16
 
@@ -21,16 +23,16 @@
 GlowManager::GlowManager()
 {
 	Sprite = LH3DOrientSprite::Create(1, true);
-	field_0x24 = 0;
+	Time = 0.0f;
 	Sprite->specular = LH3DColor(0u);
 	Sprite->material = LH3DAtmos::mat1;
 	Sprite->Flags = (Sprite->Flags & ~GLOW_SPRITE_FLAGS_CLEARED) | GLOW_SPRITE_FLAGS_SET;
 	Data = NULL;
 	NumGlows = 0;
-	Colours = LH3DAtmos::v_col;
-	Points = LH3DAtmos::v_pnt;
-	UVs = LH3DAtmos::v_uv;
-	Indices = LH3DAtmos::v_idx;
+	Colours = LH3DAtmos::v_col[LH3D_ATMOS_BUFFER_SHARED];
+	Points = LH3DAtmos::v_pnt[LH3D_ATMOS_BUFFER_SHARED];
+	UVs = LH3DAtmos::v_uv[LH3D_ATMOS_BUFFER_SHARED];
+	Indices = LH3DAtmos::v_idx[LH3D_ATMOS_BUFFER_SHARED];
 }
 
 // BW1W120 0083d7b0
@@ -316,4 +318,318 @@ void VolLightManager::Draw()
 	{
 		Lights[i].Draw();
 	}
+}
+
+#define GLOW_SHAFT_SEGMENTS             8
+#define GLOW_SHAFT_VERTICES_PER_SEGMENT 2
+#define GLOW_SHAFT_VERTICES             (GLOW_SHAFT_SEGMENTS * GLOW_SHAFT_VERTICES_PER_SEGMENT)
+#define GLOW_SHAFT_INDICES_PER_SEGMENT  6
+#define GLOW_SHAFT_INDICES              (GLOW_SHAFT_SEGMENTS * GLOW_SHAFT_INDICES_PER_SEGMENT)
+#define GLOW_SHAFT_UV_TEXELS            4
+#define GLOW_SHAFT_UV_FLOATS_PER_QUAD   4
+
+#define GLOW_FLAG_VOLUMETRIC 0x1
+#define GLOW_FLAG_ORIENTED   0x8
+#define GLOW_TYPE_SPOT       1
+
+#define GLOW_SIZE_SCALE            0.05f
+#define GLOW_CORE_SIZE_FACTOR      2.0f
+#define GLOW_HALO_SIZE_FACTOR      1.2f
+#define GLOW_MIN_SIZE              0.0001f
+#define GLOW_COLOUR_TO_BYTE        128.0f
+#define GLOW_COLOUR_BYTE_MAX       255
+#define GLOW_COLOUR_ALPHA          0xff000000
+#define GLOW_COLOUR_HALF_MASK      0x7f7f7f
+#define GLOW_COLOUR_HALO_BASE      0xff808080
+#define GLOW_SHAFT_COLOUR_FACTOR   0.5f
+#define GLOW_HALF_ANGLE_TO_RADIANS 0.0087266462f
+#define GLOW_TIME_SCALE            0.001f
+#define GLOW_PHASE_SCALE           0.1f
+#define GLOW_SHAFT_ANGLE_STEP      0.7853982f
+#define GLOW_SHAFT_NEAR_RADIUS     0.2f
+#define GLOW_SHAFT_UV_AMPLITUDE    0.1f
+#define GLOW_SHAFT_UV_U_CENTRE     0.625f
+#define GLOW_SHAFT_UV_V_CENTRE     0.375f
+#define GLOW_SHAFT_UV_OFFSET_A     23.0f
+#define GLOW_SHAFT_UV_OFFSET_B     52.0f
+#define GLOW_SHAFT_UV_OFFSET_C     63.0f
+#define GLOW_SHAFT_UV_SCALE_UP     1.01f
+#define GLOW_SHAFT_UV_SCALE_DOWN   0.99f
+#define GLOW_FILLER_UV             0.0625f
+
+// A record of the lights file: where the glow sits, what colour it has and, for the spot lights, how its shaft of
+// light is shaped. Records follow each other, each starting with its own length.
+struct GlowRecord
+{
+	uint32_t Size;
+	uint32_t Type;
+	float    Colour[3]; /* 0x8 */
+	LHPoint  Position;  /* 0x14 */
+	uint8_t  field_0x20[0x18];
+	LHMatrix Orientation; /* 0x38 */
+	float    ShaftLength; /* 0x68 */
+	uint32_t Flags;
+	float    ShaftAngle; /* 0x70 */
+	uint8_t  field_0x74[0x4c];
+	float    Intensity; /* 0xc0 */
+};
+
+// The brightness of one colour component as a byte, where a component of one is half of the range.
+static uint32_t GlowColourComponent(float component)
+{
+	int value = static_cast<int>(component * GLOW_COLOUR_TO_BYTE);
+	if (value > GLOW_COLOUR_BYTE_MAX)
+	{
+		return GLOW_COLOUR_BYTE_MAX;
+	}
+	return value < 0 ? 0 : value;
+}
+
+static uint32_t GlowColour(float red, float green, float blue)
+{
+	uint32_t colour = GLOW_COLOUR_ALPHA + (GlowColourComponent(red) << 16);
+	colour += GlowColourComponent(green) << 8;
+	return colour + GlowColourComponent(blue);
+}
+
+// BW1W120 0083d860 BW1M119 010cec40 (LHCombined Release)
+void GlowManager::DrawGlowAtPoint(LHPoint& point, LH3DColor& colour, float size)
+{
+	reinterpret_cast<LH3DSprite*>(Sprite)->SetSize(size * GLOW_CORE_SIZE_FACTOR);
+	Sprite->Flags &= ~LH3D_ORIENT_SPRITE_FLAG_USE_MATRIX;
+	Sprite->colour = colour;
+	Sprite->pos = point;
+	Sprite->Draw();
+}
+
+// BW1W120 0083d8d0 BW1M119 010cd9d0 (LHCombined Release)
+void GlowManager::Draw(LH3DObject* object, float scale, bool volumetric)
+{
+	GlowRecord* glow = reinterpret_cast<GlowRecord*>(Data);
+	if (glow == NULL)
+	{
+		return;
+	}
+
+	NumVertices = GLOW_SHAFT_VERTICES;
+	NumIndices = GLOW_SHAFT_INDICES;
+	for (long segment = 0; segment < GLOW_SHAFT_SEGMENTS; segment++)
+	{
+		long  first = segment * GLOW_SHAFT_VERTICES_PER_SEGMENT;
+		long  next = ((segment + 1) % GLOW_SHAFT_SEGMENTS) * GLOW_SHAFT_VERTICES_PER_SEGMENT;
+		long* indices = Indices + segment * GLOW_SHAFT_INDICES_PER_SEGMENT;
+		indices[0] = first;
+		indices[1] = first + 1;
+		indices[2] = next + 1;
+		indices[3] = next + 1;
+		indices[4] = next;
+		indices[5] = first;
+		for (long i = 0; i < GLOW_SHAFT_UV_FLOATS_PER_QUAD; i++)
+		{
+			UVs[segment * GLOW_SHAFT_UV_FLOATS_PER_QUAD + i] = GLOW_FILLER_UV;
+		}
+	}
+
+	for (uint32_t i = 0; i < NumGlows; i++)
+	{
+		const float size = sqrtf(glow->Colour[2] * glow->Colour[2] + glow->Colour[1] * glow->Colour[1] +
+		                         glow->Colour[0] * glow->Colour[0]) *
+		                   glow->Intensity * scale * GLOW_SIZE_SCALE;
+
+		LHMATRIX_TRANSFORM_POINT(Sprite->pos, glow->Position, object->matrix);
+		reinterpret_cast<LH3DSprite*>(Sprite)->SetSize(size * GLOW_CORE_SIZE_FACTOR);
+
+		if (glow->Flags & GLOW_FLAG_ORIENTED)
+		{
+			Sprite->Flags |= LH3D_ORIENT_SPRITE_FLAG_USE_MATRIX;
+			LHMatrix orientation = glow->Orientation;
+			orientation.PostMultiply(object->matrix);
+			Sprite->matrix = orientation;
+		}
+		else
+		{
+			Sprite->Flags &= ~LH3D_ORIENT_SPRITE_FLAG_USE_MATRIX;
+		}
+
+		uint32_t colour = GlowColour(glow->Colour[0], glow->Colour[1], glow->Colour[2]);
+		Sprite->colour = LH3DColor(colour);
+		Sprite->Draw();
+
+		colour = ((colour >> 1) & GLOW_COLOUR_HALF_MASK) + GLOW_COLOUR_HALO_BASE;
+		Sprite->colour = LH3DColor(colour);
+		reinterpret_cast<LH3DSprite*>(Sprite)->SetSize(size * GLOW_HALO_SIZE_FACTOR);
+		Sprite->Draw();
+
+		if (glow->Type == GLOW_TYPE_SPOT && volumetric && (glow->Flags & GLOW_FLAG_VOLUMETRIC))
+		{
+			uint32_t shaft_colour =
+				GlowColour(glow->Colour[0] * GLOW_SHAFT_COLOUR_FACTOR, glow->Colour[1] * GLOW_SHAFT_COLOUR_FACTOR,
+				           glow->Colour[2] * GLOW_SHAFT_COLOUR_FACTOR);
+			LH3DColor* shaft_colours = Colours;
+			LHPoint*   shaft_points = Points;
+			float*     shaft_uvs = UVs;
+
+			LHMatrix orientation = glow->Orientation;
+			orientation.PostMultiply(object->matrix);
+
+			const float radius = tanf(glow->ShaftAngle * GLOW_HALF_ANGLE_TO_RADIANS) * glow->ShaftLength;
+			Time += static_cast<int>(LH3DTech::g_game_time_inc) * GLOW_TIME_SCALE;
+			float phase = Time * GLOW_PHASE_SCALE;
+			for (int segment = 0; segment < GLOW_SHAFT_SEGMENTS; segment++)
+			{
+				const float angle = segment * GLOW_SHAFT_ANGLE_STEP;
+				const float s = sinf(angle);
+				const float c = cosf(angle);
+
+				LHPoint far_point(s * radius, c * radius, -glow->ShaftLength);
+				LHMATRIX_TRANSFORM_POINT(*shaft_points, far_point, orientation);
+				shaft_points++;
+				LHPoint near_point(s * size * GLOW_SHAFT_NEAR_RADIUS, c * size * GLOW_SHAFT_NEAR_RADIUS, 0.0f);
+				LHMATRIX_TRANSFORM_POINT(*shaft_points, near_point, orientation);
+				shaft_points++;
+
+				*shaft_colours++ = LH3DColor(GLOW_COLOUR_ALPHA);
+				*shaft_colours++ = LH3DColor(shaft_colour);
+
+				*shaft_uvs++ = sinf(phase) * GLOW_SHAFT_UV_AMPLITUDE + GLOW_SHAFT_UV_U_CENTRE;
+				*shaft_uvs++ = sinf(GLOW_SHAFT_UV_OFFSET_A - s) * GLOW_SHAFT_UV_AMPLITUDE + GLOW_SHAFT_UV_V_CENTRE;
+				*shaft_uvs++ = sinf(GLOW_SHAFT_UV_OFFSET_B - s * GLOW_SHAFT_UV_SCALE_UP) * GLOW_SHAFT_UV_AMPLITUDE +
+				               GLOW_SHAFT_UV_U_CENTRE;
+				*shaft_uvs++ = sinf(s * GLOW_SHAFT_UV_SCALE_DOWN + GLOW_SHAFT_UV_OFFSET_C) * GLOW_SHAFT_UV_AMPLITUDE +
+				               GLOW_SHAFT_UV_V_CENTRE;
+				phase += GLOW_SHAFT_ANGLE_STEP;
+			}
+
+			LH3DTech::Draw3DWorldTriangle(NumVertices, Points, Colours, UVs, NumIndices / 3, Indices, LH3DAtmos::mat1,
+			                              false);
+		}
+
+		glow = reinterpret_cast<GlowRecord*>(reinterpret_cast<uint8_t*>(glow) + glow->Size);
+	}
+}
+
+#define WHITE_GLOW_SEGMENTS             8
+#define WHITE_GLOW_VERTICES_PER_SEGMENT 4
+#define WHITE_GLOW_VERTICES             (WHITE_GLOW_SEGMENTS * WHITE_GLOW_VERTICES_PER_SEGMENT)
+#define WHITE_GLOW_INDICES              0x66
+#define WHITE_GLOW_CENTRE_SEGMENT       4.0f
+#define WHITE_GLOW_SEGMENT_SPACING      0.25f
+#define WHITE_GLOW_HALF                 0.5f
+#define WHITE_GLOW_PHASE_STEP           0.7853982f
+#define WHITE_GLOW_BRIDGES              3
+#define WHITE_GLOW_BRIDGE_FIRST_START   1
+#define WHITE_GLOW_BRIDGE_FIRST_END     31
+#define WHITE_GLOW_BRIDGE_STEP          4
+#define WHITE_GLOW_UV_AMPLITUDE         0.1f
+#define WHITE_GLOW_UV_U_CENTRE          0.625f
+#define WHITE_GLOW_UV_V_CENTRE          0.375f
+#define WHITE_GLOW_UV_OFFSET_A          23.0f
+#define WHITE_GLOW_UV_OFFSET_B          52.0f
+#define WHITE_GLOW_UV_OFFSET_C          63.0f
+#define WHITE_GLOW_UV_SCALE_UP          1.01f
+#define WHITE_GLOW_UV_SCALE_DOWN        0.99f
+
+// BW1W120 0083dfe0 BW1M119 010cdc10 (LHCombined Release)
+void GlowManager::DrawWhiteGlow(LHPoint start, LHPoint end, float start_height, float end_height, float start_radius,
+                                float end_radius, unsigned long colour)
+{
+	LH3DColor* glow_colours = Colours;
+	LHPoint*   glow_points = Points;
+	long*      glow_indices = Indices;
+	float*     glow_uvs = UVs;
+	float      phase = Time * WHITE_GLOW_UV_AMPLITUDE;
+
+	NumVertices = WHITE_GLOW_VERTICES;
+	NumIndices = WHITE_GLOW_INDICES;
+
+	float dx = end.x - start.x;
+	float dy = end.y - start.y;
+	float dz = end.z - start.z;
+	float direction_x = -dx;
+	if (dz != 0.0f || dy != 0.0f || direction_x != 0.0f)
+	{
+		float inverse_length = 1.0f / sqrtf(dy * dy + direction_x * direction_x + dz * dz);
+		dz *= inverse_length;
+		dy *= inverse_length;
+		direction_x *= inverse_length;
+	}
+
+	const float start_z_offset = dz * start_radius;
+	const float start_y_offset = dy * start_radius;
+	const float start_x_offset = direction_x * start_radius;
+	const float end_z_offset = dz * end_radius;
+	const float end_y_offset = dy * end_radius;
+	const float end_x_offset = direction_x * end_radius;
+	const float half_height_change = (end_height - start_height) * WHITE_GLOW_HALF;
+
+	for (int segment = 0; segment < WHITE_GLOW_SEGMENTS; segment++)
+	{
+		const long  last = segment * WHITE_GLOW_VERTICES_PER_SEGMENT + WHITE_GLOW_VERTICES_PER_SEGMENT - 1;
+		const float across = (segment - WHITE_GLOW_CENTRE_SEGMENT) * WHITE_GLOW_SEGMENT_SPACING;
+
+		*glow_indices++ = last - 3;
+		*glow_indices++ = last - 2;
+		*glow_indices++ = last;
+		*glow_indices++ = last;
+		*glow_indices++ = last - 1;
+		*glow_indices++ = last - 3;
+
+		*glow_colours++ = LH3DColor(static_cast<uint32_t>(colour));
+		*glow_colours++ = LH3DColor(static_cast<uint32_t>(colour));
+		*glow_colours++ = LH3DColor(0u);
+		*glow_colours++ = LH3DColor(0u);
+
+		for (int corner = 0; corner < 2; corner++)
+		{
+			*glow_uvs++ = sinf(phase) * WHITE_GLOW_UV_AMPLITUDE + WHITE_GLOW_UV_U_CENTRE;
+			*glow_uvs++ = sinf(WHITE_GLOW_UV_OFFSET_B - phase * WHITE_GLOW_UV_SCALE_UP) * WHITE_GLOW_UV_AMPLITUDE +
+			              WHITE_GLOW_UV_V_CENTRE;
+			*glow_uvs++ = sinf(WHITE_GLOW_UV_OFFSET_A - phase) * WHITE_GLOW_UV_AMPLITUDE + WHITE_GLOW_UV_U_CENTRE;
+			*glow_uvs++ = sinf(phase * WHITE_GLOW_UV_SCALE_DOWN + WHITE_GLOW_UV_OFFSET_C) * WHITE_GLOW_UV_AMPLITUDE +
+			              WHITE_GLOW_UV_V_CENTRE;
+			phase += WHITE_GLOW_PHASE_STEP;
+		}
+
+		const float start_x = start_z_offset * across + start.x;
+		const float start_y = start_y_offset * across + start.y;
+		const float start_z = start_x_offset * across + start.z;
+		glow_points[0] = LHPoint(start_x, start_y, start_z);
+		glow_points[1] = LHPoint(start_x, start_y + start_height, start_z);
+
+		const float end_x = end_z_offset * across + end.x;
+		const float end_y = end_y_offset * across + end.y;
+		const float end_z = end_x_offset * across + end.z;
+		const float lower_y = end_y - half_height_change;
+		glow_points[2] = LHPoint(end_x, lower_y, end_z);
+		glow_points[3] = LHPoint(end_x, lower_y + end_height, end_z);
+		glow_points += WHITE_GLOW_VERTICES_PER_SEGMENT;
+	}
+
+	long near_vertex = WHITE_GLOW_BRIDGE_FIRST_START;
+	long far_vertex = WHITE_GLOW_BRIDGE_FIRST_END;
+	for (int bridge = 0; bridge < WHITE_GLOW_BRIDGES; bridge++)
+	{
+		*glow_indices++ = near_vertex - 1;
+		*glow_indices++ = far_vertex - 3;
+		*glow_indices++ = far_vertex - 1;
+		*glow_indices++ = far_vertex - 1;
+		*glow_indices++ = near_vertex + 1;
+		*glow_indices++ = near_vertex - 1;
+		*glow_indices++ = near_vertex;
+		*glow_indices++ = far_vertex - 2;
+		*glow_indices++ = far_vertex;
+		*glow_indices++ = far_vertex;
+		*glow_indices++ = near_vertex + 2;
+		*glow_indices++ = near_vertex;
+		*glow_indices++ = near_vertex - 1;
+		*glow_indices++ = near_vertex;
+		*glow_indices++ = far_vertex - 2;
+		*glow_indices++ = far_vertex - 2;
+		*glow_indices++ = far_vertex - 3;
+		*glow_indices++ = near_vertex - 1;
+		far_vertex -= WHITE_GLOW_BRIDGE_STEP;
+		near_vertex += WHITE_GLOW_BRIDGE_STEP;
+	}
+
+	LH3DTech::Draw3DWorldTriangle(NumVertices, Points, Colours, UVs, NumIndices / 3, Indices, LH3DAtmos::mat1, false);
 }
