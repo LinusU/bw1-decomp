@@ -1023,7 +1023,7 @@ void GInterface::PreDrawProcess()
 		Villager* villager = (Villager*)object;
 		villager->ShowDiscipleIcon((VILLAGER_DISCIPLE)villager->DiscipleType);
 	}
-	if (!Limits.Inactive && !Limits.OnlyInteractWithHighlights && !Limits.NoEmptyHandApply)
+	if (!(flags.Flags & INTERFACE_LOCK_MASK))
 	{
 		Collide.pos.SetToZero();
 		Collide.PosDistance = FLT_MAX;
