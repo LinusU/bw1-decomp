@@ -893,6 +893,35 @@ bool32_t SpellSeed::Save(GameOSFile& file)
 	return false;
 }
 
+bool32_t SpellSeed::Load(GameOSFile& file)
+{
+	if (Object::Load(file))
+	{
+		file.ReadIt(PowerUp);
+		file.ReadIt(SpellSeedFlags);
+		file.ReadInfo((const GBaseInfo**)&SeedInfo);
+		file.ReadPtr((GameThing**)&Icon);
+		file.ReadPtr((GameThing**)&Creator);
+		file.ReadPtr((GameThing**)&ActiveSpell);
+		file.ReadPtr((GameThing**)&Status);
+		file.ReadIt(HasBeenCast);
+		file.ReadIt(AlreadyLearnedFrom);
+		file.ReadIt(ChantStore);
+		file.ReadIt(InitialChants);
+		file.ReadIt(StoredLife);
+		file.ReadIt(StoredAge);
+		file.ReadIt(MaxObjectsToCreate);
+		file.ReadIt(PSysPower);
+		file.ReadIt(DurationMultiplier);
+		file.ReadIt(DrawnInHand);
+		file.ReadIt(TurnsInHand);
+		file.ReadIt(CastMagicType);
+		file.ReadIt(OneShot);
+		return true;
+	}
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
