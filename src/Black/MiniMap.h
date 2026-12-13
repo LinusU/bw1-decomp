@@ -47,6 +47,9 @@ public:
 	void DrawMap();
 	// BW1W120 00797590 BW1M119 01541c30
 	LHPoint CalcPoint(float x, float z, float* map_height);
+	// Takes a point on the map to the land it shows.
+	// BW1W120 00797760
+	void MapPointToLand(const LHPoint& point, float* land_x, float* land_z);
 	// BW1W120 0079da40 BW1M119 015aea20
 	void DrawMarker(const LH3DColor& colour, LHPoint pos, LH3DObject* object, float angle, float scale);
 
