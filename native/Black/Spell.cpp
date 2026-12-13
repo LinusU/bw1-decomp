@@ -11,6 +11,7 @@
 #include <Black/SpellIcon.h>
 #include <Black/SpellSeed.h>
 #include <Black/SpellSeedGraphic.h>
+#include <Black/SpellWithObjects.h>
 
 #define SPELL_PROCESS_RESULT_FINISHED 5
 #define SPELL_DEBUG_MESSAGE_CATEGORY  7
@@ -118,4 +119,20 @@ void Spell::ToBeDeleted(int delete_now)
 	CloseDown();
 	DeleteSpellSeedGraphic();
 	GameThingWithPos::ToBeDeleted(delete_now);
+}
+
+// BW1W120 00721300 BW1M119 0151e390
+void SpellWithObjects::CloseDown()
+{
+	CoreCloseDown();
+	if (GetSetObjectsDyingOnCloseDown())
+	{
+		for (LHLinkedNode<Object*>* node = Objects.GetStart(); node != NULL; node = node->next.Get())
+		{
+			if (!(node->payload->Flags & GAME_THING_FLAG_UNAVAILABLE))
+			{
+				node->payload->SetDying();
+			}
+		}
+	}
 }
