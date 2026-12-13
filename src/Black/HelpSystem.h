@@ -668,6 +668,15 @@ public:
 	HELP_SYSTEM_MESSAGE_SET GetRandomBanterSet();
 	// BW1W120 005c81c0 BW1M119 0108f5b0
 	void ProcessBanter();
+	// BW1W120 005c8a80 BW1M119 0135bb20
+	void SetSetSent(HELP_SYSTEM_MESSAGE_SET set);
+	// BW1W120 005c8ae0 BW1M119 0135b9d0
+	void GetStartAndEndTextForSet(HELP_SYSTEM_MESSAGE_SET set, unsigned long* start_text, unsigned long* end_text,
+	                              GameThingWithPos* thing);
+	// BW1W120 005c8c10 BW1M119 0135b820
+	unsigned long GetRandomTextFromSet(HELP_SYSTEM_MESSAGE_SET set);
+	// BW1W120 005c8c90 BW1M119 0135b660
+	uint32_t RunMessage(char* script);
 	// BW1W120 005c8b80 BW1M119 0135b8c0
 	uint32_t RunMessageSet(HELP_SYSTEM_MESSAGE_SET set, GameThingWithPos* thing);
 	// BW1W120 005c8c40 BW1M119 0135b770
