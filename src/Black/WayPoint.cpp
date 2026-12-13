@@ -28,3 +28,9 @@ WayPoint* WayPoint::Create(const MapCoords& coords)
 	GGame::g_game->GameLists.waypoints.AddToFirst(waypoint);
 	return waypoint;
 }
+
+void WayPoint::ToBeDeleted(bool32_t delete_now)
+{
+	GGame::g_game->GameLists.waypoints.Remove(this);
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
