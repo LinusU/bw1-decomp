@@ -418,6 +418,24 @@ uint32_t SpellSeed::ApplyUnlockProcess(GInterfaceStatus* status)
 	return true;
 }
 
+bool32_t SpellSeed::StoreChantsAndAgeFromSpell()
+{
+	Spell* spell = ActiveSpell.Get();
+	if (spell)
+	{
+		SetChantStore(StoredLife = spell->Life);
+		StoredAge = spell->GetAge();
+		MaxObjectsToCreate = spell->GetMaxObjectsToCreate();
+		ClearSpellLink();
+		HasBeenCast = false;
+		return spell->HasEnoughChantsAndLifeForRecast() != false;
+	}
+	StoredLife = -1.0f;
+	StoredAge = 0;
+	MaxObjectsToCreate = -1;
+	return true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
