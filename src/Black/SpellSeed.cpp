@@ -436,6 +436,28 @@ bool32_t SpellSeed::StoreChantsAndAgeFromSpell()
 	return true;
 }
 
+void SpellSeed::ClearSpellLink()
+{
+	Spell* spell = ActiveSpell.Get();
+	if (spell)
+	{
+		GMagicInfo* magic = spell->GetMagicInfo();
+		if (magic && magic->StopImmersionOnClose && GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+		{
+			IMMERSION_EFFECT_TYPE effect = magic->ImmersionEffect;
+			GGame::g_game->MyInterface()->StopImmersion(effect);
+		}
+		ActiveSpell.Clear();
+		if (spell->SpellSeedLink == this)
+		{
+			spell->ClearSpellSeedLink();
+			spell->CloseDown();
+		}
+		else
+			spell->CloseParticleSystem();
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
