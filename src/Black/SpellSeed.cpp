@@ -1257,6 +1257,14 @@ uint32_t OneOffSpellSeed::GetOverwritePickUpToolTip()
 	return GSpellSeedInfo::GetInfo()[SeedType].PickUpHelpText;
 }
 
+HELP_TEXT OneOffSpellSeed::GetQueryFirstEnumText()
+{
+	HELP_TEXT text = GetSeedInfo()->HelpStartEnum;
+	if (!text)
+		return Object::GetQueryFirstEnumText();
+	return text;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
