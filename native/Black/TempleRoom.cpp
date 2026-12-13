@@ -13,6 +13,9 @@ LHPoint TempleHandPos;
 #include <string.h>
 
 #include <Black/InnerCamera.h>
+#include <Black/SubOptionEntry.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
 
 // BW1W120 00c2a1c0
@@ -43,6 +46,35 @@ InnerCamera::InnerCamera()
 {
 	lh3dcamera = NULL;
 	filename[0] = '\0';
+}
+
+// BW1W120 007989a0 BW1M119 01548160
+TempleRoom::~TempleRoom()
+{
+	if (inner_room != NULL)
+	{
+		if (inner_room->Mesh != NULL)
+		{
+			inner_room->Mesh->Release();
+		}
+		if (inner_room->Object != NULL)
+		{
+			inner_room->Object->Release();
+		}
+		inner_room->Mesh = NULL;
+		inner_room->Object = NULL;
+		delete inner_room;
+	}
+	if (camera != NULL)
+	{
+		delete camera;
+	}
+	for (int i = 0; i < NumControls; i++)
+	{
+		delete Controls[i];
+	}
+	delete[] Controls;
+	delete[] ControlDrawData;
 }
 
 TempleRoom::TempleRoom(const char* name)
