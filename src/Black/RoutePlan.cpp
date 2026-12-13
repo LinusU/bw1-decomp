@@ -180,8 +180,16 @@ void FloodAnalyse(int x, int z)
 		return;
 	}
 
-	int offsetX[FLOOD_DIRECTIONS] = {-1, 0, 1, 0};
-	int offsetZ[FLOOD_DIRECTIONS] = {0, -1, 0, 1};
+	int offsetX[FLOOD_DIRECTIONS];
+	int offsetZ[FLOOD_DIRECTIONS];
+	offsetX[0] = -1;
+	offsetZ[0] = 0;
+	offsetX[1] = 0;
+	offsetZ[1] = -1;
+	offsetX[2] = 1;
+	offsetZ[2] = 0;
+	offsetX[3] = 0;
+	offsetZ[3] = 1;
 
 	LandAvoid[z][x] = LAND_AVOID_TYPE_FLOODING;
 	FloodPoint* points = NEW(251) FloodPoint[LAND_MAP_SIZE * LAND_MAP_SIZE];
@@ -203,12 +211,13 @@ void FloodAnalyse(int x, int z)
 				case LAND_AVOID_TYPE_EDGE:
 					*avoid = LAND_AVOID_TYPE_EDGE_REACHED;
 					break;
-				case LAND_AVOID_TYPE_UNREACHED:
-					points[count].x = cellX;
-					points[count].z = cellZ;
-					count++;
+				case LAND_AVOID_TYPE_UNREACHED: {
+					FloodPoint* next = &points[count++];
+					next->x = cellX;
+					next->z = cellZ;
 					*avoid = LAND_AVOID_TYPE_FLOODING;
 					break;
+				}
 				}
 			}
 		}
