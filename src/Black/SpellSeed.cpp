@@ -712,6 +712,57 @@ void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
 	}
 }
 
+void SpellSeed::DoPostCastThings(const MapCoords& coords, Spell* spell)
+{
+	TRIBE_TYPE tribe = GetTribalPowerTribe();
+	if (tribe != TRIBE_TYPE_NONE)
+	{
+		if (GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+		{
+			((PHandFX*)GGame::g_game->MyInterface()->GetRenderHand()->HandFx)->ReleaseOrCreateTribalPowerRing(tribe);
+		}
+		else
+		{
+			LHPoint point;
+			GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(coords, point);
+			PSysHandFX::CreateTribalPowerColumn(tribe, point, GetPlayer()->GetPlayerColour());
+		}
+		GGlobal::Global.audio->PlaySoundEffect(NULL, SPELL_DIALOGUE_SAMPLE_TRIBEPOWER_01 + tribe,
+		                                       LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, false,
+		                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
+	}
+	if (Icon.Get())
+		Icon->CancelCharge(GetInterfaceStatus());
+	if (spell)
+	{
+		spell->SetInterfaceCasting(GetInterfaceStatus());
+		CastMagicType = spell->magic_type;
+		float life = StoredLife;
+		if (life >= 0.0f)
+		{
+			spell->SetInitialChants(life);
+			spell->SetInitialAge(StoredAge);
+		}
+		SetChantStore(0.0f);
+		if (spell->GetMagicInfo()->AsMagicCreatureSpellInfo())
+		{
+			if (GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+				GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_10);
+		}
+		else if (GetInterfaceStatus() == GGame::g_game->MyInterface()->GetStatus())
+			GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_9);
+		if (!IsSpellCastInHand())
+			Pos = spell->SpellCastPos;
+		if (spell->SpellSeedLink == NULL)
+		{
+			spell->SpellSeedLink = this;
+		}
+		SetSpell(spell);
+		IMMERSION_EFFECT_TYPE effect = spell->GetMagicInfo()->ImmersionEffect;
+		GetInterfaceStatus()->GetInterface()->StartImmersion(effect, IMM_EFFECT_DONT_CHANGE);
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
