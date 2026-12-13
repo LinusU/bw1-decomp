@@ -261,3 +261,13 @@ void TownCentre::DeleteDependancys()
 	}
 	Abode::DeleteDependancys();
 }
+
+// BW1W120 00743ae0 BW1M119 015651c0
+TownCentre::~TownCentre()
+{
+	if (GameObject != NULL)
+	{
+		GameObject->Release();
+		GameObject = NULL;
+	}
+}
