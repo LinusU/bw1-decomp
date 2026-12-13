@@ -4,6 +4,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+#include <Black/GameOSFile.h>
 #include <Black/ControlHand.h>
 #include <Black/Game.h>
 #include <Black/GameInfo.h>
@@ -439,4 +440,82 @@ void GInterfaceStatus::UnInit()
 		influence->ToBeDeleted(true);
 	}
 	influence = NULL;
+}
+
+#define INTERFACE_STATUS_SAVE_MARKER 0xa2c2a
+
+// BW1W120 005dca50 BW1M119 01374f90
+bool32_t GInterfaceStatus::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	uint32_t marker = INTERFACE_STATUS_SAVE_MARKER;
+	file.WriteIt(marker);
+	file.WriteIt(player_number);
+	file.WriteIt(MultiPickupTicks);
+	file.WriteIt(HandPhysics);
+	magic_hand[0].Save(file);
+	file.WriteIt(HandHoldingSomething);
+	file.WriteIt(field_0x94);
+	file.WriteIt(UnlockValue);
+	file.WriteIt(CameraTurns);
+	file.WriteIt(CurrentHandPos);
+	file.WriteIt(CameraPos);
+	file.WriteIt(CameraFoc);
+	file.WriteIt(ReportedHandPos);
+	file.WriteIt(HandMove);
+	file.WriteIt(HandSpeed);
+	file.WriteIt(HandHeading);
+	file.WriteIt(HandCurvature);
+	file.WriteIt(HandVelocity);
+	file.WriteIt(HandLateralAcceleration);
+	file.WriteIt((int&)field_0x11c);
+	file.WritePtr((GameThing*)iface);
+	file.WritePtr((GameThing*)LeashStatus);
+	file.WriteIt(LastSpellGained);
+	file.WriteIt(field_0x38);
+	return true;
+}
+
+// BW1W120 005dcdc0 BW1M119 013748e0
+bool32_t GInterfaceStatus::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	uint32_t marker;
+	file.ReadIt(marker);
+	file.ReadIt(player_number);
+	file.ReadIt(MultiPickupTicks);
+	file.ReadIt(HandPhysics);
+	magic_hand[0].Load(file);
+	file.ReadIt(HandHoldingSomething);
+	file.ReadIt(field_0x94);
+	file.ReadIt(UnlockValue);
+	file.ReadIt(CameraTurns);
+	file.ReadIt(CurrentHandPos);
+	file.ReadIt(CameraPos);
+	file.ReadIt(CameraFoc);
+	file.ReadIt(ReportedHandPos);
+	file.ReadIt(HandMove);
+	file.ReadIt(HandSpeed);
+	file.ReadIt(HandHeading);
+	file.ReadIt(HandCurvature);
+	file.ReadIt(HandVelocity);
+	file.ReadIt(HandLateralAcceleration);
+	file.ReadIt((int&)field_0x11c);
+	file.ReadPtr((GameThing**)&iface);
+	file.ReadPtr((GameThing**)&LeashStatus);
+	file.ReadIt(LastSpellGained);
+	file.ReadIt(field_0x38);
+	return true;
+}
+
+// BW1W120 005dd190 BW1M119 013747a0
+void GInterfaceStatus::ResolveLoad()
+{
+	guidance->Init(*this);
 }
