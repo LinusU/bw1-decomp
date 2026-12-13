@@ -142,6 +142,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 007281c0 BW1M119 01534de0
+	void RemoveFromSpellIcon();
 	// BW1W120 00728200 BW1M119 01534c10
 	void ClearSpellLink();
 	// BW1W120 00729860 BW1M119 01531970

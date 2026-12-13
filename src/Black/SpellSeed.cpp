@@ -4,6 +4,7 @@
 #include <chlasm/AllMeshes.h>     /* For MSH_DUMMY */
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
 #include "OneOffSpellSeed.h"
+#include "WorshipSpellIcon.h"
 
 SpellSeed* SpellSeed::IsSpellSeed()
 {
@@ -13,6 +14,14 @@ SpellSeed* SpellSeed::IsSpellSeed()
 uint32_t SpellSeed::GetSaveType()
 {
 	return GAME_THING_TYPE_SPELL_SEED;
+}
+
+void SpellSeed::RemoveFromSpellIcon()
+{
+	if (Icon.Get() != NULL)
+	{
+		Icon->RemoveSpell(this);
+	}
 }
 
 void SpellSeed::InsertMapObject() {}
