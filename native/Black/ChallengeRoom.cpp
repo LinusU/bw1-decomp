@@ -29,6 +29,9 @@
 #define CHALLENGE_ROOM_PICTURE_TEXTURE_FLAGS    LH3D_TEXTURE_TYPE_FILE
 #define CHALLENGE_ROOM_SCROLL_TEXTURE_PATH      "Data\\Textures\\ChallengeScroll.raw"
 #define CHALLENGE_ROOM_LO_RES_PICTURE_FORMAT    "screenshots_lores_%i_map_0.raw"
+#define CHALLENGE_ROOM_HI_RES_PICTURE_FORMAT    "screenshots_hires_%i_map_0.raw"
+#define CHALLENGE_ROOM_HI_RES_PICTURE_COUNT     11
+#define CHALLENGE_ROOM_LO_RES_PICTURE_COUNT     3
 #define CHALLENGE_ROOM_ENGINE_PATH              "Data\\Citadel\\engine\\"
 #define CHALLENGE_ROOM_MESH_PATH                "data\\citadel\\engine\\"
 #define CHALLENGE_ROOM_START_FADE_COLOUR        0xffffff
@@ -398,6 +401,38 @@ bool32_t ChallengeRoom::CreateChallengeFiles(char* path)
 		GGame::g_game->path_creator.CheckAndRecreateSaveGamePaths();
 	}
 	return true;
+}
+
+bool32_t ChallengeRoom::CopyChallengeFiles(char* from, char* to)
+{
+	bool32_t copied = true;
+	for (uint32_t i = 0; i < CHALLENGE_ROOM_HI_RES_PICTURE_COUNT; i++)
+	{
+		char fileName[MAX_PATH];
+		char source[MAX_PATH];
+		char destination[MAX_PATH];
+		sprintf(fileName, CHALLENGE_ROOM_HI_RES_PICTURE_FORMAT, static_cast<int>(i));
+		sprintf(source, "%s\\%s", from, fileName);
+		sprintf(destination, "%s\\%s", to, fileName);
+		if (!CopyFileA(source, destination, false))
+		{
+			copied = false;
+		}
+	}
+	for (uint32_t i = 0; i < CHALLENGE_ROOM_LO_RES_PICTURE_COUNT; i++)
+	{
+		char fileName[MAX_PATH];
+		char source[MAX_PATH];
+		char destination[MAX_PATH];
+		sprintf(fileName, CHALLENGE_ROOM_LO_RES_PICTURE_FORMAT, static_cast<int>(i));
+		sprintf(source, "%s\\%s", from, fileName);
+		sprintf(destination, "%s\\%s", to, fileName);
+		if (!CopyFileA(source, destination, false))
+		{
+			copied = false;
+		}
+	}
+	return copied;
 }
 
 bool ChallengeRoom::StartScript(unsigned long challenge_id)

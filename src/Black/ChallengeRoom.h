@@ -129,6 +129,8 @@ public:
 	static TempleChallenge* GetChallengeAtPosition(unsigned long position);
 	// BW1W120 00784b30 BW1M119 011b4de0
 	static bool32_t CreateChallengeFiles(char* path);
+	// BW1W120 00784a30 BW1M119 011b4e70
+	static bool32_t CopyChallengeFiles(char* from, char* to);
 	// BW1W120 00784070 BW1M119 011b5e60
 	static void InitPictureTextures();
 	// BW1W120 007840c0 BW1M119 011b5d90
