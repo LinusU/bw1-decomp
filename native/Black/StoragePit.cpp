@@ -2,6 +2,7 @@
 #include <Black/GameOSFile.h>
 #include <Black/StoragePit.h>
 
+#include <Black/AbodeInfo.h>
 #include <Black/Game3DObject.h>
 #include <Black/MapCoords.h>
 #include <Black/PileFood.h>
@@ -336,4 +337,34 @@ void StoragePit::ToBeDeleted(int delete_now)
 		ReleasePile(WoodPiles[i], delete_now);
 	}
 	Abode::ToBeDeleted(delete_now);
+}
+
+// BW1W120 00732cd0 BW1M119 0115b390
+void StoragePit::DeleteDependancys()
+{
+	Town* owner = GetTown();
+	if (owner != NULL)
+	{
+		Abode* replacement = NULL;
+		if (owner->GetStoragePit() == this)
+		{
+			for (replacement = GetTown()->AbodeList.Get(); replacement != NULL; replacement = replacement->next)
+			{
+				if ((replacement->GetInfo()->AbodeType & ABODE_TYPE_STORAGE_PIT) && replacement->IsFunctional() &&
+				    this != replacement)
+				{
+					break;
+				}
+			}
+		}
+		GetTown()->SetStoragePit(dynamic_cast<StoragePit*>(replacement));
+	}
+	Abode::DeleteDependancys();
+}
+
+// BW1W120 00732c10 BW1M119 0115b630
+void StoragePit::Delete()
+{
+	DeleteDependancys();
+	Abode::Delete();
 }
