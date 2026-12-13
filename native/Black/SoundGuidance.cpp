@@ -7,6 +7,7 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                  /* For NEW */
 
 #include <math.h>
+#include <vector>
 #include <time.h>
 
 #include <Black/Audio.h>
@@ -355,6 +356,21 @@ void GGuidance::HelpSpritesKillingPeople(Villager& villager)
 	}
 }
 
+// The guidance sound for the help sprites noticing the player attack somebody else's town.
+#define GUIDANCE_SFX_TYPE_ATTACKING_TOWN ((GGuidance::GUIDANCE_SFX_TYPE)0xd)
+
+// The help sprites speak up when the player attacks a town that is not their own.
+// BW1W120 0071c9f0 BW1M119 01516560
+void GGuidance::HelpSpritesAttackingTown(Town& town, EffectValues& values)
+{
+	if (town.GetPlayer() != GGame::g_game->MyPlayer() && HelpSpritesPlayNow(*this, GUIDANCE_SFX_TYPE_ATTACKING_TOWN) &&
+	    town.stats.NumMales + town.stats.NumFemales != 0)
+	{
+		HelpSpiritSay(GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_ATTACKING_TOWN].GetRandomSample(),
+		              GUIDANCE_SFX_TYPE_ATTACKING_TOWN);
+	}
+}
+
 // How much of the smoothed alignment change survives each game turn.
 static const float ALIGNMENT_CHANGE_SMOOTHING = 0.95f;
 // How many times the player's maximum alignment change per turn the smoothed change must exceed to be noticed.
@@ -584,4 +600,115 @@ void GGuidance::ResourceDropSFX(GInterfaceStatus& status, const MapCoords& pos, 
 	status.guidance->PlaySample(true, sample, status.GetPlayer()->player_number, GUIDANCE_SFX_TYPE_RESOURCE_DROP,
 	                            RESOURCE_DROP_SFX_VOLUME, RESOURCE_DROP_SFX_PITCH, RESOURCE_DROP_SFX_PAN, pos,
 	                            RESOURCE_DROP_SFX_RANGE, true);
+}
+
+// The guidance sound for a town that is being attacked, and for the help sprites warning of it.
+#define GUIDANCE_SFX_TYPE_TOWN_ATTACK         ((GGuidance::GUIDANCE_SFX_TYPE)2)
+#define GUIDANCE_SFX_TYPE_TOWN_BEING_ATTACKED ((GGuidance::GUIDANCE_SFX_TYPE)9)
+
+// The sounds of a town being attacked: ten for any attack, and ten more when the attack burns.
+#define TOWN_ATTACK_SAMPLE_FIRST      0x131a
+#define TOWN_ATTACK_SAMPLE_COUNT      10
+#define TOWN_ATTACK_BURN_SAMPLE_FIRST 0x1324
+#define TOWN_ATTACK_BURN_SAMPLE_COUNT 10
+// How many times the sound that the attacker makes is in the choice, so that it is heard more often.
+#define TOWN_ATTACK_ATTACKER_SAMPLE_WEIGHT 10
+// The weight of burning among the effects, which burn far more than they crush or hit.
+#define TOWN_ATTACK_BURN_WEIGHT 0.001f
+#define TOWN_ATTACK_NO_EFFECT   EFFECT_TYPE_LAST
+#define TOWN_ATTACK_SFX_VOLUME  0x7f
+#define TOWN_ATTACK_SFX_PITCH   0x64
+#define TOWN_ATTACK_SFX_PAN     0x5a
+#define TOWN_ATTACK_SFX_RANGE   200.0f
+// How much of the interaction with the town makes the sound carry further, and the most that it adds.
+#define TOWN_ATTACK_RANGE_PER_INTERACTION 0.2f
+// The aggression that the town has to have seen before the help sprites warn about the player who attacks it.
+#define TOWN_ATTACK_WARNING_AGGRESSION 1.0f
+
+// The kind of effect that is hurting the town most, or EFFECT_TYPE_LAST when it is not hurting it.
+// BW1W120 0071be40 BW1M119 inlined
+static int GetStrongestAttackEffect(EffectValues& values)
+{
+	float best = 0.0f;
+	int   strongest = TOWN_ATTACK_NO_EFFECT;
+	for (int type = EFFECT_TYPE_BURN; type < EFFECT_TYPE_LAST; type++)
+	{
+		if (type == EFFECT_TYPE_HEAL || type == EFFECT_TYPE_ALIGNMENT_MODIFICATION ||
+		    type == EFFECT_TYPE_BELIEF_MODIFICATION)
+		{
+			continue;
+		}
+		float value = values.numbers.values[type];
+		if (type == EFFECT_TYPE_BURN)
+		{
+			value = min(value * TOWN_ATTACK_BURN_WEIGHT, 1.0f);
+		}
+		if (value > best)
+		{
+			best = value;
+			strongest = type;
+		}
+	}
+	return strongest;
+}
+
+// The help sprites warn the player that somebody else is attacking their town.
+// BW1W120 0071c870 BW1M119 inlined
+static void HelpSpritesTownBeingAttacked(GGuidance& guidance, Town& town, EffectValues& values)
+{
+	GPlayer* attacker = values.GetCausedPlayer();
+	GPlayer* mine = GGame::g_game->MyPlayer();
+	if (town.GetPlayer() != mine || attacker == NULL || attacker == mine ||
+	    town.stats.NumMales + town.stats.NumFemales == 0 || !guidance.PlayNow(GUIDANCE_SFX_TYPE_TOWN_BEING_ATTACKED) ||
+	    !(town.PlayerInteract[attacker->GetPlayerNumber()].Aggression > TOWN_ATTACK_WARNING_AGGRESSION))
+	{
+		return;
+	}
+	guidance.HelpSpiritSay(GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_TOWN_BEING_ATTACKED].GetRandomSample(),
+	                       GUIDANCE_SFX_TYPE_TOWN_BEING_ATTACKED);
+}
+
+// BW1W120 0071b7c0 BW1M119 01517b10
+void GGuidance::TownAttackSFX(GInterfaceStatus& status, Town& town, EffectValues& values)
+{
+	GGuidance* guidance = status.guidance;
+	int        effect = GetStrongestAttackEffect(values);
+	if (guidance->PlayNow(GUIDANCE_SFX_TYPE_TOWN_ATTACK) && town.stats.NumMales + town.stats.NumFemales != 0 &&
+	    effect != TOWN_ATTACK_NO_EFFECT)
+	{
+		std::vector<unsigned long> samples;
+		for (int i = 0; i < TOWN_ATTACK_SAMPLE_COUNT; i++)
+		{
+			samples.push_back(TOWN_ATTACK_SAMPLE_FIRST + i);
+		}
+		if (effect == EFFECT_TYPE_BURN)
+		{
+			for (int i = 0; i < TOWN_ATTACK_BURN_SAMPLE_COUNT; i++)
+			{
+				samples.push_back(TOWN_ATTACK_BURN_SAMPLE_FIRST + i);
+			}
+		}
+		if (values.AppliedBy != NULL)
+		{
+			unsigned long attacker_sample = values.AppliedBy->GetSampleForAttack();
+			if (attacker_sample != 0)
+			{
+				for (int i = 0; i < TOWN_ATTACK_ATTACKER_SAMPLE_WEIGHT; i++)
+				{
+					samples.push_back(attacker_sample);
+				}
+			}
+		}
+		float         range_scale = min(town.OtherInteractionTotal * TOWN_ATTACK_RANGE_PER_INTERACTION, 1.0f) + 1.0f;
+		unsigned long sample = samples[GRand::LocalRand(samples.size())];
+		guidance->PlaySample(true, sample, status.GetPlayer()->player_number, GUIDANCE_SFX_TYPE_TOWN_ATTACK,
+		                     TOWN_ATTACK_SFX_VOLUME, TOWN_ATTACK_SFX_PITCH, TOWN_ATTACK_SFX_PAN, town.Pos,
+		                     TOWN_ATTACK_SFX_RANGE * range_scale, true);
+	}
+	GInterfaceStatus* my_status = GGame::g_game->MyInterfaceStatus();
+	GPlayer*          town_player = town.GetPlayer();
+	if (town_player != NULL && town_player->IsMemberOfThisPlayer(my_status))
+	{
+		HelpSpritesTownBeingAttacked(*my_status->guidance, town, values);
+	}
 }
