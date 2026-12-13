@@ -40,6 +40,11 @@ float SpellShield::Get2DRadius()
 	return GetSpellMagnitude();
 }
 
+uint32_t SpellShield::GetSaveType()
+{
+	return GAME_THING_TYPE_SPELL_SHIELD;
+}
+
 char* SpellShield::GetDebugText()
 {
 	return "SpellShield:";
