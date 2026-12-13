@@ -1,5 +1,6 @@
 // Native, non-matching implementations of the FireFly functions that upstream has not decompiled yet.
 #include <Black/FireFly.h>
+#include <Black/GameOSFile.h>
 
 #include <math.h>
 
@@ -544,4 +545,65 @@ void FireFly::ProcessAll()
 	{
 		fly->ProcessFly();
 	}
+}
+
+// BW1W120 0052b870 BW1M119 010dbcb0
+bool32_t FireFly::Save(GameOSFile& file)
+{
+	if (!Object::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(State);
+	file.WriteIt(HidePos);
+	file.WriteIt(MillPos);
+	file.WriteIt(PreviousPos);
+	file.WriteIt(field_0x84);
+	file.WriteIt(field_0x90);
+	file.WriteIt(field_0x94);
+	file.WriteIt(Progress);
+	file.WriteIt(MoveDuration);
+	file.WriteIt(Speed);
+	file.WriteIt(field_0xa4);
+	for (int i = 0; i < 6; i++)
+	{
+		file.WriteIt(Phases[i]);
+	}
+	file.WriteIt(Flags);
+	file.WriteArray(SpellRewardCumulativeProbabilities, MAGIC_TYPE_LAST);
+	file.WriteArray(SpellRewardProbabilities, MAGIC_TYPE_LAST);
+	bool fliesAreHome = FireFliesAreHome;
+	file.WriteIt(fliesAreHome);
+	return true;
+}
+
+// BW1W120 0052bbc0 BW1M119 010db470
+bool32_t FireFly::Load(GameOSFile& file)
+{
+	if (!Object::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(State);
+	file.ReadIt(HidePos);
+	file.ReadIt(MillPos);
+	file.ReadIt(PreviousPos);
+	file.ReadIt(field_0x84);
+	file.ReadIt(field_0x90);
+	file.ReadIt(field_0x94);
+	file.ReadIt(Progress);
+	file.ReadIt(MoveDuration);
+	file.ReadIt(Speed);
+	file.ReadIt(field_0xa4);
+	for (int i = 0; i < 6; i++)
+	{
+		file.ReadIt(Phases[i]);
+	}
+	file.ReadIt(Flags);
+	file.ReadArray(SpellRewardCumulativeProbabilities);
+	file.ReadArray(SpellRewardProbabilities);
+	bool fliesAreHome;
+	file.ReadIt(fliesAreHome);
+	FireFliesAreHome = fliesAreHome;
+	return true;
 }
