@@ -3,6 +3,9 @@
 #include <Black/TotemStatue.h>
 
 #include <Black/Audio.h>
+#include <Black/Citadel.h>
+#include <Black/CitadelHeart.h>
+#include <Black/InterfaceStatus.h>
 #include <Black/Game3DObject.h>
 #include <Black/Game.h>
 #include <Black/Global.h>
@@ -160,6 +163,26 @@ void TotemStatue::AddToPlayer()
 	}
 	SetPlayersCreature();
 	GetTown()->SetWorshipPercentage(0.0f);
+}
+
+// BW1W120 00738500 BW1M119 0154dfa0
+bool32_t TotemStatue::ValidForLockedSelectProcess(GInterfaceStatus* status)
+{
+	if (status->GetPlayer() != GetPlayer() || !IsFunctional())
+	{
+		return false;
+	}
+	Citadel* citadel = GetPlayer()->GetCitadel();
+	if (citadel == NULL || citadel->GetCitadelHeart() == NULL || !citadel->GetCitadelHeart()->IsBuilt())
+	{
+		return false;
+	}
+	Town* town = GetTown();
+	if (town == NULL || town->GetWorshipSite() == NULL || !town->GetWorshipSite()->IsBuilt())
+	{
+		return false;
+	}
+	return true;
 }
 
 // BW1W120 00738490 BW1M119 0154e1c0
