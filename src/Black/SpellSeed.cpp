@@ -337,6 +337,13 @@ bool32_t SpellSeed::ValidToApplyToSpellDispenser(GPlayer* player, Object* object
 	return false;
 }
 
+bool32_t SpellSeed::ValidToApplyToMagicFireBall(GPlayer* player, Object* object) const
+{
+	if (GetSeedType() == SPELL_SEED_TYPE_FIRE && object->IsMagicFireBall())
+		return true;
+	return false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
