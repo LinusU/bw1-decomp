@@ -120,7 +120,7 @@ static const float MANA_PATH_SPRITE_INTERVAL = 10.0f;
 static const float MANA_PATH_SPRITE_SPEED = 1.0f;
 static const float MANA_PATH_ALPHA_SCALE = 255.0f;
 
-// BW1W120 0068fb20 BW1M119 inlined
+// BW1W120 0068fb20 BW1M119 01417f60
 void PSysGlobal::AddManaPathSprite(const MapCoords& start, const MapCoords& end, LH3DColor color, float alpha)
 {
 	static float elapsed = 0.0f;
