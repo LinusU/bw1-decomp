@@ -6,6 +6,8 @@
 GatheringText* TempleRoom::ScrollFont;
 // BW1W120 00c2a1bc
 unsigned long TempleRoom::ScrollVisibleLines = 0x18;
+// BW1W120 00e36120
+bool32_t TempleRoom::NameScrollsUseAlternateAxis;
 // BW1W120 00e36104
 unsigned long TempleRoom::ScrollLineHeight = 0x100 / 0x18;
 
@@ -800,6 +802,7 @@ unsigned long TempleRoom::FormatTextureForScroll(LH3DTexture* texture, Gathering
 #define TEMPLE_ROOM_NAME_SCROLL_SHADOW_Z        -0.4f
 #define TEMPLE_ROOM_NAME_SCROLL_TEXT_Z          -0.6f
 #define TEMPLE_ROOM_NAME_SCROLL_AXIS_X          1
+#define TEMPLE_ROOM_NAME_SCROLL_ALTERNATE_AXIS_X 0
 #define TEMPLE_ROOM_NAME_SCROLL_AXIS_Y          2
 #define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_RED     0xc8
 #define TEMPLE_ROOM_NAME_SCROLL_DEFAULT_GREEN   0xc8
@@ -817,6 +820,7 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 		subMeshNames = reinterpret_cast<SubmeshNameData*>(mesh->GetNameData());
 	}
 	LH3DMaterial::g_list_render_func = LH3DMaterial::g_list_render_func_global_alpha;
+	int     axisX = NameScrollsUseAlternateAxis ? TEMPLE_ROOM_NAME_SCROLL_ALTERNATE_AXIS_X : TEMPLE_ROOM_NAME_SCROLL_AXIS_X;
 	uint8_t pulse = (uint8_t)(int)(sin((float)(GetTickCount() & TEMPLE_ROOM_NAME_SCROLL_PULSE_MASK) *
 	                                   TEMPLE_ROOM_NAME_SCROLL_PULSE_SPEED) *
 	                                   TEMPLE_ROOM_NAME_SCROLL_PULSE_AMPLITUDE +
@@ -852,7 +856,7 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 			float     x = width * -0.5f;
 			float     y = size * -0.5f;
 			LH3DColor shadow(0, 0, 0, alpha);
-			font->DrawTextRawOriented(matrix, TEMPLE_ROOM_NAME_SCROLL_AXIS_X, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
+			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
 			                          wcslen(name), x, y - param_6 * TEMPLE_ROOM_NAME_SCROLL_SHADOW_OFFSET,
 			                          TEMPLE_ROOM_NAME_SCROLL_SHADOW_Z, size, scale, &shadow, true, NULL);
 			LH3DColor colour(TEMPLE_ROOM_NAME_SCROLL_DEFAULT_RED, TEMPLE_ROOM_NAME_SCROLL_DEFAULT_GREEN,
@@ -865,7 +869,7 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 			{
 				colour = LH3DColor((uint8_t)colours[i][0], (uint8_t)colours[i][1], (uint8_t)colours[i][2], alpha);
 			}
-			font->DrawTextRawOriented(matrix, TEMPLE_ROOM_NAME_SCROLL_AXIS_X, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
+			font->DrawTextRawOriented(matrix, axisX, TEMPLE_ROOM_NAME_SCROLL_AXIS_Y, name,
 			                          wcslen(name), x, y, TEMPLE_ROOM_NAME_SCROLL_TEXT_Z, size, scale, &colour, true,
 			                          NULL);
 		}

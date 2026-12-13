@@ -146,6 +146,8 @@ public:
 	static unsigned long ScrollLineHeight;
 	// BW1W120 00c2a1bc
 	static unsigned long ScrollVisibleLines;
+	// BW1W120 00e36120
+	static bool32_t NameScrollsUseAlternateAxis;
 
 	// Virtual methods
 
