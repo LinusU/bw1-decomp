@@ -174,6 +174,11 @@ bool SpellSeed::IsG3DObjectDrawnInHand()
 	return GetMagicInfo()->DrawInHand == true;
 }
 
+uint32_t SpellSeed::ApplyOnlyAfterRecSystem()
+{
+	return GetSpellSeedInfo()->ApplyAfterReaction == true;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
