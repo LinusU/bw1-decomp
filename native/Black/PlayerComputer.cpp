@@ -5,6 +5,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
+#include <Black/GameOSFile.h>
 #include <Black/Player.h>
 #include <Black/PlayerComputer.h>
 
@@ -93,4 +94,96 @@ void GComputerPlayer::OnEndOfClearMap()
 {
 	ClearComputerPlayer(this);
 	InitialiseComputerPlayer(this);
+}
+
+#define COMPUTER_PLAYER_SAVED_WORDS_OFFSET 0xc
+#define COMPUTER_PLAYER_SAVED_WORD_COUNT   0x2a
+#define COMPUTER_PLAYER_LAST_WORD_OFFSET   0xb4
+
+// In the save file the bytes of this static follow the hand speed block; the game never reads it back.
+static uint32_t SavedComputerPlayerPlaceholder = (uint32_t)-1;
+
+// The computer player keeps its numeric state in blobs that only the save file touches.
+template <typename T> static void WriteBlobField(GameOSFile& file, const uint8_t* field)
+{
+	T value;
+	memcpy(&value, field, sizeof(value));
+	file.WriteIt(value);
+}
+
+template <typename T> static void ReadBlobField(GameOSFile& file, uint8_t* field)
+{
+	T value;
+	file.ReadIt(value);
+	memcpy(field, &value, sizeof(value));
+}
+
+// BW1W120 00657640 BW1M119 014af650
+bool32_t GComputerPlayer::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr((GameThing*)Player);
+	file.WritePtr((GameThing*)ActionState);
+	file.WriteSafe(SpellCasts);
+	file.WriteSafe(Seen);
+	if (LookAndLearn.head != NULL)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::Save with look and learn records");
+	}
+	uint32_t lookAndLearnCount = 0;
+	file.WriteIt(lookAndLearnCount);
+	file.WriteIt(HandSpeed);
+	WriteBlobField<float>(file, &field_0x5c[0]);
+	WriteBlobField<uint32_t>(file, &field_0x5c[4]);
+	WriteBlobField<uint32_t>(file, &field_0x5c[8]);
+	file.WriteIt(SavedComputerPlayerPlaceholder);
+	file.WriteArray((uint32_t*)&field_0x5c[COMPUTER_PLAYER_SAVED_WORDS_OFFSET], COMPUTER_PLAYER_SAVED_WORD_COUNT);
+	WriteBlobField<uint32_t>(file, &field_0x5c[COMPUTER_PLAYER_LAST_WORD_OFFSET]);
+	file.WriteIt(Active);
+	WriteBlobField<int32_t>(file, &field_0x1bc[0]);
+	WriteBlobField<int32_t>(file, &field_0x1bc[4]);
+	file.WriteIt(CreatureSizeMode);
+	file.WritePtrArray((GameThing**)AttitudeToPlayer, 8);
+	if (DecisionPlayer != NULL)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::Save with a decision tree");
+	}
+	return true;
+}
+
+// BW1W120 006579a0 BW1M119 014ae9d0
+bool32_t GComputerPlayer::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr((GameThing**)&Player);
+	DecisionPlayer = NULL;
+	file.ReadPtr((GameThing**)&ActionState);
+	file.ReadSafe(SpellCasts);
+	file.ReadSafe(Seen);
+	long lookAndLearnCount;
+	file.ReadIt(lookAndLearnCount);
+	if (lookAndLearnCount > 0)
+	{
+		BW1_UNIMPLEMENTED("GComputerPlayer::Load with look and learn records");
+	}
+	file.ReadIt(HandSpeed);
+	ReadBlobField<float>(file, &field_0x5c[0]);
+	ReadBlobField<uint32_t>(file, &field_0x5c[4]);
+	ReadBlobField<uint32_t>(file, &field_0x5c[8]);
+	file.ReadIt(SavedComputerPlayerPlaceholder);
+	file.ReadArray((uint32_t*)&field_0x5c[COMPUTER_PLAYER_SAVED_WORDS_OFFSET]);
+	ReadBlobField<uint32_t>(file, &field_0x5c[COMPUTER_PLAYER_LAST_WORD_OFFSET]);
+	file.ReadIt(Active);
+	ReadBlobField<int32_t>(file, &field_0x1bc[0]);
+	ReadBlobField<int32_t>(file, &field_0x1bc[4]);
+	file.ReadIt(CreatureSizeMode);
+	file.ReadPtrArray((GameThing**)AttitudeToPlayer);
+	InitialiseComputerPlayer(this);
+	return true;
 }
