@@ -2,6 +2,7 @@
 // defined yet.
 #include <Black/FishFarm.h>
 #include <Black/FishFarmInfo.h>
+#include <Black/GameOSFile.h>
 #include <Black/Game.h>
 #include <Black/MaxFloat.h>
 #include <Black/Town.h>
@@ -157,5 +158,33 @@ uint32_t FishFarm::Process()
 	{
 		((FishRush*)field_0x88)->Density = field_0x90[1] / GetFoodValue(FOOD_TYPE_RESOURCE);
 	}
+	return true;
+}
+
+// BW1W120 0052d3b0 BW1M119 010dff40
+bool32_t FishFarm::Save(GameOSFile& file)
+{
+	if (!MultiMapFixed::Save(file))
+	{
+		return false;
+	}
+	file.WriteSafe(villagers);
+	file.WritePtr((GameThing*)town.Get());
+	file.WriteIt(field_0x90[0]);
+	file.WriteIt(field_0x90[1]);
+	return true;
+}
+
+// BW1W120 0052d4f0 BW1M119 010dfcb0
+bool32_t FishFarm::Load(GameOSFile& file)
+{
+	if (!MultiMapFixed::Load(file))
+	{
+		return false;
+	}
+	file.ReadSafe(villagers);
+	file.ReadPtr((GameThing**)&town);
+	file.ReadIt(field_0x90[0]);
+	file.ReadIt(field_0x90[1]);
 	return true;
 }
