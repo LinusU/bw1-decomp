@@ -531,6 +531,26 @@ void SpellSeed::DoPreCastThings(const GMagicInfo* magic, PSysProcessInfo* info, 
 		data->Radius = 1.0f;
 }
 
+bool32_t SpellSeed::Cast(const MapCoords& coords, Spell** spell, GestureSystemPacketData* data)
+{
+	bool32_t          result = true;
+	Spell*            active = ActiveSpell.Get();
+	const GMagicInfo* magic = CastMagicType != MAGIC_TYPE_NONE ? GMagicInfo::Infos[CastMagicType] : GetMagicInfo();
+	if (active == NULL && HasBeenCast == true)
+		result = false;
+	else if (active == NULL || !IsSpellCastInHand())
+	{
+		PSysProcessInfo info;
+		SpellCastData   castData(data, MaxObjectsToCreate);
+		DoPreCastThings(magic, &info, &castData);
+		result = magic->Cast(coords, GetCreator(), &castData, &active, info);
+		if (result)
+			DoPostCastThings(coords, active);
+	}
+	*spell = active;
+	return result;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
