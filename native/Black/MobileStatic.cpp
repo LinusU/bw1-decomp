@@ -5,6 +5,7 @@
 
 #include <Black/AnimatedStatic.h>
 #include <Black/AnimatedStaticInfo.h>
+#include <Black/Artifact.h>
 #include <Black/Bonfire.h>
 #include <Black/Game.h>
 #include <Black/Game3DObject.h>
@@ -13,9 +14,13 @@
 #include <Black/MobileStaticInfo.h>
 #include <Black/PhysicsObject.h>
 #include <Black/Rock.h>
+#include <Black/Script.h>
+#include <Black/Setup.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DJustFootPrint.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <stdio.h>
+#include <string.h>
 
 // BW1W120 00d3ee54
 LHListHead<GBaseOnly> GBaseOnly::AllBases;
@@ -135,6 +140,44 @@ void MobileStatic::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	{
 		Game3dObject->SetPosition(Pos, GetXAngle(), GetYAngle(), GetZAngle(), GetScale());
 	}
+}
+
+// BW1W120 006088e0 BW1M119 013c82f0
+uint32_t MobileStatic::SaveObject(LHOSFile& file, const MapCoords* coords)
+{
+	char text[200];
+	char coord_text[200];
+
+	if (CheckAndSetSaved())
+	{
+		MapCoords relative = (coords != NULL) ? (Pos - *coords) : Pos;
+		if (Parent != NULL)
+		{
+			return 0;
+		}
+		sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_MOBILE_STATIC),
+		        relative.ConvertToText(coord_text), (const GMobileStaticInfo*)info - GMobileStaticInfo::GetInfo(),
+		        (double)relative.Altitude(), (double)GetXAngle(), (double)GetYAngle(), (double)GetZAngle(),
+		        (double)GetScale());
+		GSetup::WriteToFile(this, file, text, strlen(text));
+		if (IsTownArtifact() && GetTownArtifact() != NULL)
+		{
+			((TownArtifact*)GetTownArtifact())->SaveObject(file, *coords);
+		}
+		// Stones standing on the same spot are saved with this one.
+		MobileStatic* other = dynamic_cast<MobileStatic*>(Pos.FindType(OBJECT_TYPE_MOBILE_STATIC, NULL));
+		while (other != NULL)
+		{
+			if (Pos.WholeX() == other->Pos.WholeX() && Pos.WholeZ() == other->Pos.WholeZ() &&
+			    Pos.Altitude() == other->Pos.Altitude() && other != this && info == other->info)
+			{
+				other->CheckAndSetSaved();
+			}
+			other = dynamic_cast<MobileStatic*>(Pos.FindType(OBJECT_TYPE_MOBILE_STATIC, other));
+		}
+		return CheckAndSetSaved();
+	}
+	return 0;
 }
 
 // BW1W120 00608d60 BW1M119 013c7ad0
