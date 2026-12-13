@@ -270,6 +270,12 @@ SCRIPT_OBJECT_TYPE SpellSeed::GetScriptObjectType()
 	return OneShot ? SCRIPT_OBJECT_TYPE_ONE_SHOT_SPELL : SCRIPT_OBJECT_TYPE_SPELL_SEED;
 }
 
+IMMERSION_EFFECT_TYPE SpellSeed::GetInHandImmersionTexture()
+{
+	return GetMagicInfo()->MagicType == MAGIC_TYPE_FIREBALL ? IMMERSION_EFFECT_TYPE_BURNING
+	                                                        : IMMERSION_EFFECT_TYPE_NONE;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
