@@ -90,6 +90,23 @@ SpellSeed::SpellSeed(const MapCoords& coords, WorshipSpellIcon* icon, GInterface
 	SetScale(GetSpellSeedInfo()->DrawScale * icon->GetScale());
 }
 
+SpellSeed::SpellSeed(const MapCoords& coords, const GSpellSeedInfo* seed_info, GInterfaceStatus* status,
+                     POWER_UP_TYPE power_up, float duration)
+	: Object(coords, seed_info)
+{
+	SetToZero();
+	PowerUp = power_up;
+	DurationMultiplier = duration;
+	Icon.Clear();
+	SeedInfo.Set(seed_info);
+	Status.Set(status);
+	Creator = status->GetPlayer();
+	StoredAge = 0.0f;
+	ChantStore = InitialChants = StoredLife = 0.0f;
+	MaxObjectsToCreate = -1;
+	SetScale(GetSpellSeedInfo()->DrawScale);
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
