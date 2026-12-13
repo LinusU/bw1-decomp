@@ -116,6 +116,9 @@ float StormFadeOutLifetime(const LH3DStorm* storm)
 }
 } // namespace
 
+// BW1W120 00770e80 BW1M119 015aa3f0
+GWeather::~GWeather() {}
+
 // BW1W120 00c24758
 bool GWeather::StormCreationActive = true;
 // BW1W120 00c24759

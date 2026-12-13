@@ -280,6 +280,9 @@ ParticleLightMap* ParticleLightMapCreator::CreateParticleLightMap(AtomCore* core
 #define PARTICLE_MIST_RANDOM_RATIO_RANGE            2.5f
 #define PARTICLE_MIST_RANDOM_RATIO_MIN              2.5f
 
+// BW1W120 006a8900 BW1M119 014484c0
+ParticleBaseMeshCreator::~ParticleBaseMeshCreator() {}
+
 // BW1W120 006a87c0 BW1M119 inlined
 ParticleBaseMeshCreator::ParticleBaseMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {

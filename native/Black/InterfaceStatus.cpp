@@ -23,6 +23,13 @@
 #include <Black/SoundGuidance.h>
 #include <Black/VirtualInfluence.h>
 
+// BW1W120 005db990 BW1M119 01377020
+GInterfaceStatus::~GInterfaceStatus()
+{
+	delete guidance;
+	delete LeashStatus;
+}
+
 // BW1W120 005db860 BW1M119 01377130
 GInterfaceStatus::GInterfaceStatus()
 {

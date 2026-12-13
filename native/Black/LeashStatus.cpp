@@ -7,6 +7,9 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 
+// BW1W120 005db940 BW1M119 01382a70
+GLeashStatus::~GLeashStatus() {}
+
 // BW1W120 inlined BW1M119 inlined
 GLeashStatus::GLeashStatus()
 {
