@@ -5,6 +5,11 @@
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
 #include "OneOffSpellSeed.h"
 
+SpellSeed* SpellSeed::IsSpellSeed()
+{
+	return this;
+}
+
 uint32_t SpellSeed::GetSaveType()
 {
 	return GAME_THING_TYPE_SPELL_SEED;
