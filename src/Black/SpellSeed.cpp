@@ -581,6 +581,57 @@ void SpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	ReplaceMeshGivenSeedType(GetSeedType(), Game3dObject, GetPlayer());
 }
 
+void SpellSeed::ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* object, GPlayer* player)
+{
+	switch (type)
+	{
+	case SPELL_SEED_TYPE_FOOD:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_FREEZE:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_SMALL:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_BIG:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_WEAK:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_STRONG:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_FAT:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_THIN:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_INVISIBLE:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_COMPASSION:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_ANGRY:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_HUNGRY:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_FRIGHTENE:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_TIRED:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_ILL:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_THIRSTY:
+	case SPELL_SEED_TYPE_CREATURE_SPELL_ITCHY:
+
+		object->SetEnvMap(LH3DObject::ENV_MAP_TYPE_DEFAULT);
+		break;
+	case SPELL_SEED_TYPE_BEAM_EXPLOSION: {
+		MaterialProperties props;
+		props.AlphaBlend = false;
+		props.Transparent = true;
+		props.ApplyToMesh = true;
+		props.Additive = true;
+		props.cull = false;
+		GJUtils::SetMaterialProperties(object->GetMesh(), props);
+		object->SetNeedSorting(true);
+		break;
+	}
+	case SPELL_SEED_TYPE_FLOCK_FLYING: {
+		GMagicFlockFlyingInfo* magic = dynamic_cast<GMagicFlockFlyingInfo*>(GMagicInfo::Infos[MAGIC_TYPE_FLOCK_FLYING]);
+		if (magic)
+		{
+			float alignment;
+			if (player != NULL)
+				alignment = player->GetAlignment()->GetValue();
+			else
+				alignment = 0.0f;
+			object->SetMesh(LH3DMesh::GetPackedMesh(magic->GetMeshFromAlignment(alignment)), NULL, NULL);
+		}
+		break;
+	}
+	}
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
