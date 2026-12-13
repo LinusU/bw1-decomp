@@ -248,6 +248,11 @@ SPELL_SEED_TYPE SpellSeed::GetSeedType() const
 	return GSpellSeedInfo::GetTypeFromInfo(GetSpellSeedInfo());
 }
 
+GESTURE_TYPE SpellSeed::GetCastGesture() const
+{
+	return GetSpellSeedInfo()->CastGesture;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
