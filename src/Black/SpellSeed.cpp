@@ -137,6 +137,11 @@ bool32_t SpellSeed::IsThisSeedDeletedOnceCast()
 	return GetSpellSeedInfo()->DeleteOnceCast;
 }
 
+const GSpellSeedInfo* SpellSeed::GetSpellSeedInfo() const
+{
+	return SeedInfo.Get();
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
