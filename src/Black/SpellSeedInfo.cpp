@@ -100,6 +100,18 @@ GESTURE_TYPE GSpellSeedInfo::GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_
 	return GESTURE_TYPE_NONE;
 }
 
+bool32_t GSpellSeedInfo::SpellSeedIsOfMagicType(MAGIC_TYPE type) const
+{
+	if (MagicTypes[0] == type)
+		return true;
+	for (int i = 0; i < POWER_UP_TYPE_LAST; ++i)
+	{
+		if (MagicTypes[i + 1] == type)
+			return true;
+	}
+	return false;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
