@@ -8,3 +8,13 @@ GLanguage::GLanguage()
 {
 	Library = NULL;
 }
+
+GLanguage::~GLanguage()
+{
+	if (Library != NULL)
+	{
+		Library->UnInitialise();
+		Library->UnLoad();
+		Library = NULL;
+	}
+}
