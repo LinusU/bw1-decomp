@@ -14,15 +14,19 @@
 #include <Black/Temple.h>
 #include <Black/alexmfc.h>
 
-#define SAVE_GAME_ROOM_SCROLL_CAMERA_ROLL    (-30.0f)
-#define SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT "%s\\%d.sav"
-#define SAVE_GAME_ROOM_INFO_FILE_FORMAT      "%s\\SaveGame.inf"
-#define SAVE_GAME_ROOM_INFO_TEXT_BYTES       0x80
-#define SAVE_GAME_ROOM_TUTORIAL_SCRIPT       "CitadelSaveGameRoomHelp"
-#define SAVE_GAME_ROOM_PATH_FORMAT           "%s\\%s"
-#define SAVE_GAME_ROOM_TEMPORARY_PICTURE     "save_game_picture_temporary.raw"
-#define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT "save_game_picture_lores_%i.raw"
-#define SAVE_GAME_ROOM_HI_RES_PICTURE_FORMAT "save_game_picture_hires_%i.raw"
+#define SAVE_GAME_ROOM_SCROLL_CAMERA_ROLL       (-30.0f)
+#define SAVE_GAME_ROOM_SAVE_GAME_FILE_FORMAT    "%s\\%d.sav"
+#define SAVE_GAME_ROOM_INFO_FILE_FORMAT         "%s\\SaveGame.inf"
+#define SAVE_GAME_ROOM_INFO_TEXT_BYTES          0x80
+#define SAVE_GAME_ROOM_TUTORIAL_SCRIPT          "CitadelSaveGameRoomHelp"
+#define SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE 2
+#define SAVE_GAME_ROOM_LO_RES_PICTURES_PER_FILE 8
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS   2
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_ROWS      4
+#define SAVE_GAME_ROOM_PATH_FORMAT              "%s\\%s"
+#define SAVE_GAME_ROOM_TEMPORARY_PICTURE        "save_game_picture_temporary.raw"
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT    "save_game_picture_lores_%i.raw"
+#define SAVE_GAME_ROOM_HI_RES_PICTURE_FORMAT    "save_game_picture_hires_%i.raw"
 
 // BW1W120 00e05ef4
 wchar_t SaveGameRoom::ToolTipSlotName[18];
@@ -366,4 +370,24 @@ void SaveGameRoom::FindTextureFilenameHiResWithPath(char* path, unsigned long in
 	GGame::g_game->path_creator.GetSaveGamePicturesPath(picturesPath);
 	FindTextureFilenameHiRes(fileName, index);
 	sprintf(path, SAVE_GAME_ROOM_PATH_FORMAT, picturesPath, fileName);
+}
+
+void SaveGameRoom::FindPictureAndUVLoRes(unsigned long index, float& u0, float& v0, float& u1, float& v1, char* path)
+{
+	const uint32_t picture = index % SAVE_GAME_ROOM_LO_RES_PICTURES_PER_FILE;
+	u0 = (picture % SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS) / static_cast<float>(SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS);
+	v0 = (picture / SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS) / static_cast<float>(SAVE_GAME_ROOM_LO_RES_PICTURE_ROWS);
+	u1 = u0 + 1.0f / SAVE_GAME_ROOM_LO_RES_PICTURE_COLUMNS;
+	v1 = v0 + 1.0f / SAVE_GAME_ROOM_LO_RES_PICTURE_ROWS;
+	FindTextureFilenameLoResWithPath(path, index / SAVE_GAME_ROOM_LO_RES_PICTURES_PER_FILE);
+}
+
+void SaveGameRoom::FindPictureAndUVHiRes(unsigned long index, float& u0, float& v0, float& u1, float& v1, char* path)
+{
+	u0 = 0.0f;
+	v0 =
+		(index % SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE) / static_cast<float>(SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE);
+	u1 = u0 + 1.0f;
+	v1 = v0 + 1.0f / SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE;
+	FindTextureFilenameHiResWithPath(path, index / SAVE_GAME_ROOM_HI_RES_PICTURES_PER_FILE);
 }
