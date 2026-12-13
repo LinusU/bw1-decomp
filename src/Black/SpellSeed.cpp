@@ -1157,6 +1157,32 @@ uint32_t OneOffSpellSeed::InterfaceTap(GInterfaceStatus* status)
 	return GAME_RETURNS_NONE;
 }
 
+SpellSeed* OneOffSpellSeed::CreateSpellIntoHand(GInterfaceStatus* status, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
+                                                float duration)
+{
+	if (status->IsHandReadyForObject())
+	{
+		WorshipSpellIcon* icon = status->GetPlayer()->FindBestSpellIconForSpellSeed(status, type);
+		MapCoords         coords(status->GetHandPos().x, status->GetHandPos().z);
+		SpellSeed*        seed;
+		if (icon)
+			seed = SpellSeed::Create(coords, icon, status, power_up, duration);
+		else
+			seed = SpellSeed::Create(coords, &GSpellSeedInfo::GetInfo()[type], status, power_up, duration);
+		if (seed)
+		{
+			status->GetPlayer()->SetMagicTypeEverBeenEnabled(
+				GSpellSeedInfo::GetInfo()[type].GetMagicTypeFromPULevel(power_up));
+			seed->OneShot = true;
+			seed->AddToChantStore(seed->GetChantNeededForSpellSeed(power_up));
+			status->PlaceObjectInMagicHand(seed);
+			seed->SetWaitBeforeActive(false);
+		}
+		return seed;
+	}
+	return NULL;
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
