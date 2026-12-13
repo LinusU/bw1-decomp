@@ -25,6 +25,7 @@ class GameOSFile;
 class GameThing;
 class Living;
 class Object;
+class PSysInterface;
 struct PSysProcessInfo;
 class SpellSeed;
 class Reaction;
@@ -105,7 +106,7 @@ public:
 	GPlayer*          Player;
 	GameThing*        InterfaceStatus;
 	SpellSeed*        SpellSeedLink;
-	uint32_t          field_0xb0;
+	PSysInterface*    ParticleSystem;
 	MAGIC_TYPE        magic_type;
 	float             field_0xb8[0x2];
 	MapCoords         field_0xc0;

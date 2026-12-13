@@ -6,7 +6,10 @@
 #include <Black/MagicFireBall.h>
 #include <Black/MapShield.h>
 #include <Black/Player.h>
+#include <Black/PSysInterface.h>
+#include <Black/Reaction.h>
 #include <Black/SpellIcon.h>
+#include <Black/SpellSeed.h>
 #include <Black/SpellSeedGraphic.h>
 
 #define SPELL_PROCESS_RESULT_FINISHED 5
@@ -92,4 +95,27 @@ void Spell::DrawSpells()
 	{
 		spell->Draw();
 	}
+}
+
+// BW1W120 0071fd90 BW1M119 01520dd0
+void Spell::ToBeDeleted(int delete_now)
+{
+	GGame::g_game->GameLists.spells.Remove(this);
+	if (ParticleSystem != NULL)
+	{
+		delete ParticleSystem;
+		ParticleSystem = NULL;
+	}
+	if (SpellReaction.Get() != NULL)
+	{
+		Reaction::RemoveAllReactionsInitiatedByObject(this);
+	}
+	if (SpellSeedLink != NULL)
+	{
+		SpellSeedLink->ToBeDeleted(0);
+	}
+	ClearSpellSeedLink();
+	CloseDown();
+	DeleteSpellSeedGraphic();
+	GameThingWithPos::ToBeDeleted(delete_now);
 }
