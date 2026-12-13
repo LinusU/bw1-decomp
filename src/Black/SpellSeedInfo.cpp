@@ -55,6 +55,17 @@ POWER_UP_TYPE GSpellSeedInfo::GetPowerUpFromMagicType(MAGIC_TYPE magic_type) con
 	return POWER_UP_TYPE_NONE;
 }
 
+int GSpellSeedInfo::GetNumMagicTypes() const
+{
+	int count = 1;
+	for (int i = 0; i < POWER_UP_TYPE_LAST; ++i)
+	{
+		if (PowerUpGestures[i] != GESTURE_TYPE_NONE)
+			++count;
+	}
+	return count;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
