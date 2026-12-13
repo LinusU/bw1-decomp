@@ -1,5 +1,8 @@
+#include <stdio.h>
+#include <string.h>
 #include "WayPoint.h"
 #include "Game.h"
+#include "Setup.h"
 
 inline uint32_t WayPoint::GetSaveType()
 {
@@ -33,4 +36,19 @@ void WayPoint::ToBeDeleted(bool32_t delete_now)
 {
 	GGame::g_game->GameLists.waypoints.Remove(this);
 	GameThingWithPos::ToBeDeleted(delete_now);
+}
+
+bool32_t WayPoint::SaveObject(LHOSFile& file, const MapCoords& coords)
+{
+	char     text[200];
+	char     coordText[100];
+	bool32_t saved = CheckAndSetSaved();
+	if (saved)
+	{
+		MapCoords pos = Pos;
+		sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_DRINK_WAYPOINT),
+		        pos.ConvertToText(coordText));
+		GSetup::WriteToFile(this, file, text, strlen(text));
+	}
+	return saved;
 }
