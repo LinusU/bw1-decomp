@@ -155,6 +155,17 @@ bool32_t MapShield::Load(GameOSFile& file)
 	return false;
 }
 
+bool32_t MapShield::Save(GameOSFile& file)
+{
+	if (SingleMapFixed::Save(file))
+	{
+		file.WritePtr(spell);
+		file.WriteInfo(SpellInfo);
+		return true;
+	}
+	return false;
+}
+
 bool32_t MagicShield::Load(GameOSFile& file)
 {
 	return MapShield::Load(file) != false;
