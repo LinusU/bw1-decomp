@@ -76,6 +76,9 @@ GInterface::GInterface()
 	SetToZero();
 }
 
+// BW1W120 005ce3a0 BW1M119 01363e50
+GInterface::~GInterface() {}
+
 // BW1W120 005ce4d0 BW1M119 01363950
 void GInterface::SetToZero()
 {
