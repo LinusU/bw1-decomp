@@ -152,6 +152,13 @@ GameThing* SpellSeed::GetCreator() const
 	return Creator.Get();
 }
 
+GPlayer* SpellSeed::GetPlayer() const
+{
+	if (Status.Get() != NULL)
+		return Status->GetPlayer();
+	return NULL;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
