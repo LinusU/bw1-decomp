@@ -1,8 +1,10 @@
 // Native implementation of the fire effect functions that upstream has not decompiled yet.
 #include <math.h>
+#include <stdlib.h>
 
 #include <Black/EffectValues.h>
 #include <Black/FireEffect.h>
+#include <Black/FireGraphic.h>
 #include <Black/MapCoords.h>
 #include <Black/Object.h>
 #include <Black/Villager.h>
@@ -96,4 +98,21 @@ void FireEffect::SetOnFire(Object* object, float temperature)
 		}
 	}
 	fire->Temperature = fire->GetObjectCombustionTemperature() + fire->GetObjectCombustionCeiling() * temperature;
+}
+
+// Replaces the flame graphic of the fire. The flames are particles, so BW1_NO_PSYS=1 leaves a fire without any, which
+// the fire's own update and drawing cope with; otherwise the flames have to be ported before a fire can start.
+// BW1W120 00730ad0 BW1M119 01154630
+FireGraphic* FireEffect::CreateSprites()
+{
+	if (Graphic != NULL)
+	{
+		delete Graphic;
+		Graphic = NULL;
+	}
+	if (getenv("BW1_NO_PSYS") == NULL)
+	{
+		BW1_UNIMPLEMENTED("FireGraphic flames");
+	}
+	return Graphic;
 }
