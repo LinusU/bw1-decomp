@@ -47,6 +47,15 @@ float SpellSeed::GetHoldYRotate()
 	return ((const GSpellSeedInfo*)info)->HoldYRotate;
 }
 
+HOLD_TYPE SpellSeed::GetHoldType()
+{
+	if (!DrawnInHand)
+	{
+		return HOLD_TYPE_MAGIC;
+	}
+	return ((const GSpellSeedInfo*)info)->HoldType;
+}
+
 bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
 {
 	return coords.IsLand() != false;

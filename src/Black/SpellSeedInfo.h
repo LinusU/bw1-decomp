@@ -27,7 +27,8 @@ public:
 	float        HoldLoweringMultiplier;
 	float        HoldRadius;
 	float        HoldYRotate;
-	uint8_t      field_0x158[0x24];
+	HOLD_TYPE    HoldType;
+	uint8_t      field_0x15c[0x20];
 	bool32_t     Enabled; /* 0x17c */
 	uint8_t      field_0x180[0x10];
 
