@@ -299,12 +299,12 @@ public:
 	INTERFACE_ACTION_STATE GetActionState() const { return ActionState; }
 	// BW1W120 005dad60 BW1M119 013742f0
 	void StartPlayBack(char* path, uint32_t task, bool32_t without_hand_modify);
+	// BW1W120 005daee0 BW1M119 01373800
+	uint32_t NextPlayBack(bool32_t first, bool32_t* processed);
 	// BW1W120 005d0610 BW1M119 01086440
 	void UpdateHandRenderCollide();
 	// BW1W120 005d7e40 BW1M119 01077010
 	void CalculateHandState();
-	// BW1W120 005daee0 BW1M119 01373800
-	uint32_t NextPlayBack(bool32_t first, bool32_t* processed);
 	// BW1W120 005d7f20 BW1M119 01077820
 	HAND_STATE CalculateHandStateNormal();
 	// BW1W120 005d8090 BW1M119 010a2800
