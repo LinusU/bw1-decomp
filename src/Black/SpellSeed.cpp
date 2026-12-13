@@ -189,6 +189,11 @@ bool32_t SpellSeed::IsSpellKeptInHand() const
 	return GetSpellSeedInfo()->KeepInHand;
 }
 
+uint32_t SpellSeed::ValidForLockedApplyProcess(GInterfaceStatus* status)
+{
+	return IsSpellCastInHand() != false;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
