@@ -8,6 +8,7 @@
 #include <Black/Citadel.h>
 #include <Black/Game.h>
 #include <Black/Influence.h>
+#include <Black/GameOSFile.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 #include <Black/Town.h>
@@ -305,4 +306,32 @@ void InfluenceRing::ToBeDeleted(int delete_now)
 		}
 	}
 	GameThingWithPos::ToBeDeleted(delete_now);
+}
+
+// BW1W120 005cdc60 BW1M119 01105280
+bool32_t InfluenceRing::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr(dynamic_cast<GameThingWithPos*>(info.GetBase()));
+	file.WritePtr((GameThing*)player.Get());
+	file.WriteIt(Influence);
+	return true;
+}
+
+// BW1W120 005cdd40 BW1M119 01105130
+bool32_t InfluenceRing::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	GameThing* attached;
+	file.ReadPtr(&attached);
+	info.Set(attached);
+	file.ReadPtr((GameThing**)&player);
+	file.ReadIt(Influence);
+	return true;
 }
