@@ -13,6 +13,11 @@ public:
 	// BW1W120 00c24759
 	static bool ClimateActive;
 
+#if defined(BW1_NATIVE)
+	// BW1W120 00770e50 BW1M119 inlined
+	GWeather() {}
+	GWeather(StormInfo& info) : LH3DStorm(info) {}
+#endif
 	// BW1W120 00770e80 BW1M119 015aa3f0
 	virtual ~GWeather();
 };

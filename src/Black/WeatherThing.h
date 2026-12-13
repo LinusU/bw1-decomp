@@ -62,6 +62,10 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	WeatherThing() {}
+#if defined(BW1_NATIVE)
+	// BW1W120 00774030 BW1M119 015abeb0
+	WeatherThing(const MapCoords& coords, float inner_radius, float outer_radius, float time, const GWeatherInfo* info);
+#endif
 
 	// BW1W120 007741f0 BW1M119 015abb60
 	static WeatherThing* Create(const MapCoords& coords, const GWeatherInfo* info, float inner_radius,
