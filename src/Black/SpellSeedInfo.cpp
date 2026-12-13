@@ -112,6 +112,16 @@ bool32_t GSpellSeedInfo::SpellSeedIsOfMagicType(MAGIC_TYPE type) const
 	return false;
 }
 
+SPELL_SEED_TYPE GSpellSeedInfo::GetFirstSpellSeedForMagicType(MAGIC_TYPE magic_type)
+{
+	for (int i = 0; i < SPELL_SEED_TYPE_LAST; ++i)
+	{
+		if (Infos[i].SpellSeedIsOfMagicType(magic_type))
+			return (SPELL_SEED_TYPE)i;
+	}
+	return SPELL_SEED_TYPE_NONE;
+}
+
 MAGIC_TYPE GSpellSeedInfo::GetFirstMagicType() const
 {
 	return MagicTypes[0];
