@@ -396,6 +396,13 @@ uint32_t SpellSeed::ThrowObjectFromHand(GInterfaceStatus* status, bool32_t dont_
 	return Object::ThrowObjectFromHand(status, dont_replant);
 }
 
+uint32_t SpellSeed::RemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
+{
+	if (WorshipSite* site = coords.FindWorshipSite())
+		return ApplyToWorshipSite(site);
+	return GAME_RETURNS_PLACE_ON_MAP;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
