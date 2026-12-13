@@ -306,6 +306,14 @@ bool32_t SpellSeed::CanCastAtPosition(const MapCoords& coords) const
 	return GetMagicInfo()->IsCastRuleOKAtPos(coords, GetPlayer()) != false;
 }
 
+bool32_t SpellSeed::CanCast(const MapCoords& coords, GPlayer* player) const
+{
+	bool32_t result = false;
+	if (CanCastAtPosition(coords))
+		result = GetMagicInfo()->CanCast(coords, GetCreator());
+	return result;
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
