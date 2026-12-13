@@ -4,6 +4,7 @@
 
 #include "ColourConstants.h" /* For White */
 #include "Creature.h"
+#include "GameOSFile.h"
 #include "MagicInfo.h"
 #include "MagicShield.h"
 #include "PhysicalShield.h"
@@ -141,6 +142,17 @@ bool32_t MapShield::CanBecomeAPhysicsObject()
 char* MapShield::GetDebugText()
 {
 	return "MapShield";
+}
+
+bool32_t MapShield::Load(GameOSFile& file)
+{
+	if (SingleMapFixed::Load(file))
+	{
+		file.ReadPtr((GameThing**)&spell);
+		file.ReadInfo((const GBaseInfo**)&SpellInfo);
+		return true;
+	}
+	return false;
 }
 
 bool32_t MagicShield::Load(GameOSFile& file)
