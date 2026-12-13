@@ -1123,6 +1123,11 @@ void OneOffSpellSeed::UpdateFrame()
 	                            (frame / ONE_OFF_SPELL_SEED_FRAMES_PER_ROW) * OneOffSpellSeedFrameSize);
 }
 
+const GSpellSeedInfo* OneOffSpellSeed::GetSeedInfo() const
+{
+	return &GSpellSeedInfo::GetInfo()[SeedType];
+}
+
 bool32_t OneOffSpellSeed::IsEffectReceiver(EffectValues* values)
 {
 	return false;
