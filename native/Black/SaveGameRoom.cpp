@@ -6,6 +6,7 @@
 #include <string.h>
 #include <windows.h>
 
+#include <Lionhead/LH3DLib/development/LH3DCT.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>
@@ -26,6 +27,10 @@
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_ROWS      4
 #define SAVE_GAME_ROOM_PICTURE_TEXTURE_FLAGS    (LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA)
 #define SAVE_GAME_ROOM_PICTURE_RENDER_MODE      LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA
+#define SAVE_GAME_ROOM_PICTURE_FILE_SIZE        256
+#define SAVE_GAME_ROOM_HI_RES_PICTURE_HEIGHT    128
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_WIDTH     128
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_HEIGHT    64
 #define SAVE_GAME_ROOM_PATH_FORMAT              "%s\\%s"
 #define SAVE_GAME_ROOM_TEMPORARY_PICTURE        "save_game_picture_temporary.raw"
 #define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT    "save_game_picture_lores_%i.raw"
@@ -437,4 +442,79 @@ bool32_t SaveGameRoom::SaveGameInfo(char* path, TempleSaveGame* save_game)
 	file.Write(name, SAVE_GAME_ROOM_INFO_TEXT_BYTES, &written);
 	file.Close();
 	return true;
+}
+
+static LH3DCT* CreateBlankPictureFile()
+{
+	int lowRes = LH3DTexture::g_b_use_low_res;
+	LH3DTexture::g_b_use_low_res = false;
+	LH3DCT* picture = LH3DCT::Create(NULL, false);
+	LH3DTexture::g_b_use_low_res = lowRes;
+	return picture;
+}
+
+void SaveGameRoom::CopyTemporarySavePictureToProperSavePicture(unsigned long index)
+{
+	char     temporaryPath[MAX_PATH];
+	char     hiResPath[MAX_PATH];
+	char     loResPath[MAX_PATH];
+	float    hiResU0, hiResV0, hiResU1, hiResV1;
+	float    loResU0, loResV0, loResU1, loResV1;
+	bool32_t temporaryExists = false;
+	FindTextureFilenameTemporaryWithPath(temporaryPath);
+	FindPictureAndUVHiRes(index, hiResU0, hiResV0, hiResU1, hiResV1, hiResPath);
+	FindPictureAndUVLoRes(index, loResU0, loResV0, loResU1, loResV1, loResPath);
+	if (LHOSFile::Exists(temporaryPath) == LH_FILE_RESULT_OK)
+	{
+		temporaryExists = true;
+	}
+	LH3DCT* temporary;
+	if (IsRawFile(temporaryPath) || !temporaryExists)
+	{
+		temporary = CreateBlankPictureFile();
+	}
+	else
+	{
+		temporary = LH3DCT::CreateFromDisk(temporaryPath);
+	}
+	if (temporary == NULL)
+	{
+		return;
+	}
+	LH3DCT* loRes = LH3DCT::CreateFromDisk(loResPath);
+	if (loRes == NULL)
+	{
+		loRes = CreateBlankPictureFile();
+	}
+	LH3DCT* hiRes = LH3DCT::CreateFromDisk(hiResPath);
+	if (hiRes == NULL)
+	{
+		hiRes = CreateBlankPictureFile();
+	}
+	if (loRes != NULL && hiRes != NULL)
+	{
+		RECT hiResDestination = {0, static_cast<LONG>(hiResV0 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE),
+		                         SAVE_GAME_ROOM_PICTURE_FILE_SIZE,
+		                         static_cast<LONG>(hiResV1 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE)};
+		RECT loResDestination = {static_cast<LONG>(loResU0 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE),
+		                         static_cast<LONG>(loResV0 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE),
+		                         static_cast<LONG>(loResU1 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE),
+		                         static_cast<LONG>(loResV1 * SAVE_GAME_ROOM_PICTURE_FILE_SIZE)};
+		RECT hiResSource = {0, 0, SAVE_GAME_ROOM_PICTURE_FILE_SIZE, SAVE_GAME_ROOM_HI_RES_PICTURE_HEIGHT};
+		RECT loResSource = {0, SAVE_GAME_ROOM_HI_RES_PICTURE_HEIGHT, SAVE_GAME_ROOM_LO_RES_PICTURE_WIDTH,
+		                    SAVE_GAME_ROOM_HI_RES_PICTURE_HEIGHT + SAVE_GAME_ROOM_LO_RES_PICTURE_HEIGHT};
+		hiRes->Surface->Blt(&hiResDestination, temporary->Surface, &hiResSource, DDBLT_WAIT, NULL);
+		hiRes->SaveOnDisk(hiResPath);
+		loRes->Surface->Blt(&loResDestination, temporary->Surface, &loResSource, DDBLT_WAIT, NULL);
+		loRes->SaveOnDisk(loResPath);
+	}
+	temporary->Release();
+	if (hiRes != NULL)
+	{
+		hiRes->Release();
+	}
+	if (loRes != NULL)
+	{
+		loRes->Release();
+	}
 }
