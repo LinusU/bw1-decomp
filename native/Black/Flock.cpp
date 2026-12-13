@@ -138,6 +138,35 @@ Flock* Flock::SeperateLivingIntoNewFlock(Living* living, bool32_t delete_if_empt
 	return flock;
 }
 
+// BW1W120 00530210 BW1M119 010e94a0
+void Flock::MergeWithOtherFlock(Flock* flock)
+{
+	flock->Members.Current = flock->Members.First;
+	while (flock->Members.GetCurrent() != NULL)
+	{
+		MaxMembers += flock->MaxMembers;
+		Animal* animal = dynamic_cast<Animal*>(Members.GetCurrent());
+		if (animal != NULL && MaxMembers > animal->GetInfo()->MaxFlockSize)
+		{
+			MaxMembers = animal->GetInfo()->MaxFlockSize;
+		}
+		AddLivingToFlock(flock->Members.GetCurrent());
+	}
+}
+
+// BW1W120 005302a0 BW1M119 010e93d0
+Flock* Flock::MergeSmallerFlockIntoLarger(Flock* first, Flock* second)
+{
+	if (first->Members.GetSize() >= second->Members.GetSize() &&
+	    (second->Flags & GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT) == 0)
+	{
+		first->MergeWithOtherFlock(second);
+		return first;
+	}
+	second->MergeWithOtherFlock(first);
+	return second;
+}
+
 // BW1W120 00530570 BW1M119 0106ac10
 MapCoords* Flock::GetFlockPos()
 {
