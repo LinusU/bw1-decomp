@@ -130,6 +130,16 @@ public:
 	static bool32_t LoadGameInfo(char* path, TempleSaveGame* save_game, long slot);
 	// BW1W120 00790ae0 BW1M119 014dab40
 	static void FindTextureFilenameTemporaryWithPath(char* path);
+	// BW1W120 007909a0 BW1M119 inlined
+	static void FindTextureFilenameTemporary(char* name);
+	// BW1W120 00790a80 BW1M119 014dac00
+	static void FindTextureFilenameLoResWithPath(char* path, unsigned long index);
+	// BW1W120 00790980 BW1M119 inlined
+	static void FindTextureFilenameLoRes(char* name, unsigned long index);
+	// BW1W120 007909c0 BW1M119 014dacd0
+	static void FindTextureFilenameHiResWithPath(char* path, unsigned long index);
+	// BW1W120 00790940 BW1M119 inlined
+	static void FindTextureFilenameHiRes(char* name, unsigned long index);
 
 	// BW1W120 00790b30 BW1M119 014daa00
 	static void SaveGamePictureSet(CallbackData& data, unsigned long index);

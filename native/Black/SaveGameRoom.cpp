@@ -19,6 +19,10 @@
 #define SAVE_GAME_ROOM_INFO_FILE_FORMAT      "%s\\SaveGame.inf"
 #define SAVE_GAME_ROOM_INFO_TEXT_BYTES       0x80
 #define SAVE_GAME_ROOM_TUTORIAL_SCRIPT       "CitadelSaveGameRoomHelp"
+#define SAVE_GAME_ROOM_PATH_FORMAT           "%s\\%s"
+#define SAVE_GAME_ROOM_TEMPORARY_PICTURE     "save_game_picture_temporary.raw"
+#define SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT "save_game_picture_lores_%i.raw"
+#define SAVE_GAME_ROOM_HI_RES_PICTURE_FORMAT "save_game_picture_hires_%i.raw"
 
 // BW1W120 00e05ef4
 wchar_t SaveGameRoom::ToolTipSlotName[18];
@@ -320,4 +324,46 @@ bool32_t SaveGameRoom::CreateSaveGameFiles(char* path)
 		GGame::g_game->path_creator.CheckAndRecreateSaveGamePaths();
 	}
 	return true;
+}
+
+void SaveGameRoom::FindTextureFilenameTemporary(char* name)
+{
+	sprintf(name, SAVE_GAME_ROOM_TEMPORARY_PICTURE);
+}
+
+void SaveGameRoom::FindTextureFilenameTemporaryWithPath(char* path)
+{
+	char picturesPath[MAX_PATH];
+	char fileName[MAX_PATH];
+	GGame::g_game->path_creator.GetSaveGamePicturesPath(picturesPath);
+	FindTextureFilenameTemporary(fileName);
+	sprintf(path, SAVE_GAME_ROOM_PATH_FORMAT, picturesPath, fileName);
+}
+
+void SaveGameRoom::FindTextureFilenameLoRes(char* name, unsigned long index)
+{
+	sprintf(name, SAVE_GAME_ROOM_LO_RES_PICTURE_FORMAT, static_cast<int>(index));
+}
+
+void SaveGameRoom::FindTextureFilenameLoResWithPath(char* path, unsigned long index)
+{
+	char picturesPath[MAX_PATH];
+	char fileName[MAX_PATH];
+	GGame::g_game->path_creator.GetSaveGamePicturesPath(picturesPath);
+	FindTextureFilenameLoRes(fileName, index);
+	sprintf(path, SAVE_GAME_ROOM_PATH_FORMAT, picturesPath, fileName);
+}
+
+void SaveGameRoom::FindTextureFilenameHiRes(char* name, unsigned long index)
+{
+	sprintf(name, SAVE_GAME_ROOM_HI_RES_PICTURE_FORMAT, static_cast<int>(index));
+}
+
+void SaveGameRoom::FindTextureFilenameHiResWithPath(char* path, unsigned long index)
+{
+	char picturesPath[MAX_PATH];
+	char fileName[MAX_PATH];
+	GGame::g_game->path_creator.GetSaveGamePicturesPath(picturesPath);
+	FindTextureFilenameHiRes(fileName, index);
+	sprintf(path, SAVE_GAME_ROOM_PATH_FORMAT, picturesPath, fileName);
 }
