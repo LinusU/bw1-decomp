@@ -72,6 +72,24 @@ void SpellSeed::SetSpell(Spell* spell)
 		HasBeenCast = true;
 }
 
+SpellSeed::SpellSeed(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status, POWER_UP_TYPE power_up,
+                     float duration)
+	: Object(coords, icon->seed_info.Get())
+{
+	SetToZero();
+	PowerUp = power_up;
+	DurationMultiplier = duration;
+	if (icon != NULL)
+	{
+		Icon.Set(icon);
+		SeedInfo.Set(icon->seed_info.Get());
+		Status.Set(status);
+		icon->AddSpell(this);
+		Creator.Set(icon);
+	}
+	SetScale(GetSpellSeedInfo()->DrawScale * icon->GetScale());
+}
+
 SpellSeed* SpellSeed::IsSpellSeed()
 {
 	return this;
