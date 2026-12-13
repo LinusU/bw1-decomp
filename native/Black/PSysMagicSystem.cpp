@@ -129,10 +129,20 @@ static GJDoubleLinkList<UR_VolFXOnObject::AtomData> VolFXOnObjectList;
 // BW1W120 00d4ecf0
 static GJDoubleLinkList<UR_LightSheetOnObject::AtomData> LightSheetOnObjectList;
 
+// How many belief sprites can be waiting to be shown at once.
+#define BELIEF_SPRITE_CAPACITY 400
+
+// A sprite that shows the belief a town has gained, waiting for the particle system to pick it up.
 struct BeliefSpriteEntry
 {
-	uint8_t field_0x0[0x18];
+	GameThingWithPos* Thing;
+	LHPoint           Position;
+	long              Value;
+	unsigned long     Color;
 };
+
+// BW1W120 00c02a08
+static bool32_t CreateBeliefSprites = true;
 
 // BW1W120 00d4ed00
 static GJVector<BeliefSpriteEntry> BeliefSprites;
@@ -270,4 +280,18 @@ void UR_LightSheetOnObject::AtomData::DrawAll()
 void PSysGlobal::ClearBeliefSprites()
 {
 	BeliefSprites.SetSize(0);
+}
+
+// BW1W120 0069b550 BW1M119 0142ff90
+void PSysGlobal::CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& point, long value, unsigned long color)
+{
+	if (CreateBeliefSprites == 1 && BeliefSprites.GetSize() < BELIEF_SPRITE_CAPACITY)
+	{
+		BeliefSpriteEntry entry;
+		entry.Thing = thing;
+		entry.Position = point;
+		entry.Value = value;
+		entry.Color = color;
+		BeliefSprites.PushBack(entry);
+	}
 }
