@@ -368,3 +368,14 @@ void StoragePit::Delete()
 	DeleteDependancys();
 	Abode::Delete();
 }
+
+// How much more of the resource the pit holds than its piles can take.
+// BW1W120 00733260 BW1M119 0115a910
+int StoragePit::CalulateAmountOverMaximum(RESOURCE_TYPE type)
+{
+	if (type == RESOURCE_TYPE_WOOD)
+	{
+		return GetResource(type) - MAX_WOOD_PILES * GPotInfo::GetInfo()[POT_INFO_WOOD_PILE_1].MaxResource;
+	}
+	return GetResource(type) - GPotInfo::GetInfo()[POT_INFO_STORAGE_PIT_FOOD_PILE].MaxResource;
+}
