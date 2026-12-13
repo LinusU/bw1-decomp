@@ -10,6 +10,7 @@
 #include <Black/Game.h>
 #include <Black/PlayerProfile.h>
 #include <Black/PlayerSymbol.h>
+#include <GameSpy/src/GameSpy/Peer/peer.h>            /* For peerShutdown */
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUtils.h> /* For LHNetGetCurrentProfileString */
 #include <Lionhead/LHMultiplayer/ver4.0/LHPlayer.h>   /* For class LHPlayer */
 #include <Lionhead/LHMultiplayer/ver4.0/LHSession.h>  /* For class LHSession */
@@ -24,12 +25,12 @@
 
 #define LH_NET_BASE_USER_FILE_DIRECTORY ".\\Scripts\\CreatureMind\\"
 
-#define LH_NET_BASE_LOGIN_TEXT_LENGTH     0x100
-#define LH_NET_BASE_PROFILE_FILE_LENGTH   0x30
-#define LH_NET_BASE_RANDOM_NAME_RANGE     10000
-#define LH_NET_BASE_RANDOM_NAME_FORMAT    "_%04d"
-#define LH_NET_BASE_HAS_SYMBOL_FLAG       2
-#define LH_NET_BASE_TATTOO_PLAYER_ARG     1
+#define LH_NET_BASE_LOGIN_TEXT_LENGTH   0x100
+#define LH_NET_BASE_PROFILE_FILE_LENGTH 0x30
+#define LH_NET_BASE_RANDOM_NAME_RANGE   10000
+#define LH_NET_BASE_RANDOM_NAME_FORMAT  "_%04d"
+#define LH_NET_BASE_HAS_SYMBOL_FLAG     2
+#define LH_NET_BASE_TATTOO_PLAYER_ARG   1
 
 // BW1W120 00d204a8
 LHNetBase LHNetBase::Instance;
@@ -81,6 +82,44 @@ void StripOutUnprintable(char* text)
 	*out = 0;
 }
 
+// BW1W120 005ea980 BW1M119 0137e440
+void LHNetBase::Shutdown()
+{
+	if (Session != NULL)
+	{
+		Session->MigrateHost();
+		Session->Close();
+		if (Session->Fake)
+		{
+			delete Session;
+		}
+	}
+	Session = NULL;
+	LHLobby::ShutdownInternalLobbyServer();
+	if (CurrentLobby != NULL)
+	{
+		CurrentLobby->Close();
+	}
+	delete Lobby;
+	delete RemoteLobby;
+	delete InternetLobby;
+	User->Logout();
+	delete User;
+	User = NEW(119) LHNetUser();
+	Channel = NULL;
+	CurrentLobby = NULL;
+	Lobby = NEW(122) LHLobby();
+	InternetLobby = NEW(123) LHLobby();
+	RemoteLobby = NEW(124) LHLobby();
+	GGame::g_game->network.Close();
+	if (Peer != NULL)
+	{
+		peerShutdown(Peer);
+	}
+	Peer = NULL;
+	LHLobby::GameRunning = false;
+}
+
 // BW1W120 005ebaa0 BW1M119 0137d1d0
 void LHNetBase::ListenForChats()
 {
@@ -104,7 +143,7 @@ void LHNetBase::UpdateUserData()
 	}
 	PlayerSymbol::RebuildLocalTattoo(&PlayerProfile::Profile, NULL, GGame::g_game->MyPlayer()->GetPlayerNumber(),
 	                                 LH_NET_BASE_TATTOO_PLAYER_ARG, NULL);
-	uint8_t* data = NEW(158) uint8_t[sizeof(PlayerProfile) + PLAYER_SYMBOL_COMPRESSED_SIZE];
+	uint8_t*       data = NEW(158) uint8_t[sizeof(PlayerProfile) + PLAYER_SYMBOL_COMPRESSED_SIZE];
 	PlayerProfile* profile = (PlayerProfile*)data;
 	*profile = PlayerProfile::Profile;
 	profile->UserDataFlags = 0;
