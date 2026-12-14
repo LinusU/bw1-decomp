@@ -39,7 +39,10 @@ public:
 	int                   HandDrawType;
 	uint32_t              field_0x3c;
 	bool32_t              CreatureCastsFromAbove;
-	uint32_t              field_0x44[0x4];
+	bool32_t              Playful;
+	bool32_t              Aggressive;
+	bool32_t              Compassionate;
+	bool32_t              RestoresHealth;
 	PARTICLE_TYPE         InHandParticleType;
 
 	// Out of line: LoadBinary at 0042d6b0, Load at 0042d670.
