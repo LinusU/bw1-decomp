@@ -12,7 +12,10 @@
 class Base;
 class GameOSFile;
 class Forest;
+class GMagicForestInfo;
+class GTreeInfo;
 class GameThing;
+class Tree;
 struct MapCoords;
 struct PSysProcessInfo;
 struct SpellCastData;
@@ -68,6 +71,36 @@ public:
 
 	// BW1W120 007254f0 BW1M119 01528ba0
 	void SetToZero();
+
+	// Static methods
+
+	// BW1W120 00725c50 BW1M119 01527aa0
+	static bool32_t ValidPlaceForTree(const MapCoords& coords);
+	// BW1W120 00725580 BW1M119 01528920
+	static const GTreeInfo* GetRandomTreeInfo(const MapCoords& coords);
+	// BW1W120 00725570 BW1M119 015289d0
+	static float GetForestInnerRadius();
+	// BW1W120 00725560 BW1M119 01528a20
+	static float GetForestRadius();
+
+	// Non-virtual methods
+
+	// BW1W120 00725a20 BW1M119 01527e40
+	GMagicForestInfo* GetMagicInfo() const;
+	// BW1W120 00725790 BW1M119 01528340
+	int GetTreesWeCanAfford();
+	// BW1W120 00725800 BW1M119 01528270
+	bool32_t CanWeAffordANewTree();
+	// BW1W120 007255c0 BW1M119 01528890
+	float GetMaxSizeFromPos(const MapCoords& coords);
+	// BW1W120 00725600 BW1M119 015286c0
+	Tree* AddTree(const MapCoords& coords, const GTreeInfo* info);
+	// BW1W120 00725ad0 BW1M119 01527c10
+	void GrowAllTrees();
+	// BW1W120 00725b00 BW1M119 01527b40
+	void DecayTrees(long count);
+	// BW1W120 00725a30 BW1M119 01527cc0
+	uint32_t ProcessTrees(float strength);
 };
 
 #endif /* BW1_DECOMP_SPELL_FOREST_INCLUDED_H */
