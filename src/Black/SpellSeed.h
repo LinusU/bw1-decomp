@@ -52,7 +52,7 @@ public:
 	POWER_UP_TYPE           PowerUp; /* 0x6c */
 	bool                    RecastAllowed;
 	uint8_t                 field_0x71;
-	bool                    field_0x72;
+	bool                    IsOneShotSpell;
 	float                   ChantStore; /* 0x74 */
 	float                   field_0x78;
 	float                   StoredSpellLife;

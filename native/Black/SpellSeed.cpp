@@ -125,7 +125,7 @@ void SpellSeed::SetToZero()
 	DrawnInHand = false;
 	HandFrames = 0;
 	SelectedMagicType = MAGIC_TYPE_NONE;
-	field_0x72 = false;
+	IsOneShotSpell = false;
 	StoredSpellMagnitude = 0.0f;
 	StoredSpellLife = 0.0f;
 	field_0x78 = 0.0f;
@@ -347,7 +347,7 @@ SpellSeed* SpellSeed::IsSpellSeed()
 // BW1W120 00729c90 BW1M119 01530f80
 SCRIPT_OBJECT_TYPE SpellSeed::GetScriptObjectType()
 {
-	return field_0x72 ? SCRIPT_OBJECT_TYPE_ONE_SHOT_SPELL : SCRIPT_OBJECT_TYPE_SPELL_SEED;
+	return IsOneShotSpell ? SCRIPT_OBJECT_TYPE_ONE_SHOT_SPELL : SCRIPT_OBJECT_TYPE_SPELL_SEED;
 }
 
 // BW1W120 00728680 BW1M119 01534080
