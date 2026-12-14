@@ -67,6 +67,8 @@ public:
 
 	// BW1W120 005fb710 BW1M119 013b5a30
 	TRIBE_TYPE GetTribalPowerTribe(GPlayer* player) const;
+	// BW1W120 005fb6a0 BW1M119 013b5b30
+	float GetTribalPower(GPlayer* player) const;
 
 	// Override methods
 
