@@ -14,14 +14,21 @@ class Base;
 class GPlayer;
 class GameOSFile;
 class GameThing;
+class SpellForest;
 class GameThingWithPos;
 class Object;
 
 class MagicTree : public Tree
 {
 public:
-	uint32_t field_0x6c;
-	uint32_t field_0x70;
+	union {
+		uint32_t field_0x6c;
+		uint32_t PlayerNumber;
+	};
+	union {
+		uint32_t field_0x70;
+		float    WoodValueMultiplier;
+	};
 
 	// Override methods
 
@@ -45,9 +52,20 @@ public:
 	virtual void StartOnFire();
 	// BW1W120 005fd0e0 BW1M119 013ba590
 	virtual void EndOnFire();
+	// BW1W120 005fd0c0 BW1M119 013ba670
+	virtual float GetWoodValueMultiplier();
+
+	// Static methods
+
+	// BW1W120 005fd000 BW1M119 013ba7f0
+	static MagicTree* Create(const MapCoords& coords, SpellForest* spell, const GTreeInfo* info, Forest* forest,
+	                         float y_angle, float scale, float wood_value_multiplier);
 
 	// BW1W120 005fcec0 BW1M119 013baa90
 	MagicTree();
+	// BW1W120 005fcf50 BW1M119 013ba920
+	MagicTree(const MapCoords& coords, SpellForest* spell, const GTreeInfo* info, Forest* forest, float y_angle,
+	          float scale, float wood_value_multiplier);
 };
 
 #endif /* BW1_DECOMP_MAGIC_TREE_INCLUDED_H */
