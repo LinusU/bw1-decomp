@@ -10,6 +10,20 @@
 #include <Black/InterfaceStatus.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 #include <Black/Audio.h>
+#include <Black/MagicInfo.h>
+#include <Black/MobileStatic.h>
+#include <Black/MobileStaticInfo.h>
+#include <Black/OneOffSpellSeed.h>
+#include <Black/ParticleContainer.h>
+#include <Black/Pot.h>
+#include <Black/PSysGlobal.h>
+#include <Black/Rand.h>
+#include <Black/Scaffold.h>
+#include <Black/ScaffoldInfo.h>
+#include <Black/SpellSeedInfo.h>
+#include <Black/Town.h>
+#include <Black/TownCentre.h>
+#include <Black/Workshop.h>
 #include <Black/Global.h>
 #include <Black/Interface.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
@@ -461,4 +475,214 @@ void Reward::ProcessDrawing()
 		GGame::g_game->MyInterface()->SendObjectDrawCollision(this, 0.0f, NULL);
 	}
 	DrawDust();
+}
+
+namespace
+{
+MapCoords RaisedCoords(const MapCoords& coords, float height)
+{
+	MapCoords raised = coords;
+	raised.SetAltitude(coords.Altitude() + height);
+	return raised;
+}
+
+LHPoint LandscapePoint(const MapCoords& coords)
+{
+	LHPoint point;
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+	return point;
+}
+
+void PlayTapSound(int sample)
+{
+	GGlobal::Global.audio->PlaySoundEffect(NULL, sample, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, false,
+	                                       AUDIO_SFX_BANK_TYPE_IN_GAME);
+}
+} // namespace
+
+// BW1W120 006e5d00 BW1M119 011431a0
+uint32_t Reward::InterfaceTap(GInterfaceStatus* status)
+{
+	if (status == GGame::g_game->MyInterfaceStatus())
+	{
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+		options.SampleNumber = LH_SAMPLE_G_CLICKSIGNPOST;
+		options.Follow = false;
+		options.AttachedObject = NULL;
+		options.Positional = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+	if (State != REWARD_STATE_LANDED || Active)
+	{
+		return true;
+	}
+	Active = true;
+	State = REWARD_STATE_OPENED;
+	Swap3DObject();
+	PlayTapSound(LH_SAMPLE_G_REWARDSTING);
+	PlayTapSound(LH_SAMPLE_G_OPENCHEST);
+	const GRewardInfo* rewardInfo = GetInfo();
+	if (rewardInfo->FoodValue > 0.0f)
+	{
+		Pot::AddResourceToPos(Pos, GGame::g_game->MyInterfaceStatus(), RESOURCE_TYPE_FOOD, (int)rewardInfo->FoodValue,
+		                      false, false);
+		return true;
+	}
+	if (rewardInfo->WoodValue > 0)
+	{
+		Pot::AddResourceToPos(Pos, GGame::g_game->MyInterfaceStatus(), RESOURCE_TYPE_WOOD, rewardInfo->WoodValue, false,
+		                      false);
+		return true;
+	}
+	if (rewardInfo->BeliefValue != 0.0f)
+	{
+		if (town != NULL)
+		{
+			GParticleContainer::CreateSpotVisualWithSpecifiedDuration(Pos, SPOT_VISUAL_MAGIC_OBJECT_CREATED, 1.0f,
+			                                                          REWARD_BELIEF_SPOT_DURATION, NULL);
+			town->belief.AddToBelief(GetPlayer(), rewardInfo->BeliefValue, NULL, true, GUIDANCE_ALIGNMENT_GOOD);
+		}
+		return true;
+	}
+	if (rewardInfo->MobileStaticIndex != -1)
+	{
+		MobileStatic::Create(Pos, &GMobileStaticInfo::Infos[rewardInfo->MobileStaticIndex], NULL, GetPlayer(), 0.0f,
+		                     1.0f);
+		return true;
+	}
+	if (rewardInfo->IsScaffold)
+	{
+		if (town != NULL && town->WorkshopList.count > 0)
+		{
+			Workshop* workshop = town->WorkshopList.head;
+			Scaffold* scaffold = Scaffold::Create(Pos, GScaffoldInfo::Infos, town, workshop, 0.0f, 1.0f);
+			if (scaffold != NULL)
+			{
+				scaffold->SetScaffoldValue(1);
+				workshop->Scaffolds.Add(scaffold);
+				workshop->field_0xc8++;
+			}
+		}
+		return true;
+	}
+
+	SPELL_SEED_TYPE seedType = rewardInfo->SpellSeedType;
+	MAGIC_TYPE      magicType = rewardInfo->MagicType;
+	if (rewardInfo == &GRewardInfo::Infos[REWARD_OBJECT_INFO_INCREMENT])
+	{
+		if (town == NULL)
+		{
+			GPlayer* player = GetPlayer();
+			for (Town* candidate = player->towns.head; candidate != NULL; candidate = candidate->next)
+			{
+				if (candidate->GetTownCentre() != NULL &&
+				    candidate->GetTownCentre()->GetNumberOfSpells() < REWARD_MAX_TOWN_SPELLS)
+				{
+					town = candidate;
+					break;
+				}
+			}
+		}
+		MAGIC_TYPE nextMagicType = GetPlayer()->GetNextMagicTypeToEnable();
+		if (nextMagicType != MAGIC_TYPE_NONE)
+		{
+			seedType = GSpellSeedInfo::GetFirstSpellSeedForMagicType(nextMagicType);
+		}
+		else
+		{
+			float            alignment = GetPlayer()->GetAlignmentValue();
+			GRewardProgress* progress;
+			if (alignment == 0.0f)
+			{
+				progress = GAME_RAND(390, 2) != 0 ? GRewardProgress::InfosGood : GRewardProgress::InfosEvil;
+			}
+			else if (alignment <= 0.0f)
+			{
+				progress = GRewardProgress::InfosEvil;
+			}
+			else
+			{
+				progress = GRewardProgress::InfosGood;
+			}
+			MAGIC_TYPE magic = MAGIC_TYPE_NONE;
+			do
+			{
+				int index = GAME_RAND(409, REWARD_INFO_PROGRESS_GOOD_LAST);
+				if (progress[index].AvailableOnLand[GGame::g_game->LandNumber])
+				{
+					magic = progress[index].MagicType;
+				}
+			} while (magic == MAGIC_TYPE_NONE);
+			OneOffSpellSeed::Create(RaisedCoords(Pos, REWARD_SEED_HEIGHT),
+			                        GSpellSeedInfo::GetFirstSpellSeedForMagicType(magic), POWER_UP_TYPE_NONE, 1.0f);
+			return true;
+		}
+	}
+
+	if (seedType == SPELL_SEED_TYPE_NONE && magicType != MAGIC_TYPE_NONE)
+	{
+		GESTURE_TYPE gesture = GMagicInfo::Infos[magicType]->GestureType;
+		if (gesture != GESTURE_TYPE_NONE)
+		{
+			PSysGlobal::FakeGestureOnLandscape(gesture, LandscapePoint(Pos), REWARD_GESTURE_SCALE, status);
+		}
+		return true;
+	}
+
+	if (seedType == SPELL_SEED_TYPE_NONE)
+	{
+		return true;
+	}
+	GSpellSeedInfo* seedInfo = &GSpellSeedInfo::Infos[seedType];
+	MAGIC_TYPE      seedMagicType = seedInfo->GetMagicType(GESTURE_TYPE_NONE);
+	if (!GetPlayer()->IsMagicTypeEnabled(seedMagicType))
+	{
+		if (town == NULL)
+		{
+			OneOffSpellSeed::Create(RaisedCoords(Pos, REWARD_SEED_HEIGHT), seedType, POWER_UP_TYPE_NONE, 1.0f);
+		}
+		else if (town->AddMagicTypesHeld(seedMagicType))
+		{
+			SeedGraphic = SpellSeedGraphic::Create(RaisedCoords(Pos, REWARD_SEED_GRAPHIC_HEIGHT), seedType, GetPlayer(),
+			                                       REWARD_SEED_GRAPHIC_SCALE, POWER_UP_TYPE_NONE);
+		}
+		else
+		{
+			OneOffSpellSeed::Create(RaisedCoords(Pos, REWARD_SEED_HEIGHT), seedType, POWER_UP_TYPE_NONE, 1.0f);
+		}
+		return true;
+	}
+
+	int        levelCount = seedInfo->GetPowerUpLevelCount();
+	int        level = 0;
+	MAGIC_TYPE levelMagicType = MAGIC_TYPE_NONE;
+	while (level < levelCount)
+	{
+		levelMagicType = seedInfo->GetMagicTypeFromPULevel((POWER_UP_TYPE)level);
+		if (!GetPlayer()->IsMagicTypeEnabled(levelMagicType))
+		{
+			break;
+		}
+		level++;
+	}
+	if (level == levelCount || levelMagicType == MAGIC_TYPE_NONE)
+	{
+		OneOffSpellSeed::Create(RaisedCoords(Pos, REWARD_SEED_HEIGHT), seedType, POWER_UP_TYPE_NONE, 1.0f);
+		return true;
+	}
+	if (town != NULL)
+	{
+		town->AddMagicTypesHeld(levelMagicType);
+	}
+	else
+	{
+		GetPlayer()->SetMagicTypeEnabled(levelMagicType, true);
+	}
+	GESTURE_TYPE gesture = GMagicInfo::Infos[levelMagicType]->GestureType;
+	if (gesture != GESTURE_TYPE_NONE)
+	{
+		PSysGlobal::FakeGestureOnLandscape(gesture, LandscapePoint(Pos), REWARD_GESTURE_SCALE, status);
+	}
+	return true;
 }

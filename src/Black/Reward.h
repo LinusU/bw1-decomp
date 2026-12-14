@@ -28,26 +28,32 @@ class GameThingWithPos;
 struct MapCoords;
 class Object;
 
-#define REWARD_OPEN_DURATION     200
-#define REWARD_DUST_SPRITE_COUNT 27
-#define REWARD_GLOW_PRIMITIVE    7
-#define REWARD_CLOSED_DUST_TIME  2500
-#define REWARD_WEIGHT            789.0f
-#define REWARD_FALL_HEIGHT       150.0f
-#define REWARD_FALL_SPEED        50.0f
-#define REWARD_FALL_TIME_SCALE   0.001f
-#define REWARD_FADE_TURNS        10
-#define REWARD_FADE_RANGE        20
-#define REWARD_DUST_FADE_SCALE   0.0004f
-#define REWARD_DUST_MAX_SIZE     1.8f
-#define REWARD_DUST_MIN_SIZE     0.7f
-#define REWARD_GLOW_SPEED        0.3f
-#define REWARD_GLOW_RED          32.0f
-#define REWARD_GLOW_GREEN        61.0f
-#define REWARD_GLOW_BLUE         232.0f
-#define REWARD_LAND_SHAKE_RADIUS 200.0f
-#define REWARD_LAND_SHAKE_TIME   400
-#define REWARD_COLOR_CHANNEL_MAX 255
+#define REWARD_OPEN_DURATION        200
+#define REWARD_DUST_SPRITE_COUNT    27
+#define REWARD_GLOW_PRIMITIVE       7
+#define REWARD_CLOSED_DUST_TIME     2500
+#define REWARD_WEIGHT               789.0f
+#define REWARD_FALL_HEIGHT          150.0f
+#define REWARD_FALL_SPEED           50.0f
+#define REWARD_FALL_TIME_SCALE      0.001f
+#define REWARD_FADE_TURNS           10
+#define REWARD_FADE_RANGE           20
+#define REWARD_DUST_FADE_SCALE      0.0004f
+#define REWARD_DUST_MAX_SIZE        1.8f
+#define REWARD_DUST_MIN_SIZE        0.7f
+#define REWARD_GLOW_SPEED           0.3f
+#define REWARD_GLOW_RED             32.0f
+#define REWARD_GLOW_GREEN           61.0f
+#define REWARD_GLOW_BLUE            232.0f
+#define REWARD_LAND_SHAKE_RADIUS    200.0f
+#define REWARD_LAND_SHAKE_TIME      400
+#define REWARD_COLOR_CHANNEL_MAX    255
+#define REWARD_BELIEF_SPOT_DURATION 20
+#define REWARD_MAX_TOWN_SPELLS      6
+#define REWARD_SEED_HEIGHT          2.0f
+#define REWARD_SEED_GRAPHIC_HEIGHT  2.6f
+#define REWARD_SEED_GRAPHIC_SCALE   0.8f
+#define REWARD_GESTURE_SCALE        30.0f
 
 enum REWARD_STATE
 {

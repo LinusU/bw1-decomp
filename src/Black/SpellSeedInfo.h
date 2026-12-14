@@ -33,7 +33,7 @@ public:
 	uint8_t       field_0x168[0xc];
 	PARTICLE_TYPE ParticleType; /* 0x174 */
 	bool32_t      DrawsMesh;    /* 0x178 */
-	bool32_t      Enabled; /* 0x17c */
+	bool32_t      Enabled;      /* 0x17c */
 	uint8_t       field_0x180[0x10];
 
 	// Static data
@@ -67,6 +67,19 @@ public:
 
 	// BW1W120 0072af70 BW1M119 01536200
 	POWER_UP_TYPE GetPowerUpFromMagicType(MAGIC_TYPE magic_type) const;
+	// BW1W120 0072afa0 BW1M119 inlined
+	int GetPowerUpLevelCount() const
+	{
+		int count = 1;
+		for (int i = 1; i <= POWER_UP_TYPE_LAST; i++)
+		{
+			if (MagicTypes[i] != MAGIC_TYPE_NONE)
+			{
+				count++;
+			}
+		}
+		return count;
+	}
 	// BW1W120 0072afc0 BW1M119 01536110
 	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
 	// BW1W120 0072b060 BW1M119 inlined
