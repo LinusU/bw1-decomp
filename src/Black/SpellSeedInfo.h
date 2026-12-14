@@ -4,7 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
-#include <chlasm/Enum.h> /* For enum MAGIC_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
+#include <chlasm/Enum.h>          /* For enum HOLD_TYPE, enum MAGIC_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
+#include <chlasm/HelpTextEnums.h> /* For enum HELP_TEXT */
 
 #include "ObjectInfo.h"  /* For struct GObjectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
@@ -22,19 +23,29 @@ public:
 	GESTURE_TYPE  SecondGesture;
 	GESTURE_TYPE  ThirdGesture;
 	uint32_t      HandEffect; /* 0x10c */
-	uint8_t       field_0x110[0x14];
+	bool32_t      ThrownSpell;
+	bool32_t      KeptInHand;
+	bool32_t      AppliesToObjects;
+	uint32_t      field_0x11c[0x2];
 	MAGIC_TYPE    MagicTypes[POWER_UP_TYPE_LAST + 1];
 	GESTURE_TYPE  PowerUpGestures[POWER_UP_TYPE_LAST];
 	MESH_LIST     Mesh;
 	float         DrawScale;
-	uint8_t       field_0x148[0x18];
+	uint32_t      field_0x148;
+	float         HoldLoweringMultiplier;
+	float         HoldRadiusMultiplier;
+	float         HoldYRotate;
+	HOLD_TYPE     HoldType;
+	bool32_t      DrawAtGraspPos;
 	float         MapHeightOffset;       /* 0x160 */
 	float         LandscapeHeightOffset; /* 0x164 */
 	uint8_t       field_0x168[0xc];
 	PARTICLE_TYPE ParticleType; /* 0x174 */
 	bool32_t      DrawsMesh;    /* 0x178 */
 	bool32_t      Enabled;      /* 0x17c */
-	uint8_t       field_0x180[0x10];
+	uint32_t      field_0x180;
+	HELP_TEXT     PickUpToolTip;
+	uint8_t       field_0x188[0x8];
 
 	// Static data
 
@@ -96,7 +107,7 @@ public:
 	GMagicInfo* GetMagicInfo(GESTURE_TYPE gesture) const;
 
 	// Out of line: LoadBinary at 0042f620, Load at 0042f5b0.
-	INFO_DATA_BLOCK(Gesture, field_0x180)
+	INFO_DATA_BLOCK(Gesture, field_0x188)
 	INFO_DERIVED_LOADERS(43, "SpellSeedInfo.h", GObjectInfo)
 
 	// BW1W120 0072b170 BW1M119 01535af0
