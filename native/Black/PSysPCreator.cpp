@@ -1,15 +1,24 @@
 // Native implementations of the particle creators that upstream has not decompiled yet.
 #include <Black/ParticleCreator.h>
 
+#include <Black/GJMesh.h>
 #include <Black/GJUtils.h>
+#include <Black/Game.h>
 #include <Black/Chain.h>
+#include <Black/Particle3DAnim.h>
+#include <Black/Particle3DAnimWithCamera.h>
 #include <Black/Particle3DObj.h>
+#include <Black/Particle3DObjAnimTextured.h>
+#include <Black/ParticlePlayerSymbol.h>
 #include <Black/Particle3DPnt.h>
 #include <Black/Particle3DSprite.h>
 #include <Black/PSysLightMaps.h>
 #include <Black/ParticleChainJoint.h>
 #include <Black/PSysPCreator.h>
 #include <Black/Rand.h>
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DCamera.h>
+#include <Lionhead/LH3DLib/development/LH3DMem.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DMist.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
@@ -21,6 +30,7 @@
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DSprite.h>
+#include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 
 #define PARTICLE_SPRITE_DEFAULT_SPRITES_PER_ROW 8
 #define PARTICLE_SPRITE_OPAQUE                  0xff
@@ -660,4 +670,317 @@ RenderParticle* ParticleGoodEvilCreator::CreateParticle(AtomCore* core)
 		return PCreatorEvil->CreateParticle(core);
 	}
 	return PCreatorGood->CreateParticle(core);
+}
+
+#define PARTICLE_FRAME_RATE_SCALE        1000.0f
+#define PARTICLE_ANIM_TEXTURED_MAX_FRAME 999.0f
+
+// BW1W120 006a8cc0 BW1M119 inlined
+static void LoadMeshes(ParticleAnimCreator* creator)
+{
+	if (creator->MeshEnum != MSH_INVALID)
+	{
+		creator->Mesh = LH3DMesh::GetPackedMesh(creator->MeshEnum);
+		if (creator->MeshChangeMaterialProps)
+		{
+			GJUtils::SetMaterialProperties(creator->Mesh, *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+		}
+	}
+	else if (!creator->MeshFileName.empty())
+	{
+		creator->Mesh = GJUtils::LoadMeshFile(creator->MeshFileName.c_str(),
+		                                      *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+	}
+	if (!creator->MeshFileName1.empty())
+	{
+		creator->Mesh1 = GJUtils::GetSharedMesh(creator->MeshFileName1.c_str(),
+		                                        *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+	}
+	if (!creator->MeshFileName2.empty())
+	{
+		creator->Mesh2 = GJUtils::GetSharedMesh(creator->MeshFileName2.c_str(),
+		                                        *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+	}
+}
+
+// BW1W120 006a9570 BW1M119 inlined
+static void LoadAnim(ParticleAnimCreator* creator)
+{
+	if (creator->AnimEnum != ANM_INVALID)
+	{
+		creator->Anim = LH3DAnim::GetPackedAnim(creator->AnimEnum);
+	}
+	else
+	{
+		uint32_t length;
+		if (LHFileLength(creator->AnimFileName.c_str(), &length) == LH_FILE_RESULT_OK)
+		{
+			creator->Anim = LH3DAnim::Load((char*)creator->AnimFileName.c_str());
+		}
+	}
+}
+
+// BW1W120 006a9a20 BW1M119 inlined
+static void LoadCamera(ParticleAnimWithCameraCreator* creator)
+{
+	if (creator->CameraFileName.empty())
+	{
+		return;
+	}
+	uint32_t length;
+	LHFileLength(creator->CameraFileName.c_str(), &length);
+	if (length != 0)
+	{
+		void* data = LH3DMem::Alloc(length);
+		LHLoadData((char*)creator->CameraFileName.c_str(), data, length, NULL);
+		creator->Camera = LH3DCamera::Create(data, false);
+		LH3DMem::Free(data);
+	}
+}
+
+// BW1W120 006a8d20 BW1M119 01448020
+LH3DObject* ParticleMeshCreatorAnimTextured::CreateLH3DObject()
+{
+	LH3DObject* object = LH3DObject::Create(DrawMelted ? LH3DObject::MORPHABLE : LH3DObject::STATIC);
+	object->SetNeedTilling(true);
+	object->SetMesh(Mesh, NULL, NULL);
+	object->SetDynamicLighting(UseDynamicLighting);
+	object->SetCastDynamicShadow(field_0x54);
+	object->SetShadowOnTexture(field_0x54);
+	object->SetDisappear(!NeverClip);
+	return object;
+}
+
+// BW1W120 006a8da0 BW1M119 01447bd0
+RenderParticle* ParticleMeshCreatorAnimTextured::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+	if (core == NULL)
+	{
+		return NULL;
+	}
+
+	Particle3DObjAnimTextured* particle = NEW(316) Particle3DObjAnimTextured();
+	PreLoadData();
+	if (Mesh == NULL)
+	{
+		return particle;
+	}
+
+	particle->Object3D = CreateLH3DObject();
+	particle->Creator = this;
+	if (UseGlobalAlpha)
+	{
+		particle->UseGlobalAlpha = 1;
+	}
+
+	float frame_rate = FrameRate;
+	if (RandomiseFrameRate && FrameRateMax != FrameRate)
+	{
+		frame_rate += PSysManager::PSysFloatRand(FrameRateMax - FrameRate);
+	}
+
+	long frame_count = NumFrames;
+	if (SlideU || SlideV)
+	{
+		frame_rate *= PARTICLE_FRAME_RATE_SCALE;
+		frame_count = PARTICLE_3D_ANIM_FRAMES_PER_CYCLE;
+		if (InitialOffsetFrac > 0.0f)
+		{
+			float frame = boundf(0.0f, InitialOffsetFrac * PARTICLE_FRAME_RATE_SCALE, PARTICLE_ANIM_TEXTURED_MAX_FRAME);
+			core->SetFrame((long)frame);
+		}
+	}
+	particle->NumFrames = frame_count;
+
+	if (RandomiseInitFrame)
+	{
+		core->SetFrame(PSysManager::PSysRand(frame_count));
+	}
+	particle->TextureHeight = TextureHeight;
+	particle->TextureWidth = TextureWidth;
+	particle->SlideU = SlideU;
+	particle->SlideV = SlideV;
+	particle->DrawWithLandscapeColor = DrawWithLandscapeColor;
+	core->AnimInfo.FrameRate = frame_rate;
+	core->AnimInfo.FrameCount = frame_count;
+	core->AnimInfo.Loop = PlayAnim;
+	core->AnimInfo.LoopAnim = LoopAnim;
+	core->StretchHeight = StretchY;
+	return particle;
+}
+
+// BW1W120 006a9120 BW1M119 01447750
+RenderParticle* ParticleGJMeshCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	RenderParticleGJMesh* particle = NEW(410) RenderParticleGJMesh();
+	if (Mesh == NULL)
+	{
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+	}
+	if (Mesh != NULL)
+	{
+		particle->Mesh.CopyFromLH3DMesh(Mesh, false, true);
+	}
+	return particle;
+}
+
+// BW1W120 006aa300 BW1M119 01444b00
+RenderParticle* ParticleSymbolSpriteCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	GPlayer* player = NULL;
+	if (core != NULL)
+	{
+		player = core->Collection->Manager->GetPlayer();
+	}
+	if (player == NULL)
+	{
+		player = GGame::g_game->MyPlayer();
+	}
+	return NEW(898) ParticlePlayerSymbol((uint8_t)player->GetPlayerNumber());
+}
+
+// BW1W120 006aacb0 BW1M119 01443650
+void ParticleVolBlendMeshCreator::ForceMeshLoad(std::string file_name, LH3DMesh** mesh)
+{
+	*mesh = GJUtils::GetSharedMesh(file_name.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+}
+
+// BW1W120 006aad00 BW1M119 014432c0
+RenderParticle* ParticleVolBlendMeshCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	RenderParticleVolBlendMesh* particle = NEW(1142) RenderParticleVolBlendMesh();
+	if (Mesh1 == NULL)
+	{
+		ForceMeshLoad(MeshFileName1, &Mesh1);
+	}
+	if (Mesh2 == NULL)
+	{
+		ForceMeshLoad(MeshFileName2, &Mesh2);
+	}
+	if (Mesh1 != NULL && Mesh2 != NULL)
+	{
+		particle->Mesh1 = Mesh1;
+		particle->Mesh2 = Mesh2;
+		particle->BlendMesh = GJUtils::LoadMeshFile(MeshFileName1.c_str());
+		GJUtils::SetMaterialProperties(particle->BlendMesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+
+		LH3DObject* object = LH3DObject::Create(LH3DObject::STATIC);
+		particle->Object3D = object;
+		object->SetNeedTilling(true);
+		object->SetAnimatedUV(0.0f, 0.0f);
+		object->SetMesh(particle->BlendMesh, NULL, NULL);
+		object->SetDynamicLighting(false);
+
+		particle->NumFrames = NumFrames;
+		core->AnimInfo.FrameRate = FrameRate;
+		core->AnimInfo.FrameCount = NumFrames;
+		core->AnimInfo.Loop = PlayAnim;
+		core->AnimInfo.LoopAnim = LoopAnim;
+	}
+	return particle;
+}
+
+// BW1W120 006a9550 BW1M119 01447240
+void ParticleAnimCreator::PreLoadData()
+{
+	LoadAnim(this);
+	LoadMeshes(this);
+}
+
+// BW1W120 006a9760 BW1M119 01446f80
+LH3DObject* ParticleAnimCreator::CreateLH3DObject()
+{
+	if (Mesh == NULL)
+	{
+		LoadMeshes(this);
+	}
+	if (Anim == NULL)
+	{
+		LoadAnim(this);
+	}
+	LH3DObject* object = LH3DObject::Create(LH3DObject::ANIMATED);
+	object->SetMesh(Mesh, NULL, NULL);
+	object->SetCurrentAnim(Anim);
+	object->SetDynamicLighting(UseDynamicLighting);
+	object->SetDisappear(!NeverClip);
+	object->SetSuperSortedPolys(UseSuperSortedPolys);
+	return object;
+}
+
+// BW1W120 006a97f0 BW1M119 01446c70
+void ParticleAnimCreator::InitAnimParticle(Particle3DAnim* particle, AtomCore* core)
+{
+	if (Mesh == NULL)
+	{
+		LoadMeshes(this);
+	}
+	if (Anim == NULL)
+	{
+		LoadAnim(this);
+	}
+	LH3DObject* object = CreateLH3DObject();
+	particle->Object3D = object;
+	particle->Creator = this;
+	particle->FrameToStartBlend = FrameToStartBlend;
+	particle->FrameToEndBlend = FrameToEndBlend;
+	particle->UseGlobalAlpha = UseGlobalAlpha;
+	if (core != NULL)
+	{
+		float frame_rate = PARTICLE_FRAME_RATE_SCALE / (float)object->GetCurrentAnim()->Duration * SpeedUpFactor *
+		                   PARTICLE_FRAME_RATE_SCALE;
+		core->AnimInfo.FrameRate = frame_rate;
+		core->AnimInfo.FrameCount = PARTICLE_3D_ANIM_FRAMES_PER_CYCLE;
+		core->AnimInfo.Loop = PlayAnim;
+		core->AnimInfo.LoopAnim = LoopAnim;
+		if (RandomiseInitFrame)
+		{
+			core->SetFrame(PSysManager::PSysRand(PARTICLE_3D_ANIM_FRAMES_PER_CYCLE));
+		}
+	}
+}
+
+// BW1W120 006a98c0 BW1M119 01446a20
+RenderParticle* ParticleAnimCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	Particle3DAnim* particle = NEW(589) Particle3DAnim();
+	InitAnimParticle(particle, core);
+	return particle;
+}
+
+// BW1W120 006a9a00 BW1M119 014465f0
+void ParticleAnimWithCameraCreator::PreLoadData()
+{
+	ParticleAnimCreator::PreLoadData();
+	LoadCamera(this);
+}
+
+// BW1W120 006a9ae0 BW1M119 01446270
+LH3DObject* ParticleAnimWithCameraCreator::CreateLH3DObject()
+{
+	if (Camera == NULL)
+	{
+		LoadCamera(this);
+	}
+	return ParticleAnimCreator::CreateLH3DObject();
+}
+
+// BW1W120 006a9b00 BW1M119 01445ff0
+RenderParticle* ParticleAnimWithCameraCreator::CreateParticle(AtomCore* core)
+{
+	InitAtomColour(core);
+
+	Particle3DAnimWithCamera* particle = NEW(644) Particle3DAnimWithCamera();
+	InitAnimParticle(particle, core);
+	particle->CameraCreator = this;
+	particle->PauseBeforePlay = PauseBeforePlay;
+	return particle;
 }
