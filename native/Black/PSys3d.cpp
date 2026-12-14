@@ -685,7 +685,7 @@ static const float GestureScales[PSYS_UTILITY_GESTURE_DISTANCE_COUNT] = {0.2f, 1
 static bool SpellSeedInHandReady(GInterface* iface)
 {
 	SpellSeed* seed = iface->GetSpellSeedInHand();
-	return seed != NULL && seed->DrawnInHand && seed->HandDrawDelay == 0 && seed->Icon.Get() != NULL;
+	return seed != NULL && seed->DrawnInHand && seed->SelectedMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
 }
 
 // BW1W120 005cf200

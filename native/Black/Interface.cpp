@@ -679,7 +679,7 @@ static void RemoveFromHandVisual(CHand* hand)
 bool32_t GInterface::IsSpellSelectionSystem()
 {
 	SpellSeed* seed = GetSpellSeedInHand();
-	return seed != NULL && seed->DrawnInHand && seed->HandDrawDelay == 0 && seed->Icon.Get() != NULL;
+	return seed != NULL && seed->DrawnInHand && seed->SelectedMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
 }
 
 // BW1W120 005cf1c0 BW1M119 01077c70
