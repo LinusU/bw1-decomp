@@ -267,6 +267,8 @@ public:
 	void CalculateGlobalPos(LHMatrix* matrix) const;
 	// BW1W120 00673e60 BW1M119 013ec4c0
 	void GetRandomSurfacePos(LHPoint* pos) const;
+	// BW1W120 006740e0 BW1M119 013ec210
+	long GetFrame() const;
 	// BW1W120 00674100 BW1M119 0101d050
 	void SetFrame(long frame);
 	// BW1W120 00674120 BW1M119 013ebdb0

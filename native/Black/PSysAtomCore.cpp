@@ -1,4 +1,6 @@
 // Native implementations of the atoms of a particle system and the collections they live in.
+#include <math.h>
+
 #include <Black/Chain.h>
 #include <Black/PSysAtomCore.h>
 #include <Black/PSysBaseModifiers.h>
@@ -580,6 +582,12 @@ void AtomCore::GetRandomSurfacePos(LHPoint* pos) const
 		CalculateGlobalPos(&matrix);
 		Particle->GetRandomSurfacePos(matrix, pos);
 	}
+}
+
+// BW1W120 006740e0 BW1M119 013ec210
+long AtomCore::GetFrame() const
+{
+	return (long)fmodf(FrameTime, (float)AnimInfo.FrameCount);
 }
 
 // BW1W120 00674100 BW1M119 0101d050
