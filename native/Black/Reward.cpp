@@ -3,6 +3,32 @@
 #include <Black/Reward.h>
 #include <Black/RewardInfo.h>
 #include <Black/Game.h>
+#include <Black/Game3DObject.h>
+#include <Black/Landscape.h>
+#include <Black/Player.h>
+#include <Black/SpellSeedGraphic.h>
+#include <Black/InterfaceStatus.h>
+#include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
+#include <Lionhead/LH3DLib/development/LH3DSprite.h>
+#include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LHRandom.h>
+
+#define REWARD_ANIM_PATH        "Data\\MISC\\coffre.anm"
+#define REWARD_CLOSED_MESH_PATH "Data\\MISC\\chest0.l3d"
+#define REWARD_OPEN_MESH_PATH   "Data\\MISC\\coffre.l3d"
+
+#define REWARD_DUST_OFFSET_RANGE 2.0f
+#define REWARD_DUST_SIZE         0.7f
+#define REWARD_DUST_LAST_FRAME   15.0f
+#define REWARD_DUST_MIN_SHADE    0.25f
+#define REWARD_DUST_RED          212.0f
+#define REWARD_DUST_GREEN        180.0f
+#define REWARD_DUST_BLUE         140.0f
 
 // BW1W120 00d50bf8
 GRewardInfo GRewardInfo::Infos[REWARD_OBJECT_INFO_LAST];
@@ -13,6 +39,259 @@ GRewardProgress GRewardProgress::InfosEvil[REWARD_INFO_PROGRESS_EVIL_LAST];
 
 // BW1W120 00d559a0
 Reward* Reward::FirstDrawn;
+// BW1W120 00d55994
+LH3DAnim* Reward::OpenAnim;
+// BW1W120 00d55998
+LH3DMesh* Reward::ClosedMesh;
+// BW1W120 00d5599c
+LH3DMesh* Reward::OpenMesh;
+
+namespace
+{
+void LoadAssets()
+{
+	if (Reward::OpenAnim == NULL)
+	{
+		Reward::OpenAnim = LH3DAnim::Load(REWARD_ANIM_PATH);
+	}
+	if (Reward::ClosedMesh == NULL)
+	{
+		Reward::ClosedMesh = LH3DMesh::CreateFromHD(REWARD_CLOSED_MESH_PATH, false);
+	}
+	if (Reward::OpenMesh == NULL)
+	{
+		Reward::OpenMesh = LH3DMesh::CreateFromHD(REWARD_OPEN_MESH_PATH, false);
+	}
+}
+
+void PositionObject(Reward* reward)
+{
+	reward->Game3dObject->SetPosition(reward->Pos, reward->GetXAngle(), reward->GetYAngle(), reward->GetZAngle(),
+	                                  reward->GetScale());
+}
+} // namespace
+
+// BW1W120 006e5620 BW1M119 01144cd0
+Reward::Reward()
+{
+	NextDrawn = FirstDrawn;
+	FirstDrawn = this;
+	DustSprites = NULL;
+}
+
+// BW1W120 006e5830 BW1M119 011447f0
+Reward::Reward(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, float y_angle, float scale,
+               Town* town)
+	: MobileObject(coords, info, NULL, y_angle, scale)
+{
+	NextDrawn = FirstDrawn;
+	FirstDrawn = this;
+	Alignment = 0.0f;
+	SeedGraphic = NULL;
+	Player = player;
+	GGame::g_game->GameLists.rewards.Add(this);
+	this->town = town;
+	OpenTimeLeft = REWARD_OPEN_DURATION;
+	DustSprites = NULL;
+}
+
+// BW1W120 006e5690 BW1M119 01144bf0
+Reward::~Reward()
+{
+	Reward* previous = NULL;
+	Reward* reward = FirstDrawn;
+	while (reward != NULL && reward != this)
+	{
+		previous = reward;
+		reward = reward->NextDrawn;
+	}
+	if (reward == this)
+	{
+		if (previous == NULL)
+		{
+			FirstDrawn = NextDrawn;
+		}
+		else
+		{
+			previous->NextDrawn = NextDrawn;
+		}
+	}
+}
+
+// BW1W120 006e58c0 BW1M119 01144650
+Reward* Reward::Create(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, bool32_t landed,
+                       float saved_value, float unused, Town* town)
+{
+	Reward* reward = NEW(130) Reward(coords, info, player, 0.0f, 1.0f, NULL);
+	if (reward == NULL)
+	{
+		return NULL;
+	}
+	if (town != NULL)
+	{
+		reward->town = town;
+	}
+	reward->CallVirtualFunctionsForCreation(coords);
+	reward->Active = false;
+	reward->field_0x80 = 0;
+	reward->Landed = landed;
+	reward->FallTime = 0.0f;
+	reward->LastDrawnFrame = -1;
+	reward->SavedValue = saved_value;
+	reward->InsertPending = false;
+	if (landed)
+	{
+		reward->State = REWARD_STATE_LANDED;
+		reward->DustTimeLeft = 0;
+		reward->DustSprites = NULL;
+		reward->InsertMapObject();
+		GLandscape::DrawListRebuildCount = 1;
+		return reward;
+	}
+	reward->State = REWARD_STATE_FALLING;
+	reward->DustTimeLeft = REWARD_CLOSED_DUST_TIME;
+	return reward;
+}
+
+// BW1W120 006e5c10 BW1M119 011440d0
+void Reward::ToBeDeleted(bool32_t delete_now)
+{
+	if (SeedGraphic != NULL)
+	{
+		SeedGraphic->ToBeDeleted(false);
+		SeedGraphic = NULL;
+	}
+	if (DustSprites != NULL)
+	{
+		DustSprites->Release();
+		DustSprites = NULL;
+	}
+	GGame::g_game->GameLists.rewards.Remove(this);
+	MobileObject::ToBeDeleted(delete_now);
+}
+
+// BW1W120 006e59b0 BW1M119 01144290
+void Reward::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	LoadAssets();
+	Game3dObject = Game3DObject::Create(LH3DObject::STATIC);
+	InitialiseIsFixedForMapList();
+	Game3dObject->SetMesh(ClosedMesh, NULL, NULL);
+	Game3dObject->SetDynamicLighting(true);
+	Game3dObject->SetCastDynamicShadow(true);
+	Game3dObject->SetShadowOnTexture(true);
+	PositionObject(this);
+	if (!(GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		DustSprites = LH3DSprite::Create(REWARD_DUST_SPRITE_COUNT, true);
+		for (int i = 0; i < REWARD_DUST_SPRITE_COUNT; i++)
+		{
+			LH3DSprite* sprite = &DustSprites[i];
+			float       offsetX = Random(-REWARD_DUST_OFFSET_RANGE, REWARD_DUST_OFFSET_RANGE);
+			float       offsetY = Random(0.0f, REWARD_DUST_OFFSET_RANGE);
+			float       offsetZ = Random(-REWARD_DUST_OFFSET_RANGE, REWARD_DUST_OFFSET_RANGE);
+			sprite->pos.x = offsetX + Game3dObject->matrix.GetPos().x;
+			sprite->pos.y = offsetY + Game3dObject->matrix.GetPos().y;
+			sprite->pos.z = offsetZ + Game3dObject->matrix.GetPos().z;
+			sprite->SetMaterial(g_smoke_mat);
+			sprite->SetFrame((int)Random(0.0f, REWARD_DUST_LAST_FRAME));
+			sprite->SetSize(REWARD_DUST_SIZE);
+			float shade = Random(REWARD_DUST_MIN_SHADE, 1.0f);
+			sprite->colour = LH3DColor(((int)(shade * REWARD_DUST_RED) << 16) |
+			                           ((int)(shade * REWARD_DUST_GREEN) << 8) | (int)(shade * REWARD_DUST_BLUE));
+		}
+	}
+	if (State == REWARD_STATE_OPENED)
+	{
+		Swap3DObject();
+	}
+	if (Landed)
+	{
+		InsertPending = false;
+		if (!(GameThingWithPos::Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE))
+		{
+			InsertMapObject();
+		}
+	}
+}
+
+// BW1W120 006e5710 BW1M119 011449b0
+void Reward::Swap3DObject()
+{
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->Release();
+		Game3dObject = NULL;
+	}
+	if (OpenMesh == NULL)
+	{
+		OpenMesh = LH3DMesh::CreateFromHD(REWARD_OPEN_MESH_PATH, false);
+	}
+	Game3dObject = Game3DObject::Create(LH3DObject::ANIMATED);
+	Game3dObject->SetMesh(OpenMesh, NULL, NULL);
+	Game3dObject->SetDynamicLighting(true);
+	Game3dObject->SetCastDynamicShadow(true);
+	PositionObject(this);
+	Game3dObject->SetNeedSorting(true);
+	Game3dObject->SetSpecialLight(true);
+	LH3DMaterial& glow =
+		Game3dObject->GetMesh()->GetListPtrSubmesh()[0]->GetListPtrPrimitive()[REWARD_GLOW_PRIMITIVE]->Material;
+	glow.render_mode = LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ;
+	glow.Flags |= LH3DMaterial::FLAG_NEED_TILLING;
+	if (OpenAnim == NULL)
+	{
+		OpenAnim = LH3DAnim::Load(REWARD_ANIM_PATH);
+	}
+	Game3dObject->SetCurrentAnim(OpenAnim);
+}
+
+// BW1W120 006e68f0 BW1M119 01142500
+uint32_t Reward::Process()
+{
+	if (InsertPending)
+	{
+		InsertPending = false;
+		InsertMapObject();
+		if (GLandscape::DrawObjectCount != GLANDSCAPE_MAX_DRAW_OBJECTS - 1 && !InDrawList &&
+		    !(GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE) && (Game3dObject == NULL || !Game3dObject->GetDontDraw()))
+		{
+			GLandscape::DrawObjects[GLandscape::DrawObjectCount] = this;
+			InDrawList = true;
+			GLandscape::DrawObjectCount++;
+		}
+	}
+	if (State == REWARD_STATE_OPENED)
+	{
+		OpenTimeLeft--;
+		if (OpenTimeLeft <= 0)
+		{
+			ToBeDeleted(false);
+		}
+	}
+	return true;
+}
+
+// BW1W120 006e6880 BW1M119 01142780
+float Reward::GetWeight()
+{
+	return REWARD_WEIGHT;
+}
+
+// BW1W120 006e6980 BW1M119 011424b0
+bool32_t Reward::CanBecomeAPhysicsObject()
+{
+	return State == REWARD_STATE_LANDED;
+}
+
+// BW1W120 006e5cc0 BW1M119 01143f90
+uint32_t Reward::InterfaceValidToTap(GInterfaceStatus* status)
+{
+	if (status->GetPlayer() == GetPlayer())
+	{
+		return State != REWARD_STATE_OPENED;
+	}
+	return false;
+}
 
 // BW1W120 006e6890 BW1M119 01090310
 void Reward::ProcessList()
@@ -32,7 +311,7 @@ void Reward::DrawAll()
 {
 	for (Reward* reward = FirstDrawn; reward != NULL; reward = reward->NextDrawn)
 	{
-		if (!reward->DrawingSuspended)
+		if (!reward->State)
 		{
 			reward->ProcessDrawing();
 		}
