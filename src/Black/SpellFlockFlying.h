@@ -21,7 +21,9 @@ class SpellFlockFlying : public SpellFlock
 {
 public:
 	PSysInterface* ParticleSystem; /* 0x110 */
-	uint8_t        field_0x114[0xc];
+	uint32_t       field_0x114;
+	uint32_t       field_0x118;
+	uint8_t        field_0x11c;
 
 	// Override methods
 
@@ -44,9 +46,19 @@ public:
 	virtual void Draw();
 	// BW1W120 00723bc0 BW1M119 015247b0
 	virtual uint32_t Process();
+	// BW1W120 007230e0 BW1M119 01526370
+	virtual float GetNumToEmitPerSecond();
+	// BW1W120 00723b80 BW1M119 01524dd0
+	virtual int GetNumberToCreate();
+	// BW1W120 00723530 BW1M119 015259c0
+	virtual float GetDistanceToTravel();
+	// BW1W120 00723550 BW1M119 01525910
+	virtual float GetAngleVariation();
 
 	// BW1W120 inlined BW1M119 inlined
 	SpellFlockFlying() { SetToZero(); }
+	// BW1W120 00723980 BW1M119 01525300
+	SpellFlockFlying(MAGIC_TYPE type, GameThing* creator) : SpellFlock(type, creator) { SetToZero(); }
 
 	// BW1W120 007239e0 BW1M119 015251e0
 	void SetToZero();

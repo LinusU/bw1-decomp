@@ -17,9 +17,9 @@ class Spell;
 class GMagicFlockFlyingInfo : public GMagicInfo
 {
 public:
-	uint8_t field_0x58[0x4];
+	int32_t NumberToCreate;
 	float   AlignmentThreshold; /* 0x5c */
-	uint8_t field_0x60[0x4];
+	float   DistanceToTravel;
 
 	// Override methods
 
@@ -33,7 +33,7 @@ public:
 
 	// TODO(#377): The original declared this class in SpellFlock.h.
 	// Out of line: LoadBinary at 0042f2b0, Load at 0042f240.
-	INFO_DATA_BLOCK(field_0x58, field_0x60)
+	INFO_DATA_BLOCK(NumberToCreate, DistanceToTravel)
 	INFO_DERIVED_LOADERS(14, "SpellFlock.h", GMagicInfo)
 };
 static_assert(sizeof(GMagicFlockFlyingInfo) == 0x64, "Data type is of wrong size");
