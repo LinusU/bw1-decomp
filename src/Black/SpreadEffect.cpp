@@ -77,7 +77,9 @@ static float OneOverCharingLifeThreshold = 1.0f / CharingLifeThreshold;
 
 static EffectValues BurnValues(EFFECT_TYPE_BURN, 100.0f, NULL, 1.0f, NULL);
 
+#if !defined(BW1_NATIVE)
 static uint8_t NextProcessSlot;
+#endif
 
 FireEffect::FireEffect()
 {
