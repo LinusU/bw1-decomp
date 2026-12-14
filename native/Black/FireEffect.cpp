@@ -191,6 +191,35 @@ float FireEffect::GetFireFraction()
 }
 
 // Hands the fire that burns one object over to another, such as a tree that is replaced by its dead tree.
+// BW1W120 007308f0 BW1M119 01154bb0
+void FireEffect::CopyFromObjectToObject(Object* from, Object* to)
+{
+	if (from == NULL || to == NULL)
+	{
+		return;
+	}
+	FireEffect* fire = from->GetFireEffect();
+	if (fire == NULL)
+	{
+		return;
+	}
+	FireEffect* copy = to->GetFireEffect();
+	if (copy == NULL)
+	{
+		copy = Create(to, fire->GetPlayer(), fire->Source);
+		if (copy == NULL)
+		{
+			return;
+		}
+	}
+	fire->AddToMyFireGroup(copy);
+	if (copy->Temperature < fire->Temperature)
+	{
+		copy->Temperature = fire->Temperature;
+	}
+	copy->PreviousTemperature = copy->Temperature;
+}
+
 // BW1W120 00730960 BW1M119 01154a80
 void FireEffect::MoveFromObjectToObject(Object* from, Object* to)
 {
