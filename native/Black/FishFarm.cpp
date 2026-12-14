@@ -6,6 +6,7 @@
 #include <Black/Game.h>
 #include <Black/MaxFloat.h>
 #include <Black/Town.h>
+#include <Black/Utils.h>
 #include <LHALL/Released/Headers/LH3DDivers.h> /* For class FishRush */
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
@@ -38,6 +39,22 @@ FishFarm::FishFarm(const MapCoords& coords, const GFishFarmInfo* info, Town* tow
 	}
 	field_0x90[0] = 1.0f;
 	field_0x90[1] = GetFoodValue(FOOD_TYPE_RESOURCE);
+}
+
+// BW1W120 0052d360 BW1M119 010e01a0
+FishFarm* FishFarm::FindClosestFishFarm(const MapCoords& pos, float max_distance)
+{
+	FishFarm* closest = NULL;
+	for (FishFarm* farm = GGame::g_game->GameLists.FishFarms.Get(); farm != NULL; farm = farm->next.Get())
+	{
+		float distance = GUtils::GetDistanceInMetres(pos, farm->Pos);
+		if (distance < max_distance)
+		{
+			max_distance = distance;
+			closest = farm;
+		}
+	}
+	return closest;
 }
 
 // BW1W120 0052d1e0 BW1M119 01064e40
