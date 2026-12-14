@@ -222,6 +222,8 @@ public:
 	PARTICLE_TYPE GetInHandParticleType() const;
 	// BW1W120 00728620 BW1M119 01534250
 	bool IsDrawAtGraspPos();
+	// BW1W120 007281f0 BW1M119 01534b00
+	bool32_t IsThisSeedDeletedOnceCast();
 };
 
 #endif /* BW1_DECOMP_SPELL_SEED_INCLUDED_H */

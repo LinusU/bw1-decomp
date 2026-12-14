@@ -237,3 +237,196 @@ SPELL_SEED_TYPE SpellSeed::GetSeedType() const
 {
 	return GSpellSeedInfo::GetTypeFromInfo(GetSpellSeedInfo());
 }
+
+#include <Black/Audio.h>
+#include <Black/ControlHand.h>
+#include <Black/Global.h>
+#include <Black/JPSysInterface.h>
+#include <Black/PSysHandFX.h>
+#include <Black/ToolTips.h>
+#include <Black/WorshipSite.h>
+
+#define SPELL_SEED_MAX_POWER 1.5f
+
+// Sample numbers of the voice that announces each power up level.
+#define SPELL_SEED_POWER_UP_SAMPLE_BASE 0xa
+#define SPELL_SEED_POWER_UP_PLAY_TYPE   2
+
+// BW1W120 007290f0 BW1M119 015327e0
+GMagicInfo* SpellSeed::GetMagicInfo() const
+{
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(PowerUp);
+}
+
+// BW1W120 007285e0 BW1M119 01534330
+PARTICLE_TYPE SpellSeed::GetInHandParticleType() const
+{
+	return GetMagicInfo()->InHandParticleType;
+}
+
+// BW1W120 00728620 BW1M119 01534250
+bool SpellSeed::IsDrawAtGraspPos()
+{
+	return GetSpellSeedInfo()->DrawAtGraspPos == true;
+}
+
+// BW1W120 00729820 BW1M119 01531ae0
+bool SpellSeed::IsSpellCastInHand() const
+{
+	return GetSpellSeedInfo()->HandEffect == 0;
+}
+
+// BW1W120 00729840 BW1M119 01531a60
+bool SpellSeed::IsSpellKeptInHand() const
+{
+	return GetSpellSeedInfo()->KeptInHand;
+}
+
+// BW1W120 007281f0 BW1M119 01534b00
+bool32_t SpellSeed::IsThisSeedDeletedOnceCast()
+{
+	return GetSpellSeedInfo()->DeletedOnceCast;
+}
+
+// BW1W120 00729a50 BW1M119 015314c0
+float SpellSeed::SetChantStore(float amount)
+{
+	ChantStore = amount;
+	field_0x78 = amount;
+	return amount;
+}
+
+// BW1W120 00729a30 BW1M119 01531500
+float SpellSeed::AddToChantStore(float amount)
+{
+	return SetChantStore(ChantStore + amount);
+}
+
+// BW1W120 00729ac0 BW1M119 01531340
+float SpellSeed::GetChantRequiredForSpellSeed(POWER_UP_TYPE power_up)
+{
+	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate();
+}
+
+// BW1W120 00729ae0 BW1M119 015312f0
+float SpellSeed::GetChantNeededForSpellSeed(POWER_UP_TYPE power_up)
+{
+	return GetChantRequiredForSpellSeed(power_up) - ChantStore;
+}
+
+// BW1W120 007298b0 BW1M119 01531840
+float SpellSeed::GetPower() const
+{
+	float power = ChantStore / GetMagicInfo()->GetChantsRequiredToCreate();
+	if (power > SPELL_SEED_MAX_POWER)
+	{
+		power = SPELL_SEED_MAX_POWER;
+	}
+	return power;
+}
+
+// BW1W120 00728a00 BW1M119 01533790
+WorshipSite* SpellSeed::GetWorshipSite()
+{
+	if (Icon.Get() == NULL)
+	{
+		return NULL;
+	}
+	return Icon->GetWorshipSite();
+}
+
+// BW1W120 00727f50 BW1M119 015353b0
+SpellSeed* SpellSeed::IsSpellSeed()
+{
+	return this;
+}
+
+// BW1W120 00729c90 BW1M119 01530f80
+SCRIPT_OBJECT_TYPE SpellSeed::GetScriptObjectType()
+{
+	return field_0x72 ? SCRIPT_OBJECT_TYPE_ONE_SHOT_SPELL : SCRIPT_OBJECT_TYPE_SPELL_SEED;
+}
+
+// BW1W120 00728680 BW1M119 01534080
+HOLD_TYPE SpellSeed::GetHoldType()
+{
+	return DrawnInHand ? GetSpellSeedInfo()->HoldType : HOLD_TYPE_MAGIC;
+}
+
+// BW1W120 00728640 BW1M119 015341c0
+float SpellSeed::GetHoldRadius()
+{
+	return GetScale() * GetSpellSeedInfo()->HoldRadiusMultiplier;
+}
+
+// BW1W120 00728660 BW1M119 01534170
+float SpellSeed::GetHoldLoweringMultiplier()
+{
+	return GetSpellSeedInfo()->HoldLoweringMultiplier;
+}
+
+// BW1W120 007286a0 BW1M119 01534030
+float SpellSeed::GetHoldYRotate()
+{
+	return GetSpellSeedInfo()->HoldYRotate;
+}
+
+// BW1W120 007286c0 BW1M119 01533fe0
+MESH_LIST SpellSeed::GetMesh() const
+{
+	return GetSpellSeedInfo()->Mesh;
+}
+
+// BW1W120 0072a2d0 BW1M119 01531010
+IMMERSION_EFFECT_TYPE SpellSeed::GetInHandImmersionTexture()
+{
+	return GetMagicInfo()->MagicType == MAGIC_TYPE_FIREBALL ? IMMERSION_EFFECT_TYPE_BURNING
+	                                                        : IMMERSION_EFFECT_TYPE_NONE;
+}
+
+// BW1W120 00729b60 BW1M119 01531290
+void SpellSeed::SetWaitBeforeActive(bool wait)
+{
+	if (wait)
+	{
+		HandFrames = 0;
+		DrawnInHand = false;
+	}
+	else
+	{
+		DrawnInHand = true;
+	}
+}
+
+// BW1W120 00729b30 BW1M119 01531380
+void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
+{
+	bool decreased = power_up < PowerUp;
+	PowerUp = power_up;
+	float surplus = -GetChantNeededForSpellSeed(power_up);
+	if (surplus > 0.0f)
+	{
+		WorshipSite* site = GetWorshipSite();
+		if (site != NULL)
+		{
+			site->ChantStore += surplus;
+			SetChantStore(ChantStore - surplus);
+		}
+	}
+	if (Status == GGame::g_game->MyInterface()->status)
+	{
+		ToolTips::ForceToolTips(GetMagicInfo()->GetMagicEffectInfo()->ToolTip, 0);
+		CHand* hand = GetPlayer()->GetRenderHand();
+		hand->SpellInHandStart(this);
+		PHandFX* handFx = reinterpret_cast<PHandFX*>(hand->HandFx);
+		handFx->SetPULevel(PowerUp + 1, true);
+		if (!decreased)
+		{
+			handFx->AddSpellToHandVisuals(false);
+		}
+	}
+	GJPSysInterface::LoadFileData(GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->ParticleType);
+	GGlobal::Global.audio->PlaySoundEffect(this, SPELL_SEED_POWER_UP_SAMPLE_BASE + PowerUp,
+	                                       SPELL_SEED_POWER_UP_PLAY_TYPE, 0, false, false,
+	                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
+}
