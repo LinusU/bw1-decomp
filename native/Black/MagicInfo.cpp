@@ -12,6 +12,12 @@ GMagicEffectInfo* GMagicInfo::GetMagicEffectInfo() const
 	return &GMagicEffectInfo::Infos[MagicType];
 }
 
+// BW1W120 005fb810 BW1M119 013b5720
+bool GMagicInfo::IsMaintainedSpell() const
+{
+	return MagicType == MAGIC_TYPE_FOREST || MagicType == MAGIC_TYPE_SHIELD || MagicType == MAGIC_TYPE_PHYSICAL_SHIELD;
+}
+
 // BW1W120 005fb3f0 BW1M119 013b62c0
 const char* GMagicInfo::GetMagicInfoText() const
 {

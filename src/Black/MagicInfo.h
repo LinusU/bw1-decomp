@@ -31,13 +31,13 @@ public:
 	bool32_t              ImmersionEnabled;
 	uint32_t              field_0x1c;
 	PARTICLE_TYPE         ParticleType;
-	uint32_t              field_0x24;
+	IMPRESSIVE_TYPE       ImpressiveType;
 	SPELL_SEED_TYPE       SpellSeedType;
 	GESTURE_TYPE          GestureType;
 	POWER_UP_TYPE         PowerUpType;
 	CAST_RULE_TYPE        CastRule;
 	int                   HandDrawType;
-	uint32_t              field_0x3c;
+	bool32_t              DrawsChantsFromCaster;
 	bool32_t              CreatureCastsFromAbove;
 	bool32_t              Playful;
 	bool32_t              Aggressive;
@@ -98,6 +98,8 @@ public:
 	bool32_t IsCastRuleOKAtPos(const MapCoords& coords, GPlayer* player) const;
 	// BW1W120 005fb680 BW1M119 013b5c30
 	GMagicEffectInfo* GetMagicEffectInfo() const;
+	// BW1W120 005fb810 BW1M119 013b5720
+	bool IsMaintainedSpell() const;
 	// BW1W120 005fb7a0 BW1M119 013b5920
 	float GetTimerWhenPlayerCasting() const;
 	// BW1W120 005fb7b0 BW1M119 013b58b0
