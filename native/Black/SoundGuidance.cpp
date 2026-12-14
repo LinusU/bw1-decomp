@@ -460,7 +460,17 @@ void GGuidance::HelpSpritesAttackingTown(Town& town, EffectValues& values)
 static const float ALIGNMENT_CHANGE_SMOOTHING = 0.95f;
 // How many times the player's maximum alignment change per turn the smoothed change must exceed to be noticed.
 static const float ALIGNMENT_CHANGE_NOTICE_MULTIPLE = 2.0f;
+// How far from neutral the alignment must be for the help sprites to comment on it growing further.
+static const float ALIGNMENT_STRENGTHENING_NOTICE_THRESHOLD = 0.75f;
+// How far from neutral the alignment must be for the help sprites to comment on it being worked against.
+static const float ALIGNMENT_WEAKENING_NOTICE_THRESHOLD = 0.4f;
 
+#define GUIDANCE_SFX_TYPE_GOOD_BEING_EVIL ((GGuidance::GUIDANCE_SFX_TYPE)0x19)
+#define GUIDANCE_SFX_TYPE_EVIL_BEING_GOOD ((GGuidance::GUIDANCE_SFX_TYPE)0x1a)
+#define GUIDANCE_SFX_TYPE_VERY_GOOD       ((GGuidance::GUIDANCE_SFX_TYPE)0x1c)
+#define GUIDANCE_SFX_TYPE_VERY_EVIL       ((GGuidance::GUIDANCE_SFX_TYPE)0x1d)
+
+// The help sprites comment on how the player's alignment is being pushed by their recent actions.
 // BW1W120 0071ceb0 BW1M119 010257a0
 void GGuidance::HelpSpritesAlignmentProcess(float change)
 {
@@ -470,7 +480,30 @@ void GGuidance::HelpSpritesAlignmentProcess(float change)
 	{
 		return;
 	}
-	BW1_UNIMPLEMENTED("help sprites commenting on a large alignment change");
+	float    alignment = player->GetAlignmentValue();
+	bool32_t strengthening = alignment * SmoothedAlignmentChange > 0.0f;
+	float threshold = strengthening ? ALIGNMENT_STRENGTHENING_NOTICE_THRESHOLD : ALIGNMENT_WEAKENING_NOTICE_THRESHOLD;
+	if (fabsf(alignment) <= threshold)
+	{
+		return;
+	}
+	bool32_t              positive = alignment > 0.0f;
+	GUIDANCE_SFX_TYPE     type;
+	HELP_SPRITES_GUIDANCE guidance;
+	if (strengthening)
+	{
+		type = positive ? GUIDANCE_SFX_TYPE_VERY_EVIL : GUIDANCE_SFX_TYPE_VERY_GOOD;
+		guidance = positive ? HELP_SPRITES_GUIDANCE_VERY_EVIL : HELP_SPRITES_GUIDANCE_VERY_GOOD;
+	}
+	else
+	{
+		type = positive ? GUIDANCE_SFX_TYPE_GOOD_BEING_EVIL : GUIDANCE_SFX_TYPE_EVIL_BEING_GOOD;
+		guidance = positive ? HELP_SPRITES_GUIDANCE_GOOD_BEING_EVIL : HELP_SPRITES_GUIDANCE_EVIL_BEING_GOOD;
+	}
+	if (HelpSpritesPlayNow(*this, type))
+	{
+		HelpSpiritSay(GHelpSpritesGuidance::Infos[guidance].GetRandomSample(), type);
+	}
 }
 
 #define MOON_PHASE_GUIDANCE_RETRY_DELAY     600000
