@@ -13,6 +13,9 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 
 #include <Black/Game.h>
+#include <Black/ParticleCreator.h>
+#include <Black/Object.h>
+#include <Black/SpellTargets.h>
 #include <Black/Game3DObject.h>
 #include <Black/Player.h>
 #include <Black/GJAnimVolFX.h>
@@ -665,6 +668,253 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 					sub->Flags &= ~ATOM_COLLECTION_FLAG_EMITTING;
 				}
 			}
+		}
+	}
+	return true;
+}
+
+#define VOL_FX_MAX_ALPHA             255
+#define VOL_FX_COLOUR_MASK           0x00ffffff
+#define VOL_FX_ALPHA_SHIFT           24
+#define LIGHT_SHEET_NO_COLOUR        0xffffffff
+#define LIGHT_SHEET_NO_PLAYER_COLOUR 0xff777777
+#define LIGHT_SHEET_WHITE            0xffffffff
+#define LIGHT_SHEET_WAVE_HEIGHT      10.0f
+#define LIGHT_SHEET_SCALE_FACTOR     1.1f
+#define LIGHT_SHEET_NUM_SAMPLES      32
+
+// BW1W120 0069cc90 BW1M119 0142f340
+UR_VolFXOnObject::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), Previous(NULL), Next(VolFXOnObjectList.First), VolFX(NULL)
+{
+	Target.Pointer = NULL;
+	if (VolFXOnObjectList.First != NULL)
+	{
+		VolFXOnObjectList.First->Previous = this;
+	}
+	VolFXOnObjectList.Count++;
+	VolFXOnObjectList.First = this;
+}
+
+// BW1W120 0069ccf0 BW1M119 inlined
+UR_VolFXOnObject::AtomData::~AtomData()
+{
+	if (Previous != NULL)
+	{
+		Previous->Next = Next;
+	}
+	else
+	{
+		VolFXOnObjectList.First = Next;
+	}
+	if (Next != NULL)
+	{
+		Next->Previous = Previous;
+	}
+	VolFXOnObjectList.Count--;
+	Next = NULL;
+	Previous = NULL;
+	if (VolFX != NULL)
+	{
+		VolFX->Release();
+	}
+}
+
+// BW1W120 0069c7a0 BW1M119 0142fa70
+UR_LightSheetOnObject::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), Previous(NULL), Next(NULL), Sheet(NULL), Colour(LIGHT_SHEET_NO_COLOUR)
+{
+	Next = LightSheetOnObjectList.First;
+	Previous = NULL;
+	if (LightSheetOnObjectList.First != NULL)
+	{
+		LightSheetOnObjectList.First->Previous = this;
+	}
+	LightSheetOnObjectList.Count++;
+	LightSheetOnObjectList.First = this;
+}
+
+// BW1W120 0069c820 BW1M119 inlined
+UR_LightSheetOnObject::AtomData::~AtomData()
+{
+	if (Previous != NULL)
+	{
+		Previous->Next = Next;
+	}
+	else
+	{
+		LightSheetOnObjectList.First = Next;
+	}
+	if (Next != NULL)
+	{
+		Next->Previous = Previous;
+	}
+	LightSheetOnObjectList.Count--;
+	Next = NULL;
+	Previous = NULL;
+}
+
+// BW1W120 0069ce90 BW1M119 inlined
+LH3DGJAnimVolFX* UR_VolFXOnObject::CreateVolFX(Game3DObject* object) const
+{
+	if (object == NULL)
+	{
+		return NULL;
+	}
+	LH3DGJAnimVolFX* vol_fx =
+		LH3DGJAnimVolFX::Create(object, GlobalTextures::GetAnimVolFXMaterial((GlobalTextures::VOL_FX_MAT_TYPE)MatInd));
+	if (vol_fx != NULL)
+	{
+		vol_fx->USpeed = AnimSpeedU;
+		vol_fx->VSpeed = AnimSpeedV;
+		vol_fx->Intensity = ZoomProportionMin;
+		vol_fx->TextureFracU = TextFracU;
+		vol_fx->TextureFracV = TextFracV;
+	}
+	return vol_fx;
+}
+
+// BW1W120 0069cee0 BW1M119 0142ebb0
+bool UR_VolFXOnObject::ModifyAtomCollection(AtomCollection* collection) const
+{
+	SpellTargets& targets = collection->Manager->Targets;
+	while (targets.GetNumObjects() > 0)
+	{
+		Object* object = dynamic_cast<Object*>(targets.TakeTargetObject());
+		if (object == NULL || PCreator == NULL)
+		{
+			return false;
+		}
+		Game3DObject* model = object->Game3dObject;
+		if (model != NULL)
+		{
+			AtomCore* atom = AtomCore::Create();
+			atom->Particle = PCreator->CreateParticle(atom);
+			collection->InitNewAtom(atom, NextGroups);
+			AtomData* data;
+			atom->GetModifierData(this, data);
+			data->Target.Pointer = object;
+			data->Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+			data->VolFX = CreateVolFX(model);
+		}
+	}
+
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+
+		if (data->Target.Pointer != NULL)
+		{
+			if (data->Target.Pointer->IsAvailable() != 1)
+			{
+				data->Target.Pointer = NULL;
+			}
+			else
+			{
+				data->Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+				if (data->VolFX == NULL)
+				{
+					data->VolFX = CreateVolFX(data->Target.Pointer->Game3dObject);
+				}
+				LH3DGJAnimVolFX* vol_fx = data->VolFX;
+				if (vol_fx != NULL)
+				{
+					float strength = collection->Manager->Magnitude;
+					if (strength <= 0.0f)
+					{
+						strength = 0.0f;
+					}
+					else if (strength >= 1.0f)
+					{
+						strength = 1.0f;
+					}
+					long alpha = Alpha;
+					if (SetAlphaFromStrength)
+					{
+						alpha = (long)((double)(uint32_t)Alpha * strength);
+					}
+					else
+					{
+						vol_fx->Intensity =
+							((ZoomProportionMax - ZoomProportionMin) * strength + ZoomProportionMin) * atom->Scale;
+					}
+					GPlayer* player = UsePlayerColor ? collection->Manager->GetPlayer() : NULL;
+					uint32_t scaled_alpha = (collection->Alpha * (uint32_t)alpha) / VOL_FX_MAX_ALPHA;
+					uint32_t colour;
+					if (player != NULL)
+					{
+						colour =
+							(player->GetPlayerColour() & VOL_FX_COLOUR_MASK) | (scaled_alpha << VOL_FX_ALPHA_SHIFT);
+					}
+					else
+					{
+						colour = (scaled_alpha << VOL_FX_ALPHA_SHIFT) | VOL_FX_COLOUR_MASK;
+					}
+					vol_fx->SetColorSpecular(colour, atom->Specular);
+				}
+				continue;
+			}
+		}
+		collection->DeleteFromAtomList(atom);
+	}
+	return true;
+}
+
+// BW1W120 0069c940 BW1M119 0142f430
+bool UR_LightSheetOnObject::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+
+	CollectionData* collectionData;
+	collection->GetModifierData(this, collectionData);
+	if (collectionData->FirstUpdate)
+	{
+		collectionData->FirstUpdate = false;
+		for (long i = 0; i < NumAtoms; i++)
+		{
+			AtomCore* atom = AtomCore::Create();
+			atom->Particle = PCreator->CreateParticle(atom);
+			collection->InitNewAtom(atom, NextGroups);
+			AtomData* data;
+			atom->GetModifierData(this, data);
+			GPlayer* player = collection->Manager->GetPlayer();
+			if (player != NULL)
+			{
+				data->Colour = player->GetPlayer3DColor().GetColor();
+			}
+			else
+			{
+				data->Colour = LIGHT_SHEET_NO_PLAYER_COLOUR;
+			}
+		}
+	}
+
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (data->Sheet == NULL)
+		{
+			float radius = RadiusFP != NULL ? RadiusFP->GetValue() : DefaultRadius;
+			data->Sheet =
+				NEW(654) GLightSheet(atom->LocalPos, radius, LH3DColor(LIGHT_SHEET_WHITE), LIGHT_SHEET_WAVE_HEIGHT,
+				                     LIGHT_SHEET_SCALE_FACTOR, LIGHT_SHEET_NUM_SAMPLES);
+		}
+		if (data->Sheet != NULL)
+		{
+			LH3DColor base(data->Colour);
+			uint32_t  alpha = atom->Colour.a;
+			data->Sheet->Colour = LH3DColor((uint8_t)((base.r * alpha) >> 8), (uint8_t)((base.g * alpha) >> 8),
+			                                (uint8_t)((base.b * alpha) >> 8), (uint8_t)((base.a * alpha) >> 8))
+			                          .GetColor();
 		}
 	}
 	return true;
