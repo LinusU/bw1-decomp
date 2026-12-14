@@ -51,7 +51,7 @@ extern "C" [[noreturn]] void bw1_trap_missing_function(const char* description);
 
 #include <math.h>
 
-#define LEASH_HIDE_FIZZ_LEVEL 0.4f
+#define LEASH_HIDE_FIZZ_LEVEL         0.4f
 #define LEASH_HALF                    0.5f
 #define LEASH_SECONDS_PER_MILLISECOND 0.001f
 
@@ -680,6 +680,12 @@ bool32_t GInterface::IsSpellSelectionSystem()
 {
 	SpellSeed* seed = GetSpellSeedInHand();
 	return seed != NULL && seed->DrawnInHand && seed->SelectedMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
+}
+
+// BW1W120 005cf270 BW1M119 01361c50
+uint32_t GInterface::GetPowerUpResult()
+{
+	return IsSpellSelectionSystem() ? SpellSelectionGesture : 0;
 }
 
 // BW1W120 005cf1c0 BW1M119 01077c70
