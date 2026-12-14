@@ -919,3 +919,78 @@ bool UR_LightSheetOnObject::ModifyAtomCollection(AtomCollection* collection) con
 	}
 	return true;
 }
+
+#define ATOMS_AT_EP_TARGET_DEFAULT_ATOMS 5
+
+// BW1W120 0069a960 BW1M119 0142d920
+bool UR_AtomsAtEPTarget::ModifyAtomCollection(AtomCollection* collection) const
+{
+	CollectionData* data;
+	collection->GetModifierData(this, data);
+
+	if (data->Target.Pointer == NULL)
+	{
+		SpellTargets& targets = collection->Manager->Targets;
+		if (targets.GetNumObjects() != 0)
+		{
+			Object* object = dynamic_cast<Object*>(targets.TakeTargetObject());
+			if (object != NULL)
+			{
+				data->Target.Pointer = object;
+				data->Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+				Game3DObject* model = object->Get3DObjectForPSys();
+				if (model == NULL)
+				{
+					return false;
+				}
+				long numAtoms = model->GetMesh()->ExtraDataCount;
+				if (numAtoms == 0)
+				{
+					numAtoms = ATOMS_AT_EP_TARGET_DEFAULT_ATOMS;
+				}
+				for (long i = 0; i < numAtoms; i++)
+				{
+					AtomCore* atom = AtomCore::Create();
+					collection->InitNewAtom(atom, NextGroups);
+					atom->Particle = PCreator->CreateParticle(atom);
+				}
+			}
+		}
+		if (data->Target.Pointer == NULL)
+		{
+			return true;
+		}
+	}
+
+	if (data->Target.Pointer != NULL)
+	{
+		if (data->Target.Pointer->IsAvailable() == 1)
+		{
+			data->Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+			Game3DObject* model = data->Target.Pointer->Get3DObjectForPSys();
+			if (model == NULL)
+			{
+				return false;
+			}
+			long index = 0;
+			for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+			{
+				LHPoint point;
+				if (!model->GetExtraPos(index, &point))
+				{
+					point = model->matrix.GetPos();
+				}
+				collection->GlobalToLocal(&point);
+				atom->LocalPos = point;
+				index++;
+			}
+			return true;
+		}
+		data->Target.Pointer = NULL;
+	}
+	while (collection->Atoms.First != NULL)
+	{
+		collection->DeleteFromAtomList(collection->Atoms.First);
+	}
+	return true;
+}
