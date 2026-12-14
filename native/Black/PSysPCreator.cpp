@@ -353,7 +353,7 @@ ParticleMeshCreatorAnimTextured::ParticleMeshCreatorAnimTextured(PersistentOwner
 // BW1W120 006a8f50 BW1M119 01447aa0
 ParticleGJMeshCreator::ParticleGJMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	field_0x34 = 0;
+	Mesh = NULL;
 	UseAdditiveAlpha = false;
 	MaterialUpdateZBuffer = false;
 	MaterialSetDoubleSided = true;
@@ -531,8 +531,8 @@ ParticleSymbolSpriteCreator::ParticleSymbolSpriteCreator(PersistentOwner* owner)
 // BW1W120 006aaa50 BW1M119 01443810
 ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	field_0x34 = 0;
-	field_0x38 = 0;
+	Mesh1 = NULL;
+	Mesh2 = NULL;
 	UseAdditiveAlpha = false;
 	MaterialUpdateZBuffer = false;
 	MaterialSetDoubleSided = true;
@@ -546,17 +546,17 @@ ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner)
 // BW1W120 006a9180 BW1M119 01447580
 ParticleAnimCreator::ParticleAnimCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
-	field_0x34 = 0;
+	Mesh = NULL;
 	Mesh1 = NULL;
 	Mesh2 = NULL;
-	field_0x40 = 0;
+	Anim = NULL;
 	SpeedUpFactor = 1.0f;
 	MeshEnum = MSH_INVALID;
 	AnimEnum = ANM_INVALID;
 	UseAdditiveAlpha = false;
 	MaterialUpdateZBuffer = false;
 	MaterialSetDoubleSided = true;
-	field_0x93 = 1;
+	MeshChangeMaterialProps = true;
 	field_0x94 = 1;
 	FrameToStartBlend = 0.0f;
 	FrameToEndBlend = PARTICLE_ANIM_DEFAULT_FRAME_TO_END_BLEND;
