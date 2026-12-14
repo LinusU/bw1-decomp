@@ -168,6 +168,10 @@ public:
 	GMagicInfo* GetMagicInfo(GESTURE_TYPE gesture);
 	// BW1W120 00726210 BW1M119 0152c650
 	void Create3DSpellObject();
+	// BW1W120 00726140 BW1M119 0152c9d0
+	void GetSpellPos(MapCoords* pos);
+	// BW1W120 00726490 BW1M119 0152be10
+	static void PlayClickedOnSound(long placement_index);
 };
 
 #endif /* BW1_DECOMP_SPELL_ICON_INCLUDED_H */

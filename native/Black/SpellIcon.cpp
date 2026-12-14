@@ -5,11 +5,16 @@
 // BW1W120 00d9d3e8
 GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
+#include <Black/Audio.h>
 #include <Black/Game.h>
 #include <Black/Game3DObject.h>
 #include <Black/GameOSFile.h>
 #include <Black/GJUtils.h>
+#include <Black/Global.h>
+#include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
 #include <Black/Landscape.h>
+#include <Black/MagicEffectInfo.h>
 #include <Black/MagicFlockFlyingInfo.h>
 #include <Black/MagicInfo.h>
 #include <Black/Player.h>
@@ -17,6 +22,8 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #include <Black/SpellSeed.h>
 #include <Black/SpellSeedGraphic.h>
 #include <Black/SpellSeedInfo.h>
+#include <Black/WorshipSite.h>
+#include <Black/WorshipSpellIcon.h>
 
 #include <Black/PSysInterface.h>
 #include <Black/PSysProcessInfo.h>
@@ -27,12 +34,21 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #include <Lionhead/LH3DLib/development/LH3DMeshVertices.h> /* For LH3DMesh::GetVerticesCount */
 #include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
 #include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+#include <chlasm/LHSample.h>
 
 #define SPELL_SEED_GRAPHIC_MESH_UPDATE_INTERVAL 30
 #define SPELL_SEED_GRAPHIC_DEFAULT_BAND_ALPHA   60
 #define SPELL_SEED_GRAPHIC_PSYS_LIFT            1.0f
 #define SPELL_SEED_GRAPHIC_BAND_MESH            ".\\data\\spells\\meshes\\Power_Up_Band.L3d"
+
+#define SPELL_ICON_SPELL_POS_LIFT         1.0f
+#define SPELL_ICON_SEED_GRAPHIC_SIZE      1.0f
+#define SPELL_ICON_CLICK_SAMPLE           LH_SAMPLE_G_CLICKONSPELL_01
+#define SPELL_ICON_CLICK_PITCH_LAST_INDEX 5
+#define SPELL_ICON_CLICK_PITCH_COUNT      7
 
 // BW1W120 00d9d3d0
 SpellSeedGraphic* SpellSeedGraphic::First;
@@ -505,4 +521,209 @@ void SpellIcon::ToBeDeleted(int delete_now)
 		graphic.Clear();
 	}
 	MultiMapFixed::ToBeDeleted(delete_now);
+}
+
+// BW1W120 00725ff0 BW1M119 0152cd50
+SpellIcon::SpellIcon(const MapCoords& coords, const GSpellIconInfo* icon_info, const GSpellSeedInfo* info,
+                     float y_angle, float scale, float percent_built, int under_construction)
+	: MultiMapFixed(coords, icon_info, y_angle, scale, percent_built, under_construction)
+{
+	graphic = NULL;
+	seed_info = NULL;
+	SpellCoords = LH3DMapCoords(0.0f, 0.0f);
+	SetToZero();
+	seed_info = info;
+	SpellCoords = Pos;
+}
+
+// BW1W120 007260f0 BW1M119 0152caf0
+void SpellIcon::SetToZero()
+{
+	field_0x84 = 0;
+	graphic = NULL;
+	SpecularColor = 0;
+	SpellCoords = LH3DMapCoords(0.0f, 0.0f);
+}
+
+// BW1W120 00726160 BW1M119 0152c920
+void SpellIcon::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	MultiMapFixed::CallVirtualFunctionsForCreation(coords);
+	Game3dObject->GetMesh()->flags |= LH3D_MESH_FLAGS_UNKNOWN_15;
+	Game3dObject->SetShadowOnTexture(true);
+}
+
+// BW1W120 007261a0 BW1M119 0152c800
+void SpellIcon::Create3DObject()
+{
+	const GObjectInfo* object_info = info;
+	Game3dObject = Game3DObject::Create(Pos, LH3DObject::STATIC, object_info->GetMesh(), GetYAngle(), GetScale());
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->SetDynamicLighting(true);
+		Game3dObject->SetCastDynamicShadow(true);
+		Create3DSpellObject();
+	}
+}
+
+// BW1W120 00726140 BW1M119 0152c9d0
+void SpellIcon::GetSpellPos(MapCoords* pos)
+{
+	GetSpecialPos(0, pos);
+	pos->altitude += SPELL_ICON_SPELL_POS_LIFT;
+}
+
+// BW1W120 00726210 BW1M119 0152c650
+void SpellIcon::Create3DSpellObject()
+{
+	if (!IsAvailable())
+	{
+		return;
+	}
+	MapCoords coords;
+	GetSpellPos(&coords);
+	graphic = SpellSeedGraphic::Create(coords, GetSpellSeedType(), GetPlayer(), SPELL_ICON_SEED_GRAPHIC_SIZE,
+	                                   POWER_UP_TYPE_NONE);
+	if (graphic.Get() != NULL)
+	{
+		graphic.Get()->SetAutoUpdate(false);
+	}
+}
+
+// BW1W120 00726280 BW1M119 0152c5e0
+GMagicEffectInfo* SpellIcon::GetMagicEffectInfo(GESTURE_TYPE gesture)
+{
+	return GetMagicInfo(gesture)->GetMagicEffectInfo();
+}
+
+// BW1W120 007262a0 BW1M119 0152c560
+GMagicInfo* SpellIcon::GetMagicInfoFromPULevel(POWER_UP_TYPE power_up)
+{
+	return seed_info->GetMagicInfoFromPULevel(power_up);
+}
+
+// BW1W120 007262c0 BW1M119 0152c4e0
+GMagicInfo* SpellIcon::GetMagicInfo(GESTURE_TYPE gesture)
+{
+	return seed_info->GetMagicInfo(gesture);
+}
+
+// BW1W120 007262e0 BW1M119 0152c450
+bool32_t SpellIcon::GetInteract()
+{
+	return (Flags & GAME_THING_WITH_POS_FLAG_INTERACTING) && GGame::g_game->MyInterface()->GetInteractObject() == this;
+}
+
+// BW1W120 00726310 BW1M119 0152c2b0
+bool32_t SpellIcon::IsSpellSeed(SPELL_SEED_TYPE type)
+{
+	return seed_info.Get() == &GSpellSeedInfo::Infos[type];
+}
+
+// BW1W120 00726360 BW1M119 0152c220
+SPELL_SEED_TYPE SpellIcon::GetSpellSeedType()
+{
+	return GSpellSeedInfo::GetTypeFromInfo(seed_info.Get());
+}
+
+// BW1W120 00726380 BW1M119 0152c1c0
+MAGIC_TYPE SpellIcon::GetMagicType()
+{
+	return seed_info->GetFirstMagicType();
+}
+
+// BW1W120 007263c0 BW1M119 0152c070
+uint32_t SpellIcon::InterfaceValidToTap(GInterfaceStatus* status)
+{
+	if (!IsFunctional())
+	{
+		return false;
+	}
+	if ((GGame::g_game->GameFlags & GAME_FLAG_ACTIVATE_CREATURE_DESIRES) && GetPlayer()->IsNeutral())
+	{
+		return true;
+	}
+	return status->GetPlayer() == GetPlayer();
+}
+
+// BW1W120 00726420 BW1M119 0152c010
+uint32_t SpellIcon::GetOverwriteTapToolTip()
+{
+	return seed_info->PickUpToolTip;
+}
+
+// BW1W120 00726430 BW1M119 0152bf30
+uint32_t SpellIcon::InterfaceTap(GInterfaceStatus* status)
+{
+	WorshipSpellIcon* icon = GetWorshipSpellIcon();
+	if (icon == NULL)
+	{
+		return false;
+	}
+	if (icon->ActualInterfaceTap(status) == true && status == GGame::g_game->MyInterfaceStatus())
+	{
+		PlayClickedOnSound(GetSpellIconPlacementIndex());
+	}
+	return true;
+}
+
+// BW1W120 00726490 BW1M119 0152be10
+void SpellIcon::PlayClickedOnSound(long placement_index)
+{
+	static const uint32_t pitches[SPELL_ICON_CLICK_PITCH_COUNT] = {100, 115, 130, 145, 155, 175, 190};
+
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+	options.Positional = false;
+	options.AttachedObject = NULL;
+	options.SampleNumber = SPELL_ICON_CLICK_SAMPLE;
+	options.Pitch = pitches[max(0L, min(placement_index, (long)SPELL_ICON_CLICK_PITCH_LAST_INDEX))];
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+}
+
+// BW1W120 00726540 BW1M119 0152bd70
+GPlayer* SpellIcon::GetPlayer()
+{
+	if (GetWorshipSite() != NULL)
+	{
+		return GetWorshipSite()->GetPlayer();
+	}
+	return GameThing::GetPlayer();
+}
+
+// BW1W120 00726570 BW1M119 0152bce0
+void SpellIcon::SetPlayer(GPlayer* player)
+{
+	GameThing::SetPlayer(player);
+	if (graphic.Get() != NULL)
+	{
+		graphic.Get()->SetPlayer(player);
+	}
+}
+
+// BW1W120 007265d0 BW1M119 0152bb70
+int SpellIcon::MoveMapObject(const MapCoords& coords)
+{
+	int result = Object::MoveMapObject(coords);
+	if (Game3dObject != NULL)
+	{
+		float   scale = GetScale();
+		float   y_angle = GetYAngle();
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
+		Game3dObject->LH3DObject::SetPosition(point, y_angle, scale);
+	}
+	if (graphic.Get() != NULL)
+	{
+		MapCoords spell_pos;
+		GetSpellPos(&spell_pos);
+		graphic.Get()->MoveMapObject(spell_pos);
+	}
+	return result;
+}
+
+// BW1W120 00725f30 BW1M119 0152c180
+MESH_LIST GSpellIconInfo::GetMesh() const
+{
+	return (MESH_LIST)field_0x120;
 }
