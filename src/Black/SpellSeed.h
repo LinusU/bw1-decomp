@@ -34,6 +34,7 @@ class WorshipSpellIcon;
 enum SPELL_SEED_FLAG
 {
 	SPELL_SEED_FLAG_IN_SPELL_ICON_LIST = 0x1,
+	SPELL_SEED_FLAG_DISABLED = 0x2,
 };
 
 class SpellSeed : public Object
@@ -196,6 +197,14 @@ public:
 	void SetWaitBeforeActive(bool wait);
 	// BW1W120 00729a30 BW1M119 015314e0
 	float AddToChantStore(float amount);
+	// BW1W120 00728780 BW1M119 01533be0
+	bool32_t StoreChantsAndAgeFromSpell();
+	// BW1W120 007289c0 BW1M119 01533820
+	uint32_t ApplyToWorshipSite(WorshipSite* site);
+	// BW1W120 00729a80 BW1M119 015313b0
+	uint32_t ApplyToWorshipSite();
+	// BW1W120 00729ad0 BW1M119 015312c0
+	TRIBE_TYPE GetTribalPowerTribe() const;
 	// BW1W120 00729b30 BW1M119 01530fd0
 	void SetPowerUp(POWER_UP_TYPE power_up);
 	// BW1W120 inlined BW1M119 01509390

@@ -246,7 +246,8 @@ SPELL_SEED_TYPE SpellSeed::GetSeedType() const
 #include <Black/ToolTips.h>
 #include <Black/WorshipSite.h>
 
-#define SPELL_SEED_MAX_POWER 1.5f
+#define SPELL_SEED_MAX_POWER               1.5f
+#define SPELL_SEED_SECONDS_PER_MILLISECOND 0.001f
 
 // Sample numbers of the voice that announces each power up level.
 #define SPELL_SEED_POWER_UP_SAMPLE_BASE 0xa
@@ -429,4 +430,196 @@ void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
 	GGlobal::Global.audio->PlaySoundEffect(this, SPELL_SEED_POWER_UP_SAMPLE_BASE + PowerUp,
 	                                       SPELL_SEED_POWER_UP_PLAY_TYPE, 0, false, false,
 	                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
+}
+
+#include <Black/GameInfo.h>
+#include <Black/GameReturns.h>
+#include <Black/SpellSystemInfo.h>
+
+// BW1W120 00728580 BW1M119 015338f0
+bool32_t SpellSeed::ValidForPlaceInHand(GInterfaceStatus* status)
+{
+	if ((GGame::g_game->GameFlags & GAME_FLAG_ACTIVATE_CREATURE_DESIRES) && GetPlayer()->IsNeutral())
+	{
+		return true;
+	}
+	return GetPlayer() == status->GetPlayer() && IsAvailable();
+}
+
+// BW1W120 007289c0 BW1M119 01533820
+uint32_t SpellSeed::ApplyToWorshipSite(WorshipSite* site)
+{
+	site->ChantStore += ChantStore;
+	SetChantStore(0.0f);
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
+// BW1W120 00729a80 BW1M119 015313b0
+uint32_t SpellSeed::ApplyToWorshipSite()
+{
+	WorshipSpellIcon* icon = Icon.Get();
+	if (icon != NULL && icon->GetWorshipSite() != NULL)
+	{
+		return ApplyToWorshipSite(icon->GetWorshipSite());
+	}
+	ToBeDeleted(false);
+	return GAME_RETURNS_RESOURCE_TAKEN;
+}
+
+// BW1W120 00729ad0 BW1M119 015312c0
+TRIBE_TYPE SpellSeed::GetTribalPowerTribe() const
+{
+	return GetMagicInfo()->GetMagicEffectInfo()->GetTribalPowerTribe(GetPlayer());
+}
+
+// BW1W120 00728780 BW1M119 01533be0
+bool32_t SpellSeed::StoreChantsAndAgeFromSpell()
+{
+	Spell* spell = SpellLink.Get();
+	if (spell == NULL)
+	{
+		StoredSpellLife = -1.0f;
+		StoredSpellMagnitude = 0.0f;
+		StoredMaxObjectsToCreate = -1;
+		return true;
+	}
+	StoredSpellLife = spell->Life;
+	SetChantStore(StoredSpellLife);
+	StoredSpellMagnitude = spell->SpellMagnitude[0];
+	StoredMaxObjectsToCreate = spell->GetMaxObjectsToCreate();
+	ClearSpellLink();
+	RecastAllowed = false;
+	return spell->HasEnoughChantsAndLifeForRecast() != false;
+}
+
+// BW1W120 00728810 BW1M119 01533a30
+bool32_t SpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
+{
+	SetPowerUp(PowerUp);
+	if (status == GGame::g_game->MyInterface()->status)
+	{
+		GGame::g_game->help_profile->Trigger(SpellLink.Get() != NULL ? HELP_EVENT_TYPE_13 : HELP_EVENT_TYPE_12);
+	}
+	if (!StoreChantsAndAgeFromSpell() || (SpellSeedFlags & SPELL_SEED_FLAG_DISABLED))
+	{
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	status->SetLastSpellGained(GetSeedType());
+	SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+	SelectedMagicType = MAGIC_TYPE_NONE;
+	RecastAllowed = false;
+	HandFrames = 0;
+	DrawnInHand = true;
+	ClearSpellLink();
+	if (status == GGame::g_game->MyInterface()->status)
+	{
+		GJPSysInterface::LoadFileData(GetMagicInfo()->ParticleType);
+		TRIBE_TYPE tribe = GetTribalPowerTribe();
+		if (tribe != TRIBE_TYPE_NONE)
+		{
+			reinterpret_cast<PHandFX*>(GGame::g_game->MyInterface()->GetRenderHand()->HandFx)
+				->StartTribalPowerRing(tribe);
+		}
+	}
+	return true;
+}
+
+// BW1W120 00728940 BW1M119 015338d0
+bool32_t SpellSeed::InterfaceSetOutMagicHand(GInterfaceStatus* status)
+{
+	status->SetLastSpellGained(GetSeedType());
+	if (Icon.Get() != NULL)
+	{
+		Icon->CancelCharge(status);
+	}
+	if (status == GGame::g_game->MyInterface()->status)
+	{
+		CHand*   hand = GGame::g_game->MyInterface()->GetRenderHand();
+		PHandFX* handFx = reinterpret_cast<PHandFX*>(hand->HandFx);
+		hand->SpellInHandStop();
+		handFx->SetPULevel(0, false);
+		handFx->StopTribalPowerRing();
+	}
+	return true;
+}
+
+// BW1W120 00729930 BW1M119 01531560
+uint32_t SpellSeed::ProcessInHand()
+{
+	if (HandFrames == 0 && GetInterfaceStatus() == GGame::g_game->MyInterface()->status && GetWorshipSite() != NULL)
+	{
+		GetInterfaceStatus()->GetInterface()->StartPowerUpSystem();
+	}
+	HandFrames++;
+	if (!DrawnInHand && HandFrames * GGameInfo::Info.MillisecondsPerGameTurn * SPELL_SEED_SECONDS_PER_MILLISECOND >
+	                        GSpellSystemInfo::GetInfo()->SeedActiveDelay)
+	{
+		DrawnInHand = true;
+		if (GetInterfaceStatus() == GGame::g_game->MyInterface()->status)
+		{
+			GetInterfaceStatus()->GetInterface()->InterfaceActionForceToNormal();
+		}
+	}
+	if (SpellLink.Get() != NULL && SpellLink->ClosedDown)
+	{
+		ToBeDeleted(false);
+	}
+	return Object::ProcessInHand();
+}
+
+// BW1W120 00728f00 BW1M119 01532c60
+uint32_t SpellSeed::RemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
+{
+	WorshipSite* site = coords.FindWorshipSite();
+	if (site != NULL)
+	{
+		return ApplyToWorshipSite(site);
+	}
+	return GAME_RETURNS_PLACE_ON_MAP;
+}
+
+// BW1W120 00728760 BW1M119 01533cf0
+bool32_t SpellSeed::ValidToRemoveFromHand(GInterfaceStatus* status, const MapCoords& coords)
+{
+	return coords.IsLand();
+}
+
+// BW1W120 00728750 BW1M119 01533d80
+uint32_t SpellSeed::ValidForLockedApplyProcess(GInterfaceStatus* status)
+{
+	return IsSpellCastInHand();
+}
+
+// BW1W120 00728eb0 BW1M119 01532d00
+uint32_t SpellSeed::ApplyUnlockProcess(GInterfaceStatus* status)
+{
+	if (IsThisSeedDeletedOnceCast() || !StoreChantsAndAgeFromSpell())
+	{
+		ToBeDeleted(false);
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	return true;
+}
+
+// BW1W120 0072acd0 BW1M119 0152ebf0
+uint32_t SpellSeed::ThrowObjectFromHand(GInterfaceStatus* status, int dont_replant)
+{
+	if (dont_replant && ApplyToWorshipSite() == GAME_RETURNS_RESOURCE_TAKEN)
+	{
+		return GAME_RETURNS_RESOURCE_TAKEN;
+	}
+	return Object::ThrowObjectFromHand(status, dont_replant);
+}
+
+// BW1W120 00728360 BW1M119 015345a0
+void SpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	Create3DObject();
+	InitialiseIsFixedForMapList();
+	Game3dObject->SetMesh(LH3DMesh::GetPackedMesh(GetDetailMesh(0)), LH3DMesh::GetPackedMesh(GetDetailMesh(1)),
+	                      LH3DMesh::GetPackedMesh(GetDetailMesh(2)));
+	SetXYZAnglesAndScale(GetXAngle(), GetYAngle(), GetZAngle(), GetScale());
+	ReplaceMeshGivenSeedType(GetSeedType(), Game3dObject, GetPlayer());
 }
