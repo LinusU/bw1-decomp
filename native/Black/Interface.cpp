@@ -669,16 +669,6 @@ static const float SPELL_GESTURE_TIMEOUT_SECONDS = 5.0f;
 static const float GESTURE_COOLDOWN_SECONDS = 0.4f;
 static const float SECONDS_PER_MILLISECOND = 0.001f;
 
-enum GESTURE_DISPLAY_ORDER
-{
-	GESTURE_DISPLAY_ORDER_NONE = 0,
-	GESTURE_DISPLAY_ORDER_LEASH = 2,
-	GESTURE_DISPLAY_ORDER_SPELL = 8,
-	GESTURE_DISPLAY_ORDER_ALTERNATE_SPELL = 9,
-	GESTURE_DISPLAY_ORDER_PREVIOUS_SPELL = 10,
-	GESTURE_DISPLAY_ORDER_HAND_EFFECT = 12,
-};
-
 // The hand effects are declared as the opaque HandFX; PHandFX is the class that implements them.
 static void RemoveFromHandVisual(CHand* hand)
 {
