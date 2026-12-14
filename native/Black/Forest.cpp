@@ -495,3 +495,82 @@ bool32_t Forest::Load(GameOSFile& file)
 	file.ReadIt(NextID);
 	return true;
 }
+
+// BW1W120 0053a740 BW1M119 010fa5f0
+float Forest::GetHeightHighestTree()
+{
+	float highest = 0.0f;
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees1.GetHead(); node != NULL; node = node->next)
+	{
+		float height = node->GetData()->GetHeight();
+		if (height >= highest)
+		{
+			highest = height;
+		}
+	}
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees0.GetHead(); node != NULL; node = node->next)
+	{
+		float height = node->GetData()->GetHeight();
+		if (height >= highest)
+		{
+			highest = height;
+		}
+	}
+	return highest;
+}
+
+// Grows every tree of the forest and returns how much they grew all together.
+// BW1W120 0053a520 BW1M119 010fa900
+float Forest::GrowTrees(long count, float amount)
+{
+	float grown = 0.0f;
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees1.GetHead(); node != NULL;)
+	{
+		OrderedNode<SortTreesOnDistanceFromForest>* next = node->next;
+		float                                       growth = node->GetData()->Grow(amount, false, false);
+		if (growth > 0.0f)
+		{
+			grown += growth;
+		}
+		node = next;
+	}
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees0.GetHead(); node != NULL;)
+	{
+		OrderedNode<SortTreesOnDistanceFromForest>* next = node->next;
+		float                                       growth = node->GetData()->Grow(amount, false, false);
+		if (growth > 0.0f)
+		{
+			grown += growth;
+		}
+		node = next;
+	}
+	return grown;
+}
+
+// Decays every tree of the forest and returns how much they decayed all together.
+// BW1W120 0053a490 BW1M119 010faa00
+float Forest::DecayTrees(long count, float amount)
+{
+	float decayed = 0.0f;
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees1.GetHead(); node != NULL;)
+	{
+		OrderedNode<SortTreesOnDistanceFromForest>* next = node->next;
+		float                                       decay = node->GetData()->Decay(amount);
+		if (decay > 0.0f)
+		{
+			decayed += decay;
+		}
+		node = next;
+	}
+	for (OrderedNode<SortTreesOnDistanceFromForest>* node = Trees0.GetHead(); node != NULL;)
+	{
+		OrderedNode<SortTreesOnDistanceFromForest>* next = node->next;
+		float                                       decay = node->GetData()->Decay(amount);
+		if (decay > 0.0f)
+		{
+			decayed += decay;
+		}
+		node = next;
+	}
+	return decayed;
+}
