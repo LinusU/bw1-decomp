@@ -22,6 +22,7 @@ class AtomCollection;
 class AtomCore;
 class Creature;
 class DefensiveSphere;
+class Game3DObject;
 class FloatProvider;
 class GLightSheet;
 class GameThingWithPos;
@@ -2331,7 +2332,7 @@ public:
 		AtomData*    Previous; /* 0x20 */
 		AtomData*    Next;
 		GLightSheet* Sheet;
-		uint32_t     field_0x2c;
+		uint32_t     Colour;
 
 		// BW1W120 0069c890 BW1M119 inlined
 		static void DrawAll();
@@ -2375,7 +2376,7 @@ public:
 		AtomData*         Previous; /* 0x20 */
 		AtomData*         Next;
 		LH3DGJAnimVolFX*  VolFX;
-		GTPointer<Object> field_0x2c;
+		GTPointer<Object> Target;
 
 		// BW1W120 0069ce50 BW1M119 inlined
 		static void DrawAll();
@@ -2402,6 +2403,9 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 0069cee0 BW1M119 0142ebb0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 0069ce90 BW1M119 inlined
+	LH3DGJAnimVolFX* CreateVolFX(Game3DObject* object) const;
 
 	long    MatInd;
 	float   AnimSpeedU;
