@@ -7,6 +7,7 @@
 #include <Black/FireGraphic.h>
 #include <Black/MapCoords.h>
 #include <Black/Object.h>
+#include <Black/Reaction.h>
 #include <Black/Villager.h>
 
 // What an object has to be able to receive to catch fire; the same values the fire's own spreading uses.
@@ -187,4 +188,26 @@ float FireEffect::GetFireFraction()
 		return 0.0f;
 	}
 	return fraction < 1.0f ? fraction : 1.0f;
+}
+
+// Hands the fire that burns one object over to another, such as a tree that is replaced by its dead tree.
+// BW1W120 00730960 BW1M119 01154a80
+void FireEffect::MoveFromObjectToObject(Object* from, Object* to)
+{
+	if (from == NULL || to == NULL)
+	{
+		return;
+	}
+	FireEffect* fire = from->GetFireEffect();
+	if (fire == NULL)
+	{
+		return;
+	}
+	to->fire_effect = fire;
+	from->fire_effect = NULL;
+	if (fire->FireReaction != NULL)
+	{
+		fire->FireReaction->SetInitiatingObject(to);
+	}
+	fire->BurningObject = to;
 }
