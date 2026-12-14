@@ -21,6 +21,7 @@
 #include <Black/GJAnimVolFX.h>
 #include <Black/GJBaseUtils.h>
 #include <Black/GJUtils.h>
+#include <Black/GJVnoise.h>
 #include <Black/GLightSheet.h>
 #include <Black/ParticlePlayerSymbol.h>
 #include <Black/PlayerSymbolSprite.h>
@@ -30,6 +31,7 @@
 #include <Black/PSysInterface.h>
 #include <Black/PSysManager.h>
 #include <Black/PSysModifiers.h>
+#include <Black/PSysRenderParticle.h>
 #include <Black/PSysRules.h>
 #include <Black/PSysProcessInfo.h>
 #include <Black/Town.h>
@@ -991,6 +993,114 @@ bool UR_AtomsAtEPTarget::ModifyAtomCollection(AtomCollection* collection) const
 	while (collection->Atoms.First != NULL)
 	{
 		collection->DeleteFromAtomList(collection->Atoms.First);
+	}
+	return true;
+}
+
+#define BELIEF_SPRITE_NOISE_SEED_STEP       0.3f
+#define BELIEF_SPRITE_NOISE_OCTAVE_WEIGHT   0.5f
+#define BELIEF_SPRITE_RISE_SPEED_SEED_MOD   13
+#define BELIEF_SPRITE_RISE_SPEED_SEED_SCALE 0.0249f
+#define BELIEF_SPRITE_SEED_FRACTION         (1.0f / 256.0f)
+#define BELIEF_SPRITE_SCALE_SEED_PHASE      0.23f
+#define BELIEF_SPRITE_DEATH_DELAY           0.3f
+#define BELIEF_SPRITE_COLOUR_MASK           0x00ffffff
+#define BELIEF_SPRITE_ALPHA_SHIFT           24
+
+static float BeliefSpriteClampUnit(float value)
+{
+	if (value <= 0.0f)
+	{
+		return 0.0f;
+	}
+	if (value < 1.0f)
+	{
+		return value;
+	}
+	return 1.0f;
+}
+
+// BW1W120 0069b750 BW1M119 01082650
+bool UR_BeliefSprite::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+
+	while (BeliefSprites.Size != 0)
+	{
+		BeliefSpriteEntry entry = BeliefSprites[BeliefSprites.Size - 1];
+		BeliefSprites.SetSize(BeliefSprites.Size - 1);
+
+		AtomCore* atom = AtomCore::Create();
+		collection->InitNewAtom(atom, NextGroups);
+		atom->Particle = PCreator->CreateParticle(atom);
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		data->Position = entry.Position;
+
+		float valueFraction =
+			BeliefSpriteClampUnit((float)(entry.Value - ValueAlphaMin) / (ValueAlphaMax - ValueAlphaMin));
+		data->Alpha = (uint8_t)(long)nearbyintf((float)AlphaMin + ((float)AlphaMax - (float)AlphaMin) * valueFraction);
+
+		atom->Colour = LH3DColor((atom->Colour.GetColor() & ~BELIEF_SPRITE_COLOUR_MASK) |
+		                         (entry.Color & BELIEF_SPRITE_COLOUR_MASK));
+		atom->LocalPos = entry.Position;
+		atom->Scale = 1.0f;
+		if (entry.Value > ValueAlphaMin)
+		{
+			atom->StartSound(SoundOfBelief);
+		}
+	}
+
+	float     wiggleRampRate = 1.0f / AgeAtMaxOffset;
+	float     fadeRate = 1.0f / (FadeTimeEnd - FadeTimeStart);
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+
+		float age = atom->GetAtomAge();
+		float noiseTime = age * NoiseFreq;
+		float seed = (float)atom->RandomSeed;
+		float noiseX = Noise::VSNoise1To1(seed + noiseTime) +
+		               Noise::VSNoise1To1(seed + noiseTime * 2.0f) * BELIEF_SPRITE_NOISE_OCTAVE_WEIGHT;
+		float seedZ = seed * BELIEF_SPRITE_NOISE_SEED_STEP;
+		float noiseZ = Noise::VSNoise1To1(seedZ + noiseTime) +
+		               Noise::VSNoise1To1(seedZ + noiseTime * 2.0f) * BELIEF_SPRITE_NOISE_OCTAVE_WEIGHT;
+		float wiggle = BeliefSpriteClampUnit(age * wiggleRampRate) * MaxWiggleOffset;
+		float riseSpeed =
+			(float)(atom->RandomSeed % BELIEF_SPRITE_RISE_SPEED_SEED_MOD) * BELIEF_SPRITE_RISE_SPEED_SEED_SCALE + 1.0f;
+		riseSpeed *= RiseSpeed;
+		atom->LocalPos = LHPoint(data->Position.x + wiggle * noiseX, data->Position.y + riseSpeed * age,
+		                         data->Position.z + wiggle * noiseZ);
+
+		float fade = 0.0f;
+		if (age > FadeTimeStart)
+		{
+			fade = BeliefSpriteClampUnit((age - FadeTimeStart) * fadeRate);
+		}
+		float alpha = (float)data->Alpha;
+		long  faded = (long)nearbyintf(alpha + (-alpha) * fade);
+		atom->Colour = LH3DColor((atom->Colour.GetColor() & BELIEF_SPRITE_COLOUR_MASK) |
+		                         ((faded & 0xff) << BELIEF_SPRITE_ALPHA_SHIFT));
+
+		if (atom->Particle->IsParticle3DSprite() != NULL)
+		{
+			float phase = atom->GetAtomAge() *
+			                  (seed * BELIEF_SPRITE_SEED_FRACTION * BELIEF_SPRITE_NOISE_SEED_STEP + 1.0f) * ScaleFreq +
+			              seed * BELIEF_SPRITE_SCALE_SEED_PHASE;
+			atom->StretchHeight =
+				(ScaleMax - ScaleMin) * (sinf(phase) * BELIEF_SPRITE_NOISE_OCTAVE_WEIGHT + 1.0f) + ScaleMin;
+		}
+
+		if (atom->GetAtomAge() > FadeTimeEnd + BELIEF_SPRITE_DEATH_DELAY)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
 	}
 	return true;
 }
