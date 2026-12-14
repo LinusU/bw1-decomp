@@ -81,7 +81,7 @@ public:
 	uint32_t        field_0x30;
 	uint32_t        field_0x34;
 	float           Life;
-	uint32_t        field_0x3c;
+	float           InitialLife;
 	bool32_t        ClosedDown;
 	bool32_t        CastByLocalInterface;
 	bool32_t        CreatureCasting;
