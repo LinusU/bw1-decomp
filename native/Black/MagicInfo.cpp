@@ -149,3 +149,9 @@ bool32_t GMagicInfo::IsCastRuleOKAtPos(const MapCoords& coords, GPlayer* player)
 		return true;
 	}
 }
+
+// BW1W120 005fb7a0 BW1M119 013b5920
+float GMagicInfo::GetTimerWhenPlayerCasting() const
+{
+	return GetMagicEffectInfo()->TimerWhenPlayerCasting;
+}

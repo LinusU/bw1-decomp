@@ -95,6 +95,8 @@ public:
 	bool32_t IsCastRuleOKAtPos(const MapCoords& coords, GPlayer* player) const;
 	// BW1W120 005fb680 BW1M119 013b5c30
 	GMagicEffectInfo* GetMagicEffectInfo() const;
+	// BW1W120 005fb7a0 BW1M119 013b5920
+	float GetTimerWhenPlayerCasting() const;
 	// BW1W120 005fb7b0 BW1M119 013b58b0
 	float GetTimerWhenCreatureCasting() const;
 	// BW1W120 005fb7e0 BW1M119 013b57f0

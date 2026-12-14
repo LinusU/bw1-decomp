@@ -22,7 +22,7 @@ class GMagicEffectInfo : public GEffectInfo
 public:
 	char             name[0x30]; /* 0x34 */
 	uint32_t         field_0x64;
-	uint32_t         field_0x68;
+	float            TimerWhenPlayerCasting;
 	float            TimerWhenCreatureCasting;
 	uint32_t         field_0x70;
 	float            Life;
