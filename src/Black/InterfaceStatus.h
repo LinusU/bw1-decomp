@@ -36,7 +36,7 @@ public:
 	GInterface*        iface;
 	GGuidance*         guidance;
 	SPELL_SEED_TYPE    LastSpellGained;
-	uint32_t           field_0x38;
+	uint32_t           LastSpellGainedTurn;
 	Object*            ObjectInteract;
 	long               MultiPickupTicks;
 	HandPhysicsInfo    HandPhysics;
@@ -149,6 +149,8 @@ public:
 	void PlaceObjectInMagicHand(Object* object);
 	// BW1W120 005dc8d0 BW1M119 01375a50
 	MapCoords GetHandMapCoords();
+	// BW1W120 005dca20 BW1M119 inlined
+	void SetLastSpellGained(SPELL_SEED_TYPE type);
 	// BW1W120 005dca40 BW1M119 0108dfc0
 	SPELL_SEED_TYPE GetLastSpellGained();
 	// Inliner IL size: <= 40

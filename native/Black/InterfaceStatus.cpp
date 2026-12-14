@@ -64,7 +64,7 @@ void GInterfaceStatus::SetToZero(GInterface* param_1)
 	HandMoveDuration = 0;
 	HandMoveTime = 0;
 	LastSpellGained = (SPELL_SEED_TYPE)-1;
-	field_0x38 = 0;
+	LastSpellGainedTurn = 0;
 	if (LeashStatus != NULL)
 	{
 		LeashStatus->SetToZero();
@@ -482,7 +482,7 @@ bool32_t GInterfaceStatus::Save(GameOSFile& file)
 	file.WritePtr((GameThing*)iface);
 	file.WritePtr((GameThing*)LeashStatus);
 	file.WriteIt(LastSpellGained);
-	file.WriteIt(field_0x38);
+	file.WriteIt(LastSpellGainedTurn);
 	return true;
 }
 
@@ -517,7 +517,7 @@ bool32_t GInterfaceStatus::Load(GameOSFile& file)
 	file.ReadPtr((GameThing**)&iface);
 	file.ReadPtr((GameThing**)&LeashStatus);
 	file.ReadIt(LastSpellGained);
-	file.ReadIt(field_0x38);
+	file.ReadIt(LastSpellGainedTurn);
 	return true;
 }
 
@@ -538,4 +538,11 @@ void GInterfaceStatus::ToBeDeleted(int delete_now)
 	}
 	GameThingWithPos::ToBeDeleted(delete_now);
 	iface = NULL;
+}
+
+// BW1W120 005dca20 BW1M119 inlined
+void GInterfaceStatus::SetLastSpellGained(SPELL_SEED_TYPE type)
+{
+	LastSpellGained = type;
+	LastSpellGainedTurn = GGame::g_game->data.RealGameTurn;
 }
