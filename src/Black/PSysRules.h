@@ -33,6 +33,7 @@ class Object;
 class ParticleCreator;
 class PropertyList;
 class TEventCondition;
+class TownCentre;
 class UR_Lightning_CollectionData;
 struct LH3DMesh;
 struct LightSheet;
@@ -3845,20 +3846,31 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
+		TownCentre* Centre;
+		bool        WaitingForTarget;
+
 		// BW1W120 0069c6f0 BW1M119 inlined
 		virtual ~CollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c680 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier);
 	};
 
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		uint32_t PlayerNumber;
+		float    OrbitAngle;
+		float    OrbitTilt;
+		float    SpeedPhase;
+		float    TimeToNextFight;
+		float    FightElapsed;
+		float    FightDuration;
+
 		// BW1W120 0069c720 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c6b0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 	};
 
