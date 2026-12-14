@@ -25,6 +25,8 @@ class GameOSFile;
 class GameThing;
 class GameThingWithPos;
 struct GestureSystemPacketData;
+struct PSysProcessInfo;
+struct SpellCastData;
 class Spell;
 class LHOSFile;
 struct MapCoords;
@@ -205,6 +207,14 @@ public:
 	uint32_t ApplyToWorshipSite();
 	// BW1W120 00729ad0 BW1M119 015312c0
 	TRIBE_TYPE GetTribalPowerTribe() const;
+	// BW1W120 00729150 BW1M119 01532630
+	bool32_t CanCast(const MapCoords& coords, GPlayer* player) const;
+	// BW1W120 00729520 BW1M119 01531da0
+	bool32_t Cast(const MapCoords& coords, Spell** spell, GestureSystemPacketData* packet);
+	// BW1W120 00729460 BW1M119 01531f70
+	void DoPreCastThings(const GMagicInfo* info, PSysProcessInfo* process_info, SpellCastData* cast_data);
+	// BW1W120 00729260 BW1M119 015320d0
+	void DoPostCastThings(const MapCoords& coords, Spell* spell);
 	// BW1W120 00729b30 BW1M119 01530fd0
 	void SetPowerUp(POWER_UP_TYPE power_up);
 	// BW1W120 inlined BW1M119 01509390

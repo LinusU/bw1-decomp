@@ -250,8 +250,10 @@ SPELL_SEED_TYPE SpellSeed::GetSeedType() const
 #define SPELL_SEED_SECONDS_PER_MILLISECOND 0.001f
 
 // Sample numbers of the voice that announces each power up level.
-#define SPELL_SEED_POWER_UP_SAMPLE_BASE 0xa
-#define SPELL_SEED_POWER_UP_PLAY_TYPE   2
+#define SPELL_SEED_POWER_UP_SAMPLE_BASE     0xa
+#define SPELL_SEED_POWER_UP_PLAY_TYPE       2
+#define SPELL_SEED_TRIBAL_POWER_SAMPLE_BASE 0x1b
+#define SPELL_SEED_IMMERSION_ITERATIONS     0x80000000
 
 // BW1W120 007290f0 BW1M119 015327e0
 GMagicInfo* SpellSeed::GetMagicInfo() const
@@ -436,7 +438,7 @@ void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
 #include <Black/GameReturns.h>
 #include <Black/SpellSystemInfo.h>
 
-// BW1W120 00728580 BW1M119 015338f0
+// BW1W120 00728580 BW1M119 015343a0
 bool32_t SpellSeed::ValidForPlaceInHand(GInterfaceStatus* status)
 {
 	if ((GGame::g_game->GameFlags & GAME_FLAG_ACTIVATE_CREATURE_DESIRES) && GetPlayer()->IsNeutral())
@@ -493,7 +495,7 @@ bool32_t SpellSeed::StoreChantsAndAgeFromSpell()
 	return spell->HasEnoughChantsAndLifeForRecast() != false;
 }
 
-// BW1W120 00728810 BW1M119 01533a30
+// BW1W120 00728810 BW1M119 015339f0
 bool32_t SpellSeed::InterfaceSetInMagicHand(GInterfaceStatus* status)
 {
 	SetPowerUp(PowerUp);
@@ -613,7 +615,7 @@ uint32_t SpellSeed::ThrowObjectFromHand(GInterfaceStatus* status, int dont_repla
 	return Object::ThrowObjectFromHand(status, dont_replant);
 }
 
-// BW1W120 00728360 BW1M119 015345a0
+// BW1W120 00728360 BW1M119 015346f0
 void SpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 {
 	Create3DObject();
@@ -622,4 +624,156 @@ void SpellSeed::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	                      LH3DMesh::GetPackedMesh(GetDetailMesh(2)));
 	SetXYZAnglesAndScale(GetXAngle(), GetYAngle(), GetZAngle(), GetScale());
 	ReplaceMeshGivenSeedType(GetSeedType(), Game3dObject, GetPlayer());
+}
+
+#include <Black/GestureSystemPacketData.h>
+#include <Black/MagicEffectInfo.h>
+#include <Black/ParticleContainer.h>
+#include <Black/PSysProcessInfo.h>
+
+// BW1W120 00729150 BW1M119 01532630
+bool32_t SpellSeed::CanCast(const MapCoords& coords, GPlayer* player) const
+{
+	if (!GetMagicInfo()->IsCastRuleOKAtPos(coords, GetPlayer()))
+	{
+		return false;
+	}
+	return GetMagicInfo()->CanCast(coords, Creator);
+}
+
+// BW1W120 00728720 BW1M119 01533e00
+uint32_t SpellSeed::ValidToApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords)
+{
+	if (!DrawnInHand)
+	{
+		return false;
+	}
+	return CanCast(coords, status->GetPlayer());
+}
+
+// BW1W120 00729460 BW1M119 01531f70
+void SpellSeed::DoPreCastThings(const GMagicInfo* info, PSysProcessInfo* process_info, SpellCastData* cast_data)
+{
+	SpellSeedFlags &= ~SPELL_SEED_FLAG_IN_SPELL_ICON_LIST;
+	ClearSpellLink();
+	GInterfaceStatus* status = GetInterfaceStatus();
+	status->UpdateSpellInfo(NULL, process_info);
+	process_info->GesturePosition = status->HandPhysics.HandPos;
+	process_info->HandVelocity = status->HandPhysics.ThrowVelocity;
+	process_info->GestureAngularVelocity = status->HandPhysics.ThrowAngularVelocity.y;
+	cast_data->Duration = info->GetTimerWhenPlayerCasting() * DurationMultiplier;
+	cast_data->Life = info->GetMagicEffectInfo()->Life * DurationMultiplier;
+	if (info->SpellSeedType == SPELL_SEED_TYPE_FIRE)
+	{
+		cast_data->Radius = 1.0f;
+	}
+}
+
+// BW1W120 00729260 BW1M119 015320d0
+void SpellSeed::DoPostCastThings(const MapCoords& coords, Spell* spell)
+{
+	TRIBE_TYPE tribe = GetTribalPowerTribe();
+	if (tribe != TRIBE_TYPE_NONE)
+	{
+		if (GetInterfaceStatus() == GGame::g_game->MyInterface()->status)
+		{
+			reinterpret_cast<PHandFX*>(GGame::g_game->MyInterface()->GetRenderHand()->HandFx)
+				->ReleaseOrCreateTribalPowerRing(tribe);
+		}
+		else
+		{
+			LHPoint position(coords.MetersX(), coords.altitude, coords.MetersZ());
+			PSysHandFX::CreateTribalPowerColumn(tribe, position, GetPlayer()->GetPlayerColour());
+		}
+		GGlobal::Global.audio->PlaySoundEffect(NULL, SPELL_SEED_TRIBAL_POWER_SAMPLE_BASE + tribe,
+		                                       SPELL_SEED_POWER_UP_PLAY_TYPE, 0, false, false,
+		                                       AUDIO_SFX_BANK_TYPE_SPELL_DIALOG);
+	}
+	if (Icon.Get() != NULL)
+	{
+		Icon->CancelCharge(GetInterfaceStatus());
+	}
+	if (spell == NULL)
+	{
+		return;
+	}
+	spell->SetInterfaceCasting(GetInterfaceStatus());
+	SelectedMagicType = spell->magic_type;
+	if (StoredSpellLife >= 0.0f)
+	{
+		spell->Life = StoredSpellLife;
+		spell->InitialLife = StoredSpellLife;
+		spell->SpellMagnitude[0] = StoredSpellMagnitude;
+	}
+	SetChantStore(0.0f);
+	GMagicInfo* magicInfo = spell->GetMagicInfo();
+	if (GetInterfaceStatus() == GGame::g_game->MyInterface()->status)
+	{
+		GGame::g_game->help_profile->Trigger(magicInfo->AsMagicCreatureSpellInfo() != NULL ? HELP_EVENT_TYPE_10
+		                                                                                   : HELP_EVENT_TYPE_9);
+	}
+	if (!IsSpellCastInHand())
+	{
+		Pos = spell->SpellCastPos;
+	}
+	if (spell->SpellSeedLink == NULL)
+	{
+		spell->SpellSeedLink = this;
+	}
+	SetSpellLink(spell);
+	GetInterfaceStatus()->GetInterface()->StartImmersion(magicInfo->ImmersionEffect, SPELL_SEED_IMMERSION_ITERATIONS);
+}
+
+// BW1W120 00729520 BW1M119 01531da0
+bool32_t SpellSeed::Cast(const MapCoords& coords, Spell** out_spell, GestureSystemPacketData* packet)
+{
+	Spell*      spell = SpellLink.Get();
+	GMagicInfo* info = SelectedMagicType != MAGIC_TYPE_NONE ? GMagicInfo::Infos[SelectedMagicType] : GetMagicInfo();
+	if (spell == NULL)
+	{
+		if (RecastAllowed != true)
+		{
+			*out_spell = NULL;
+			return false;
+		}
+	}
+	else if (IsSpellCastInHand())
+	{
+		*out_spell = spell;
+		return true;
+	}
+	SpellCastData cast_data;
+	cast_data.Radius = packet->Size;
+	cast_data.Life = 0.0f;
+	cast_data.Duration = 0.0f;
+	cast_data.Target = StoredMaxObjectsToCreate;
+	PSysProcessInfo process_info;
+	DoPreCastThings(info, &process_info, &cast_data);
+	bool32_t cast = info->Cast(coords, Creator, &cast_data, &spell, process_info);
+	if (cast)
+	{
+		DoPostCastThings(coords, spell);
+	}
+	*out_spell = spell;
+	return cast;
+}
+
+// BW1W120 00728e20 BW1M119 01532dd0
+uint32_t SpellSeed::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoords& coords,
+                                        GestureSystemPacketData* packet)
+{
+	Spell* spell = NULL;
+	if (!CanCast(coords, status->GetPlayer()) || !Cast(coords, &spell, packet))
+	{
+		return false;
+	}
+	if (spell != NULL && IsSpellKeptInHand())
+	{
+		return true;
+	}
+	if (spell != NULL)
+	{
+		GParticleContainer::CreateSpotVisual(spell->Pos, SPOT_VISUAL_SPELL_SUCCEED_CAST, 1.0f, spell);
+	}
+	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
