@@ -36,3 +36,116 @@ GSpellSeedInfo* GMagicInfo::GetSpellSeedInfo() const
 {
 	return &GSpellSeedInfo::Infos[SpellSeedType];
 }
+
+#include <Black/Game.h>
+#include <Black/Influence.h>
+#include <Black/Spell.h>
+
+// BW1W120 005fb830 BW1M119 013b56b0
+float GMagicInfo::GetChantsRequiredToCreate() const
+{
+	return GetMagicEffectInfo()->CostToCreate;
+}
+
+// BW1W120 005fb800 BW1M119 013b5790
+float GMagicInfo::GetCreateCost() const
+{
+	return GetMagicEffectInfo()->CostToCreate;
+}
+
+// BW1W120 005fb7b0 BW1M119 013b58b0
+float GMagicInfo::GetTimerWhenCreatureCasting() const
+{
+	return GetMagicEffectInfo()->TimerWhenCreatureCasting;
+}
+
+// BW1W120 005fb7e0 BW1M119 013b57f0
+bool GMagicInfo::IsCreatureCastsFromAbove() const
+{
+	return CreatureCastsFromAbove == true;
+}
+
+// BW1W120 005fb430 BW1M119 013b6190
+bool32_t GMagicInfo::CanCast(Object* object, GameThing* caster) const
+{
+	return CanCast(object->Pos, caster);
+}
+
+// BW1W120 005fb450 BW1M119 013b60c0
+Spell* GMagicInfo::AllocSpell(GameThing* caster) const
+{
+	return NEW(59) Spell(MagicType, caster);
+}
+
+// BW1W120 005fb490 BW1M119 013b5f80
+int GMagicInfo::Cast(const MapCoords& coords, GameThing* creator, SpellCastData* data, Spell** spell,
+                     const PSysProcessInfo& info) const
+{
+	if (creator == NULL)
+	{
+		creator = GGame::g_game->MyPlayer();
+	}
+	Spell* newSpell = AllocSpell(creator);
+	if (newSpell == NULL)
+	{
+		*spell = NULL;
+		return false;
+	}
+	int result = newSpell->InitWithPos(creator, coords, data, info);
+	if (result != true)
+	{
+		newSpell->ToBeDeleted(false);
+		*spell = NULL;
+		return result;
+	}
+	*spell = newSpell;
+	return result;
+}
+
+// BW1W120 005fb520 BW1M119 013b5e00
+int GMagicInfo::Cast(Object* object, GameThing* creator, SpellCastData* data, Spell** spell,
+                     const PSysProcessInfo& info) const
+{
+	if (!GetSpellSeedInfo()->AppliesToObjects)
+	{
+		return Cast(object->Pos, creator, data, spell, info);
+	}
+	if (creator == NULL)
+	{
+		creator = GGame::g_game->MyPlayer();
+	}
+	int    result = false;
+	Spell* newSpell = AllocSpell(creator);
+	if (newSpell != NULL)
+	{
+		result = newSpell->InitWithObject(creator, object, data, info);
+		if (result != true)
+		{
+			newSpell->ToBeDeleted(false);
+			newSpell = NULL;
+		}
+	}
+	*spell = newSpell;
+	return result;
+}
+
+// BW1W120 005fb5d0 BW1M119 013b5ca0
+bool32_t GMagicInfo::IsCastRuleOKAtPos(const MapCoords& coords, GPlayer* player) const
+{
+	if (!coords.InBounds())
+	{
+		return false;
+	}
+	switch (CastRule)
+	{
+	case CAST_RULE_ON_LAND:
+		return coords.IsLand();
+	case CAST_RULE_IN_INFLUENCE:
+		return Influence::CalculatePlayerInfluence(coords, player, 0, INFL_CALC_TYPE_DEFAULT, true) > 0.0f;
+	case CAST_RULE_ON_LAND_IN_INFLUENCE:
+		return coords.IsLand() &&
+		       Influence::CalculatePlayerInfluence(coords, player, 0, INFL_CALC_TYPE_DEFAULT, true) > 0.0f;
+	default:
+		return true;
+	}
+}

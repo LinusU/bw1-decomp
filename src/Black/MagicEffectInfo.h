@@ -22,7 +22,7 @@ public:
 	char             name[0x30]; /* 0x34 */
 	uint32_t         field_0x64;
 	uint32_t         field_0x68;
-	uint32_t         field_0x6c;
+	float            TimerWhenCreatureCasting;
 	uint32_t         field_0x70;
 	float            Life;
 	float            CostToCreate;
@@ -63,7 +63,7 @@ public:
 	uint32_t         LearntHelpText;
 	uint32_t         field_0x108;
 	uint32_t         field_0x10c;
-	uint32_t         field_0x110;
+	HELP_TEXT        ToolTip;
 	float            field_0x114;
 	float            field_0x118;
 #ifdef VERSION_BW1WCI

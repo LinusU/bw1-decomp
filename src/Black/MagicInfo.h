@@ -15,6 +15,7 @@ class Base;
 class GameThing;
 class GMagicCreatureSpellInfo;
 class GMagicEffectInfo;
+class GPlayer;
 class GSpellSeedInfo;
 class Object;
 class Spell;
@@ -34,9 +35,11 @@ public:
 	SPELL_SEED_TYPE       SpellSeedType;
 	GESTURE_TYPE          GestureType;
 	POWER_UP_TYPE         PowerUpType;
-	uint32_t              field_0x34;
+	CAST_RULE_TYPE        CastRule;
 	int                   HandDrawType;
-	uint32_t              field_0x3c[0x6];
+	uint32_t              field_0x3c;
+	bool32_t              CreatureCastsFromAbove;
+	uint32_t              field_0x44[0x4];
 	PARTICLE_TYPE         InHandParticleType;
 
 	// Out of line: LoadBinary at 0042d6b0, Load at 0042d670.
@@ -84,11 +87,12 @@ public:
 	// BW1W120 005fb400 BW1M119 013b6250
 	GSpellSeedInfo* GetSpellSeedInfo() const;
 	// BW1W120 005fb490 BW1M119 013b5f80
-	void Cast(const MapCoords& coords, GameThing* creator, SpellCastData* data, Spell** spell,
-	          const PSysProcessInfo& info) const;
+	int Cast(const MapCoords& coords, GameThing* creator, SpellCastData* data, Spell** spell,
+	         const PSysProcessInfo& info) const;
 	// BW1W120 005fb520 BW1M119 013b5e00
-	void Cast(Object* object, GameThing* creator, SpellCastData* data, Spell** spell,
-	          const PSysProcessInfo& info) const;
+	int Cast(Object* object, GameThing* creator, SpellCastData* data, Spell** spell, const PSysProcessInfo& info) const;
+	// BW1W120 005fb5d0 BW1M119 013b5ca0
+	bool32_t IsCastRuleOKAtPos(const MapCoords& coords, GPlayer* player) const;
 	// BW1W120 005fb680 BW1M119 013b5c30
 	GMagicEffectInfo* GetMagicEffectInfo() const;
 	// BW1W120 005fb7b0 BW1M119 013b58b0
