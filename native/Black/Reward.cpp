@@ -9,7 +9,17 @@
 #include <Black/SpellSeedGraphic.h>
 #include <Black/InterfaceStatus.h>
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+#include <Black/Audio.h>
+#include <Black/Global.h>
+#include <Black/Interface.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
+#include <chlasm/LHSample.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
@@ -316,4 +326,139 @@ void Reward::DrawAll()
 			reward->ProcessDrawing();
 		}
 	}
+}
+
+// BW1W120 006e6470 BW1M119 01142fb0
+float Reward::GetAltitutdFalling(float time)
+{
+	if (time <= 0.0f)
+	{
+		return REWARD_FALL_HEIGHT;
+	}
+	float altitude = REWARD_FALL_HEIGHT - time * REWARD_FALL_SPEED;
+	if (altitude <= 0.0f)
+	{
+		ProcessReachFloor();
+		return 0.0f;
+	}
+	return altitude;
+}
+
+// BW1W120 006e6390 BW1M119 inlined
+float Reward::GetAngleFalling(float time)
+{
+	if (time <= 0.0f)
+	{
+		return 0.0f;
+	}
+	return time * PI_F;
+}
+
+// BW1W120 006e63c0 BW1M119 01143050
+void Reward::ProcessReachFloor()
+{
+	if (Landed)
+	{
+		return;
+	}
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+	options.SampleNumber = LH_SAMPLE_G_PLANTSCAFFOLD_01;
+	options.Follow = false;
+	options.AttachedObject = NULL;
+	options.Positional = false;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+	InsertPending = true;
+	Landed = true;
+	State = REWARD_STATE_LANDED;
+	LH3DCameraChecker::Create(REWARD_LAND_SHAKE_RADIUS, LHPoint(0.0f, 0.0f, 0.0f), 1.0f, REWARD_LAND_SHAKE_TIME, false);
+}
+
+// BW1W120 006e67a0 BW1M119 011427c0
+void Reward::DrawDust()
+{
+	if (State != REWARD_STATE_LANDED || DustTimeLeft == 0)
+	{
+		return;
+	}
+	float fade = DustTimeLeft * REWARD_DUST_FADE_SCALE;
+	float size = (1.0f - fade) * REWARD_DUST_MAX_SIZE + REWARD_DUST_MIN_SIZE;
+	for (int i = 0; i < REWARD_DUST_SPRITE_COUNT; i++)
+	{
+		LH3DSprite* sprite = &DustSprites[i];
+		sprite->colour.a = (uint8_t)(fade * REWARD_COLOR_CHANNEL_MAX);
+		sprite->SetSize(size);
+		sprite->AddDrawing();
+	}
+	DustTimeLeft -= LH3DTech::g_game_time_inc;
+	if (DustTimeLeft < 0)
+	{
+		DustTimeLeft = 0;
+	}
+}
+
+// BW1W120 006e64c0 BW1M119 01142a60
+void Reward::ProcessDrawing()
+{
+	if (LastDrawnFrame == LH3DRender::g_frame)
+	{
+		return;
+	}
+	LastDrawnFrame = LH3DRender::g_frame;
+	long cycleTime = 0;
+	if (State == REWARD_STATE_OPENED)
+	{
+		LH3DAnim* anim = Game3dObject->GetCurrentAnim();
+		cycleTime = Game3dObject->GetCurrentCycleTime() + LH3DTech::g_game_time_inc;
+		if (anim->Flags & LH3D_ANIM_FLAG_CYCLIC)
+		{
+			cycleTime = cycleTime % anim->Duration;
+		}
+		else if (anim->Duration - 1 < cycleTime)
+		{
+			cycleTime = anim->Duration - 1;
+		}
+	}
+	Game3dObject->SetCurrentCycleTime(cycleTime);
+	LH3DIsland::GetColorAndSpecularWithFog(&Game3dObject->matrix.GetPos(), &Game3dObject->color,
+	                                       &Game3dObject->specular);
+	int fadeAlpha = (OpenTimeLeft - REWARD_FADE_TURNS) * REWARD_COLOR_CHANNEL_MAX / REWARD_FADE_RANGE;
+	if (fadeAlpha < 0)
+	{
+		fadeAlpha = 0;
+	}
+	if (fadeAlpha > REWARD_COLOR_CHANNEL_MAX)
+	{
+		fadeAlpha = REWARD_COLOR_CHANNEL_MAX;
+	}
+	LH3DColor* objectColor = (LH3DColor*)&Game3dObject->color;
+	objectColor->a = (uint8_t)(objectColor->a * fadeAlpha);
+	if (State == REWARD_STATE_FALLING)
+	{
+		Pos.SetAltitude(GetAltitutdFalling(FallTime));
+		SetYAngle(GetAngleFalling(FallTime));
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
+		Game3dObject->LH3DObject::SetPosition(point, GetYAngle(), GetScale());
+	}
+	FallTime += LH3DTech::g_game_time_inc * REWARD_FALL_TIME_SCALE;
+	if (Active)
+	{
+		float glow = Game3dObject->GetCurrentCycleTime() * REWARD_GLOW_SPEED / Game3dObject->GetCurrentAnim()->Duration;
+		LH3DColor glowColor((uint8_t)(int)(glow * REWARD_GLOW_RED), (uint8_t)(int)(glow * REWARD_GLOW_GREEN),
+		                    (uint8_t)(int)(glow * REWARD_GLOW_BLUE));
+		Game3dObject->specular = *(uint32_t*)&glowColor;
+		if (SeedGraphic != NULL)
+		{
+			SeedGraphic->DrawSpellGraphic(this, false, true, objectColor->a);
+		}
+	}
+	LH3DIsland::GetColorAndSpecularWithFog(&Game3dObject->matrix.GetPos(), &Game3dObject->color,
+	                                       &Game3dObject->specular);
+	Game3dObject->AddForDrawing(this);
+	if (LH3DObject::g_b_last_on_screen && LH3DObject::g_last_selected_box)
+	{
+		GGame::g_game->MyInterface()->SendObjectDrawCollision(this, 0.0f, NULL);
+	}
+	DrawDust();
 }

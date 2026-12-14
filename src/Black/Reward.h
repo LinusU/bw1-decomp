@@ -33,6 +33,21 @@ class Object;
 #define REWARD_GLOW_PRIMITIVE    7
 #define REWARD_CLOSED_DUST_TIME  2500
 #define REWARD_WEIGHT            789.0f
+#define REWARD_FALL_HEIGHT       150.0f
+#define REWARD_FALL_SPEED        50.0f
+#define REWARD_FALL_TIME_SCALE   0.001f
+#define REWARD_FADE_TURNS        10
+#define REWARD_FADE_RANGE        20
+#define REWARD_DUST_FADE_SCALE   0.0004f
+#define REWARD_DUST_MAX_SIZE     1.8f
+#define REWARD_DUST_MIN_SIZE     0.7f
+#define REWARD_GLOW_SPEED        0.3f
+#define REWARD_GLOW_RED          32.0f
+#define REWARD_GLOW_GREEN        61.0f
+#define REWARD_GLOW_BLUE         232.0f
+#define REWARD_LAND_SHAKE_RADIUS 200.0f
+#define REWARD_LAND_SHAKE_TIME   400
+#define REWARD_COLOR_CHANNEL_MAX 255
 
 enum REWARD_STATE
 {
@@ -128,6 +143,14 @@ public:
 	void Swap3DObject();
 	// BW1W120 006e64c0 BW1M119 01142a60
 	void ProcessDrawing();
+	// BW1W120 006e67a0 BW1M119 011427c0
+	void DrawDust();
+	// BW1W120 006e6470 BW1M119 01142fb0
+	float GetAltitutdFalling(float time);
+	// BW1W120 006e6390 BW1M119 inlined
+	float GetAngleFalling(float time);
+	// BW1W120 006e63c0 BW1M119 01143050
+	void ProcessReachFloor();
 	// BW1W120 inlined BW1M119 014f8190
 	const GRewardInfo* GetInfo() { return (const GRewardInfo*)info; }
 	// BW1W120 006e58c0 BW1M119 01144650
