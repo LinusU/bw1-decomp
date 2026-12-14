@@ -357,6 +357,19 @@ void PSysGlobal::UpdateTimer()
 	}
 }
 
+// BW1W120 0068f710 BW1M119 inlined
+float PSysGlobal::GetTimerFraction()
+{
+	return TimerFraction;
+}
+
+// BW1W120 0068f720 BW1M119 inlined
+float PSysGlobal::GetSecondsSinceTimerFraction(float fraction)
+{
+	float elapsed = TimerFraction <= fraction ? TimerFraction + 1.0f : TimerFraction;
+	return (elapsed - fraction) * PSYS_TIMER_SECONDS_PER_TICK;
+}
+
 // BW1W120 0068f590 BW1M119 01091210
 void PSysGlobal::GameLoopStart()
 {

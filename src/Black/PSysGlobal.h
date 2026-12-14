@@ -108,6 +108,10 @@ public:
 	static void ResetTimer();
 	// BW1W120 0068f680 BW1M119 inlined
 	static void UpdateTimer();
+	// BW1W120 0068f710 BW1M119 inlined
+	static float GetTimerFraction();
+	// BW1W120 0068f720 BW1M119 inlined
+	static float GetSecondsSinceTimerFraction(float fraction);
 	// BW1W120 0069b720 BW1M119 inlined
 	static void ClearBeliefSprites();
 	// BW1W120 006811d0 BW1M119 inlined
