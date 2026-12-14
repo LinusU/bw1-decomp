@@ -196,7 +196,7 @@ public:
 	// BW1W120 0055ce20 BW1M119 013b9cc0
 	virtual void SetUpDestroyedReaction() {}
 	// BW1W120 0055ce30 BW1M119 013b9d00
-	virtual uint32_t GetCreatureCastOn() { return 0; }
+	virtual Creature* GetCreatureCastOn() { return NULL; }
 	// BW1W120 00720710 BW1M119 0151fb80
 	virtual uint32_t Process();
 	// BW1W120 00720f40 BW1M119 0151eb40
