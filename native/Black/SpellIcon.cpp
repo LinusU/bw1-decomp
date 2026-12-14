@@ -5,9 +5,12 @@
 // BW1W120 00d9d3e8
 GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
+#include <math.h> /* For cos, sin */
+
 #include <Black/Audio.h>
 #include <Black/Game.h>
 #include <Black/Game3DObject.h>
+#include <Black/GameInfo.h>
 #include <Black/GameOSFile.h>
 #include <Black/GJUtils.h>
 #include <Black/Global.h>
@@ -25,6 +28,7 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #include <Black/WorshipSite.h>
 #include <Black/WorshipSpellIcon.h>
 
+#include <Black/PSysGlobal.h>
 #include <Black/PSysInterface.h>
 #include <Black/PSysProcessInfo.h>
 
@@ -34,7 +38,12 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #include <Lionhead/LH3DLib/development/LH3DMeshVertices.h> /* For LH3DMesh::GetVerticesCount */
 #include <Lionhead/LH3DLib/development/LH3DPrimitive.h>
 #include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h> /* For TWO_PI */
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <Lionhead/LH3DLib/development/LH3DZSorter.h>
+#include <Lionhead/LH3DLib/development/LHMatrix.h>
+#include <chlasm/AllMeshes.h> /* For MSH_S_PULSE_OUT */
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <chlasm/LHSample.h>
@@ -49,6 +58,27 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #define SPELL_ICON_CLICK_SAMPLE           LH_SAMPLE_G_CLICKONSPELL_01
 #define SPELL_ICON_CLICK_PITCH_LAST_INDEX 5
 #define SPELL_ICON_CLICK_PITCH_COUNT      7
+
+#define SPELL_ICON_CHARGE_RING_POINTS          10
+#define SPELL_ICON_CHARGE_RING_RADIUS          1.0f
+#define SPELL_ICON_CHARGE_RING_WAVE_HEIGHT     6.0f
+#define SPELL_ICON_CHARGE_RING_SCALE           1.5f
+#define SPELL_ICON_CHARGE_MIN_POWER            0.2f
+#define SPELL_ICON_READY_GLOW_CYCLES           2.0f
+#define SPELL_ICON_READY_GLOW_MIN              0.1f
+#define SPELL_ICON_READY_GLOW_MAX              0.6f
+#define SPELL_ICON_GLOW_FULL_BRIGHTNESS        255.0f
+#define SPELL_ICON_CHARGE_GLOW_RAMP_SECONDS    1.5f
+#define SPELL_ICON_CHARGE_GLOW_WOBBLE_RATE     8.0f
+#define SPELL_ICON_CHARGE_GLOW_RAMP_BRIGHTNESS 205.0f
+#define SPELL_ICON_CHARGE_GLOW_BASE_BRIGHTNESS 50
+#define SPELL_ICON_PULSE_START_FRACTION        0.1f
+#define SPELL_ICON_PULSE_SECONDS               1.0f
+#define SPELL_ICON_PULSE_START_SCALE           3.0f
+#define SPELL_ICON_PULSE_LIFT                  0.1f
+#define SPELL_ICON_PULSE_ALPHA_SHIFT           24
+#define SPELL_ICON_COLOUR_MASK                 0xffffff
+#define SPELL_ICON_MILLISECONDS_TO_SECONDS     0.001f
 
 // BW1W120 00d9d3d0
 SpellSeedGraphic* SpellSeedGraphic::First;
@@ -726,4 +756,174 @@ int SpellIcon::MoveMapObject(const MapCoords& coords)
 MESH_LIST GSpellIconInfo::GetMesh() const
 {
 	return (MESH_LIST)field_0x120;
+}
+
+// BW1W120 00726690 BW1M119 0152bae0
+SpellIcon::TChargingData::TChargingData()
+{
+	PulseObject = NULL;
+	SheetInitialised = false;
+	field_0x74 = 0;
+	field_0x70 = -1;
+}
+
+// BW1W120 007266b0 BW1M119 0152ba10
+SpellIcon::TChargingData::~TChargingData()
+{
+	if (PulseObject != NULL)
+	{
+		PulseObject->Release();
+	}
+	if (SheetInitialised)
+	{
+		Sheet.Close();
+	}
+}
+
+// BW1W120 00726080 BW1M119 0152ccb0
+SpellIcon::~SpellIcon() {}
+
+// BW1W120 007266e0 BW1M119 0152b890
+void SpellIcon::TChargingData::Init(SpellIcon* icon)
+{
+	PulseObject = LH3DObject::Create(LH3DObject::STATIC);
+	if (PulseObject != NULL)
+	{
+		MaterialProperties props = {true, false, true, true, true};
+		PulseObject->SetMesh(LH3DMesh::GetPackedMesh(MSH_S_PULSE_OUT), NULL, NULL);
+		GJUtils::SetMaterialProperties(PulseObject->GetMesh(), props);
+		PulseObject->SetDynamicLighting(false);
+		PulseObject->SetCastDynamicShadow(false);
+		PulseObject->SetShadowOnTexture(false);
+	}
+	field_0x70 = -1;
+	field_0x74 = 0;
+}
+
+// BW1W120 007267a0 BW1M119 0152b170
+void SpellIcon::TChargingData::Draw(SpellIcon* icon)
+{
+	unsigned long     colour = icon->GetPlayer()->GetPlayerColour();
+	WorshipSpellIcon* worship = icon->GetWorshipSpellIcon();
+	if (worship == NULL)
+	{
+		return;
+	}
+	if (PulseObject == NULL)
+	{
+		Init(icon);
+		if (PulseObject == NULL)
+		{
+			return;
+		}
+	}
+
+	float power = 0.0f;
+	bool  ready = false;
+	if (worship->GetHeldSpellSeed() != NULL)
+	{
+		power = 1.0f;
+		ready = true;
+	}
+	else if (worship->GetChantStore() != 0.0f)
+	{
+		power = worship->GetPower();
+		if (worship->GetChantNeededForSpellSeed() <= 0.0f)
+		{
+			ready = true;
+		}
+	}
+	bool charging = worship->IsCharging(NULL);
+	if (charging)
+	{
+		power = (SPELL_ICON_CHARGE_MIN_POWER + power) / (SPELL_ICON_CHARGE_MIN_POWER + 1.0f);
+	}
+
+	icon->SpecularColor = 0;
+	if (ready)
+	{
+		float wave = (sin(PSysGlobal::GetTimerFraction() * SPELL_ICON_READY_GLOW_CYCLES * TWO_PI) + 1.0f) * 0.5f;
+		float brightness =
+			(SPELL_ICON_READY_GLOW_MIN + (SPELL_ICON_READY_GLOW_MAX - SPELL_ICON_READY_GLOW_MIN) * wave) *
+			SPELL_ICON_GLOW_FULL_BRIGHTNESS;
+		int scale = (int)brightness & 0xff;
+		icon->SpecularColor = LH3D_SCALE_COLOR(colour, scale);
+	}
+	else if (charging)
+	{
+		float seconds =
+			((float)(GGame::g_game->data.GameTurn - worship->GetTurnChargingStarted()) + GGame::g_game->TurnFraction) *
+			GGameInfo::Info.MillisecondsPerGameTurn * SPELL_ICON_MILLISECONDS_TO_SECONDS;
+		int scale = SPELL_ICON_CHARGE_GLOW_BASE_BRIGHTNESS;
+		if (seconds < SPELL_ICON_CHARGE_GLOW_RAMP_SECONDS)
+		{
+			float ramp = (1.0f - cos(SPELL_ICON_CHARGE_GLOW_WOBBLE_RATE * seconds)) * 0.5f *
+			             (1.0f - seconds / SPELL_ICON_CHARGE_GLOW_RAMP_SECONDS);
+			ramp = max(0.0f, min(ramp, 1.0f));
+			scale =
+				((int)(ramp * SPELL_ICON_CHARGE_GLOW_RAMP_BRIGHTNESS) + SPELL_ICON_CHARGE_GLOW_BASE_BRIGHTNESS) & 0xff;
+		}
+		icon->SpecularColor = LH3D_SCALE_COLOR(colour, scale);
+	}
+
+	if (!SheetInitialised)
+	{
+		SheetInitialised = true;
+		Sheet.Init(SPELL_ICON_CHARGE_RING_POINTS);
+		for (int i = 0; i < SPELL_ICON_CHARGE_RING_POINTS; i++)
+		{
+			float   angle = (float)i * TWO_PI * (1.0f / (SPELL_ICON_CHARGE_RING_POINTS - 1));
+			LHPoint point(cos(angle) * SPELL_ICON_CHARGE_RING_RADIUS, 0.0f, sin(angle) * SPELL_ICON_CHARGE_RING_RADIUS);
+			Sheet.Points[i] = icon->Game3dObject->matrix * point;
+		}
+		Sheet.WaveHeight = SPELL_ICON_CHARGE_RING_WAVE_HEIGHT;
+		Sheet.SetScaleFac(SPELL_ICON_CHARGE_RING_SCALE);
+	}
+
+	Sheet.Colour = colour & SPELL_ICON_COLOUR_MASK;
+	Sheet.PulseLevel = power;
+	Sheet.Update((float)LH3DTech::g_game_time_inc * SPELL_ICON_MILLISECONDS_TO_SECONDS);
+	Sheet.Material = GlobalTextures::GetLightSheetMaterial();
+	if (LH3DRender::g_started_frame)
+	{
+		LH3DRender::g_zsorter->NewZObject(&Sheet, (LH3DZSorter::DrawCallback)&LightSheet::Draw,
+		                                  LH3DTech::GetValueForZSorter(Sheet.Centre), 0);
+	}
+
+	if (!charging)
+	{
+		return;
+	}
+	float elapsed =
+		PSysGlobal::GetSecondsSinceTimerFraction(SPELL_ICON_PULSE_START_FRACTION) / SPELL_ICON_PULSE_SECONDS;
+	if (elapsed < 0.0f || elapsed > 1.0f)
+	{
+		return;
+	}
+	float fade = 1.0f - elapsed;
+	float scale = fade * SPELL_ICON_PULSE_START_SCALE;
+	float lift = icon->Game3dObject->GetMesh()->BoundingBox.size.y * 2.0f * SPELL_ICON_PULSE_LIFT;
+	PulseObject->matrix = icon->Game3dObject->matrix;
+	LHMatrix& matrix = PulseObject->matrix;
+	matrix._41 += matrix._21 * lift;
+	matrix._42 += matrix._22 * lift;
+	matrix._43 += matrix._23 * lift;
+	matrix._11 *= scale;
+	matrix._12 *= scale;
+	matrix._13 *= scale;
+	matrix._21 *= scale;
+	matrix._22 *= scale;
+	matrix._23 *= scale;
+	matrix._31 *= scale;
+	matrix._32 *= scale;
+	matrix._33 *= scale;
+	PulseObject->color = colour & SPELL_ICON_COLOUR_MASK;
+	PulseObject->color |= ((long)(SPELL_ICON_GLOW_FULL_BRIGHTNESS * elapsed) & 0xff) << SPELL_ICON_PULSE_ALPHA_SHIFT;
+	PulseObject->AddDrawing();
+}
+
+// BW1W120 00726d20 BW1M119 0152b110
+void SpellIcon::DrawMagicSystem()
+{
+	ChargingData.Draw(this);
 }

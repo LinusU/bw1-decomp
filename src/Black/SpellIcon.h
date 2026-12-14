@@ -26,6 +26,7 @@ class GSpellSeedInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
+class LH3DObject;
 class Object;
 class SpellSeedGraphic;
 class WorshipSite;
@@ -36,16 +37,25 @@ class SpellIcon : public MultiMapFixed
 public:
 	struct TChargingData
 	{
-		uint8_t    field_0x0;
-		LightSheet light_sheet;
-		uint32_t   field_0x6c;
-		int        field_0x70;
-		uint32_t   field_0x74;
+		bool        SheetInitialised; /* 0x0 */
+		LightSheet  Sheet;            /* 0x4 */
+		LH3DObject* PulseObject;      /* 0x6c */
+		int         field_0x70;
+		uint32_t    field_0x74;
 
 		// Constructors
 
 		// BW1W120 00726690 BW1M119 0152bae0
 		TChargingData();
+		// BW1W120 007266b0 BW1M119 0152ba10
+		~TChargingData();
+
+		// Non-virtual methods
+
+		// BW1W120 007266e0 BW1M119 0152b890
+		void Init(SpellIcon* icon);
+		// BW1W120 007267a0 BW1M119 0152b170
+		void Draw(SpellIcon* icon);
 	};
 
 	LHFastPointer<SpellSeedGraphic> graphic;
