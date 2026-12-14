@@ -25,15 +25,22 @@ struct SpellCastData;
 class GMagicInfo : public GBaseInfo
 {
 public:
-	MAGIC_TYPE      MagicType;
-	uint8_t         field_0x14[0x14];
-	SPELL_SEED_TYPE SpellSeedType;
-	GESTURE_TYPE    GestureType;
-	POWER_UP_TYPE   PowerUpType;
-	uint8_t         field_0x34[0x24];
+	MAGIC_TYPE            MagicType;
+	IMMERSION_EFFECT_TYPE ImmersionEffect;
+	bool32_t              ImmersionEnabled;
+	uint32_t              field_0x1c;
+	PARTICLE_TYPE         ParticleType;
+	uint32_t              field_0x24;
+	SPELL_SEED_TYPE       SpellSeedType;
+	GESTURE_TYPE          GestureType;
+	POWER_UP_TYPE         PowerUpType;
+	uint32_t              field_0x34;
+	int                   HandDrawType;
+	uint32_t              field_0x3c[0x6];
+	PARTICLE_TYPE         InHandParticleType;
 
 	// Out of line: LoadBinary at 0042d6b0, Load at 0042d670.
-	INFO_DATA_BLOCK(MagicType, field_0x34)
+	INFO_DATA_BLOCK(MagicType, InHandParticleType)
 	INFO_ROOT_LOADERS(37, "MagicInfo.h")
 
 	// Override methods
