@@ -17,16 +17,19 @@ class GameThingWithPos;
 class GMagicInfo;
 struct MapCoords;
 class Object;
+class PSysInterface;
+class Town;
+class GAbodeInfo;
 
 class SpellDispenser : public Abode
 {
 public:
-	uint32_t   field_0xc4;
-	uint32_t   ProduceEvery;
-	GameThing* field_0xcc;
-	uint32_t   Active;
-	MAGIC_TYPE DispensedMagicType;
-	uint8_t    field_0xd8[0x4];
+	uint32_t        ProduceCounter;
+	uint32_t        ProduceEvery;
+	GameThing*      OneOffSeed;
+	uint32_t        Active;
+	MAGIC_TYPE      DispensedMagicType;
+	PSysInterface*  ParticleSystem;
 
 	// Override methods
 
@@ -59,6 +62,9 @@ public:
 
 	// BW1W120 00722660 BW1M119 01523570
 	SpellDispenser();
+	// BW1W120 00722730 BW1M119 01523450
+	SpellDispenser(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale, float food,
+	               int wood);
 
 	// Static methods
 
@@ -79,6 +85,8 @@ public:
 	}
 	// BW1W120 00722b20 BW1M119 01522ce0
 	GMagicInfo* GetMagicInfoProduced();
+	// BW1W120 00722b80 BW1M119 01522c40
+	void CreateOneOffSpellSeed();
 };
 
 #endif /* BW1_DECOMP_SPELL_DISPENSER_INCLUDED_H */

@@ -26,8 +26,8 @@ bool32_t SpellDispenser::Load(GameOSFile& file)
 {
 	if (Abode::Load(file))
 	{
-		file.ReadPtr((GameThing**)&field_0xcc);
-		file.ReadIt(field_0xc4);
+		file.ReadPtr((GameThing**)&OneOffSeed);
+		file.ReadIt(ProduceCounter);
 		file.ReadIt(ProduceEvery);
 		file.ReadIt(Active);
 		file.ReadIt(DispensedMagicType);
@@ -40,8 +40,8 @@ bool32_t SpellDispenser::Save(GameOSFile& file)
 {
 	if (Abode::Save(file))
 	{
-		file.WritePtr(field_0xcc);
-		file.WriteIt(field_0xc4);
+		file.WritePtr(OneOffSeed);
+		file.WriteIt(ProduceCounter);
 		file.WriteIt(ProduceEvery);
 		file.WriteIt(Active);
 		file.WriteIt(DispensedMagicType);
