@@ -731,7 +731,7 @@ bool32_t SpellSeed::Cast(const MapCoords& coords, Spell** out_spell, GestureSyst
 	GMagicInfo* info = SelectedMagicType != MAGIC_TYPE_NONE ? GMagicInfo::Infos[SelectedMagicType] : GetMagicInfo();
 	if (spell == NULL)
 	{
-		if (RecastAllowed != true)
+		if (RecastAllowed == true)
 		{
 			*out_spell = NULL;
 			return false;
