@@ -601,6 +601,23 @@ void ParticleMeshCreator::PreLoadData()
 	}
 }
 
+// BW1W120 006a8cb0 BW1M119 01448160
+void ParticleMeshCreatorAnimTextured::PreLoadData()
+{
+	if (MeshEnum != MSH_INVALID)
+	{
+		Mesh = LH3DMesh::GetPackedMesh(MeshEnum);
+		if (MeshChangeMaterialProps)
+		{
+			GJUtils::SetMaterialProperties(Mesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+		}
+	}
+	else
+	{
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+	}
+}
+
 // BW1W120 006a8aa0 BW1M119 01448890
 LH3DObject* ParticleMeshCreator::CreateLH3DObject()
 {
