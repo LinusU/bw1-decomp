@@ -18,7 +18,9 @@ class Base;
 class EffectValues;
 class GInterfaceStatus;
 class GMagicInfo;
+class GPlayer;
 class GSpellSeedInfo;
+class Game3DObject;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
@@ -162,6 +164,8 @@ public:
 
 	// Static methods
 
+	// BW1W120 00728450 BW1M119 015344f0
+	static void ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* object, GPlayer* player);
 	// BW1W120 007282a0 BW1M119 01534a60
 	static SpellSeed* Create(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status,
 	                         POWER_UP_TYPE power_up, float power);
