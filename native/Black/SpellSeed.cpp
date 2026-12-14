@@ -270,7 +270,7 @@ bool SpellSeed::IsDrawAtGraspPos()
 	return GetSpellSeedInfo()->DrawAtGraspPos == true;
 }
 
-// BW1W120 00729820 BW1M119 01531ae0
+// BW1W120 00729820 BW1M119 01531ac0
 bool SpellSeed::IsSpellCastInHand() const
 {
 	return GetSpellSeedInfo()->HandEffect == 0;
@@ -282,13 +282,13 @@ bool SpellSeed::IsSpellKeptInHand() const
 	return GetSpellSeedInfo()->KeptInHand;
 }
 
-// BW1W120 007281f0 BW1M119 01534b00
+// BW1W120 007281f0 BW1M119 01534d10
 bool32_t SpellSeed::IsThisSeedDeletedOnceCast()
 {
 	return GetSpellSeedInfo()->DeletedOnceCast;
 }
 
-// BW1W120 00729a50 BW1M119 015314c0
+// BW1W120 00729a50 BW1M119 inlined
 float SpellSeed::SetChantStore(float amount)
 {
 	ChantStore = amount;
@@ -296,19 +296,19 @@ float SpellSeed::SetChantStore(float amount)
 	return amount;
 }
 
-// BW1W120 00729a30 BW1M119 01531500
+// BW1W120 00729a30 BW1M119 015314e0
 float SpellSeed::AddToChantStore(float amount)
 {
 	return SetChantStore(ChantStore + amount);
 }
 
-// BW1W120 00729ac0 BW1M119 01531340
+// BW1W120 00729890 BW1M119 015318e0
 float SpellSeed::GetChantRequiredForSpellSeed(POWER_UP_TYPE power_up)
 {
 	return GetSpellSeedInfo()->GetMagicInfoFromPULevel(power_up)->GetChantsRequiredToCreate();
 }
 
-// BW1W120 00729ae0 BW1M119 015312f0
+// BW1W120 00729860 BW1M119 01531970
 float SpellSeed::GetChantNeededForSpellSeed(POWER_UP_TYPE power_up)
 {
 	return GetChantRequiredForSpellSeed(power_up) - ChantStore;
@@ -359,32 +359,32 @@ float SpellSeed::GetHoldRadius()
 	return GetScale() * GetSpellSeedInfo()->HoldRadiusMultiplier;
 }
 
-// BW1W120 00728660 BW1M119 01534170
+// BW1W120 00728660 BW1M119 01534150
 float SpellSeed::GetHoldLoweringMultiplier()
 {
 	return GetSpellSeedInfo()->HoldLoweringMultiplier;
 }
 
-// BW1W120 007286a0 BW1M119 01534030
+// BW1W120 00728670 BW1M119 015340f0
 float SpellSeed::GetHoldYRotate()
 {
 	return GetSpellSeedInfo()->HoldYRotate;
 }
 
-// BW1W120 007286c0 BW1M119 01533fe0
+// BW1W120 00729850 BW1M119 01531a10
 MESH_LIST SpellSeed::GetMesh() const
 {
 	return GetSpellSeedInfo()->Mesh;
 }
 
-// BW1W120 0072a2d0 BW1M119 01531010
+// BW1W120 0072a2d0 BW1M119 015304c0
 IMMERSION_EFFECT_TYPE SpellSeed::GetInHandImmersionTexture()
 {
 	return GetMagicInfo()->MagicType == MAGIC_TYPE_FIREBALL ? IMMERSION_EFFECT_TYPE_BURNING
 	                                                        : IMMERSION_EFFECT_TYPE_NONE;
 }
 
-// BW1W120 00729b60 BW1M119 01531290
+// BW1W120 00729900 BW1M119 015317a0
 void SpellSeed::SetWaitBeforeActive(bool wait)
 {
 	if (wait)
@@ -398,7 +398,7 @@ void SpellSeed::SetWaitBeforeActive(bool wait)
 	}
 }
 
-// BW1W120 00729b30 BW1M119 01531380
+// BW1W120 00729b30 BW1M119 01530fd0
 void SpellSeed::SetPowerUp(POWER_UP_TYPE power_up)
 {
 	bool decreased = power_up < PowerUp;
