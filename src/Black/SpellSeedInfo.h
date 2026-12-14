@@ -82,6 +82,8 @@ public:
 	}
 	// BW1W120 0072afc0 BW1M119 01536110
 	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
+	// BW1W120 0072afe0 BW1M119 01536070
+	GMagicInfo* GetMagicInfoFromPULevel(POWER_UP_TYPE power_type) const;
 	// BW1W120 0072b060 BW1M119 inlined
 	bool SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
 	// BW1W120 0072b010 BW1M119 01535fa0

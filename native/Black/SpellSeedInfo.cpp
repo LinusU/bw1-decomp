@@ -57,6 +57,17 @@ MAGIC_TYPE GSpellSeedInfo::GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) con
 	return MagicTypes[power_type + 1];
 }
 
+// BW1W120 0072afe0 BW1M119 01536070
+GMagicInfo* GSpellSeedInfo::GetMagicInfoFromPULevel(POWER_UP_TYPE power_type) const
+{
+	MAGIC_TYPE type = GetMagicTypeFromPULevel(power_type);
+	if (type == MAGIC_TYPE_NONE)
+	{
+		type = MagicTypes[0];
+	}
+	return GMagicInfo::Infos[type];
+}
+
 // BW1W120 0072b010 BW1M119 01535fa0
 GESTURE_TYPE GSpellSeedInfo::GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up) const
 {
