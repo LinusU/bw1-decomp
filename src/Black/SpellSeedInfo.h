@@ -39,7 +39,8 @@ public:
 	bool32_t      DrawAtGraspPos;
 	float         MapHeightOffset;       /* 0x160 */
 	float         LandscapeHeightOffset; /* 0x164 */
-	uint8_t       field_0x168[0xc];
+	bool32_t      DeletedOnceCast;
+	uint8_t       field_0x16c[0x8];
 	PARTICLE_TYPE ParticleType; /* 0x174 */
 	bool32_t      DrawsMesh;    /* 0x178 */
 	bool32_t      Enabled;      /* 0x17c */
