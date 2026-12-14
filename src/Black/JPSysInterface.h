@@ -83,6 +83,8 @@ public:
 	static PSysFileData* GetOrCreatePSysFileData(PARTICLE_TYPE type);
 	// BW1W120 0068ea00 BW1M119 0109fc40
 	static void InitFileNames();
+	// BW1W120 0068f240 BW1M119 01418ef0
+	static void LoadFileData(PARTICLE_TYPE type);
 };
 
 #endif /* BW1_DECOMP_JP_SYS_INTERFACE_INCLUDED_H */

@@ -236,8 +236,8 @@ PSysInterface* PSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, 
 	return GJPSysInterface::Create(spell, particle_type, position, velocity, strength, game_type);
 }
 
-// BW1W120 0068f240 BW1M119 0109fc20
-static void LoadFileData(PARTICLE_TYPE type)
+// BW1W120 0068f240 BW1M119 01418ef0
+void GJPSysInterface::LoadFileData(PARTICLE_TYPE type)
 {
 	if (type == PARTICLE_TYPE_NONE)
 		return;
@@ -330,7 +330,7 @@ void PSysGlobal::LoadNextFileData()
 {
 	if (PreloadIndex != PSYS_PRELOAD_COUNT && GGame::g_game->GetGameTurn() % PSYS_PRELOAD_INTERVAL == 0)
 	{
-		LoadFileData(PreloadTypes[PreloadIndex]);
+		GJPSysInterface::LoadFileData(PreloadTypes[PreloadIndex]);
 		PreloadIndex++;
 	}
 }
