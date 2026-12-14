@@ -3782,8 +3782,8 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint field_0x20;
-		uint8_t field_0x2c;
+		LHPoint Position;
+		uint8_t Alpha;
 
 		// BW1W120 0055f4f0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}

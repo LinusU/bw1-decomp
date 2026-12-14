@@ -385,8 +385,8 @@ bool32_t UR_BeliefSprite::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x2c);
+		SaveIt(file, Position);
+		SaveIt(file, Alpha);
 		return true;
 	}
 	return false;

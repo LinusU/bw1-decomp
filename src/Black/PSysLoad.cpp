@@ -386,8 +386,8 @@ bool32_t UR_BeliefSprite::AtomData::Load(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Load(file))
 	{
-		LoadIt(file, field_0x20);
-		LoadIt(file, field_0x2c);
+		LoadIt(file, Position);
+		LoadIt(file, Alpha);
 		return true;
 	}
 	return false;
