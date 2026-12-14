@@ -81,7 +81,9 @@ public:
 	uint32_t        field_0x30;
 	uint32_t        field_0x34;
 	float           Life;
-	uint32_t        field_0x3c[0x3];
+	uint32_t        field_0x3c;
+	bool32_t        ClosedDown;
+	bool32_t        CastByLocalInterface;
 	bool32_t        CreatureCasting;
 	uint32_t        field_0x4c;
 	float           TimeRemaining;
@@ -108,7 +110,7 @@ public:
 	SpellSeed*        SpellSeedLink;
 	PSysInterface*    ParticleSystem;
 	MAGIC_TYPE        magic_type;
-	float             field_0xb8[0x2];
+	float             SpellMagnitude[0x2];
 	MapCoords         field_0xc0;
 	MapCoords         SpellCastPos;
 	uint32_t          field_0xd8[0x3];

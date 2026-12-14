@@ -425,7 +425,7 @@ void PSysManager::SetState(const unsigned long& state)
 	if (state == PSYS_MANAGER_STATE_CLOSE_DOWN && !IsInState(state))
 	{
 		CloseDownAge = Age;
-		if (OwnerSpell != NULL && static_cast<Spell*>(OwnerSpell)->field_0x3c[1] == 0)
+		if (OwnerSpell != NULL && static_cast<Spell*>(OwnerSpell)->ClosedDown == 0)
 		{
 			static_cast<Spell*>(OwnerSpell)->CloseDown();
 		}
