@@ -18,6 +18,7 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/GestureSystem.h>
 #include <Black/LeashStatus.h>
+#include <Black/PSysProcessInfo.h>
 #include <Black/PhysicsObject.h>
 #include <Black/Reaction.h>
 #include <Black/SoundGuidance.h>
@@ -121,6 +122,9 @@ GPlayer* GInterfaceStatus::GetPlayer()
 {
 	return GGame::g_game->GetPlayer(player_number);
 }
+
+// Metres covered by one unit of a map coordinate.
+static const float STATUS_METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
 
 // The hand is considered still while it has moved less than this far in total.
 static const float HAND_STILL_DISTANCE = 1.0f;
@@ -545,4 +549,16 @@ void GInterfaceStatus::SetLastSpellGained(SPELL_SEED_TYPE type)
 {
 	LastSpellGained = type;
 	LastSpellGainedTurn = GGame::g_game->data.RealGameTurn;
+}
+
+// BW1W120 005dc8f0 BW1M119 01375780
+void GInterfaceStatus::UpdateSpellInfo(Spell* spell, PSysProcessInfo* info)
+{
+	info->GesturePosition = ReportedHandPos;
+	info->InterfacePosition =
+		LHPoint((float)Pos.x * STATUS_METRES_PER_MAP_UNIT, LH3DIsland::GetAltitude(Pos) + Pos.altitude,
+		        (float)Pos.z * STATUS_METRES_PER_MAP_UNIT);
+	info->CameraForwardUnitVector = CameraFoc - CameraPos;
+	info->CameraForwardUnitVector.Normalise();
+	info->HandVelocity = HandVelocity;
 }
