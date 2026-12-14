@@ -136,3 +136,88 @@ void SpellWithObjects::CloseDown()
 		}
 	}
 }
+
+#include <Black/HandStateGrain.h>
+#include <Black/InterfaceStatus.h>
+#include <Black/MagicInfo.h>
+#include <Black/Interface.h>
+#include <Black/PSysInterface.h>
+
+// BW1W120 007201d0 BW1M119 01520760
+GMagicInfo* Spell::GetMagicInfo() const
+{
+	return GMagicInfo::Infos[magic_type];
+}
+
+// BW1W120 null BW1M119 015205f0
+void Spell::SetInterfaceCasting(GInterfaceStatus* status)
+{
+	InterfaceStatus = status;
+	CastByLocalInterface = status->GetInterface() == GGame::g_game->MyInterface();
+}
+
+// BW1W120 007218e0 BW1M119 0151d760
+GInterfaceStatus* Spell::GetInterfaceStatus()
+{
+	return static_cast<GInterfaceStatus*>(InterfaceStatus);
+}
+
+// BW1W120 007201e0 BW1M119 01520710
+bool32_t Spell::NetUnsafeIsMyInterfaceCasting()
+{
+	return CastByLocalInterface;
+}
+
+// BW1W120 00720230 BW1M119 01520570
+bool32_t Spell::IsHumanPlayerCasting()
+{
+	return HumanPlayerCasting;
+}
+
+// BW1W120 00720270 BW1M119 01520470
+bool32_t Spell::IsScriptCasting()
+{
+	return creator == GGame::g_game->GetNeutralPlayer();
+}
+
+// BW1W120 007202c0 BW1M119 015203d0
+float Spell::GetSpellMagnitude()
+{
+	return SpellMagnitude[1];
+}
+
+// BW1W120 007202e0 BW1M119 01520310
+void Spell::SetSpellMagnitude(float magnitude)
+{
+	SpellMagnitude[1] = magnitude;
+	if (ParticleSystem != NULL)
+	{
+		ParticleSystem->SetMagnitude(magnitude);
+	}
+}
+
+// BW1W120 00720190 BW1M119 015207a0
+void Spell::CloseParticleSystem()
+{
+	if (ParticleSystem != NULL)
+	{
+		ParticleSystem->CloseDown();
+	}
+}
+
+// BW1W120 00720160 BW1M119 01520810
+void Spell::CoreCloseDown()
+{
+	if (!ClosedDown && CastByLocalInterface)
+	{
+		HandStateGrain::EndTimedPour();
+	}
+	ClosedDown = true;
+	CloseParticleSystem();
+}
+
+// BW1W120 00720130 BW1M119 01520900
+PARTICLE_TYPE Spell::GetParticleType()
+{
+	return GetMagicInfo()->ParticleType;
+}

@@ -33,7 +33,7 @@ public:
 	// BW1W120 0055d2d0 BW1M119 015236c0
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_FLOCK_GROUND; }
 	// BW1W120 00724290 BW1M119 01524470
-	virtual void GetParticleType();
+	virtual PARTICLE_TYPE GetParticleType();
 	// BW1W120 007242a0 BW1M119 01523ea0
 	virtual uint32_t Process();
 

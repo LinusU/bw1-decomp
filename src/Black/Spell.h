@@ -56,7 +56,7 @@ public:
 	// BW1W120 007202e0 BW1M119 01520310
 	void SetSpellMagnitude(float magnitude);
 	// BW1W120 inlined BW1M119 01505670
-	GameThing*  GetCreator() { return creator; }
+	GameThing* GetCreator() { return creator; }
 	// BW1W120 007203f0 BW1M119 01020c10
 	static void DrawSpells();
 	// BW1W120 null BW1M119 0108f120
@@ -85,7 +85,7 @@ public:
 	bool32_t        ClosedDown;
 	bool32_t        CastByLocalInterface;
 	bool32_t        CreatureCasting;
-	uint32_t        field_0x4c;
+	bool32_t        HumanPlayerCasting;
 	float           TimeRemaining;
 	float           field_0x54;
 	float           field_0x58;
@@ -178,7 +178,7 @@ public:
 	// BW1W120 00721370 BW1M119 0151e240
 	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 00720130 BW1M119 01520900
-	virtual void GetParticleType();
+	virtual PARTICLE_TYPE GetParticleType();
 	// BW1W120 00721360 BW1M119 0151e2e0
 	virtual void DrawSpellSeed();
 	// BW1W120 00720430 BW1M119 01520060

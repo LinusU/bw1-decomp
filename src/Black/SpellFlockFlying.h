@@ -39,7 +39,7 @@ public:
 	// BW1W120 0055d280 BW1M119 015263c0
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_FLOCK_FLYING; }
 	// BW1W120 00723a30 BW1M119 015250b0
-	virtual void GetParticleType();
+	virtual PARTICLE_TYPE GetParticleType();
 	// BW1W120 00724100 BW1M119 01524610
 	virtual void Draw();
 	// BW1W120 00723bc0 BW1M119 015247b0
