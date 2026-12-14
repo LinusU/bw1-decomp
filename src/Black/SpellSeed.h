@@ -209,6 +209,26 @@ public:
 	TRIBE_TYPE GetTribalPowerTribe() const;
 	// BW1W120 00729150 BW1M119 01532630
 	bool32_t CanCast(const MapCoords& coords, GPlayer* player) const;
+	// BW1W120 00729190 BW1M119 01532450
+	bool32_t CanCast(Object* object, GPlayer* player) const;
+	// BW1W120 00729120 BW1M119 015326f0
+	bool32_t CanCastAtPosition(const MapCoords& coords) const;
+	// BW1W120 00729110 BW1M119 015327a0
+	GameThing* GetCreator() const { return Creator; }
+	// BW1W120 00728a20 BW1M119 015336e0
+	bool32_t ValidToApplyToMagicFireBall(GPlayer* player, Object* object) const;
+	// BW1W120 00728ae0 BW1M119 015334d0
+	bool32_t ApplyToMagicFireBall(GPlayer* player, Object* object);
+	// BW1W120 00728a50 BW1M119 01533590
+	bool32_t ValidToApplyToWorshipSite(GPlayer* player, Object* object) const;
+	// BW1W120 00728b30 BW1M119 015332b0
+	uint32_t ApplyToWorshipSite(GPlayer* player, Object* object);
+	// BW1W120 00728c50 BW1M119 inlined
+	bool32_t ValidToApplyToSpellDispenser(GPlayer* player, Object* object) const;
+	// BW1W120 00728c80 BW1M119 01533160
+	bool32_t ApplyToSpellDispenser(GPlayer* player, Object* object);
+	// BW1W120 00729690 BW1M119 01531bd0
+	bool32_t Cast(Object* object, Spell** spell, GestureSystemPacketData* packet);
 	// BW1W120 00728fc0 BW1M119 015329e0
 	bool32_t IsDrawFromSpell();
 	// BW1W120 00728f70 BW1M119 01532ac0

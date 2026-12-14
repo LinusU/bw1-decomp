@@ -777,3 +777,344 @@ uint32_t SpellSeed::ApplyThisToMapCoord(GInterfaceStatus* status, const MapCoord
 	}
 	return GAME_RETURNS_REMOVE_FROM_HAND;
 }
+
+#include <Black/GameOSFile.h>
+#include <Black/Landscape.h>
+#include <Black/MagicFireBall.h>
+#include <Black/Influence.h>
+#include <Black/OneOffSpellSeed.h>
+#include <Black/WorshipTotem.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+
+#define SPELL_SEED_DEBUG_TEXT                  "SpellSeed:"
+#define SPELL_SEED_HAND_DRAW_TYPE_MESH         1
+#define SPELL_SEED_DISPENSER_SEED_HEIGHT_SCALE 1.2f
+#define SPELL_SEED_DISPENSER_SPOT_SCALE        1.0f
+#define SPELL_SEED_DISPENSER_POWER_UP_SCALE    1.0f
+#define SPELL_SEED_WORSHIP_SITE_RESULT         3
+#define SPELL_SEED_SPOT_SCALE                  1.0f
+
+// BW1W120 00727fb0 BW1M119 01535540
+char* SpellSeed::GetDebugText()
+{
+	return (char*)SPELL_SEED_DEBUG_TEXT;
+}
+
+// BW1W120 00728600 BW1M119 015342c0
+bool SpellSeed::IsG3DObjectDrawnInHand()
+{
+	return GetMagicInfo()->HandDrawType == SPELL_SEED_HAND_DRAW_TYPE_MESH;
+}
+
+// BW1W120 007286b0 BW1M119 01533fc0
+uint32_t SpellSeed::ApplyOnlyAfterRecSystem()
+{
+	return GetSpellSeedInfo()->ThrownSpell == 1;
+}
+
+// BW1W120 00729120 BW1M119 015326f0
+bool32_t SpellSeed::CanCastAtPosition(const MapCoords& coords) const
+{
+	return GetMagicInfo()->IsCastRuleOKAtPos(coords, GetPlayer()) != 0;
+}
+
+// BW1W120 00728a20 BW1M119 015336e0
+bool32_t SpellSeed::ValidToApplyToMagicFireBall(GPlayer* player, Object* object) const
+{
+	return GetSeedType() == SPELL_SEED_TYPE_FIRE && object->IsMagicFireBall();
+}
+
+// BW1W120 00728ae0 BW1M119 015334d0
+bool32_t SpellSeed::ApplyToMagicFireBall(GPlayer* player, Object* object)
+{
+	if (!ValidToApplyToMagicFireBall(player, object))
+	{
+		return false;
+	}
+	return dynamic_cast<MagicFireBall*>(object)->DeleteAndPutIntoSpellSeed(this) != 0;
+}
+
+// BW1W120 00728a50 BW1M119 01533590
+bool32_t SpellSeed::ValidToApplyToWorshipSite(GPlayer* player, Object* object) const
+{
+	if (!object->IsSpellSeedReturnPoint())
+	{
+		return false;
+	}
+	WorshipSite* site = NULL;
+	if (WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object))
+	{
+		site = totem->Site.Get();
+	}
+	else if (SpellIcon* icon = dynamic_cast<SpellIcon*>(object))
+	{
+		site = icon->GetWorshipSite();
+	}
+	return site != NULL && site->GetSpellIconFromSpellSeedInfo(GetSpellSeedInfo()) != NULL;
+}
+
+// BW1W120 00728b30 BW1M119 015332b0
+uint32_t SpellSeed::ApplyToWorshipSite(GPlayer* player, Object* object)
+{
+	if (!ValidToApplyToWorshipSite(player, object))
+	{
+		return false;
+	}
+	if (WorshipTotem* totem = dynamic_cast<WorshipTotem*>(object))
+	{
+		WorshipSite* site = totem->Site.Get();
+		return site != NULL ? ApplyToWorshipSite(site) : 0;
+	}
+	SpellIcon* icon = dynamic_cast<SpellIcon*>(object);
+	if (icon == NULL)
+	{
+		return false;
+	}
+	bool         different_seed = icon->seed_info.Get() != GetSpellSeedInfo();
+	WorshipSite* site = icon->GetWorshipSite();
+	if (site != NULL)
+	{
+		site->AddToChantStore(ChantStore);
+	}
+	SetChantStore(0.0f);
+	ToBeDeleted(false);
+	GInterfaceStatus* status = GetInterfaceStatus();
+	status->ValidateHands();
+	WorshipSpellIcon* worship_icon = icon->GetWorshipSpellIcon();
+	if (different_seed && icon->GetPlayer() == GetPlayer() && worship_icon != NULL &&
+	    worship_icon->ValidForPutFullyChargedPowerUpSeedInHand(status) == 1)
+	{
+		worship_icon->PutFullyChargedPowerUpSeedInHand(status);
+	}
+	return SPELL_SEED_WORSHIP_SITE_RESULT;
+}
+
+// BW1W120 00728c50 BW1M119 inlined
+bool32_t SpellSeed::ValidToApplyToSpellDispenser(GPlayer* player, Object* object) const
+{
+	return SelectedMagicType == MAGIC_TYPE_NONE && object->IsSpellDispenser();
+}
+
+// BW1W120 00728c80 BW1M119 01533160
+bool32_t SpellSeed::ApplyToSpellDispenser(GPlayer* player, Object* object)
+{
+	if (!object->IsSpellDispenser())
+	{
+		return false;
+	}
+	MapCoords pos = object->Pos;
+	pos.altitude += object->GetHeight() * SPELL_SEED_DISPENSER_SEED_HEIGHT_SCALE;
+	OneOffSpellSeed::Create(pos, GetSeedType(), PowerUp, SPELL_SEED_DISPENSER_POWER_UP_SCALE);
+	SetChantStore(0.0f);
+	ToBeDeleted(false);
+	GParticleContainer::CreateSpotVisual(pos, SPOT_VISUAL_OBJECT_APPEAR, SPELL_SEED_DISPENSER_SPOT_SCALE, NULL);
+	return true;
+}
+
+// BW1W120 00729190 BW1M119 01532450
+bool32_t SpellSeed::CanCast(Object* object, GPlayer* player) const
+{
+	if (object->GetPlayer() == player && object->IsSpellSeedReturnPoint())
+	{
+		if (object->IsSpellDispenser())
+		{
+			return ValidToApplyToSpellDispenser(player, object);
+		}
+		return ValidToApplyToWorshipSite(player, object);
+	}
+	if (object->IsMagicFireBall())
+	{
+		return ValidToApplyToMagicFireBall(player, object);
+	}
+	if (GetSpellSeedInfo()->AppliesToObjects && CanCastAtPosition(object->Pos))
+	{
+		return GetMagicInfo()->CanCast(object, GetCreator());
+	}
+	return false;
+}
+
+// BW1W120 007286d0 BW1M119 01533ed0
+uint32_t SpellSeed::ValidToApplyThisToObject(GInterfaceStatus* status, Object* object)
+{
+	if (!DrawnInHand)
+	{
+		return false;
+	}
+	if (object->IsScriptHighlight())
+	{
+		return false;
+	}
+	return CanCast(object, status->GetPlayer());
+}
+
+// BW1W120 00729690 BW1M119 01531bd0
+bool32_t SpellSeed::Cast(Object* object, Spell** out_spell, GestureSystemPacketData* packet)
+{
+	Spell*      spell = SpellLink.Get();
+	GMagicInfo* info = SelectedMagicType != MAGIC_TYPE_NONE ? GMagicInfo::Infos[SelectedMagicType] : GetMagicInfo();
+	if (spell == NULL)
+	{
+		if (RecastAllowed == true)
+		{
+			*out_spell = NULL;
+			return false;
+		}
+	}
+	else if (IsSpellCastInHand())
+	{
+		*out_spell = spell;
+		return true;
+	}
+	SpellCastData cast_data;
+	cast_data.Radius = packet->Size;
+	cast_data.Life = 0.0f;
+	cast_data.Duration = 0.0f;
+	cast_data.Target = StoredMaxObjectsToCreate;
+	PSysProcessInfo process_info;
+	DoPreCastThings(info, &process_info, &cast_data);
+	bool32_t cast = info->Cast(object, Creator, &cast_data, &spell, process_info);
+	if (cast)
+	{
+		DoPostCastThings(object->Pos, spell);
+	}
+	*out_spell = spell;
+	return cast;
+}
+
+// BW1W120 00728d10 BW1M119 01532f20
+uint32_t SpellSeed::ApplyThisToObject(GInterfaceStatus* status, Object* object, GestureSystemPacketData* packet)
+{
+	Spell* spell = NULL;
+	if (!CanCast(object, status->GetPlayer()))
+	{
+		return false;
+	}
+	if (object->IsSpellDispenser())
+	{
+		return ApplyToSpellDispenser(status->GetPlayer(), object);
+	}
+	if (ValidToApplyToWorshipSite(status->GetPlayer(), object))
+	{
+		return ApplyToWorshipSite(status->GetPlayer(), object);
+	}
+	if (ValidToApplyToMagicFireBall(status->GetPlayer(), object))
+	{
+		return ApplyToMagicFireBall(status->GetPlayer(), object);
+	}
+	if (!Cast(object, &spell, packet))
+	{
+		return false;
+	}
+	if (spell != NULL && IsSpellKeptInHand())
+	{
+		return true;
+	}
+	GParticleContainer::CreateSpotVisual(object->Pos, SPOT_VISUAL_SPELL_SUCCEED_CAST, SPELL_SEED_SPOT_SCALE, spell);
+	return GAME_RETURNS_REMOVE_FROM_HAND;
+}
+
+// BW1W120 00728fc0 BW1M119 015329e0
+bool32_t SpellSeed::IsDrawFromSpell()
+{
+	if (IsObjectInMap() || IsSpellCastInHand() || IsSpellKeptInHand())
+	{
+		return false;
+	}
+	if (!GetSpellSeedInfo()->field_0x11c[1])
+	{
+		return false;
+	}
+	if (SpellLink.Get() != NULL && SpellLink->ClosedDown)
+	{
+		return false;
+	}
+	return Icon.Get() != NULL;
+}
+
+// BW1W120 00728f70 BW1M119 01532ac0
+void SpellSeed::ProcessFromSpell()
+{
+	if (IsDrawFromSpell() &&
+	    Influence::CalculatePlayerInfluence(Pos, GetPlayer(), 0, INFL_CALC_TYPE_DEFAULT, true) <= 0.0f &&
+	    SpellLink.Get() != NULL && !SpellLink->ClosedDown)
+	{
+		SpellLink->CloseDown();
+	}
+}
+
+// BW1W120 00729020 BW1M119 01532890
+void SpellSeed::DrawFromSpell()
+{
+	if (!IsDrawFromSpell() || SpellLink.Get() == NULL)
+	{
+		return;
+	}
+	MapCoords pos = Pos;
+	pos.altitude = Pos.GetAltitudeOfHighestObjectExcluding(this, true);
+	SpellLink->AdjustSpellSeedPos(&pos);
+	LHPoint point;
+	GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(pos, point);
+	point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(pos, &Game3dObject->color, &Game3dObject->specular);
+	Game3dObject->LH3DObject::SetPosition(point, 0.0f, 1.0f);
+	Game3dObject->AddForDrawing(this);
+}
+
+// BW1W120 00729ca0 BW1M119 01530a30
+bool32_t SpellSeed::Save(GameOSFile& file)
+{
+	if (!Object::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(PowerUp);
+	file.WriteIt(SpellSeedFlags);
+	file.WriteInfo(SeedInfo);
+	file.WritePtr((GameThing*)Icon.Get());
+	file.WritePtr(Creator);
+	file.WritePtr((GameThing*)SpellLink.Get());
+	file.WritePtr(Status);
+	file.WriteIt(RecastAllowed);
+	file.WriteIt(field_0x71);
+	file.WriteIt(ChantStore);
+	file.WriteIt(field_0x78);
+	file.WriteIt(StoredSpellLife);
+	file.WriteIt(StoredSpellMagnitude);
+	file.WriteIt(StoredMaxObjectsToCreate);
+	file.WriteIt(PSysPower);
+	file.WriteIt(DurationMultiplier);
+	file.WriteIt(DrawnInHand);
+	file.WriteIt(HandFrames);
+	file.WriteIt(SelectedMagicType);
+	file.WriteIt(IsOneShotSpell);
+	return true;
+}
+
+// BW1W120 00729fb0 BW1M119 01530530
+bool32_t SpellSeed::Load(GameOSFile& file)
+{
+	if (!Object::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(PowerUp);
+	file.ReadIt(SpellSeedFlags);
+	file.ReadInfo((const GBaseInfo**)&SeedInfo);
+	file.ReadPtr((GameThing**)&Icon);
+	file.ReadPtr(&Creator);
+	file.ReadPtr((GameThing**)&SpellLink);
+	file.ReadPtr((GameThing**)&Status);
+	file.ReadIt(RecastAllowed);
+	file.ReadIt(field_0x71);
+	file.ReadIt(ChantStore);
+	file.ReadIt(field_0x78);
+	file.ReadIt(StoredSpellLife);
+	file.ReadIt(StoredSpellMagnitude);
+	file.ReadIt(StoredMaxObjectsToCreate);
+	file.ReadIt(PSysPower);
+	file.ReadIt(DurationMultiplier);
+	file.ReadIt(DrawnInHand);
+	file.ReadIt(HandFrames);
+	file.ReadIt(SelectedMagicType);
+	file.ReadIt(IsOneShotSpell);
+	return true;
+}
