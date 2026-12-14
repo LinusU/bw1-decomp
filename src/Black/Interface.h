@@ -477,6 +477,8 @@ public:
 	bool32_t InitSpellSelectionSystem(long gesture);
 	// BW1W120 005d30d0 BW1M119 01366520
 	bool32_t InterfaceActionHandObjectApplyToObject();
+	// BW1W120 005cee30 BW1M119 inlined
+	void StartPowerUpSystem();
 	// BW1W120 005cee80 BW1M119 01362280
 	bool32_t InitPowerUpSystem();
 	// BW1W120 005cf270 BW1M119 01361c50

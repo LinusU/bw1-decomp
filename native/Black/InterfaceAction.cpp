@@ -17,6 +17,7 @@
 #include <Black/Influence.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceActionStateTable.h>
+#include <Black/MagicInfo.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/LeashStatus.h>
 #include <Black/ControlHand.h>
@@ -1412,4 +1413,17 @@ bool32_t GInterface::InterfaceActionSelectInterfacePosToFight(const MapCoords& c
 bool32_t GInterface::InterfaceActionApplyInterfacePosToFight(const MapCoords& coords)
 {
 	return FightToMapCoord(this, coords, true);
+}
+
+// BW1W120 005cee30 BW1M119 inlined
+void GInterface::StartPowerUpSystem()
+{
+	InitPowerUpSystem();
+	flags.ApplyLock = true;
+	StartUsingRSystem();
+	SpellSeed* seed = status->GetSpellSeedInMagicHand();
+	if (seed != NULL)
+	{
+		SpellSelectionGesture = seed->GetMagicInfo()->GestureType;
+	}
 }

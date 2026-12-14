@@ -20,7 +20,8 @@ public:
 	uint32_t SpellGesture;
 	uint32_t AlternateSpellGesture;
 	float    SpellSelectionTimeout;
-	uint8_t  field_0x20[0x8];
+	uint32_t field_0x20;
+	float    SeedActiveDelay;
 	uint32_t SpecialMoveGesture;
 	float    LeashSelectionTimeout;
 	uint32_t LeashGesture;
