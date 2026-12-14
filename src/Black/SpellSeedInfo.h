@@ -18,18 +18,23 @@ class GMagicInfo;
 class GSpellSeedInfo : public GObjectInfo
 {
 public:
-	GESTURE_TYPE Gesture;
-	GESTURE_TYPE SecondGesture;
-	GESTURE_TYPE ThirdGesture;
-	uint32_t     HandEffect; /* 0x10c */
-	uint8_t      field_0x110[0x14];
-	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
-	GESTURE_TYPE PowerUpGestures[POWER_UP_TYPE_LAST];
-	MESH_LIST    Mesh;
-	float        DrawScale;
-	uint8_t      field_0x148[0x34];
-	bool32_t     Enabled; /* 0x17c */
-	uint8_t      field_0x180[0x10];
+	GESTURE_TYPE  Gesture;
+	GESTURE_TYPE  SecondGesture;
+	GESTURE_TYPE  ThirdGesture;
+	uint32_t      HandEffect; /* 0x10c */
+	uint8_t       field_0x110[0x14];
+	MAGIC_TYPE    MagicTypes[POWER_UP_TYPE_LAST + 1];
+	GESTURE_TYPE  PowerUpGestures[POWER_UP_TYPE_LAST];
+	MESH_LIST     Mesh;
+	float         DrawScale;
+	uint8_t       field_0x148[0x18];
+	float         MapHeightOffset;       /* 0x160 */
+	float         LandscapeHeightOffset; /* 0x164 */
+	uint8_t       field_0x168[0xc];
+	PARTICLE_TYPE ParticleType; /* 0x174 */
+	bool32_t      DrawsMesh;    /* 0x178 */
+	bool32_t      Enabled; /* 0x17c */
+	uint8_t       field_0x180[0x10];
 
 	// Static data
 
