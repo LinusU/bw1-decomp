@@ -222,3 +222,16 @@ void GComputerPlayer::ToBeDeleted(int delete_now)
 	Queue.Clear();
 	GameThingWithPos::ToBeDeleted(delete_now);
 }
+
+// BW1W120 00658020 BW1M119 014ae250
+void GComputerPlayer::SetCastRequested(MAGIC_TYPE type)
+{
+	uint32_t* requests = (uint32_t*)&field_0x5c[COMPUTER_PLAYER_SAVED_WORDS_OFFSET];
+	requests[type]++;
+}
+
+// BW1W120 00658700 BW1M119 014ad1f0
+float GComputerPlayer::CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE type)
+{
+	return ActionEffectivenessAtPos(pos);
+}

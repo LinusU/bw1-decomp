@@ -178,6 +178,16 @@ public:
 	                                         WorshipSpellIcon** icon);
 	// BW1W120 00666820 BW1M119 014c7870
 	float FindSpellIconAndReturnDesireToCast(CPDesireNode& node, MAGIC_TYPE type, const MapCoords& pos);
+	// BW1W120 006668f0 BW1M119 014c7550
+	float FindSpellIconAndReturnDesireToCast(MAGIC_TYPE type, const MapCoords& pos, WorshipSpellIcon** icon);
+	// BW1W120 00664a50 BW1M119 014c7170
+	float GetSpellAvailableTimeDesireAndIcon(MAGIC_TYPE type, WorshipSpellIcon** icon);
+	// BW1W120 00658020 BW1M119 014ae250
+	void SetCastRequested(MAGIC_TYPE type);
+	// BW1W120 00658700 BW1M119 014ad1f0
+	float CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE type);
+	// BW1W120 00658630 BW1M119 014ad270
+	float ActionEffectivenessAtPos(const MapCoords& pos);
 
 	// BW1W120 00658ff0 BW1M119 null
 	Creature* GetMyCreature(CPDesireNode& node);
