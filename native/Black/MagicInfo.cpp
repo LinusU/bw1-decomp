@@ -83,7 +83,7 @@ int GMagicInfo::Cast(const MapCoords& coords, GameThing* creator, SpellCastData*
 {
 	if (creator == NULL)
 	{
-		creator = GGame::g_game->MyPlayer();
+		creator = GGame::g_game->GetNeutralPlayer();
 	}
 	Spell* newSpell = AllocSpell(creator);
 	if (newSpell == NULL)
@@ -112,7 +112,7 @@ int GMagicInfo::Cast(Object* object, GameThing* creator, SpellCastData* data, Sp
 	}
 	if (creator == NULL)
 	{
-		creator = GGame::g_game->MyPlayer();
+		creator = GGame::g_game->GetNeutralPlayer();
 	}
 	int    result = false;
 	Spell* newSpell = AllocSpell(creator);
