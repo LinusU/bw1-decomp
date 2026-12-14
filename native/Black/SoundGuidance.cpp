@@ -23,6 +23,7 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
 #include <Black/Rand.h>
+#include <Black/StoragePit.h>
 #include <Black/Town.h>
 #include <Black/Villager.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
@@ -281,18 +282,6 @@ void GGuidance::ProcessHeartBeatSFX()
 	GGlobal::Global.debug.SetMessage(HEART_BEAT_DEBUG_CATEGORY, "HeartBeatvalue: %.2f", (double)HeartBeatValue);
 }
 
-// BW1W120 0071ca60 BW1M119 null
-void GGuidance::HelpSpritesLowOnFood(Town& town, float strength)
-{
-	BW1_UNIMPLEMENTED("help sprites warning that a town is low on food");
-}
-
-// BW1W120 0071caf0 BW1M119 null
-void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
-{
-	BW1_UNIMPLEMENTED("help sprites warning that a town is low on wood");
-}
-
 // The guidance sound that every help sprites message waits on, and the one for villagers that are being killed.
 #define GUIDANCE_SFX_TYPE_HELP_SPRITES   ((GGuidance::GUIDANCE_SFX_TYPE)8)
 #define GUIDANCE_SFX_TYPE_KILLING_PEOPLE ((GGuidance::GUIDANCE_SFX_TYPE)0x18)
@@ -316,6 +305,31 @@ uint32_t GHelpSpritesGuidance::GetRandomSample() const
 		count--;
 	}
 	return samples[GRand::LocalRand(count)];
+}
+
+// Picks a sample from the quieter end of the list for a small value, and from the louder end for a large one.
+// BW1W120 0071d320 BW1M119 null
+uint32_t GHelpSpritesGuidance::GetRandomSampleBasedOnValue(float value) const
+{
+	const uint32_t* samples = (const uint32_t*)field_0x10;
+	uint32_t        count = 0;
+	while (count < HELP_SPRITES_SAMPLE_COUNT && samples[count] != 0)
+	{
+		count++;
+	}
+	if (count == HELP_SPRITES_SAMPLE_COUNT)
+	{
+		count--;
+	}
+	if (value < 0.0f)
+	{
+		value = 0.0f;
+	}
+	else if (value > 1.0f)
+	{
+		value = 1.0f;
+	}
+	return samples[GRand::LocalRand((int32_t)((float)count * value))];
 }
 
 // Shows what the help sprites say, and notes when they last spoke of it.
@@ -343,6 +357,48 @@ void GGuidance::HelpSpiritSay(unsigned long text, GUIDANCE_SFX_TYPE sfx)
 static bool32_t HelpSpritesPlayNow(GGuidance& guidance, GGuidance::GUIDANCE_SFX_TYPE type)
 {
 	return guidance.PlayNow(GUIDANCE_SFX_TYPE_HELP_SPRITES) && guidance.PlayNow(type);
+}
+
+// The help sprites only warn about a shortage of a resource when the player is this close to the town.
+#define HELP_SPRITES_RESOURCE_WARNING_DISTANCE 300.0f
+#define GUIDANCE_SFX_TYPE_LOW_ON_FOOD          ((GGuidance::GUIDANCE_SFX_TYPE)0xe)
+#define GUIDANCE_SFX_TYPE_LOW_ON_WOOD          ((GGuidance::GUIDANCE_SFX_TYPE)0xf)
+
+static bool32_t TownNeedsHelpSpritesResourceWarning(GGuidance& guidance, Town& town, GGuidance::GUIDANCE_SFX_TYPE type)
+{
+	if (!HelpSpritesPlayNow(guidance, type) || town.stats.NumMales + town.stats.NumFemales == 0)
+	{
+		return false;
+	}
+	StoragePit* pit = town.GetStoragePit();
+	if (pit == NULL || !pit->IsFunctional())
+	{
+		return false;
+	}
+	return town.Pos.GetDistance(GGame::g_game->MyInterface()->interface_collide.pos) <
+	       HELP_SPRITES_RESOURCE_WARNING_DISTANCE;
+}
+
+// BW1W120 0071ca60 BW1M119 null
+void GGuidance::HelpSpritesLowOnFood(Town& town, float strength)
+{
+	if (TownNeedsHelpSpritesResourceWarning(*this, town, GUIDANCE_SFX_TYPE_LOW_ON_FOOD))
+	{
+		HelpSpiritSay(
+			GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_LOW_ON_FOOD].GetRandomSampleBasedOnValue(strength),
+			GUIDANCE_SFX_TYPE_LOW_ON_FOOD);
+	}
+}
+
+// BW1W120 0071caf0 BW1M119 null
+void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
+{
+	if (TownNeedsHelpSpritesResourceWarning(*this, town, GUIDANCE_SFX_TYPE_LOW_ON_WOOD))
+	{
+		HelpSpiritSay(
+			GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_LOW_ON_WOOD].GetRandomSampleBasedOnValue(strength),
+			GUIDANCE_SFX_TYPE_LOW_ON_WOOD);
+	}
 }
 
 // The help sprites speak up when a villager that is on screen has been killed.

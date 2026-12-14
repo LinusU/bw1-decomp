@@ -29,6 +29,10 @@ public:
 
 	// BW1W120 0071d300 BW1M119 01514c60
 	uint32_t GetRandomSample() const;
+#if defined(BW1_NATIVE)
+	// BW1W120 0071d320 BW1M119 null
+	uint32_t GetRandomSampleBasedOnValue(float value) const;
+#endif
 
 	// Static data
 
