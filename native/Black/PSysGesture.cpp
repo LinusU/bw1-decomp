@@ -119,7 +119,7 @@ UR_GesturingRecognised::~UR_GesturingRecognised() {}
 #define DISPLAY_GESTURE_SPIN_RATE      1.0f
 #define DISPLAY_GESTURE_SPIN_X_RATE    0.65823f
 #define DISPLAY_GESTURE_SPIN_Z_RATE    0.79543f
-#define DISPLAY_GESTURE_SPIN_Y_FALLOFF 0.05f
+#define DISPLAY_GESTURE_SPIN_FALLOFF   0.05f
 #define DISPLAY_GESTURE_SPIN_Z_FALLOFF 0.06f
 
 struct GestureKeyPoint
@@ -274,10 +274,214 @@ void DisplayGesture::GetRectangle(long index, LHPoint* top_left, LHPoint* bottom
 	bottom_right->z = 0.0f;
 }
 
+// BW1W120 0068b420 BW1M119 inlined
+void DisplayGesture::GetScreenPoint(const LHPoint& fraction, LHPoint* point)
+{
+	float x = (BottomRight.x - TopLeft.x) * fraction.x + TopLeft.x;
+	float y = (BottomRight.y - TopLeft.y) * fraction.z + TopLeft.y;
+	LH3DTech::Get3DPointFromScreen(LHCoord((long)x, (long)y), *point, DISPLAY_GESTURE_DEPTH);
+}
+
+// The pictures are drawn over the scene, whatever is in front of them.
+static void SetDisplayGestureRenderStates()
+{
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, false);
+}
+
 // BW1W120 0068b480 BW1M119 0140efa0
 void DisplayGesture::Draw()
 {
-	BW1_UNIMPLEMENTED("DisplayGesture::Draw");
+	if (Gesture->Points.Size == 0)
+	{
+		return;
+	}
+	DrawSpellSeedOrLeash(SpellSeed, Leash);
+	LHPoint centre(DISPLAY_GESTURE_HALF, DISPLAY_GESTURE_HALF, DISPLAY_GESTURE_HALF);
+	GetScreenPoint(centre, &GestureSprite->pos);
+	GestureSprite->Size = DISPLAY_GESTURE_SPRITE_SIZE;
+	uint32_t alpha = (uint8_t)(long)(DisplayGestures::Fade * DISPLAY_GESTURE_ALPHA_SCALE);
+	GestureSprite->colour = LH3DColor((unsigned long)ModulateDisplayGestureColour(Colour, alpha));
+	LH3DRender::SetMaterial(GestureMaterial, 0);
+	SetDisplayGestureRenderStates();
+	GestureSprite->Draw();
+	LH3DRender::SetMaterial(DisplayGestureSpriteSheetMaterial, 0);
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, false);
+
+	float seconds = LH3DTech::g_game_time_inc * DISPLAY_GESTURE_TIME_SCALE;
+	Time += seconds;
+	Phase += seconds / Duration;
+	if (Phase > 1.0f)
+	{
+		Phase -= 1.0f - DISPLAY_GESTURE_DOT_OVERLAP;
+	}
+	Phase = fmodf(Phase, 1.0f);
+	DrawDot(Phase);
+	if (1.0f - DISPLAY_GESTURE_DOT_OVERLAP < Phase)
+	{
+		DrawDot(Phase - (1.0f - DISPLAY_GESTURE_DOT_OVERLAP));
+	}
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+}
+
+// The dot fades in and out as it runs along the gesture.
+// BW1W120 0068bfc0 BW1M119 inlined
+void DisplayGesture::DrawDot(float phase)
+{
+	float centred = phase * 2.0f - 1.0f;
+	float visibility = 1.0f - centred * centred;
+	if (visibility > 1.0f)
+	{
+		visibility = 1.0f;
+	}
+	uint32_t alpha = lrintf(visibility * DisplayGestures::Fade * DISPLAY_GESTURE_ALPHA_SCALE);
+	uint32_t fade = ModulateDisplayGestureColour(DotColour & DISPLAY_GESTURE_WHITE, alpha);
+	DotSprite->colour = LH3DColor((unsigned long)(fade | (DotColour & ~DISPLAY_GESTURE_WHITE)));
+	LHPoint point;
+	Gesture->GetPointAtFrac(phase, &point);
+	GetScreenPoint(point, &DotSprite->pos);
+	DotSprite->Size = DISPLAY_GESTURE_DOT_SIZE;
+	DotSprite->Draw();
+}
+
+// A quad over the picture that only writes depth, so that what is behind it does not show through the spell seed
+// or leash.
+// BW1W120 0068a6c0 BW1M119 01410230
+void DisplayGesture::DrawBackground()
+{
+	float top = TopLeft.y;
+	float bottom = top * 2.0f - BottomRight.y;
+	DisplayGestureBackgroundVertices[0].x = TopLeft.x;
+	DisplayGestureBackgroundVertices[0].y = top;
+	DisplayGestureBackgroundVertices[1].x = BottomRight.x;
+	DisplayGestureBackgroundVertices[1].y = top;
+	DisplayGestureBackgroundVertices[2].x = BottomRight.x;
+	DisplayGestureBackgroundVertices[2].y = bottom;
+	DisplayGestureBackgroundVertices[3].x = TopLeft.x;
+	DisplayGestureBackgroundVertices[3].y = bottom;
+	for (int i = 0; i < 4; i++)
+	{
+		DisplayGestureBackgroundVertices[i].z = DISPLAY_GESTURE_BACKGROUND_DEPTH;
+		DisplayGestureBackgroundVertices[i].rhw = 1.0f - DISPLAY_GESTURE_BACKGROUND_DEPTH;
+		DisplayGestureBackgroundVertices[i].color = DisplayGestureBackgroundColour;
+	}
+	if (DisplayGestureBackgroundMaterial == NULL)
+	{
+		DisplayGestureBackgroundMaterial =
+			LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_CHROMA_JUST_Z, NULL);
+		DisplayGestureBackgroundMaterial->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
+	}
+	LH3DRender::SetMaterial(DisplayGestureBackgroundMaterial, 0);
+	unsigned long zFunc;
+	LH3DRender::GetRenderState(D3DRENDERSTATE_ZFUNC, zFunc);
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS);
+	DrawAndClip2D(D3DPT_TRIANGLELIST, D3DFVF_TLVERTEX, DisplayGestureBackgroundVertices,
+	              ARRAY_SIZE(DisplayGestureBackgroundVertices), (unsigned short*)DisplayGestureBackgroundIndices,
+	              ARRAY_SIZE(DisplayGestureBackgroundIndices));
+	LH3DRender::SetRenderState(D3DRENDERSTATE_ZFUNC, zFunc);
+}
+
+// Draws the spell seed or the leash collar the gesture is for above the picture, with the scene seen through a
+// camera of its own.
+// BW1W120 0068b7e0 BW1M119 0140e350
+void DisplayGesture::DrawSpellSeedOrLeash(SPELL_SEED_TYPE spell_seed, LEASH_TYPE leash)
+{
+	if (Order == GESTURE_DISPLAY_ORDER_ALTERNATE_SPELL)
+	{
+		spell_seed = (SPELL_SEED_TYPE)DISPLAY_GESTURE_ALTERNATE_SEED;
+	}
+	if (DisplayGestureBackgroundEnabled)
+	{
+		DrawBackground();
+	}
+	LHPoint sun = LH3DTech::g_sun_light;
+	LH3DTech::SetSun(sun);
+	LH3DIcon::g_offset_x =
+		(BottomRight.x + TopLeft.x) * DISPLAY_GESTURE_HALF - (float)(LH3DTech::g_info_transform.resolution.x / 2);
+	LH3DIcon::g_b_activated = true;
+	LH3DIcon::g_offset_y = (TopLeft.y - BottomRight.y) * DISPLAY_GESTURE_HALF + TopLeft.y -
+	                       (float)(LH3DTech::g_info_transform.resolution.y / 2);
+
+	DisplayGestureSavedPosition = LH3DTech::g_camera.pos;
+	DisplayGestureSavedFocus = LH3DTech::g_camera.foc;
+	LHPoint cameraPosition(0.0f, DISPLAY_GESTURE_DEPTH * DISPLAY_GESTURE_CAMERA_HEIGHT, 0.0f);
+	LHPoint cameraFocus(0.0f, 0.0f, DISPLAY_GESTURE_DEPTH);
+	LH3DTech::UpdateCamera(cameraPosition, cameraFocus);
+
+	LHMatrix matrix;
+	matrix.SetIdentity();
+	matrix.GetPos() = LHPoint(0.0f, 0.0f, DISPLAY_GESTURE_DEPTH);
+	uint32_t alpha = (uint8_t)(long)(DisplayGestures::Fade * DISPLAY_GESTURE_ALPHA_SCALE);
+	if (leash != LEASH_TYPE_NONE)
+	{
+		DisplayGestureLeash& slot = DisplayGestureLeashes[leash];
+		if (slot.Object == NULL)
+		{
+			slot.Object = LH3DObject::Create(LH3DObject::STATIC);
+			slot.Object->SetMesh(TempleLeash::GetCollarMesh(leash), NULL, NULL);
+			slot.Object->SetAnimatedUV(0.0f, leash == LEASH_TYPE_EVIL
+												 ? DISPLAY_GESTURE_FIRST_LEASH_UV
+												 : (leash - LEASH_TYPE_EVIL) * DISPLAY_GESTURE_LEASH_UV_STEP);
+			slot.Spin.SetIdentity();
+		}
+		float spin = leash * DISPLAY_GESTURE_SPIN_FALLOFF;
+		float seconds = LH3DTech::g_game_time_inc * DISPLAY_GESTURE_TIME_SCALE;
+		float rate = (spin + 1.0f) * DISPLAY_GESTURE_SPIN_RATE;
+		slot.Spin.RotateX((1.0f - spin) * DISPLAY_GESTURE_SPIN_RATE * DISPLAY_GESTURE_SPIN_X_RATE * seconds);
+		slot.Spin.RotateY(seconds * rate);
+		slot.Spin.RotateZ((1.0f - leash * DISPLAY_GESTURE_SPIN_Z_FALLOFF) * rate * DISPLAY_GESTURE_SPIN_Z_RATE *
+		                  seconds);
+		for (int i = 0; i < 12; i++)
+		{
+			matrix.m[i] *= DISPLAY_GESTURE_LEASH_SCALE;
+		}
+		slot.Object->matrix = matrix;
+		slot.Object->scale = DISPLAY_GESTURE_LEASH_SCALE;
+		slot.Object->matrix.PreMultiply(slot.Spin);
+		slot.Object->color = (alpha << DISPLAY_GESTURE_ALPHA_SHIFT) | DISPLAY_GESTURE_WHITE;
+		slot.Object->Draw();
+	}
+	else if (spell_seed != SPELL_SEED_TYPE_NONE)
+	{
+		MAGIC_TYPE magic = GSpellSeedInfo::Infos[spell_seed].GetMagicTypeFromPULevel(PowerUp);
+		if (DisplayGestureSeeds[magic] == NULL)
+		{
+			MapCoords coords(LHPoint(0.0f, 0.0f, 0.0f));
+			DisplayGestureSeeds[magic] =
+				SpellSeedGraphic::Create(coords, spell_seed, GGame::g_game->MyPlayer(), 1.0f, PowerUp);
+			DisplayGestureSeeds[magic]->SetAutoUpdate(false);
+			DisplayGestureSeeds[magic]->BandScale = DISPLAY_GESTURE_BAND_SCALE;
+			DisplayGestureSeeds[magic]->BandAlpha = DISPLAY_GESTURE_BAND_ALPHA;
+		}
+		SpellSeedGraphic* graphic = DisplayGestureSeeds[magic];
+		for (int i = 0; i < 12; i++)
+		{
+			matrix.m[i] *= DISPLAY_GESTURE_SEED_SCALE;
+		}
+		graphic->DrawUpdateAtPos(matrix, DISPLAY_GESTURE_SEED_SCALE);
+		graphic->DrawSpellGraphic(NULL, true, false, alpha);
+	}
+	else if (Order == GESTURE_DISPLAY_ORDER_SPELL)
+	{
+		if (DisplayGestureBibble == NULL)
+		{
+			DisplayGestureBibble = LH3DObject::Create(LH3DObject::STATIC);
+			MaterialProperties properties = {true, true, false, true, true};
+			DisplayGestureBibble->SetMesh(GJUtils::GetSharedMesh(DISPLAY_GESTURE_BIBBLE_MESH, properties), NULL, NULL);
+			DisplayGestureBibble->SetNeedSorting(true);
+			DisplayGestureBibble->SetCastDynamicShadow(false);
+			DisplayGestureBibble->SetShadowOnTexture(false);
+		}
+		matrix.ScaleMatrixOnly(DISPLAY_GESTURE_BIBBLE_SCALE);
+		matrix.RotateX(HALF_PI_F);
+		DisplayGestureBibble->scale = DISPLAY_GESTURE_BIBBLE_SCALE;
+		DisplayGestureBibble->matrix = matrix;
+		DisplayGestureBibble->color = (alpha << DISPLAY_GESTURE_ALPHA_SHIFT) | DISPLAY_GESTURE_WHITE;
+		DisplayGestureBibble->DrawWithClipping();
+	}
+	LH3DIcon::g_b_activated = false;
+	LH3DTech::SetSun(sun);
+	LH3DTech::UpdateCamera(DisplayGestureSavedPosition, DisplayGestureSavedFocus);
 }
 
 // BW1W120 0068aa60 BW1M119 01017f70
