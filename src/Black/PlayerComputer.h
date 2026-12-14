@@ -418,7 +418,8 @@ public:
 class GComputerSpellCast : public GameThing
 {
 public:
-	uint8_t field_0x14[0x8];
+	GameThing* field_0x14;
+	uint32_t   field_0x18;
 
 	// Override methods
 
@@ -432,7 +433,7 @@ public:
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_GCOMPUTER_SPELL_CAST; }
 
 	// BW1W120 inlined BW1M119 inlined
-	GComputerSpellCast() {}
+	GComputerSpellCast() : field_0x14(NULL), field_0x18(0) {}
 };
 
 class PlayerActionState : public GameThingWithPos

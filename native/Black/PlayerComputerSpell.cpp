@@ -1,6 +1,7 @@
 // Native, non-matching implementations of the GComputerPlayer spell icon search that upstream has not decompiled yet.
 #include <Black/PlayerComputer.h>
 
+#include <Black/GameOSFile.h>
 #include <Black/MapCoords.h>
 #include <Black/Player.h>
 #include <Black/Utils.h>
@@ -72,4 +73,28 @@ float GComputerPlayer::FindSpellIconAndReturnDesireToCast(CPDesireNode& node, MA
 		node.RelevantObject = icon;
 	}
 	return desire;
+}
+
+// BW1W120 00665c00 BW1M119 014c8cf0
+bool32_t GComputerSpellCast::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr(&field_0x14);
+	file.ReadSafe(field_0x18);
+	return true;
+}
+
+// BW1W120 00665b90 BW1M119 014c8de0
+bool32_t GComputerSpellCast::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr(field_0x14);
+	file.WriteSafe(field_0x18);
+	return true;
 }
