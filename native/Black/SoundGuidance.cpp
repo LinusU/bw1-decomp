@@ -401,6 +401,34 @@ void GGuidance::HelpSpritesLowOnWood(Town& town, float strength)
 	}
 }
 
+struct OneOffGuidanceSaying
+{
+	uint32_t Text;
+	float    Probability;
+};
+
+static const OneOffGuidanceSaying OneOffGuidanceSayings[] = {
+	{0xcec, 0.02f},   //
+	{0xcf5, 0.0002f}, //
+	{0xcf6, 0.01f},   //
+	{0xcf9, 0.01f},   //
+	{0xcfd, 0.05f},   //
+	{0xcfe, 0.1f},    //
+	{0xd00, 0.025f},  //
+};
+
+#define GUIDANCE_SFX_TYPE_ONE_OFF ((GGuidance::GUIDANCE_SFX_TYPE)0x20)
+
+// BW1W120 0071d0b0 BW1M119 null
+void GGuidance::HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE type)
+{
+	if (field_0xd0[type] == 0 && GRand::LocalFloatRand(1.0f) <= OneOffGuidanceSayings[type].Probability)
+	{
+		HelpSpiritSay(OneOffGuidanceSayings[type].Text, GUIDANCE_SFX_TYPE_ONE_OFF);
+		field_0xd0[type] = 1;
+	}
+}
+
 // The help sprites speak up when a villager that is on screen has been killed.
 // BW1W120 0071ce70 BW1M119 01515960
 void GGuidance::HelpSpritesKillingPeople(Villager& villager)
