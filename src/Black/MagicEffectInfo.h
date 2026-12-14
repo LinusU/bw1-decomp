@@ -15,6 +15,7 @@
 
 class Base;
 class GBaseInfo;
+class GPlayer;
 
 class GMagicEffectInfo : public GEffectInfo
 {
@@ -46,15 +47,7 @@ public:
 	float            field_0xc0;
 	float            field_0xc4;
 	float            Impressiveness;
-	uint32_t         field_0xcc;
-	uint32_t         field_0xd0;
-	uint32_t         field_0xd4;
-	uint32_t         field_0xd8;
-	uint32_t         field_0xdc;
-	uint32_t         field_0xe0;
-	uint32_t         field_0xe4;
-	uint32_t         field_0xe8;
-	uint32_t         field_0xec;
+	bool32_t         UsesTribalPower[TRIBE_TYPE_LAST];
 	uint32_t         field_0xf0;
 	uint32_t         field_0xf4;
 	HELP_TEXT        HelpEnum;
@@ -69,6 +62,11 @@ public:
 #ifdef VERSION_BW1WCI
 	uint32_t field_0x11c;
 #endif
+
+	// Non-virtual methods
+
+	// BW1W120 005fb710 BW1M119 013b5a30
+	TRIBE_TYPE GetTribalPowerTribe(GPlayer* player) const;
 
 	// Override methods
 
