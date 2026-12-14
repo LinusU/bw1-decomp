@@ -2,6 +2,7 @@
 // defined yet.
 #include <Black/HelpSpritesGuidance.h>
 #include <Black/SoundGuidance.h>
+#include <chlasm/HelpTextEnums.h> /* For HELP_TEXT */
 
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h> /* For class LH_SamplePlayOptions */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                  /* For NEW */
@@ -408,13 +409,13 @@ struct OneOffGuidanceSaying
 };
 
 static const OneOffGuidanceSaying OneOffGuidanceSayings[] = {
-	{0xcec, 0.02f},   //
-	{0xcf5, 0.0002f}, //
-	{0xcf6, 0.01f},   //
-	{0xcf9, 0.01f},   //
-	{0xcfd, 0.05f},   //
-	{0xcfe, 0.1f},    //
-	{0xd00, 0.025f},  //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_05, 0.02f},   //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_14, 0.0002f}, //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_15, 0.01f},   //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_18, 0.01f},   //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_22, 0.05f},   //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_23, 0.1f},    //
+	{HELP_TEXT_MULTIPLAYER_BANTER_SET_01_TEXT_25, 0.025f},  //
 };
 
 #define GUIDANCE_SFX_TYPE_ONE_OFF ((GGuidance::GUIDANCE_SFX_TYPE)0x20)
