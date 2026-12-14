@@ -12,6 +12,7 @@
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 #include "LHPTR.h"            /* For class LHPTR */
 #include "MapCoords.h"        /* For struct MapCoords */
+#include "PSysProcessInfo.h" /* For struct PSysProcessInfo */
 
 // Forward Declares
 
@@ -19,6 +20,7 @@ class Base;
 class EffectValues;
 class Creature;
 class GInterfaceStatus;
+class GMagicEffectInfo;
 class GMagicInfo;
 class GPlayer;
 class GameOSFile;
@@ -26,7 +28,6 @@ class GameThing;
 class Living;
 class Object;
 class PSysInterface;
-struct PSysProcessInfo;
 class SpellSeed;
 class Reaction;
 class SpellSeedGraphic;
@@ -64,7 +65,7 @@ public:
 	// BW1W120 null BW1M119 0151da60
 	void CreatureNoticesPlayerCastingSpell(const MapCoords& pos);
 	// BW1W120 null BW1M119 0151f290
-	void InitialiseDefaultEffectAndPayForIt(EffectValues* values);
+	bool32_t InitialiseDefaultEffectAndPayForIt(EffectValues* values);
 	// BW1W120 null BW1M119 0151f350
 	void InitialiseDefaultEffect(EffectValues* values);
 	// BW1W120 null BW1M119 015205f0
@@ -75,11 +76,17 @@ public:
 	bool32_t IsCastRuleOKAtPos();
 	// BW1W120 null BW1M119 01520fb0
 	void SetToZero();
+	// BW1W120 00720730 BW1M119 0151fb10
+	GMagicEffectInfo* GetMagicEffectInfo() const;
+	// BW1W120 00721570 BW1M119 0151de00
+	static void MiniMapActivitySet(const MapCoords& pos, uint8_t value);
+	// BW1W120 00720b70 BW1M119 0151f140
+	bool32_t ApplyEffectToSpell(EffectValues* values, Spell* target);
+	// BW1W120 00720fa0 BW1M119 0151eac0
+	void SetInitialChants(float life);
 
 	LHPTR<Reaction> SpellReaction;
-	float           field_0x2c;
-	uint32_t        field_0x30;
-	uint32_t        field_0x34;
+	LHPoint         MovementDirection;
 	float           Life;
 	float           InitialLife;
 	bool32_t        ClosedDown;
@@ -87,9 +94,9 @@ public:
 	bool32_t        CreatureCasting;
 	bool32_t        HumanPlayerCasting;
 	float           TimeRemaining;
-	float           field_0x54;
-	float           field_0x58;
-	uint8_t         field_0x5c;
+	float           MaintainingChantAccumulator;
+	float           CastingChantAccumulator;
+	uint8_t         IsFree;
 #ifndef VERSION_BW1WCI
 	uint8_t field_0x5d;
 #endif
@@ -97,23 +104,18 @@ public:
 #ifdef VERSION_BW1WCI
 	bool32_t CreatesReaction;
 #endif
-	LHPoint           field_0x64;
-	LHPoint           field_0x70;
-	LHPoint           field_0x7c;
-	LHPoint           field_0x88;
-	float             field_0x94;
-	uint32_t          field_0x98;
-	uint8_t           field_0x9c;
+	PSysProcessInfo   ProcessInfo;
 	GameThing*        creator;
 	GPlayer*          Player;
 	GameThing*        InterfaceStatus;
 	SpellSeed*        SpellSeedLink;
 	PSysInterface*    ParticleSystem;
 	MAGIC_TYPE        magic_type;
-	float             SpellMagnitude[0x2];
-	MapCoords         field_0xc0;
+	float             Age;
+	float             SpellMagnitude;
+	MapCoords         StartPos;
 	MapCoords         SpellCastPos;
-	uint32_t          field_0xd8[0x3];
+	LHPoint           InitialHandVelocity;
 	float             StrengthMult;
 	LHListNode<Spell> next;
 
@@ -198,7 +200,7 @@ public:
 	// BW1W120 00720710 BW1M119 0151fb80
 	virtual uint32_t Process();
 	// BW1W120 00720f40 BW1M119 0151eb40
-	virtual void SpellEvent(const SpellEventInfo& param_1);
+	virtual bool32_t SpellEvent(const SpellEventInfo& info);
 	// BW1W120 0055ce40 BW1M119 01284790
 	virtual void CloseDown() { CoreCloseDown(); }
 	// BW1W120 0071fe50 BW1M119 01520a30

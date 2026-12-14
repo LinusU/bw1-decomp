@@ -43,6 +43,11 @@ public:
 
 	// BW1W120 0055cf30 BW1M119 01310d00
 	SpellWithObjects() {}
+
+	// Non-virtual methods
+
+	// BW1W120 00721040 BW1M119 0151e900
+	bool32_t ProcessSpellObjectsAndRemoveToBeDeleted();
 };
 
 #endif /* BW1_DECOMP_SPELL_WITH_OBJECTS_INCLUDED_H */

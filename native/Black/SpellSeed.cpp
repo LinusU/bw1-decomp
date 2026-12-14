@@ -488,7 +488,7 @@ bool32_t SpellSeed::StoreChantsAndAgeFromSpell()
 	}
 	StoredSpellLife = spell->Life;
 	SetChantStore(StoredSpellLife);
-	StoredSpellMagnitude = spell->SpellMagnitude[0];
+	StoredSpellMagnitude = spell->Age;
 	StoredMaxObjectsToCreate = spell->GetMaxObjectsToCreate();
 	ClearSpellLink();
 	RecastAllowed = false;
@@ -703,7 +703,7 @@ void SpellSeed::DoPostCastThings(const MapCoords& coords, Spell* spell)
 	{
 		spell->Life = StoredSpellLife;
 		spell->InitialLife = StoredSpellLife;
-		spell->SpellMagnitude[0] = StoredSpellMagnitude;
+		spell->Age = StoredSpellMagnitude;
 	}
 	SetChantStore(0.0f);
 	GMagicInfo* magicInfo = spell->GetMagicInfo();

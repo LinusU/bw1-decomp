@@ -42,7 +42,7 @@ public:
 	// BW1W120 007259c0 BW1M119 01527f80
 	virtual uint32_t Process();
 	// BW1W120 00725830 BW1M119 01527fe0
-	virtual void SpellEvent(const SpellEventInfo& param_1);
+	virtual bool32_t SpellEvent(const SpellEventInfo& info);
 	// BW1W120 0055d1e0 BW1M119 015276f0
 	virtual void CloseDown()
 	{

@@ -209,6 +209,12 @@ public:
 	TRIBE_TYPE GetTribalPowerTribe() const;
 	// BW1W120 00729150 BW1M119 01532630
 	bool32_t CanCast(const MapCoords& coords, GPlayer* player) const;
+	// BW1W120 00728fc0 BW1M119 015329e0
+	bool32_t IsDrawFromSpell();
+	// BW1W120 00728f70 BW1M119 01532ac0
+	void ProcessFromSpell();
+	// BW1W120 00729020 BW1M119 01532890
+	void DrawFromSpell();
 	// BW1W120 00729520 BW1M119 01531da0
 	bool32_t Cast(const MapCoords& coords, Spell** spell, GestureSystemPacketData* packet);
 	// BW1W120 00729460 BW1M119 01531f70

@@ -513,8 +513,7 @@ bool32_t PSysManager::SpellEvent(const SpellEventInfo& info) const
 {
 	if (OwnerSpell != NULL && PSysGlobal::SendSpellEvents)
 	{
-		static_cast<Spell*>(OwnerSpell)->SpellEvent(info);
-		return true;
+		return static_cast<Spell*>(OwnerSpell)->SpellEvent(info);
 	}
 	return PSysGlobal::SpellEventMode != 1;
 }
