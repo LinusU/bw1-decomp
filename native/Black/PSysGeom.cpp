@@ -1,6 +1,10 @@
 // Native implementations of the particle rules that upstream has not decompiled yet.
 #include <Lionhead/LH3DLib/development/LHPoint.h>
 
+#include <math.h>
+
+#include <Black/HalfLifeConstants.h>
+#include <Black/PSysAtomCore.h>
 #include <Black/PSysModifiers.h>
 #include <Black/PSysRules.h>
 
@@ -41,4 +45,76 @@ ZR_SurfRevol::ZR_SurfRevol(PersistentOwner* owner) : AtomCreateRule(owner)
 	AlphaFadeOut = 0.4f;
 	field_0x80 = 10.0f;
 	Scale = 1.0f;
+}
+
+#define RING_SPIN_PERCENT_SCALE 0.01f
+#define RING_SPIN_TWO_PI        6.2831855f
+
+// BW1W120 006879a0 BW1M119 inlined
+UR_RingSpin::CollectionData::CollectionData(const AtomCollectionModifier* modifier)
+	: BaseCollectionModifierData(modifier), FirstUpdate(true)
+{
+}
+
+// BW1W120 006879d0 BW1M119 inlined
+UR_RingSpin::CollectionData::~CollectionData() {}
+
+// BW1W120 00687660 BW1M119 0140aa10
+bool UR_RingSpin::ModifyAtomCollection(AtomCollection* collection) const
+{
+	CollectionData* data;
+	collection->GetModifierData(this, data);
+
+	long count = collection->Atoms.Count;
+	if (data->FirstUpdate)
+	{
+		float step = 1.0f / (float)count;
+		data->FirstUpdate = false;
+		long index = 0;
+		for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+		{
+			LHMatrix matrix;
+			matrix.SetIdentity();
+			matrix.RotateY((float)index * step * 3.14159265f);
+			atom->SetRotationMatrix(matrix);
+			index++;
+		}
+	}
+
+	float indexScale = 1.0f / (float)(count - 1);
+	float period = (float)NRevols * AngularVelocity;
+	float phase = (float)fmod(collection->GetAge(), period);
+	float used = PercentToUse * RING_SPIN_PERCENT_SCALE;
+	if (used <= 0.0f)
+	{
+		used = 0.0f;
+	}
+	else if (used >= 1.0f)
+	{
+		used = 1.0f;
+	}
+	phase /= period;
+
+	long index = 0;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+	{
+		LHMatrix matrix;
+		matrix.SetIdentity();
+		float bend = ((float)index * used * indexScale + 1.0f) * 0.5f;
+		float eased;
+		if (phase < 0.5f)
+		{
+			float exponent = (float)log(1.0f - bend) * OneOverLogHalf;
+			eased = (float)pow(phase * 2.0f, exponent) * 0.5f;
+		}
+		else
+		{
+			float exponent = (float)log(1.0f - bend) * OneOverLogHalf;
+			eased = 1.0f - (float)pow((1.0f - phase) * 2.0f, exponent) * 0.5f;
+		}
+		matrix.PostRotateY((float)NRevols * eased * RING_SPIN_TWO_PI);
+		atom->SetRotationMatrix(matrix);
+		index++;
+	}
+	return true;
 }
