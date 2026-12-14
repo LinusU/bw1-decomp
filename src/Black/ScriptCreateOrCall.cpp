@@ -54,6 +54,9 @@
 #include "MobileStaticInfo.h"
 #include "Object.h"
 #include "OneOffSpellSeed.h"
+#if defined(BW1_NATIVE)
+#include "SpellSeed.h"
+#endif
 #include "PhysicsObject.h"
 #include "Player.h"
 #include "Pot.h"
