@@ -431,10 +431,7 @@ void DisplayGesture::DrawSpellSeedOrLeash(SPELL_SEED_TYPE spell_seed, LEASH_TYPE
 		slot.Spin.RotateY(seconds * rate);
 		slot.Spin.RotateZ((1.0f - leash * DISPLAY_GESTURE_SPIN_Z_FALLOFF) * rate * DISPLAY_GESTURE_SPIN_Z_RATE *
 		                  seconds);
-		for (int i = 0; i < 12; i++)
-		{
-			matrix.m[i] *= DISPLAY_GESTURE_LEASH_SCALE;
-		}
+		matrix.ScaleMatrixOnly(DISPLAY_GESTURE_LEASH_SCALE);
 		slot.Object->matrix = matrix;
 		slot.Object->scale = DISPLAY_GESTURE_LEASH_SCALE;
 		slot.Object->matrix.PreMultiply(slot.Spin);
@@ -454,10 +451,7 @@ void DisplayGesture::DrawSpellSeedOrLeash(SPELL_SEED_TYPE spell_seed, LEASH_TYPE
 			DisplayGestureSeeds[magic]->BandAlpha = DISPLAY_GESTURE_BAND_ALPHA;
 		}
 		SpellSeedGraphic* graphic = DisplayGestureSeeds[magic];
-		for (int i = 0; i < 12; i++)
-		{
-			matrix.m[i] *= DISPLAY_GESTURE_SEED_SCALE;
-		}
+		matrix.ScaleMatrixOnly(DISPLAY_GESTURE_SEED_SCALE);
 		graphic->DrawUpdateAtPos(matrix, DISPLAY_GESTURE_SEED_SCALE);
 		graphic->DrawSpellGraphic(NULL, true, false, alpha);
 	}
