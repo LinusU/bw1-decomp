@@ -19,14 +19,19 @@
 #include <Black/GJBaseUtils.h>
 #include <Black/GJUtils.h>
 #include <Black/GLightSheet.h>
+#include <Black/ParticlePlayerSymbol.h>
 #include <Black/PlayerSymbolSprite.h>
+#include <Black/PSysAtomCore.h>
 #include <Black/PSysGlobal.h>
 #include <Black/SpriteBank.h>
 #include <Black/PSysInterface.h>
+#include <Black/PSysManager.h>
 #include <Black/PSysModifiers.h>
 #include <Black/PSysRules.h>
 #include <Black/PSysProcessInfo.h>
+#include <Black/Town.h>
 #include <Black/TownCentre.h>
+#include <Black/TotemStatue.h>
 
 #define TOWN_CENTRE_BEAM_SCALE 3.0f
 #define TOWN_CENTRE_BEAM_ALPHA 0x14000000
@@ -444,4 +449,223 @@ void PlayerSymbolSprite::Draw()
 	Halo->colour = halo_colour;
 
 	Symbol->Draw();
+}
+
+#define TOWN_CENTRE_BELIEF_ORBIT_SPEED_SCALE     0.846f
+#define TOWN_CENTRE_BELIEF_MAX_DISTANCE_SCALE    10.0f
+#define TOWN_CENTRE_BELIEF_FIGHT_TIME_MIN_FRAC   0.5f
+#define TOWN_CENTRE_BELIEF_FIGHT_TIME_MAX_FRAC   1.5f
+#define TOWN_CENTRE_BELIEF_PHASE_SPEED_MIN       0.5f
+#define TOWN_CENTRE_BELIEF_PHASE_SPEED_VARIATION 0.25f
+#define TOWN_CENTRE_BELIEF_MAX_ALPHA             255.0f
+#define ATOM_COLLECTION_FLAG_EMITTING            (1 << 2)
+
+// BW1W120 0069c680 BW1M119 inlined
+UR_TownCentreBelief::CollectionData::CollectionData(const AtomCollectionModifier* modifier)
+	: BaseCollectionModifierData(modifier), Centre(NULL), WaitingForTarget(true)
+{
+}
+
+// BW1W120 0069c6f0 BW1M119 inlined
+UR_TownCentreBelief::CollectionData::~CollectionData() {}
+
+// BW1W120 0069c6b0 BW1M119 inlined
+UR_TownCentreBelief::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), PlayerNumber(0), OrbitTilt(0.0f), OrbitAngle(0.0f), SpeedPhase(0.0f),
+	  TimeToNextFight(0.0f), FightElapsed(0.0f), FightDuration(0.0f)
+{
+}
+
+// BW1W120 0069c720 BW1M119 inlined
+UR_TownCentreBelief::AtomData::~AtomData() {}
+
+static float LerpByBelief(float at_zero, float at_one, float belief)
+{
+	return (at_one - at_zero) * belief + at_zero;
+}
+
+static float ClampUnit(float value)
+{
+	if (value <= 0.0f)
+	{
+		return 0.0f;
+	}
+	if (value < 1.0f)
+	{
+		return value;
+	}
+	return 1.0f;
+}
+
+// Peaks at one half and is zero at both ends.
+static float ArcFactor(float value)
+{
+	float centred = ClampUnit(value) * 2.0f - 1.0f;
+	return 1.0f - centred * centred;
+}
+
+// BW1W120 0069bf30 BW1M119 010592d0
+bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
+{
+	CollectionData* data;
+	collection->GetModifierData(this, data);
+
+	if (data->WaitingForTarget && collection->Manager->Targets.GetNumObjects() != 0)
+	{
+		data->WaitingForTarget = false;
+		data->Centre = dynamic_cast<TownCentre*>(collection->Manager->Targets.TakeTargetObject());
+
+		for (GPlayer* player = GGame::g_game->GetNextActivePlayer(NULL); player != NULL;
+		     player = GGame::g_game->GetNextActivePlayer(player))
+		{
+			uint32_t  playerNumber = player->GetPlayerNumber();
+			AtomCore* atom = AtomCore::Create();
+			atom->BaseScale = 1.0f;
+			collection->InitNewAtom(atom, NextGroups);
+			AtomData* atomData;
+			atom->GetModifierData(this, atomData);
+			atomData->PlayerNumber = playerNumber;
+			atom->Particle = NEW(430) ParticlePlayerSymbol(playerNumber);
+			atomData->OrbitAngle = PSysManager::PSysFloatRand(TWO_PI);
+			atomData->OrbitTilt = PSysManager::PSysFloatRand(TWO_PI);
+		}
+	}
+
+	TownCentre* centre = data->Centre;
+	if (centre == NULL)
+	{
+		return true;
+	}
+	TotemStatue* statue = centre->totem_statue.Get();
+	Town*        town = centre->town.Get();
+	if (statue == NULL || town == NULL)
+	{
+		return true;
+	}
+
+	LHPoint position;
+	if (statue->Game3dObject != NULL)
+	{
+		position = statue->Game3dObject->matrix.GetPos();
+	}
+	else
+	{
+		position = statue->Pos.ConvertToLHPoint();
+	}
+	position.y += statue->GetHeight() + HeightAt1;
+
+	float distanceScale = 1.0f;
+	if (UseFixedScale)
+	{
+		LHPoint toCamera(LH3DTech::g_camera.pos.x - position.x, LH3DTech::g_camera.pos.y - position.y,
+		                 LH3DTech::g_camera.pos.z - position.z);
+		distanceScale = toCamera.GetNorme() * FixedScale;
+		if (distanceScale <= 1.0f)
+		{
+			distanceScale = 1.0f;
+		}
+		else if (distanceScale >= TOWN_CENTRE_BELIEF_MAX_DISTANCE_SCALE)
+		{
+			distanceScale = TOWN_CENTRE_BELIEF_MAX_DISTANCE_SCALE;
+		}
+	}
+
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* atomData;
+		atom->GetModifierData(this, atomData);
+
+		float belief = town->GetBeliefInPlayer(GGame::g_game->GetPlayer(atomData->PlayerNumber));
+		if (belief <= 0.0f)
+		{
+			belief = 0.0f;
+		}
+		else if (belief >= 1.0f)
+		{
+			belief = 1.0f;
+		}
+
+		long  order = town->GetBeliefOrderForPlayer(atomData->PlayerNumber);
+		float fight = 0.0f;
+		float radius;
+		float scale;
+		float angularSpeed;
+		if (order == 0)
+		{
+			radius = 0.0f;
+			angularSpeed = 0.0f;
+			scale = belief <= 0.0f ? 0.0f : LerpByBelief(ScaleAt0, ScaleAt1, belief);
+		}
+		else
+		{
+			radius = LerpByBelief(RadiusAt0, RadiusAt1, belief);
+			float speed = LerpByBelief(SpeedAt0, SpeedAt1, belief);
+			scale = belief <= 0.0f ? 0.0f : LerpByBelief(ScaleAt0, ScaleAt1, belief);
+			angularSpeed = speed / radius;
+			if (order == 1)
+			{
+				if (atomData->TimeToNextFight <= 0.0f)
+				{
+					atomData->FightElapsed += PSysManager::TimeStep;
+					if (atomData->FightElapsed > atomData->FightDuration)
+					{
+						float betweenFights = LerpByBelief(TimeBetweenFightsAt0, TimeBetweenFightsAt1, belief);
+						atomData->TimeToNextFight = PSysManager::PSysFloatRand(TOWN_CENTRE_BELIEF_FIGHT_TIME_MIN_FRAC,
+						                                                       TOWN_CENTRE_BELIEF_FIGHT_TIME_MAX_FRAC) *
+						                            betweenFights;
+						float duration = LerpByBelief(FightDurationAt0, FightDurationAt1, belief);
+						atomData->FightDuration = PSysManager::PSysFloatRand(TOWN_CENTRE_BELIEF_FIGHT_TIME_MIN_FRAC,
+						                                                     TOWN_CENTRE_BELIEF_FIGHT_TIME_MAX_FRAC) *
+						                          duration;
+						atomData->FightElapsed = 0.0f;
+					}
+					fight = ArcFactor(atomData->FightElapsed / atomData->FightDuration);
+				}
+				else
+				{
+					atomData->TimeToNextFight -= PSysManager::TimeStep;
+				}
+				angularSpeed *= (SpeedUpDuringFight - 1.0f) * fight + 1.0f;
+			}
+		}
+
+		float levelHeight = (float)order * HeightPerLevel;
+
+		atomData->SpeedPhase = fmodf(PSysManager::TimeStep * AngleSpeedPhaseSpeed + atomData->SpeedPhase, TWO_PI);
+		float phaseCos = cosf(atomData->SpeedPhase);
+		atomData->OrbitAngle =
+			fmodf(((phaseCos + 1.0f) * TOWN_CENTRE_BELIEF_PHASE_SPEED_VARIATION + TOWN_CENTRE_BELIEF_PHASE_SPEED_MIN) *
+			              angularSpeed * PSysManager::TimeStep * TOWN_CENTRE_BELIEF_ORBIT_SPEED_SCALE +
+			          atomData->OrbitAngle,
+			      TWO_PI);
+		atomData->OrbitTilt = fmodf(angularSpeed * PSysManager::TimeStep + atomData->OrbitTilt, TWO_PI);
+
+		float   cosAngle = cosf(atomData->OrbitAngle);
+		LHPoint offset(cosf(atomData->OrbitTilt) * cosAngle * radius, sinf(atomData->OrbitAngle) * radius,
+		               sinf(atomData->OrbitTilt) * cosAngle * radius);
+		offset.y += (1.0f - fight) * levelHeight;
+		offset *= distanceScale;
+
+		atom->LocalPos = position + offset;
+		atom->Scale = scale;
+
+		for (AtomCollection* sub = atom->SubCollections.First; sub != NULL; sub = sub->Next)
+		{
+			if (sub->Group == GroupFightSparkle)
+			{
+				sub->Alpha = (uint8_t)(ArcFactor(fight) * TOWN_CENTRE_BELIEF_MAX_ALPHA);
+				if (fight > FightFracWhenEmitting)
+				{
+					sub->Flags |= ATOM_COLLECTION_FLAG_EMITTING;
+				}
+				else
+				{
+					sub->Flags &= ~ATOM_COLLECTION_FLAG_EMITTING;
+				}
+			}
+		}
+	}
+	return true;
 }
