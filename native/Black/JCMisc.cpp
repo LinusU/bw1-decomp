@@ -1,6 +1,7 @@
 // Native definitions of statics whose storage the original linked into this unit and that upstream has not
 // defined yet, and of the unit's functions that upstream has not recovered: the intro cinematic.
 #include <Black/DeadTree.h>
+#include <Black/Creature.h>
 #include <Black/Intro.h>
 #include <Black/JCMisc.h>
 #include <Black/Map.h>
@@ -10,7 +11,10 @@
 #include <Black/PlayerSymbol.h>
 #include <Lionhead/LH3DLib/development/CheveauxDeFeu.h>
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DColor.h>
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DMem.h>
+#include <Lionhead/LH3DLib/development/LH3DTexture.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DObject.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
@@ -837,4 +841,176 @@ void FlyingObjects::Add(LHPoint* pos, long index, float radius)
 			}
 		}
 	}
+}
+
+extern long g_flip_tattoo;
+extern long g_rotate_tattoo;
+
+// A tattoo is kept as 64 by 64 levels of alpha, followed by the half size levels down to 4 by 4.
+static const long TATTOO_SIZE = 64;
+static const long TATTOO_LOW_RES_SIZE = 32;
+static const long TATTOO_SMALLEST_LEVEL_SIZE = 4;
+static const long TATTOO_ALLOCATION_BYTES = 0x1550;
+static const long TATTOO_ALPHA_MASK = 0xf;
+static const long TATTOO_NIBBLE_SHIFT = 4;
+static const long TATTOO_SYMBOLS_PER_ROW = 4;
+
+// BW1W120 00d19b28 BW1M119 null
+unsigned char* GTattoo::Data[GTATTOO_PLAYER_COUNT][GTATTOO_SLOT_COUNT];
+
+static unsigned char* GetTattooData(long player, long index)
+{
+	unsigned char*& data = GTattoo::Data[player][index];
+	if (data == NULL)
+	{
+		data = (unsigned char*)LH3DMem::Alloc(TATTOO_ALLOCATION_BYTES);
+	}
+	return data;
+}
+
+// Fills in the smaller levels below the full size one, each the average of four pixels of the one before.
+static void BuildTattooLevels(unsigned char* data)
+{
+	long           size = TATTOO_SIZE;
+	long           half = size / 2;
+	unsigned char* source = data;
+	do
+	{
+		unsigned char* destination = source + size * size;
+		for (long y = 0; y < half; y++)
+		{
+			for (long x = 0; x < half; x++)
+			{
+				const unsigned char* top = source + y * 2 * size + x * 2;
+				const unsigned char* bottom = top + size;
+				destination[y * half + x] = (top[0] + top[1] + bottom[0] + bottom[1]) / 4;
+			}
+		}
+		source = destination;
+		size = half;
+		half = size / 2;
+	} while (half >= TATTOO_SMALLEST_LEVEL_SIZE);
+}
+
+// Takes the alpha levels the creature carries, two to a byte.
+// BW1W120 005df570 BW1M119 01379b20
+void GTattoo::AddCompressTattoo(long player, long index, unsigned char* data)
+{
+	unsigned char* destination = GetTattooData(player, index);
+	for (long y = 0; y < TATTOO_SIZE; y++)
+	{
+		for (long x = 0; x < TATTOO_SIZE; x++)
+		{
+			if (x & 1)
+			{
+				*destination++ = *data++ >> TATTOO_NIBBLE_SHIFT;
+			}
+			else
+			{
+				*destination++ = *data & TATTOO_ALPHA_MASK;
+			}
+		}
+	}
+	BuildTattooLevels(GTattoo::Data[player][index]);
+}
+
+// Takes the alpha levels of one of the symbols of the choose symbol texture.
+// BW1W120 005df4a0 BW1M119 01379ca0
+void GTattoo::AddDefaultTattoo(long player, long symbol, long index, LH3DSurfDesc* surface)
+{
+	unsigned char* destination = GetTattooData(player, index);
+	long           size = LH3DTexture::g_b_use_low_res ? TATTOO_LOW_RES_SIZE : TATTOO_SIZE;
+	long origin = (size / TATTOO_SYMBOLS_PER_ROW * (symbol & ~(TATTOO_SYMBOLS_PER_ROW - 1)) * surface->Pitch) / 2 +
+	              (symbol & (TATTOO_SYMBOLS_PER_ROW - 1)) * size;
+	long divisor = LH3DTexture::g_b_use_low_res ? 2 : 1;
+	for (long y = 0; y < TATTOO_SIZE; y++)
+	{
+		for (long x = 0; x < TATTOO_SIZE; x++)
+		{
+			long offset = ((surface->Pitch * y) / 2 + x) / divisor + origin;
+			*destination++ = ((unsigned char*)surface->Surface)[offset * 2] & TATTOO_ALPHA_MASK;
+		}
+	}
+	BuildTattooLevels(GTattoo::Data[player][index]);
+}
+
+// Draws the tattoo of a player's creature onto its skin.
+// BW1W120 005df310 BW1M119 0137a190
+void GTattoo::Draw(long flip, long rotate, LH3DTexture* skin, float x, float y, float scale, long player,
+                   TattooInfo* info, int index, unsigned char* data)
+{
+	if (info == NULL || index < 0 || index >= GTATTOO_SLOT_COUNT || player < 0 || player >= GTATTOO_PLAYER_COUNT)
+	{
+		return;
+	}
+	if (data == NULL)
+	{
+		data = Data[player][index];
+	}
+	g_flip_tattoo = flip;
+	g_rotate_tattoo = rotate;
+	LH3DColor colour;
+	colour.b = info->Blue;
+	colour.g = info->Green;
+	colour.r = info->Red;
+	colour.a = LH3D_COLOR_OPAQUE;
+	skin->DrawPlayerSymbol(data, &colour, x, y, scale);
+}
+
+// The data a creature's tattoos are sent as: its size, how many different symbols it carries, which of the tattoos
+// carry one, where in the data each of those is, then the symbols, each as 4 bits of alpha per pixel.
+static const long TATTOO_DATA_HEADER_BYTES = 0x28;
+static const long TATTOO_DATA_OFFSETS_START = 8;
+static const long TATTOO_DATA_COUNT_OFFSET = 4;
+static const long TATTOO_DATA_USED_OFFSET = 5;
+static const long TATTOO_DATA_SYMBOL_BYTES = 0x800;
+static const long TATTOO_SYMBOL_COUNT = 16;
+
+// BW1W120 005de010 BW1M119 0137c530
+uint32_t* CompressTattoo::Create(Creature* creature)
+{
+	unsigned long used_symbols = 0;
+	long          symbol_count = 0;
+	for (long i = 0; i < GTATTOO_SLOT_COUNT; i++)
+	{
+		const TattooInfo& info = creature->Tattoos[i];
+		if (info.Slot < GTATTOO_SLOT_COUNT && PlayerSymbol::SymbolPixels[info.Type] != NULL)
+		{
+			if (!(used_symbols & (1UL << info.Type)))
+			{
+				symbol_count++;
+			}
+			used_symbols |= 1UL << info.Type;
+		}
+	}
+	long           size = symbol_count * TATTOO_DATA_SYMBOL_BYTES + TATTOO_DATA_HEADER_BYTES;
+	unsigned char* data = (unsigned char*)LH3DMem::Alloc(size);
+	*(uint32_t*)data = (uint32_t)size;
+	data[TATTOO_DATA_COUNT_OFFSET] = (unsigned char)symbol_count;
+	data[TATTOO_DATA_USED_OFFSET] = 0;
+	uint32_t*      offsets = (uint32_t*)(data + TATTOO_DATA_OFFSETS_START);
+	uint32_t       symbol_offsets[TATTOO_SYMBOL_COUNT] = {};
+	unsigned long  stored_symbols = 0;
+	unsigned char* next_symbol = data + TATTOO_DATA_HEADER_BYTES;
+	for (long i = 0; i < GTATTOO_SLOT_COUNT; i++)
+	{
+		const TattooInfo& info = creature->Tattoos[i];
+		if (info.Slot < GTATTOO_SLOT_COUNT && PlayerSymbol::SymbolPixels[info.Type] != NULL)
+		{
+			data[TATTOO_DATA_USED_OFFSET] |= (unsigned char)(1 << i);
+			if (!(stored_symbols & (1UL << info.Type)))
+			{
+				offsets[i] = (uint32_t)(next_symbol - data);
+				symbol_offsets[info.Type] = offsets[i];
+				PlayerSymbol::CompressSymbol(next_symbol, info.Type);
+				next_symbol += TATTOO_DATA_SYMBOL_BYTES;
+			}
+			else
+			{
+				offsets[i] = symbol_offsets[info.Type];
+			}
+			stored_symbols |= 1UL << info.Type;
+		}
+	}
+	return (uint32_t*)data;
 }

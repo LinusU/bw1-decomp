@@ -14,6 +14,7 @@
 #include <Black/Creature.h>
 #include <Black/Game.h>
 #include <Black/Interface.h>
+#include <Black/JCMisc.h>
 #include <Black/Network.h>
 #include <Black/InterfaceStatus.h>
 #include <Black/Player.h>
@@ -51,6 +52,8 @@
 #define PLAYER_SYMBOL_LAND_FOUR_NUMBER        5
 #define PLAYER_SYMBOL_SECOND_PLAYER           1
 #define PLAYER_SYMBOL_EMPTY_BYTE              0xff
+#define PLAYER_SYMBOL_TATTOO_DATA_OFFSETS_START 8
+#define PLAYER_SYMBOL_TATTOO_DATA_USED_OFFSET   5
 
 static const char* const ComputerSymbolFiles[PLAYER_SYMBOL_COMPUTER_FILE_COUNT] = {
 	"Data\\Textures\\Lethis.cps",
@@ -345,7 +348,24 @@ void PlayerSymbol::RebuildLocalTattoo(PlayerProfile* profile, Creature* creature
 	}
 	if (creature != NULL && tattooSurface.Surface != NULL && creature->TattooData != NULL)
 	{
-		BW1_UNIMPLEMENTED("PlayerSymbol::RebuildLocalTattoo for a creature's tattoos");
+		unsigned char* tattoo_data = (unsigned char*)creature->TattooData;
+		uint32_t*      offsets = (uint32_t*)(tattoo_data + PLAYER_SYMBOL_TATTOO_DATA_OFFSETS_START);
+		for (int slot = 0; slot < GTATTOO_SLOT_COUNT; slot++)
+		{
+			const TattooInfo& info = creature->Tattoos[slot];
+			if (info.Slot >= GTATTOO_SLOT_COUNT)
+			{
+				continue;
+			}
+			if (tattoo_data[PLAYER_SYMBOL_TATTOO_DATA_USED_OFFSET] & (1 << slot))
+			{
+				GTattoo::AddCompressTattoo(player_number, slot, tattoo_data + offsets[slot]);
+			}
+			else
+			{
+				GTattoo::AddDefaultTattoo(player_number, info.Type, slot, &tattooSurface);
+			}
+		}
 	}
 	tattoo->Unlock();
 }
