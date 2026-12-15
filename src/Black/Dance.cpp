@@ -20,6 +20,13 @@
 
 #include <float.h>  /* For FLT_MAX */
 #include <string.h> /* For strcpy */
+#include <Black/Creature.h>
+#include <Black/Interface.h>
+#include <Black/InterfaceStatus.h>
+
+// How close the hand has to be to a dance for the dance camera to start waiting for it, and for how many seconds.
+#define DANCE_CAMERA_NEAR_DISTANCE_SQUARED 100.0f
+#define DANCE_CAMERA_NEAR_SECONDS          10.0f
 
 #define MAP_COORDS_HALF_CELL 0x8000
 
@@ -396,4 +403,68 @@ MapCoords Dance::GetArrivePos()
 	MapCoords pos = Pos;
 	pos.x += MAP_COORDS_HALF_CELL;
 	return pos;
+}
+
+// BW1W120 0050b6a0 BW1M119 012ad5a0
+Dance::Dance(const MapCoords& pos, const GDanceInfo* info, const GameThingWithPos* target, uint32_t duration,
+             bool32_t follow_target, Town* town)
+{
+	Initialise(info->FileName, (DANCE_INFO)(info - GDanceInfo::Infos), pos, (GameThingWithPos*)target, duration,
+	           follow_target, town);
+}
+
+// BW1W120 0050bb90 BW1M119 012ac8e0
+void Dance::Process()
+{
+	if (Target != NULL && !Target->IsAvailable())
+	{
+		if (!IsAvailable())
+		{
+			return;
+		}
+		Creature* creature = Target->CastCreature();
+		if (creature != NULL)
+		{
+			creature->dance = NULL;
+		}
+		Target = NULL;
+		ToBeDeleted(false);
+		return;
+	}
+	if (FollowTarget && Target != NULL)
+	{
+		Pos = Target->Pos;
+	}
+	if (State == DANCE_STATE_WAITING && GDanceInfo::Infos[Type].WaitsForDancers && HasDanceProperlyStarted())
+	{
+		StartDance();
+	}
+	else if (Duration > 0 && GGame::g_game->data.GameTurn - StartTurn > Duration)
+	{
+		State = DANCE_STATE_WAITING;
+	}
+	if (State == DANCE_STATE_DANCING && NumDancers > 0)
+	{
+		LHPoint dancePos = Pos.Get3DPoint();
+		LHPoint handPos = GGame::g_game->MyInterface()->status->ReportedHandPos;
+		float   dx = dancePos.x - handPos.x;
+		float   dy = dancePos.y - handPos.y;
+		float   dz = dancePos.z - handPos.z;
+		if (dx * dx + dy * dy + dz * dz < DANCE_CAMERA_NEAR_DISTANCE_SQUARED)
+		{
+			CameraNearTurns++;
+			if (!DanceCameraDisabled &&
+			    CameraNearTurns > GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(DANCE_CAMERA_NEAR_SECONDS))
+			{
+				UseDanceCamera = true;
+				GroupBehaviour::Process();
+				return;
+			}
+		}
+		else
+		{
+			CameraNearTurns = 0;
+		}
+		GroupBehaviour::Process();
+	}
 }
