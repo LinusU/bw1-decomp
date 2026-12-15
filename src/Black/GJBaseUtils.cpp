@@ -29,6 +29,13 @@
 #include "GJPrimitive.h"
 #include "GJUtils.h"
 #include "TSphere.h"
+#include <Black/GestureSystemPacketData.h>
+
+// BW1W120 0057c960 BW1M119 013352b0
+void GestureSystemPacketData::SetCastPosition(const MapCoords& coords)
+{
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, Position);
+}
 
 // BW1W120 0057c9d0 BW1M119 null
 long FloorToLong(float value);
