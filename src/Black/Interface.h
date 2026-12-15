@@ -418,6 +418,8 @@ public:
 	GAME_RETURNS ApplyChangesToHand(GAME_RETURNS ret, Object* object, const MapCoords* coords);
 	// BW1W120 005d95e0 BW1M119 0136f9b0
 	float GetLocalLeashAppliedForce();
+	// BW1W120 005d8ea0 BW1M119 0136ffa0
+	void GetLeashStartPoint(LHPoint* point, bool use_safe_buffer);
 	// BW1W120 005d1010 BW1M119 01076e30
 	void InterfaceActionValidateObjectsForStates();
 	// BW1W120 005d1100 BW1M119 0108a420
