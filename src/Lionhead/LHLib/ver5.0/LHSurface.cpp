@@ -13,9 +13,9 @@
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 
 // Fixed-address globals
-extern DDBLTFX    gLHSurfaceBltFx; // 0xE90670 scratch DDBLTFX reused by Clear()
-extern LHSurface* gLHSurfaceList;  // 0xE906D8 head of the registered-surface list
-extern uint16_t   gLHSurfaceCount; // 0xE906D4 number of registered surfaces
+DDBLTFX    gLHSurfaceBltFx; // 0xE90670 scratch DDBLTFX reused by Clear()
+LHSurface* gLHSurfaceList;  // 0xE906D8 head of the registered-surface list
+uint16_t   gLHSurfaceCount; // 0xE906D4 number of registered surfaces
 
 LHSurface::LHSurface(LHSprite* sprite, unsigned long flags)
 {
