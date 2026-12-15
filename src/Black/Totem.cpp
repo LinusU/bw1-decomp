@@ -4,6 +4,8 @@
 #include "ColourConstants.h" /* For White */
 #include "GameOSFile.h"      /* For class GameOSFile */
 
+#include "InterfaceStatus.h"
+
 bool32_t Totem::NetworkFriendlyEndLockedSelect(GInterfaceStatus* param_1)
 {
 	return true;
@@ -43,3 +45,20 @@ Totem* Totem::Create(const MapCoords& coords, const GAbodeInfo* info, Town* town
 }
 
 void Totem::DebugText(int param_1) {}
+
+void Totem::Delete()
+{
+	DeleteDependancys();
+	Abode::Delete();
+}
+
+void Totem::ToBeDeleted(int delete_now)
+{
+	DeleteDependancys();
+	Abode::ToBeDeleted(delete_now);
+}
+
+bool32_t Totem::ValidForLockedSelectProcess(GInterfaceStatus* status)
+{
+	return status->GetPlayer() == GetPlayer() && IsFunctional() && IsBuilt();
+}
