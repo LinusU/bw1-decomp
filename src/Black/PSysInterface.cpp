@@ -258,18 +258,6 @@ GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_ty
                                          const LHPoint& velocity, float strength,
                                          PSysInterface::NET_GAME_TYPE game_type)
 {
-	// BW1_NO_PSYS=1 lets a test run go on without particles, as the original does when a particle type has no file
-	// data.
-	static int noParticles = -1;
-	if (noParticles < 0)
-	{
-		noParticles = getenv("BW1_NO_PSYS") != NULL;
-		if (noParticles)
-			fprintf(stderr, "BW1_NO_PSYS: particle systems are disabled\n");
-	}
-	if (noParticles)
-		return NULL;
-
 	if (particle_type == PARTICLE_TYPE_NONE)
 		return NULL;
 	InitFileNames();
