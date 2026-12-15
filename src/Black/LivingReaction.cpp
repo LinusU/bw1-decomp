@@ -1,5 +1,6 @@
 #include "MapCellConstants.h"
 #include "GameTimeConstants.h"
+#include "ReactionFunction.h"
 #include "Living.h"
 
 #include "ColourConstants.h" /* For White */
@@ -725,4 +726,32 @@ uint32_t Living::StandardNumGameTurnsBeforeReactingToWoodAgainFunction(GameThing
                                                                        float distance)
 {
 	return StandardNumGameTurnsBeforeReactingAgainFunction(thing, reaction, distance);
+}
+
+// BW1W120 005f1270 BW1M119 0104e360
+void Living::ProcessReaction()
+{
+	if (reaction.Get() == NULL)
+	{
+		return;
+	}
+	if (!reaction->IsAvailable())
+	{
+		StopReacting();
+		return;
+	}
+	GameThingWithPos* object = ReactionObject.Get();
+	if (object == NULL || !object->IsAvailable())
+	{
+		StopReactingAndSetState();
+		return;
+	}
+	int32_t game_turns_reacting = GGame::g_game->data.GameTurn - GetGameTurnReactionStarted(reaction->type);
+	float   distance = GUtils::GetDistanceInMetres(Pos, object->Pos);
+	int32_t game_turns_to_react = (this->*ReactionFunction::Functions[reaction->type].NumGameTurnsToReactFunction)(
+		object, reaction->type, distance);
+	if (game_turns_reacting > game_turns_to_react)
+	{
+		StopReactingAndSetState();
+	}
 }
