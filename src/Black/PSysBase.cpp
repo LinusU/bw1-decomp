@@ -1,5 +1,17 @@
 #include "PSysBase.h"
 
+// BW1W120 006755b0 BW1M119 null
+void* PSysBase::operator new(size_t size, const char* file_name, uint32_t line)
+{
+	return ::operator new(size);
+}
+
+// BW1W120 00675940 BW1M119 01094370
+void PSysBase::operator delete(void* ptr, size_t size)
+{
+	::operator delete(ptr);
+}
+
 PSysBase::~PSysBase()
 {
 	Flags |= GAME_THING_FLAG_UNAVAILABLE | GAME_THING_FLAG_DEAD;
