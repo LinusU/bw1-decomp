@@ -1116,6 +1116,14 @@ def generate_build_ninja(
         )
         n.newline()
 
+        n.comment("Link an Equivalent unit beside its split, keeping the image layout")
+        n.rule(
+            name="equivalent",
+            command="$python tools/equivalent-link.py $in $out",
+            description="EQUIV $out",
+        )
+        n.newline()
+
         if gnu_as_cmd:
             n.comment("Assemble asm")
             n.rule(
@@ -1837,6 +1845,20 @@ def generate_build_ninja(
                         },
                     )
                     built_obj_path = folded
+                if getattr(obj.completed, "equivalent", False) and obj_path is not None and lib_member is None:
+                    # A recompiled unit that is not byte-identical: link the split for its
+                    # layout and the recompiled object for its code (tools/equivalent-link.py).
+                    kept = Path(obj_path).with_suffix(".equivalent.o")
+                    moved = built_obj_path.with_suffix(".equivalent.o")
+                    n.build(
+                        outputs=[kept, moved],
+                        rule="equivalent",
+                        inputs=[Path(obj_path), built_obj_path],
+                        implicit=[Path("tools/equivalent-link.py")],
+                    )
+                    link_step.add(kept)
+                    link_step.add(moved)
+                    return
                 # Use the source-built object
                 link_step.add(built_obj_path)
             elif obj_path is not None:
@@ -2587,7 +2609,7 @@ def generate_objdiff_config(
         unit_config["metadata"].update(
             {
                 "complete": (
-                    obj.completed if (src_exists or lib_obj is not None) else None
+                    bool(obj.completed) if (src_exists or lib_obj is not None) else None
                 ),
                 "reverse_fn_order": reverse_fn_order,
                 "progress_categories": progress_categories,

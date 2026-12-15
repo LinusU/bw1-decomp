@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Prepare an Equivalent unit for a --non-matching link that keeps the original image layout.
+
+An Equivalent unit is functionally equivalent to the original but not byte-identical, so its
+sections differ in size from the split's. Linked in the split's place, it would move everything
+after it, and the image holds data no relocation describes (the import descriptors' RVAs, any
+pointer the split missed), which then points at the wrong bytes. Instead both objects are linked:
+
+- The split object keeps its place and its bytes, so nothing after it moves.
+- The compiled object's sections are renamed (.text to eqtext, .rdata to eqrdata, .data to
+  eqdata, .bss to eqbss), which the linker places in sections of their own after the image's.
+- What both define, by name (file statics included), is paired without removing any bytes: the
+  object that gives way keeps its definition under another name, and its relocations against it
+  move to an undefined symbol for the other side's copy.
+  - A function runs from the compiled object: the split's callers, vftables and initializer
+    slots reach the compiled code, and the split's copy is left unreached.
+  - Data stays the split's copy at its original address, which the compiled code uses.
+- The compiled unit's dynamic initializers run from the split's .CRT$XCU slots, which reach them
+  as functions like any other, and the compiled object's own .CRT$XCU is dropped (adding slots
+  would grow .data). A compiled initializer with no slot in the split stops the build.
+
+Usage: equivalent-link.py SPLIT.o COMPILED.o OUT_SPLIT.o OUT_COMPILED.o
+"""
+
+import argparse
+import os
+import re
+import struct
+import sys
+from typing import Dict, List, Optional, Tuple
+
+IMAGE_SCN_CNT_CODE = 0x20
+IMAGE_SCN_LNK_REMOVE = 0x800
+IMAGE_SCN_LNK_NRELOC_OVFL = 0x01000000
+IMAGE_SYM_CLASS_EXTERNAL = 2
+IMAGE_SYM_CLASS_STATIC = 3
+SYMBOL_SIZE = 18
+RELOCATION_SIZE = 10
+SECTION_HEADER_SIZE = 40
+FILE_HEADER_SIZE = 20
+SHORT_NAME_SIZE = 8
+RENAMED_SUFFIX = "$eq"
+INITIALIZER_PREFIX = "_$E"
+INITIALIZER_SECTION = ".CRT$XCU"
+SECTION_RENAMES = {".text": "eqtext", ".rdata": "eqrdata", ".xdata": "eqrdata", ".data": "eqdata", ".bss": "eqbss"}
+
+
+class Section:
+    def __init__(self, index: int, offset: int, name: str, characteristics: int) -> None:
+        self.index = index
+        self.offset = offset
+        self.name = name
+        self.characteristics = characteristics
+
+
+class Symbol:
+    def __init__(self, index: int, offset: int, name: str, section: int, storage_class: int) -> None:
+        self.index = index
+        self.offset = offset
+        self.name = name
+        self.section = section
+        self.storage_class = storage_class
+
+
+class CoffObject:
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.data = bytearray(open(path, "rb").read())
+        (_, section_count, _, self.symbol_table, self.symbol_count, optional_size, _) = struct.unpack_from(
+            "<HHIIIHH", self.data, 0
+        )
+        self.string_table = self.symbol_table + SYMBOL_SIZE * self.symbol_count
+        (string_table_size,) = struct.unpack_from("<I", self.data, self.string_table)
+        if self.string_table + string_table_size != len(self.data):
+            sys.exit(f"{path}: the string table does not end the file")
+        self.sections: List[Section] = []
+        for i in range(section_count):
+            offset = FILE_HEADER_SIZE + optional_size + SECTION_HEADER_SIZE * i
+            (characteristics,) = struct.unpack_from("<I", self.data, offset + 36)
+            self.sections.append(Section(i + 1, offset, self._read_name(offset), characteristics))
+        self.symbols: List[Symbol] = []
+        i = 0
+        while i < self.symbol_count:
+            offset = self.symbol_table + SYMBOL_SIZE * i
+            section, _, storage_class, aux_count = struct.unpack_from("<hHBB", self.data, offset + 12)
+            self.symbols.append(Symbol(i, offset, self._read_name(offset), section, storage_class))
+            i += 1 + aux_count
+
+    def _read_name(self, offset: int) -> str:
+        raw = bytes(self.data[offset : offset + SHORT_NAME_SIZE])
+        if raw[:4] == b"\0\0\0\0":
+            (string_offset,) = struct.unpack_from("<I", raw, 4)
+            start = self.string_table + string_offset
+        elif raw[:1] == b"/" and raw[1:].rstrip(b"\0").isdigit():
+            start = self.string_table + int(raw[1:].rstrip(b"\0"))
+        else:
+            return raw.rstrip(b"\0").decode("latin-1")
+        return bytes(self.data[start : self.data.index(b"\0", start)]).decode("latin-1")
+
+    def section_of(self, symbol: Symbol) -> Optional[Section]:
+        if symbol.section <= 0:
+            return None
+        return self.sections[symbol.section - 1]
+
+    def rename_symbol(self, symbol: Symbol, name: str) -> None:
+        encoded = name.encode("latin-1")
+        if len(encoded) <= SHORT_NAME_SIZE:
+            self.data[symbol.offset : symbol.offset + SHORT_NAME_SIZE] = encoded.ljust(SHORT_NAME_SIZE, b"\0")
+        else:
+            (string_table_size,) = struct.unpack_from("<I", self.data, self.string_table)
+            self.data.extend(encoded + b"\0")
+            struct.pack_into("<I", self.data, self.string_table, string_table_size + len(encoded) + 1)
+            struct.pack_into("<II", self.data, symbol.offset, 0, string_table_size)
+        symbol.name = name
+
+    def make_undefined(self, symbol: Symbol) -> None:
+        # Value 0, section 0, external: a reference the linker resolves by name.
+        struct.pack_into("<IhHB", self.data, symbol.offset + 8, 0, 0, 0, IMAGE_SYM_CLASS_EXTERNAL)
+        symbol.section = 0
+        symbol.storage_class = IMAGE_SYM_CLASS_EXTERNAL
+
+    def add_undefined(self, name: str) -> int:
+        """Append an external undefined symbol, return its index."""
+        index = self.symbol_count
+        record = bytearray(SYMBOL_SIZE)
+        struct.pack_into("<IhHBB", record, 8, 0, 0, 0, IMAGE_SYM_CLASS_EXTERNAL, 0)
+        self.data[self.string_table : self.string_table] = record
+        self.string_table += SYMBOL_SIZE
+        self.symbol_count += 1
+        struct.pack_into("<I", self.data, 12, self.symbol_count)
+        symbol = Symbol(index, self.symbol_table + SYMBOL_SIZE * index, "", 0, IMAGE_SYM_CLASS_EXTERNAL)
+        self.symbols.append(symbol)
+        self.rename_symbol(symbol, name)
+        return index
+
+    def redirect(self, symbol: Symbol, name: str) -> None:
+        """Point every relocation against the symbol at an undefined symbol of that name."""
+        index = self.add_undefined(name)
+        for section in self.sections:
+            (pointer,) = struct.unpack_from("<I", self.data, section.offset + 24)
+            (count,) = struct.unpack_from("<H", self.data, section.offset + 32)
+            if section.characteristics & IMAGE_SCN_LNK_NRELOC_OVFL:
+                (count,) = struct.unpack_from("<I", self.data, pointer)
+            for i in range(count):
+                entry = pointer + RELOCATION_SIZE * i
+                (target,) = struct.unpack_from("<I", self.data, entry + 4)
+                if target == symbol.index:
+                    struct.pack_into("<I", self.data, entry + 4, index)
+
+    def make_external(self, symbol: Symbol) -> None:
+        self.data[symbol.offset + 16] = IMAGE_SYM_CLASS_EXTERNAL
+        symbol.storage_class = IMAGE_SYM_CLASS_EXTERNAL
+
+    def rename_section(self, section: Section, name: str) -> None:
+        encoded = name.encode("latin-1")
+        assert len(encoded) <= SHORT_NAME_SIZE
+        self.data[section.offset : section.offset + SHORT_NAME_SIZE] = encoded.ljust(SHORT_NAME_SIZE, b"\0")
+        section.name = name
+
+    def set_characteristics(self, section: Section, characteristics: int) -> None:
+        struct.pack_into("<I", self.data, section.offset + 36, characteristics)
+        section.characteristics = characteristics
+
+    def write(self, path: str) -> None:
+        with open(path, "wb") as f:
+            f.write(self.data)
+
+
+def defined_symbols(obj: CoffObject, storage_class: int) -> Dict[str, Symbol]:
+    """Defined symbols of a storage class by name, leaving out names the object defines twice."""
+    found: Dict[str, Symbol] = {}
+    repeated = set()
+    for s in obj.symbols:
+        if s.section <= 0 or s.storage_class != storage_class or obj.section_of(s) is None:
+            continue
+        if s.name.startswith(".") or s.name == obj.section_of(s).name:
+            continue
+        if s.name in found:
+            repeated.add(s.name)
+        found[s.name] = s
+    for name in repeated:
+        del found[name]
+    return found
+
+
+def is_code(obj: CoffObject, symbol: Symbol) -> bool:
+    section = obj.section_of(symbol)
+    return section is not None and bool(section.characteristics & IMAGE_SCN_CNT_CODE)
+
+
+def is_initializer(obj: CoffObject, symbol: Symbol) -> bool:
+    return symbol.name.startswith(INITIALIZER_PREFIX) and is_code(obj, symbol)
+
+
+def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
+    """Pair what both objects define, return the compiled initializers no split slot runs."""
+    local = f"{RENAMED_SUFFIX}${tag}"
+    pairs: List[Tuple[Symbol, Symbol]] = []
+    for storage_class in (IMAGE_SYM_CLASS_EXTERNAL, IMAGE_SYM_CLASS_STATIC):
+        split_defs = defined_symbols(split, storage_class)
+        compiled_defs = defined_symbols(compiled, storage_class)
+        pairs.extend((split_defs[n], compiled_defs[n]) for n in sorted(set(split_defs) & set(compiled_defs)))
+
+    for in_split, in_compiled in pairs:
+        name = in_split.name
+        if is_code(compiled, in_compiled):
+            # The compiled function replaces the original, whose bytes stay unreached.
+            target = name
+            if in_compiled.storage_class != IMAGE_SYM_CLASS_EXTERNAL:
+                target = name + local
+                compiled.rename_symbol(in_compiled, target)
+                compiled.make_external(in_compiled)
+            if in_split.storage_class == IMAGE_SYM_CLASS_EXTERNAL:
+                split.rename_symbol(in_split, name + "$orig" + local)
+            split.redirect(in_split, target)
+        else:
+            # Data keeps the original's copy at its original address.
+            target = name
+            if in_split.storage_class != IMAGE_SYM_CLASS_EXTERNAL:
+                target = name + local
+                split.rename_symbol(in_split, target)
+                split.make_external(in_split)
+            if in_compiled.storage_class == IMAGE_SYM_CLASS_EXTERNAL:
+                compiled.rename_symbol(in_compiled, name + "$unused" + local)
+            compiled.redirect(in_compiled, target)
+
+    paired = {in_compiled.index for _, in_compiled in pairs}
+    lost = sorted(s.name for s in compiled.symbols if is_initializer(compiled, s) and s.index not in paired)
+
+    for section in compiled.sections:
+        if section.name == INITIALIZER_SECTION:
+            compiled.set_characteristics(section, section.characteristics | IMAGE_SCN_LNK_REMOVE)
+            continue
+        base = section.name.split("$")[0]
+        if base in SECTION_RENAMES:
+            compiled.rename_section(section, SECTION_RENAMES[base])
+    return lost
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("split")
+    parser.add_argument("compiled")
+    parser.add_argument("out_split")
+    parser.add_argument("out_compiled")
+    args = parser.parse_args()
+    split = CoffObject(args.split)
+    compiled = CoffObject(args.compiled)
+    tag = re.sub(r"[^A-Za-z0-9]", "_", os.path.splitext(os.path.normpath(args.compiled))[0])
+    lost = prepare(split, compiled, tag)
+    if lost:
+        sys.exit(f"{args.compiled}: initializers with no slot in the split: {', '.join(lost)}")
+    split.write(args.out_split)
+    compiled.write(args.out_compiled)
+
+
+if __name__ == "__main__":
+    main()
