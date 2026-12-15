@@ -54,6 +54,7 @@
 #include "MobileStaticInfo.h"
 #include "Object.h"
 #include "OneOffSpellSeed.h"
+#include "SpellSeed.h" /* For class SpellSeed */
 #include "PhysicsObject.h"
 #include "Player.h"
 #include "Pot.h"
