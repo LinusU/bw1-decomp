@@ -3,9 +3,34 @@
 
 #include "chlasm/GStates.h"
 
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DSky.h>
+
+#include "Audio.h"
+#include "Camera.h"
 #include "Creche.h"
+#include "Game.h"
+#include "Game3DObject.h"
+#include "GameInfo.h"
+#include "Global.h"
+#include "Rand.h"
 #include "Town.h"
+#include "Utils.h"
 #include "VillagerInfo.h"
+
+#define VILLAGER_CHILD_FOLLOW_RADIUS_METRES   10.0f
+#define VILLAGER_CHILD_FOLLOW_RADIUS_SCALE    0.5f
+#define CRECHE_TOUCH_EPSILON          0.001f
+#define CRECHE_LAST_SKY_FOR_SOUND     1.2
+#define CRECHE_SOUND_EVENT_CHILD_CALL 0x52
+#define CRECHE_PROMENADE_STEPS        9
+#define CRECHE_PROMENADE_HALF_STEPS   4
+#define CRECHE_PROMENADE_POINT_STRIDE 5
+#define CRECHE_PROMENADE_METRIC_SIZE  10
+#define CRECHE_PROMENADE_JITTER       1.0f
+#define CRECHE_PROMENADE_HALF_JITTER  0.5f
+#define CRECHE_PROMENADE_STATE_SHIFT  16
+#define CRECHE_PROMENADE_POINT_MASK   0xffff
 
 // BW1W120 007579f0 BW1M119 0157c060
 // TODO: 94.7% match. Two blocking diffs, both outside this unit:
@@ -149,4 +174,178 @@ uint32_t Villager::MakeChildOrphaned(Villager* dead_villager)
 		return 1;
 	}
 	return 0;
+}
+
+bool32_t Villager::ChildFollowsMother()
+{
+	if (CheckChild())
+		return true;
+	if (CheckChildTownDesires() == 1)
+		return true;
+	if (ChildGotoCreche())
+		return true;
+	MapCoords pos;
+	if (mother != NULL && mother->IsAvailable())
+	{
+		pos = mother->Pos;
+	}
+	else if (GetAbode() != NULL)
+	{
+		pos = GetAbode()->Pos;
+	}
+	else
+	{
+		CheckNeedNewAbode();
+		return true;
+	}
+	float angle = GAME_FLOAT_RAND(57, TWO_PI);
+	pos += GUtils::GetPosFromAngle(angle, VILLAGER_CHILD_FOLLOW_RADIUS_METRES * VILLAGER_CHILD_FOLLOW_RADIUS_SCALE);
+	if (pos.IsNavigable())
+		SetupMoveToWithHug(pos, VILLAGER_STATE_CHILD_FOLLOWS_MOTHER);
+	return true;
+}
+
+void GetNextDstPromemade(Creche* creche, long& state, MapCoords* dst, const MapCoords& from)
+{
+	int32_t packed = (int32_t)state;
+	int     point = packed & CRECHE_PROMENADE_POINT_MASK;
+	int     step = packed >> CRECHE_PROMENADE_STATE_SHIFT;
+	int     numPoints = 0;
+
+	LH3DMesh* mesh = creche->Game3dObject->GetMesh();
+	if (mesh->IsContainsExtraMetrics())
+	{
+		const uint8_t* metrics = mesh->GetEMetricsData();
+		if (metrics != NULL)
+			numPoints = ((const int32_t*)metrics)[1] / CRECHE_PROMENADE_METRIC_SIZE;
+	}
+
+	if (from == creche->GetDoorPos())
+	{
+		point = GAME_RAND(107, numPoints);
+		if (point < 0 || point >= numPoints)
+			point = 0;
+		step = 0;
+	}
+	else
+	{
+		if (point < 0)
+			point = 0;
+		else if (point >= numPoints)
+			point = numPoints - 1;
+		step++;
+		if (step < 0)
+		{
+			step = 0;
+		}
+		else if (step > CRECHE_PROMENADE_STEPS)
+		{
+			step = 0;
+			point = GAME_RAND(129, numPoints);
+			if (point < 0 || point >= numPoints)
+				point = 0;
+		}
+	}
+
+	int offset = step;
+	if (step > CRECHE_PROMENADE_HALF_STEPS && step <= CRECHE_PROMENADE_STEPS)
+		offset = CRECHE_PROMENADE_STEPS - step;
+
+	if (numPoints != 0)
+	{
+		LHPoint extraPos;
+		creche->Game3dObject->GetExtraPos(point * CRECHE_PROMENADE_POINT_STRIDE + offset, &extraPos);
+		float jitterZ = GAME_FLOAT_RAND(144, CRECHE_PROMENADE_JITTER) - CRECHE_PROMENADE_HALF_JITTER;
+		float jitterX = GAME_FLOAT_RAND(144, CRECHE_PROMENADE_JITTER) - CRECHE_PROMENADE_HALF_JITTER;
+		extraPos.x += jitterX;
+		extraPos.z += jitterZ;
+		*dst = MapCoords(extraPos);
+	}
+	else
+	{
+		*dst = creche->GetDoorPos();
+	}
+	state = (int32_t)(((uint32_t)step << CRECHE_PROMENADE_STATE_SHIFT) | (uint32_t)point);
+}
+
+bool32_t Villager::ChildAtCreche()
+{
+	if (CheckChild() == true)
+		return true;
+	Town* town = GetTown();
+	if (town == NULL)
+		return false;
+	if (CheckChildTownDesires() == true)
+		return true;
+	Creche* creche = town->creche;
+	float   sky = LH3DSky::Time2SkyType(GGameInfo::Info.GetVisualTime());
+	if (creche == NULL)
+		return false;
+
+	long      promenadeState = (long)(int32_t)field_0xc4;
+	MapCoords destination;
+	if (!((double)sky <= CRECHE_LAST_SKY_FOR_SOUND && creche->IsFunctional()))
+	{
+		Abode* abode = GetAbode();
+		if (abode != NULL)
+		{
+			Villager* firstVillager = abode->villagers.head;
+			if (firstVillager != NULL && (firstVillager->Flags & VILLAGER_FLAG_AT_HOME))
+				GoHome();
+			return false;
+		}
+		if (!creche->IsTouching(this, CRECHE_TOUCH_EPSILON))
+			return false;
+		GetNextDstPromemade(creche, promenadeState, &destination, Pos);
+		field_0xc4 = (uint32_t)promenadeState;
+		SetupMoveToPos(destination, VILLAGER_STATE_CHILD_AT_CRECHE);
+		return false;
+	}
+
+	long sound[SOUND_KEY_LENGTH];
+	sound[0] = 0;
+	sound[1] = 0;
+	sound[2] = IMPACT_SOUND_HITTER_ABODE;
+	sound[3] = 0;
+	sound[4] = CRECHE_SOUND_EVENT_CHILD_CALL;
+	LHPoint soundPos;
+	creche->Get3DSoundPos(&soundPos);
+	LHPoint cameraPos;
+	GGame::g_game->GetCamera()->GetPosition(cameraPos);
+	float distance = soundPos.GetDistance(cameraPos);
+	GGlobal::Global.audio->SamplePlayAnimEffect(
+		creche, distance, sound, 0, GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 0, 0.0f, 0.0f);
+	GetNextDstPromemade(creche, promenadeState, &destination, Pos);
+	field_0xc4 = (uint32_t)promenadeState;
+	SetupMoveToPos(destination, VILLAGER_STATE_CHILD_AT_CRECHE);
+	return true;
+}
+
+bool32_t Villager::CheckNeedNewAbode()
+{
+	if (IsChild())
+		return false;
+	Abode* current = GetAbode();
+	if (current != NULL && !current->IsTooCrowded())
+		return false;
+	if (GetTown() == NULL)
+	{
+		VagrantStart();
+		return true;
+	}
+	float  score = current != NULL ? current->CalculateScoreForAddingVillagerToAbode(this) : 0.0f;
+	Abode* found = GetTown()->FindAbodeWithSpaceInTown(this, score);
+	if (found != NULL)
+	{
+		MoveVillagerToAbode(found);
+		if (GetAbode() == found)
+		{
+			if (IsVillagerAvailable())
+				SetTopState(VILLAGER_STATE_GO_HOME);
+			return true;
+		}
+	}
+	if (!GetTown()->IsVillagerInHomelessList(this))
+		MakeHomeless();
+	return true;
 }
