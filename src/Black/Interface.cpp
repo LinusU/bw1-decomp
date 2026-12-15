@@ -7,6 +7,83 @@
 #include "GameOSFile.h"      /* For class GameOSFile */
 #include "InterfaceStatus.h" /* For class GInterfaceStatus */
 #include "Player.h"          /* For class GPlayer */
+#include <Black/SpellSeedInfo.h>
+#include <Black/SpellSystemInfo.h>
+#include <Black/GestureSystem.h>
+#include <Black/LiquidParticle.h>
+#include <Lionhead/LH3DLib/development/Leash.h>
+#include <Black/HelpProfile.h>
+#include <Black/LeashStatus.h>
+#include <Black/CreatureMental.h>
+#include <Black/TownDesireFlags.h>
+#include <Black/ControlMap.h>
+#include <Black/DisplayGesture.h>
+#include <Black/PSysHandFX.h>
+#include <Black/GestureSystemData.h>
+#include <Black/GestureSystemDataList.h>
+#include <Black/SpellSeed.h>
+#include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
+#include <Lionhead/LHMultiplayer/ver4.0/LHPlayer.h>
+#include <Black/DialogBoxBase.h>
+#include <Black/MagicInfo.h>
+#include <Black/CameraModeNew3.h>
+#include <Black/Camera.h>          /* For GCamera */
+#include <Black/ControlHand.h>     /* For CHand */
+#include <Black/Creature.h>        /* For Creature */
+#include <Black/Game.h>            /* For GGame */
+#include <Black/PSysAtomCore.h>
+
+#define INTERFACE_FLAGS_SPELL_SEED_APPLY    8
+// How many interfaces a player can own, the real ones that is.
+#define PLAYER_REAL_INTERFACE_COUNT 0x12
+
+void            SetTurnOffMouseMove(bool turn_off);
+
+namespace
+{
+const uint8_t INTERFACE_LOCK_MASK = 0xff;
+}
+
+// Bit of GInterfaceFlags::ClickFlags set while a spell is being chosen.
+static const uint8_t SPELL_SELECTION_CLICK_FLAG = 0x1;
+
+// Seconds a recognised spell gesture stays valid for.
+static const float SPELL_GESTURE_TIMEOUT_SECONDS = 5.0f;
+
+// Seconds after a recognised gesture before the next one is read.
+static const float GESTURE_COOLDOWN_SECONDS = 0.4f;
+
+static const float SECONDS_PER_MILLISECOND = 0.001f;
+
+// The hand effects are declared as the opaque HandFX; PHandFX is the class that implements them.
+static void RemoveFromHandVisual(CHand* hand)
+{
+	reinterpret_cast<PHandFX*>(hand->HandFx)->DoRemoveFromHandVisual();
+}
+
+namespace
+{
+bool IsDiscipleVillager(Object* object)
+{
+	return object != NULL && object->IsVillager(NULL) && ((Villager*)object)->IsDisciple();
+}
+}
+
+static void ValidateAllInterfaceStatus()
+{
+	for (GPlayer* player = GGame::g_game->GetNextPlayer(NULL); player != NULL;
+	     player = GGame::g_game->GetNextPlayer(player))
+	{
+		for (unsigned long index = 0; index < PLAYER_REAL_INTERFACE_COUNT; index++)
+		{
+			GInterface* real_interface = player->GetRealInterface(index);
+			if (real_interface != NULL)
+			{
+				real_interface->status->Process();
+			}
+		}
+	}
+}
 
 uint32_t GInterface::GetSaveType()
 {
@@ -55,3 +132,811 @@ GPlayer* GInterface::GetPlayer()
 }
 
 void GInterface::Cheat() {}
+
+// BW1W120 005ce130 BW1M119 01363f90
+GInterface::GInterface()
+{
+	Limits.Clear();
+	PlayBackFirstTurn = 0;
+	PlayBackStartTime = 0;
+	memset(PowerUpGestures, 0, sizeof(PowerUpGestures));
+	SpellSelectionGesture = 0;
+	SpellGestureReady = false;
+	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);
+	SpellGestureSize = 0.0f;
+	SpellGestureType = 0;
+	SpellGestureTime = 0.0f;
+	SpellGesturePacket.Clear();
+	interface_collide.object = NULL;
+	Collide.object = NULL;
+	MessageBuffers.Messages = NULL;
+	MessageBuffers.Capacity = 0;
+	MessageBuffers.Count = 0;
+	MessageBuffers.IsRecording = false;
+	LastRClickedObject.UniqueId = 0;
+	LastRClickedObject.AddressOffset = 0;
+	LastRClickedPos.SetToZero();
+	status = NEW(100) GInterfaceStatus();
+	SetToZero();
+}
+
+// BW1W120 005ce2a0 BW1M119 01370590
+GInterfaceMessageBuffer::~GInterfaceMessageBuffer()
+{
+	FreeMsgBuffer();
+}
+
+// BW1W120 005ce2d0 BW1M119 0135fdf0
+const char* GInterface::GetText()
+{
+	return "Interface";
+}
+
+// BW1W120 005ce2e0 BW1M119 01076df0
+bool32_t GInterface::IsActive() const
+{
+	return !Limits.Inactive;
+}
+
+// BW1W120 005ce340 BW1M119 01364290
+GInterfaceFlags::~GInterfaceFlags() {}
+
+// BW1W120 005ce360 BW1M119 01364200
+InterfaceHandState::~InterfaceHandState() {}
+
+// BW1W120 005ce3a0 BW1M119 01363e50
+GInterface::~GInterface() {}
+
+// BW1W120 005ce3f0 BW1M119 01363de0
+void GInterface::SetupStatics() {}
+
+// BW1W120 005ce410 BW1M119 01363d80
+void GInterface::ReleaseStatics() {}
+
+// BW1W120 005ce420 BW1M119 inlined
+void GInterface::FinishGesture(bool recognised)
+{
+	if (recognised)
+	{
+		StartImmersion(IMMERSION_EFFECT_TYPE_GESTURE_SUCCESS, IMM_EFFECT_DONT_CHANGE);
+	}
+	GGame::g_game->gesture_system->Reset();
+	PowerUpCooldown = GESTURE_COOLDOWN_SECONDS;
+}
+
+// BW1W120 005ce480 BW1M119 01363bb0
+void GInterface::ToBeDeleted(int delete_now)
+{
+	CHand* old_hand = hand.Get();
+	if (old_hand != NULL)
+	{
+		delete old_hand;
+		hand.Clear();
+	}
+	UnInit();
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
+
+// BW1W120 005ce4d0 BW1M119 01363950
+void GInterface::SetToZero()
+{
+	flags.Flags = 0;
+	flags.ClickFlags = 0;
+	status->SetToZero(this);
+	HandState.hand_state = HAND_STATE_NORMAL;
+	interface_collide.pos.SetToZero();
+	interface_collide.PosDistance = FLT_MAX;
+	interface_collide.ClearObject();
+	interface_collide.ClearBubble();
+	interface_collide.ClearLeash();
+	Collide.pos.SetToZero();
+	Collide.PosDistance = FLT_MAX;
+	Collide.ClearObject();
+	Collide.ClearBubble();
+	Collide.ClearLeash();
+	flags.DoubleClicked = 0;
+	Limits.Clear();
+	memset(&field_0x37c, 0, 8 * sizeof(uint32_t));
+	LastRClickedObject.AddressOffset = 0;
+	LastRClickedObject.UniqueId = 0;
+	LastRClickedPos.SetToZero();
+	field_0x3e4 = 0;
+	MessageBuffers.Count = 0;
+	ActionState = INTERFACE_ACTION_STATE_NORMAL;
+	InterfaceActionForceToNormal();
+	field_0x4c = 0;
+	field_0x364 = 0;
+	field_0x360 = 0;
+	field_0x36c = 0;
+	field_0x371 = false;
+	SelectingLeashType = false;
+	PowerUpCooldown = 0;
+	Leash0x1a0 = NULL;
+	Leash0x19c = NULL;
+	LocalLeash = NULL;
+	liquid_particle_group = NULL;
+	player = NULL;
+	StopAllImmersion();
+}
+
+// BW1W120 005ce670 BW1M119 013637d0
+void GInterface::Init(uint8_t player_number)
+{
+	SetToZero();
+	status->Init(player_number, this);
+	SetupHand();
+	InitLeash();
+	if (liquid_particle_group == NULL)
+	{
+		LiquidParticleGroup* group = NEW(196) LiquidParticleGroup;
+		group->sparkle_func = NULL;
+		group->iface = NULL;
+		group->next = LiquidParticleGroup::first;
+		LiquidParticleGroup::first = group;
+		group->point = LHPoint(0.0f, 0.0f, 0.0f);
+		group->ParticleCount = 0;
+		liquid_particle_group = group;
+		group->iface = this;
+		group->sparkle_func = sparklecbstub__FP19LiquidParticleGroupUl;
+	}
+}
+
+// BW1W120 005ce750 BW1M119 013636d0
+void GInterface::UnInit()
+{
+	if (status != NULL)
+	{
+		status->UnInit();
+		status->ToBeDeleted(0);
+		status = NULL;
+	}
+	if (liquid_particle_group != NULL)
+	{
+		if (LiquidParticleGroup::first == liquid_particle_group)
+		{
+			LiquidParticleGroup::first = liquid_particle_group->next;
+		}
+		else
+		{
+			LiquidParticleGroup* previous = LiquidParticleGroup::first;
+			while (previous != NULL && previous->next != liquid_particle_group)
+			{
+				previous = previous->next;
+			}
+			if (previous != NULL)
+			{
+				previous->next = liquid_particle_group->next;
+			}
+		}
+		delete liquid_particle_group;
+		liquid_particle_group = NULL;
+	}
+}
+
+// BW1W120 005ce7f0 BW1M119 01363560
+void GInterface::InitLeash()
+{
+	Leash* leash = NEW(225) Leash;
+	leash->Material = NULL;
+	LocalLeash = leash;
+	leash = NEW(227) Leash;
+	leash->Material = NULL;
+	Leash0x19c = leash;
+	leash = NEW(229) Leash;
+	leash->Material = NULL;
+	Leash0x1a0 = leash;
+}
+
+// BW1W120 005ce920 BW1M119 01363380
+void GInterface::SetupHand()
+{
+	CHand* old_hand = hand.Get();
+	if (old_hand != NULL)
+	{
+		delete old_hand;
+		hand.Clear();
+	}
+	if (GGame::g_game->MyInterface() == this)
+	{
+		CHand* new_hand = NEW(273) CHand(LHPoint(10.0f, 10.0f, 10.0f), GGame::g_game->MyInterfaceStatus());
+		hand.Set(new_hand);
+		new_hand->LoadBinary("Data\\CTR\\hh.hbn", false);
+		new_hand->SetActive();
+		new_hand->UpdateLeftRightFromPlayer(player);
+	}
+}
+
+// BW1W120 005ce9e0 BW1M119 0107de50
+void GInterface::PreDrawProcess()
+{
+	UpdateHandRenderCollide();
+	Object* object = status->GetFirstObjectInCurrentHand();
+	if (!IsDiscipleVillager(object))
+	{
+		object = Collide.object;
+	}
+	if (IsDiscipleVillager(object))
+	{
+		Villager* villager = (Villager*)object;
+		villager->ShowDiscipleIcon((VILLAGER_DISCIPLE)villager->DiscipleType);
+	}
+	if (!(flags.Flags & INTERFACE_LOCK_MASK))
+	{
+		Collide.pos.SetToZero();
+		Collide.PosDistance = FLT_MAX;
+		Collide.ClearObject();
+		Collide.ClearBubble();
+		Collide.ClearLeash();
+	}
+	SendScreenCursorCollision(&LocalScreenCursorXY);
+}
+
+// Runs after the frame is drawn, which is when the positions of the creature's body are up to date.
+// BW1W120 005ceab0 BW1M119 0107ff30
+void GInterface::PostDrawProcess()
+{
+	UpdateAllLeashes();
+	UpdateInterfaceCollide();
+	UpdateCollideImmersion();
+}
+
+// BW1W120 005cead0 BW1M119 0109be40
+void GInterface::AddToRSystem(LHCoord* coord)
+{
+	if ((GGame::g_game->GameFlags & GAME_FLAG_PAUSED) || PowerUpCooldown > 0.0f)
+	{
+		return;
+	}
+	LHPoint world_point;
+	if (GGame::g_game->landscape.GetLHPointFromScreenCoord(coord, &world_point, NULL) &&
+	    (fabsf(world_point.x) > GESTURE_POSITION_EPSILON || fabsf(world_point.y) > GESTURE_POSITION_EPSILON ||
+	     fabsf(world_point.z) > GESTURE_POSITION_EPSILON))
+	{
+		GGame::g_game->gesture_system->AddPoint(&world_point, coord);
+	}
+	else if (GGame::g_game->gesture_system->PointCount)
+	{
+		GGame::g_game->gesture_system->RepeatPoint(coord);
+	}
+}
+
+// BW1W120 005cec10 BW1M119 01028060
+void GInterface::Process()
+{
+	UpdateInterfaceCollide();
+	UpdateLocalLeashesFromInterfaceStatus();
+	ProcessMessageBuffer();
+	interface_collide.ValidateObject();
+	SetTurnOffMouseMove(IsPlayBack(0));
+}
+
+// BW1W120 005cec50 BW1M119 01362d00
+int GInterface::Get3DSoundPos(LHPoint* sound_pos)
+{
+	GestureSystem* gesture_system = GGame::g_game->gesture_system;
+	if (gesture_system->GetPointCount() != 0)
+	{
+		*sound_pos = *gesture_system->GetWorldPoint(gesture_system->GetPointCount() - 1);
+	}
+	return true;
+}
+
+// BW1W120 005ced10 BW1M119 013629e0
+Object* GInterface::GetInteractObject()
+{
+	Object* object = Collide.object;
+	if (object != NULL && (object->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING) && object->ValidAsInterfaceTarget())
+	{
+		return Collide.object;
+	}
+	return NULL;
+}
+
+// BW1W120 005ced60 BW1M119 01362920
+Object* GInterface::RemoveFromCurrentHand()
+{
+	Object* object = status->RemoveFromCurrentHand();
+	if (object != NULL && GGame::g_game->MyInterface() == this && !status->HandHoldingSomething)
+	{
+		GGame::g_game->MyInterface()->hand.Get()->ThrowObject();
+	}
+	return object;
+}
+
+// BW1W120 005cedb0 BW1M119 01086500
+void GInterface::ProcessFrameUpdates()
+{
+	ProcessMessageBuffer();
+}
+
+// BW1W120 005cedc0 BW1M119 01362540
+void GInterface::SetActive(bool32_t active)
+{
+	if (GGame::g_game->help_system != NULL)
+	{
+		GGame::g_game->help_system->SkipNextClick = flags.Select == 1;
+	}
+	Limits.Inactive = !active;
+	flags.ClearDoubleClicked();
+	InterfaceActionForceToNormal();
+	ResetActionState();
+	StopAllImmersion();
+}
+
+// BW1W120 005cee20 BW1M119 01362470
+bool32_t GInterface::InGameEditor() const
+{
+	return false;
+}
+
+// BW1W120 005cee30 BW1M119 inlined
+void GInterface::StartPowerUpSystem()
+{
+	InitPowerUpSystem();
+	flags.ApplyLock = true;
+	StartUsingRSystem();
+	SpellSeed* seed = status->GetSpellSeedInMagicHand();
+	if (seed != NULL)
+	{
+		SpellSelectionGesture = seed->GetMagicInfo()->GestureType;
+	}
+}
+
+// BW1W120 005cef50
+static bool SpellSeedInHandReady(GInterface* iface)
+{
+	SpellSeed* seed = iface->GetSpellSeedInHand();
+	return seed != NULL && seed->DrawnInHand && seed->SelectedMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
+}
+
+// BW1W120 005cef50 BW1M119 010210b0
+bool32_t GInterface::IsSpellSelectionSystem()
+{
+	SpellSeed* seed = GetSpellSeedInHand();
+	return seed != NULL && seed->DrawnInHand && seed->SelectedMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
+}
+
+// BW1W120 005cef80 BW1M119 inlined
+void GInterface::StartLeashTypeSelection()
+{
+	field_0x374 = 0;
+	field_0x364 = 0;
+	field_0x371 = true;
+}
+
+// BW1W120 005cefb0
+static bool LeashStillOn(GInterface* iface)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL || (!iface->SelectingLeashType && creature->GetInterfaceStatusLeashOn() != iface->status))
+	{
+		iface->field_0x371 = false;
+	}
+	return iface->field_0x371;
+}
+
+// BW1W120 005cefb0 BW1M119 0107c1d0
+bool32_t GInterface::IsLeashSelectionSystem()
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL || (!SelectingLeashType && creature->GetInterfaceStatusLeashOn() != status))
+	{
+		field_0x371 = false;
+	}
+	return field_0x371;
+}
+
+// BW1W120 005cf010 BW1M119 013620e0
+bool32_t GInterface::StartSpellSelectionSystem(long gesture)
+{
+	if (!InitSpellSelectionSystem(gesture))
+	{
+		return false;
+	}
+	flags.field_0x10_3 |= SPELL_SELECTION_CLICK_FLAG;
+	return true;
+}
+
+// BW1W120 005cf1c0
+static bool HandReadyForObject(GInterface* iface)
+{
+	iface->field_0x364 = iface->field_0x364 && iface->status->IsHandReadyForObject();
+	return iface->field_0x364;
+}
+
+// BW1W120 005cf1c0 BW1M119 01077c70
+bool32_t GInterface::IsPowerUpSystem()
+{
+	field_0x364 = field_0x364 && status->IsHandReadyForObject();
+	return field_0x364;
+}
+
+// BW1W120 005cf200
+static bool SpellSeedInHandApplying(GInterface* iface)
+{
+	return iface->GetSpellSeedInHand() != NULL && (iface->flags.field_0xc & INTERFACE_FLAGS_SPELL_SEED_APPLY);
+}
+
+// BW1W120 005cf220 BW1M119 inlined
+bool32_t GInterface::IsGestureRecognised(long gesture)
+{
+	GGame::g_game->gesture_system_data->CalculateContent(GGame::g_game->gesture_system);
+	return GGame::g_game->gesture_system_data_list->MatchGestureForResult(gesture, GGame::g_game->gesture_system_data,
+	                                                                      GGame::g_game->gesture_system_result) != 0;
+}
+
+// BW1W120 005cf270 BW1M119 01361c50
+uint32_t GInterface::GetPowerUpResult()
+{
+	return IsSpellSelectionSystem() ? SpellSelectionGesture : 0;
+}
+
+// BW1W120 005cf2d0 BW1M119 01081940
+bool32_t GInterface::CanPlayerGestureWhenCameraMoving()
+{
+	CameraMode* mode = GGame::g_game->GetCamera()->GetCurrentMode();
+	return mode != NULL && mode->CanPlayerGestureWhenCameraMoving();
+}
+
+// BW1W120 005cf300 BW1M119 0106bef0
+void GInterface::ProcessPowerUpSystem()
+{
+	GGame*                 game = GGame::g_game;
+	GestureSystem*         gesture_system = game->gesture_system;
+	GestureSystemDataList* gesture_list = game->gesture_system_data_list;
+
+	if (game->ViewMode == GAME_VIEW_MODE_INSIDE_CITADEL || (status->Flags & GAME_THING_WITH_POS_FLAG_LOCKED_SELECT) ||
+	    !IsActive() || status->ObjectInteract != NULL || SetupBox::Showing)
+	{
+		gesture_system->Reset();
+		return;
+	}
+
+	Object* hand_object = status->GetFirstObjectInCurrentHand();
+	Object* hovered = Collide.object;
+	if (hand_object != NULL && hovered != NULL)
+	{
+		SpellSeed* hand_seed = hand_object->IsSpellSeed();
+		bool       over_fire_ball = hovered->IsMagicFireBall();
+		if (hand_seed != NULL &&
+		    GSpellSeedInfo::GetTypeFromInfo(hand_seed->GetSpellSeedInfo()) == SPELL_SEED_TYPE_FIRE && over_fire_ball)
+		{
+			InterfaceActionHandObjectApplyToObject();
+		}
+	}
+
+	if (game->GetCamera()->IsMoving() && (LH3DCameraChecker::g_first == NULL || !LH3DCameraChecker::g_activated) &&
+	    !CanPlayerGestureWhenCameraMoving())
+	{
+		gesture_system->Reset();
+	}
+
+	if (!game->InGameTurn && PowerUpCooldown > 0.0f)
+	{
+		PowerUpCooldown -= LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+	}
+
+	LookingForArray looking_for;
+	for (long i = 0; i < LOOKING_FOR_COUNT; i++)
+	{
+		looking_for.Entries[i].Order = GESTURE_DISPLAY_ORDER_NONE;
+		looking_for.Entries[i].SpellSeed = -1;
+		looking_for.Entries[i].Leash = -1;
+		looking_for.Entries[i].PowerUp = -1;
+	}
+
+	if (SpellGestureReady)
+	{
+		if (!game->InGameTurn)
+		{
+			SpellGestureTime += LH3DTech::g_game_time_inc * SECONDS_PER_MILLISECOND;
+		}
+		if (SpellGestureTime > SPELL_GESTURE_TIMEOUT_SECONDS)
+		{
+			SpellGestureReady = false;
+		}
+	}
+
+	Creature* creature = game->MyPlayer()->GetCreature();
+
+	if (flags.Apply)
+	{
+		SpellSeed* seed = GetSpellSeedInHand();
+		if (seed != NULL)
+		{
+			long gesture = seed->GetSpellSeedInfo()->HandEffect;
+			if (gesture != 0 && !SpellGestureReady)
+			{
+				looking_for.Entries[gesture].Order = GESTURE_DISPLAY_ORDER_HAND_EFFECT;
+				if (IsGestureRecognised(gesture))
+				{
+					gesture_list->CalculateGesturePacket(gesture_system, game->gesture_system_data,
+					                                     game->gesture_system_result, &SpellGesturePacket);
+					SpellGesturePos = SpellGesturePacket.Position;
+					SpellGestureSize = SpellGesturePacket.Size;
+					SpellGestureType = gesture;
+					SpellGesturePacket.Gesture = gesture;
+					SpellGestureReady = true;
+					SpellGestureTime = 0.0f;
+					FinishGesture(true);
+				}
+			}
+		}
+	}
+
+	bool fighting = false;
+	bool handled = false;
+	if (creature != NULL && creature->IsFighting())
+	{
+		fighting = true;
+		if (ActionState == INTERFACE_ACTION_STATE_FIGHTING)
+		{
+			if (game->control_map->IsActionPerformed(BINDABLE_ACTION_MOVE))
+			{
+				gesture_system->Reset();
+				return;
+			}
+			field_0x371 = false;
+			field_0x364 = 0;
+			handled = DoCreatureFightSelectionSystem(looking_for);
+		}
+	}
+	if (!fighting || ActionState != INTERFACE_ACTION_STATE_FIGHTING)
+	{
+		if (IsSpellSelectionSystem())
+		{
+			field_0x371 = false;
+			field_0x364 = 0;
+			handled = DoSpellSelectionSystem(looking_for);
+		}
+		else if (IsPowerUpSystem())
+		{
+			field_0x371 = false;
+			handled = DoPowerUpSystem(looking_for);
+		}
+		else if (IsLeashSelectionSystem())
+		{
+			handled = DoLeashSelectionSystem(looking_for);
+		}
+	}
+	if (handled)
+	{
+		return;
+	}
+
+	if (!IsSpellSelectionSystem())
+	{
+		if (status->ObjectHeldInHand())
+		{
+			Object* held = status->GetFirstObjectInCurrentHand();
+			if (InInfluence && held != NULL && held->ValidToShakeFromHand() == 1)
+			{
+				looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+				if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+				{
+					RemoveFromHandVisual(hand.Get());
+					FinishGesture(false);
+					InterfaceActionSetEmptyHandPacket();
+					return;
+				}
+			}
+		}
+		else if (status->LeashStatus->Activated && status->LeashStatus->ObjectAttachedTo == NULL)
+		{
+			looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+			if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+			{
+				RemoveFromHandVisual(hand.Get());
+				FinishGesture(false);
+				game->SetPacket(PACKET_TYPE_TOGGLE_LEASH);
+				return;
+			}
+		}
+		else if (GetPlayer()->GetHasSpellCharging(status))
+		{
+			looking_for.Entries[GESTURE_TYPE_SCRIBBLE].Order = GESTURE_DISPLAY_ORDER_NONE;
+			if (IsGestureRecognised(GESTURE_TYPE_SCRIBBLE))
+			{
+				RemoveFromHandVisual(hand.Get());
+				FinishGesture(false);
+				game->SetPacket(PACKET_TYPE_CANCEL_SPELL_CHARGING);
+				return;
+			}
+		}
+	}
+
+	GSpellSystemInfo& system_info = GSpellSystemInfo::Infos[0];
+	long              spell_gesture = system_info.SpellGesture;
+	long              alternate_gesture = system_info.AlternateSpellGesture;
+	long              previous_gesture = system_info.PreviousSpellGesture;
+	if (!fighting && status->IsHandReadyForObject())
+	{
+		long recognised = 0;
+		if (GetPlayer()->ValidForRequestSpell(status, (GESTURE_TYPE)spell_gesture) == 1 &&
+		    (!field_0x364 || field_0x36c != spell_gesture))
+		{
+			looking_for.Entries[spell_gesture].Order = GESTURE_DISPLAY_ORDER_SPELL;
+			if (IsGestureRecognised(spell_gesture))
+			{
+				recognised = spell_gesture;
+			}
+		}
+		if (recognised == 0 && GetPlayer()->ValidForRequestSpell(status, (GESTURE_TYPE)alternate_gesture) == 1 &&
+		    (!field_0x364 || field_0x36c != alternate_gesture))
+		{
+			looking_for.Entries[alternate_gesture].Order = GESTURE_DISPLAY_ORDER_ALTERNATE_SPELL;
+			if (IsGestureRecognised(alternate_gesture))
+			{
+				recognised = alternate_gesture;
+			}
+		}
+		if (recognised != 0)
+		{
+			if (!StartSpellSelectionSystem(recognised))
+			{
+				return;
+			}
+			FinishGesture(true);
+			game->help_profile->Trigger(HELP_EVENT_TYPE_15);
+			SpellGesturePacket.Gesture = 0;
+			return;
+		}
+	}
+
+	if (!fighting && previous_gesture != 0 && !IsPowerUpSystem() && status->IsHandReadyForObject() &&
+	    GetPlayer()->ValidForRequestSpellPrevious(status))
+	{
+		looking_for.Entries[previous_gesture].Order = GESTURE_DISPLAY_ORDER_PREVIOUS_SPELL;
+		looking_for.Entries[previous_gesture].SpellSeed = status->GetLastSpellGained();
+		if (IsGestureRecognised(previous_gesture))
+		{
+			FinishGesture(true);
+			game->help_profile->Trigger(HELP_EVENT_TYPE_14);
+			SpellGesturePacket.Gesture = 0;
+			game->SetPacket(PACKET_TYPE_REQUEST_SPELL_PREVIOUS, 0L, 0L);
+			return;
+		}
+	}
+
+	long leash_gesture = system_info.LeashGesture;
+	if (creature != NULL && !fighting && !IsLeashSelectionSystem() && !IsPowerUpSystem())
+	{
+		GInterfaceStatus* leash_on = creature->GetInterfaceStatusLeashOn();
+		int               leashes = creature->GetNumLeashesKnowsAbout();
+		if (((leash_on == status && leashes > 1) || (leash_on == NULL && leashes >= 1)) && leash_gesture != 0)
+		{
+			looking_for.Entries[leash_gesture].Order = GESTURE_DISPLAY_ORDER_LEASH;
+			looking_for.Entries[leash_gesture].Leash = status->LeashStatus->LeashType;
+			if (IsGestureRecognised(leash_gesture))
+			{
+				FinishGesture(true);
+				SpellGesturePacket.Gesture = 0;
+				if (creature->GetInterfaceStatusLeashOn() == NULL)
+				{
+					game->SetPacket(PACKET_TYPE_TOGGLE_LEASH);
+					if (creature->GetNumLeashesKnowsAbout() > 1)
+					{
+						SelectingLeashType = true;
+						StartLeashTypeSelection();
+					}
+				}
+				else if (creature->GetNumLeashesKnowsAbout() > 1)
+				{
+					SelectingLeashType = false;
+					StartLeashTypeSelection();
+				}
+			}
+		}
+	}
+
+	DisplayGestures::SetLookingFor(looking_for);
+}
+
+// BW1W120 005d03d0 BW1M119 013607c0
+void GInterface::KeyBoardStartSpellSelectionSystem()
+{
+	if (!IsPowerUpSystem() && status->IsHandReadyForObject())
+	{
+		StartSpellSelectionSystem(GSpellSystemInfo::GetInfo()->SpellGesture);
+	}
+}
+
+// BW1W120 005d0410 BW1M119 013606d0
+void GInterface::KeyBoardRepeatSpell()
+{
+	if (!IsPowerUpSystem() && status->IsHandReadyForObject() && GetPlayer()->ValidForRequestSpellPrevious(status))
+	{
+		GGame::g_game->SetPacket(PACKET_TYPE_REQUEST_SPELL_PREVIOUS, 0L, 0L);
+	}
+}
+
+// BW1W120 005d0510 BW1M119 01360310
+void GInterface::ResolveLoad()
+{
+	field_0x4c = 0;
+	interface_collide.pos.SetToZero();
+	interface_collide.PosDistance = FLT_MAX;
+	interface_collide.ClearObject();
+	interface_collide.ClearBubble();
+	interface_collide.ClearLeash();
+}
+
+// BW1W120 005d0560 BW1M119 01360280
+void GInterface::ResolveLoadForCreature()
+{
+	InterfaceActionForceToNormal();
+	status->LeashStatus->ResolveLoadForCreature();
+	status->Flags &= ~GAME_THING_WITH_POS_FLAG_LOCKED_SELECT;
+}
+
+// BW1W120 005d05f0 BW1M119 01360150
+void GInterface::Validate()
+{
+	InterfaceActionValidateObjectsForStates();
+	ValidateAllInterfaceStatus();
+}
+
+// BW1W120 005d0610 BW1M119 inlined
+void GInterface::UpdateHandRenderCollide()
+{
+	interface_collide.pos = Collide.pos;
+	interface_collide.PosDistance = Collide.PosDistance;
+	interface_collide.object = Collide.object;
+	interface_collide.ObjectDistance = Collide.ObjectDistance;
+	interface_collide.bubble = Collide.bubble;
+	interface_collide.BubbleDistance = Collide.BubbleDistance;
+	interface_collide.leash = Collide.leash;
+	interface_collide.LeashDistance = Collide.LeashDistance;
+	interface_collide.ValidateObject();
+}
+
+// The interface of the player who owns the game, as opposed to the other members of a team.
+// BW1W120 005d0690 BW1M119 0135ffe0
+bool32_t GInterface::IsLeaderInterface()
+{
+	if (player == NULL && GetPlayer()->GetHumanNumberInPlayer() == 0)
+	{
+		return true;
+	}
+	if (player == NULL)
+	{
+		return false;
+	}
+	return player->TeamMemberNumber == 1;
+}
+
+// BW1W120 005d06e0 BW1M119 0135ff10
+void GInterface::ToggleLeash()
+{
+	Creature* creature = GetPlayer()->GetCreature();
+	if (creature == NULL || !creature->IsAvailable())
+	{
+		return;
+	}
+	GInterfaceStatus* leash_owner = creature->GetInterfaceStatusLeashOn();
+	if (!creature->LeashEnabled[LEASH_TYPE_ROPE] || (leash_owner != NULL && leash_owner != status))
+	{
+		return;
+	}
+	GLeashStatus* leash_status = status->LeashStatus;
+	if (leash_status->ObjectAttachedTo != NULL)
+	{
+		if (dynamic_cast<TownDesireFlags*>(leash_status->ObjectAttachedTo) != NULL)
+		{
+			creature->mind->TownDesireToHelp = TOWN_DESIRE_INFO_NONE;
+			creature->mind->CanChooseTownDesireToHelp = true;
+		}
+		leash_status->ObjectAttachedTo = NULL;
+		status->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_LEASH_PULL, IMM_EFFECT_DONT_CHANGE);
+	}
+	else
+	{
+		leash_status->SetOn(creature, !leash_status->Activated);
+	}
+}
+
+// BW1W120 005d0730 BW1M119 0135feb0
+Object* GInterface::GetLastRClickedObject()
+{
+	return (Object*)LastRClickedObject.GetBase();
+}

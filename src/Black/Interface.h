@@ -47,7 +47,6 @@ struct LHCoord;
 class LH3DObject;
 class LHPlayer;
 struct LHPoint;
-class LookingForArray;
 class Object;
 class WorshipSpellIcon;
 struct GestureSystemPacketData;
