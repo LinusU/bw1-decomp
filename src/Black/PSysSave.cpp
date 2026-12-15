@@ -67,7 +67,7 @@ bool32_t PSysManager::Save(GameOSFile& file)
 		SaveSafe(file, OwnerSpell);
 		SaveIt(file, UseGameRand);
 		SaveIt(file, field_0xad);
-		SaveSafe(file, field_0xb4);
+		SaveSafe(file, (Persistent*&)FileData);
 		file.WriteSafe(Targets);
 		return true;
 	}
@@ -385,8 +385,8 @@ bool32_t UR_BeliefSprite::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x2c);
+		SaveIt(file, Position);
+		SaveIt(file, Alpha);
 		return true;
 	}
 	return false;
@@ -459,7 +459,7 @@ bool32_t UR_VolFXOnObject::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		file.WriteSafe(field_0x2c);
+		file.WriteSafe(Target);
 		return true;
 	}
 	return false;
@@ -469,7 +469,7 @@ bool32_t UR_LightSheetOnObject::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		SaveIt(file, field_0x2c);
+		SaveIt(file, Colour);
 		return true;
 	}
 	return false;
@@ -490,8 +490,8 @@ bool32_t UR_SimpleBeam::AtomData::Save(GameOSFile& file)
 	if (BaseAtomModifierData::Save(file))
 	{
 		file.WriteSafe(Target);
-		SaveIt(file, field_0x28);
-		SaveIt(file, field_0x34);
+		SaveIt(file, TargetPos);
+		SaveIt(file, StartPos);
 		return true;
 	}
 	return false;
@@ -725,7 +725,7 @@ bool32_t UR_SimpleBeam::SubCollectionData::Save(GameOSFile& file)
 	{
 		file.WriteSafe(Spline);
 		SaveIt(file, Index);
-		SaveIt(file, Active);
+		SaveIt(file, NumBeams);
 		return true;
 	}
 	return false;
@@ -902,17 +902,17 @@ bool32_t UR_Explosion::CollectionData::Save(GameOSFile& file)
 {
 	if (BaseCollectionModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x21);
-		SaveIt(file, field_0x24);
-		SaveIt(file, field_0x30);
-		file.WriteSafe(field_0x34);
-		SaveIt(file, field_0x48);
-		SaveIt(file, field_0x4c);
-		SaveIt(file, field_0x50);
-		SaveIt(file, field_0x51);
-		SaveSafe(file, field_0x54);
-		SaveIt(file, field_0x52);
+		SaveIt(file, FirstUpdate);
+		SaveIt(file, ObjectsRemain);
+		SaveIt(file, Origin);
+		SaveIt(file, Radius);
+		file.WriteSafe(Objects);
+		SaveIt(file, NumObjectsExploded);
+		SaveIt(file, NumObjectsDeleted);
+		SaveIt(file, SmokeStarted);
+		SaveIt(file, BeamStarted);
+		SaveSafe(file, Beam);
+		SaveIt(file, Blocked);
 		return true;
 	}
 	return false;
