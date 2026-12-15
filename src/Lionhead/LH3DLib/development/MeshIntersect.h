@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint16_t, uint8_t */
 
+#include "LH3DColor.h"  /* For LH3DColorWord */
 #include "LHMatrix.h" /* For struct LHMatrix */
 #include "LHPoint.h"  /* For struct LHPoint */
 
@@ -90,7 +91,7 @@ struct MeshIntersect
 	// BW1W120 00866a90 BW1M119 0106ed00 (LHCombined Release)
 	void GetTextureRef(LH3DMesh* mesh, TextureRef* ref);
 	// BW1W120 00866ba0 BW1M119 0106eae0 (LHCombined Release)
-	void ObtainPointColour(LH3DMesh* mesh, unsigned long* colour);
+	void ObtainPointColour(LH3DMesh* mesh, LH3DColorWord* colour);
 	// BW1W120 00867400 BW1M119 0106dce0 (LHCombined Release)
 	void GetWorldPositionAndInwardNormal(LH3DMesh* mesh, const LHMatrix* matrices, LHPoint* position, LHPoint* normal);
 	// BW1W120 00867740 BW1M119 0106d6d0 (LHCombined Release)

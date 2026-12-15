@@ -16,6 +16,7 @@ enum LH3D_SMOKE_STATE
 {
 	LH3D_SMOKE_STATE_EMITTING = 0,
 	LH3D_SMOKE_STATE_FADING = 2,
+	LH3D_SMOKE_STATE_FINISHED = 3,
 };
 
 struct LH3DSmoke
@@ -23,15 +24,17 @@ struct LH3DSmoke
 	LHPoint       pos;    /* 0x0 */
 	int           State;  /* 0xc */
 	LH3DSprite*   sprite; /* 0x10 */
-	uint8_t       field_0x14[0xc];
-	int           field_0x20[0xa];
-	float         field_0x48[0xa];
-	uint8_t       field_0x70[0xa];
-	LHPoint       field_0x7c[0xa];
+	uint8_t       PuffFinished[0xc];
+	int           PuffTime[0xa];
+	float         PuffAngle[0xa];
+	uint8_t       PuffSpinsForward[0xa];
+	LHPoint       PuffVelocity[0xa];
 	LH3DMaterial* material; /* 0xf4 */
 	LHPoint       offset;
-	float         field_0x104;
-	uint32_t      field_0x108;
+	float         PuffGrowth;
+	bool          Calm;
+	bool          Burst;
+	uint8_t       field_0x10a[0x2];
 	LH3DColor     color;
 
 	// Static methods

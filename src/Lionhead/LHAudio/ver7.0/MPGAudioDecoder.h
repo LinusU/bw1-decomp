@@ -251,7 +251,7 @@ public:
 	// BW1W120 100075d0 BW1M119 inlined
 	unsigned int getbits(int number_of_bits)
 	{
-		unsigned long rval;
+		uint32_t rval;
 
 		if (number_of_bits)
 		{

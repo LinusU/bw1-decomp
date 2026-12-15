@@ -36,8 +36,8 @@ struct LHIAddress
 class LH_MULTIPLAYER_API LHTransportInfo : public LHPacketisableObject
 {
 public:
-	LH_TRANSPORT_TYPE type;     /* 0x4 */
-	unsigned long     data_len; /* 0x8 */
+	LH_TRANSPORT_TYPE type; /* 0x4 */
+	unsigned long data_len; /* 0x8 */
 	union {
 		unsigned char data[0x66]; /* 0xc */
 		struct

@@ -2,6 +2,7 @@
 #define BW1_DECOMP_LH_FILE_LH_TEMPLATE_INCLUDED_H
 
 #include <stddef.h> /* For NULL */
+#include <stdint.h> /* For uint32_t */
 
 #include <re_common.h> /* For bool32_t */
 
@@ -148,7 +149,7 @@ public:
 	}
 
 	LHFastPointer<LHLinkedNode<T> > Head;
-	unsigned long                   Count; /* 0x4 */
+	unsigned long Count; /* 0x4 */
 };
 
 #undef ORIGINAL_LINE
