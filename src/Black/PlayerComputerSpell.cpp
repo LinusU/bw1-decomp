@@ -4,6 +4,7 @@
 #include "Player.h"
 #include "Utils.h"
 #include "WorshipSpellIcon.h"
+#include <windows.h> /* For min */
 
 #define COMPUTER_PLAYER_SPELL_MAX_TURNS_TO_CREATE 2000.0f
 
