@@ -26,6 +26,8 @@
 
 GMapShieldInfo GMapShieldInfo::Infos[MAP_SHIELD_INFO_LAST];
 
+LHListHead<SpellShield> SpellShield::Shields;
+
 uint32_t MagicShield::GetSaveType()
 {
 	return GAME_THING_TYPE_MAGIC_SHIELD;
@@ -213,6 +215,11 @@ uint32_t SpellShield::GetSaveType()
 }
 
 SpellShield::~SpellShield() {}
+
+SpellShield::SpellShield() : StruckReaction(NULL), ShieldReaction(NULL), NearestTown(NULL)
+{
+	Shields.AddToFirst(this);
+}
 
 SpellShield::SpellShield(MAGIC_TYPE type, GameThing* creator)
 	: SpellWithObjects(type, creator), StruckReaction(NULL), ShieldReaction(NULL), NearestTown(NULL)
