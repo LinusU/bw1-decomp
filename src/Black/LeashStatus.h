@@ -65,8 +65,12 @@ public:
 	void Validate();
 	// BW1W120 005e6980 BW1M119 01384380
 	void CalculateLeashLengthFromCreature(Creature* creature);
+	// BW1W120 005e69e0 BW1M119 inlined
+	void UpdateLeashLengthWhenAttachedToObject(Creature* creature, GameThingWithPos* object);
 	// BW1W120 005e6f70 BW1M119 01383450
 	void SetOn(Creature* creature, bool32_t on);
+	// BW1W120 005e6b00 BW1M119 01383f90
+	void DoConsequencesOfTypeChange(LEASH_TYPE type, GPlayer* player);
 	// BW1W120 005e6ae0 BW1M119 01384170
 	void SetType(LEASH_TYPE type, GPlayer* player);
 	// BW1W120 005e6bd0 BW1M119 01383840
