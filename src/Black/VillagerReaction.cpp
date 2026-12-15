@@ -160,6 +160,8 @@ void Villager::UpdateHowImpressed(Reaction* reaction, int multiplier)
 	}
 }
 
+void Town::DisplayHowImpressed() {}
+
 void Villager::StopReacting()
 {
 	if (Living::GetTopState() == VILLAGER_STATE_DANCE_WHILE_REACTING)
