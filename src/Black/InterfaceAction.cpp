@@ -24,6 +24,88 @@
 #include "InterfaceStatus.h"
 #include "Player.h"
 #include "SoundTag.h"
+#include <Black/LeashStatus.h>
+#include <Black/CreatureMentalEditor.h>
+#include <Black/DialogBoxBase.h>
+#include <Black/FrontEnd.h>
+#include <Black/GameInfo.h>
+#include <Black/PSysEditor.h>
+
+extern uint32_t PacketSendTimes[];
+
+namespace
+{
+// The hand and the camera only count as having moved when they have moved further than this.
+const float INTERFACE_UPDATE_MOVE_THRESHOLD = 0.01f;
+
+// A cell is this many fixed point units wide, and the cell is held in the top half of a coordinate.
+const int      INTERFACE_UPDATE_CELL_SHIFT = 16;
+
+const uint32_t PACKET_SEND_TIME_COUNT_MASK = 0x1f;
+
+const int      INTERFACE_STATUS_COUNT_PER_PLAYER = MAX_PLAYER_INTERFACES;
+
+// What was last sent to the other players, so that only changes are sent again.
+MapCoords LastSentCollidePos;
+
+LHPoint   LastSentHandPos;
+
+LHPoint   LastSentCameraFocus;
+
+LHPoint   LastSentCameraPos;
+
+uint8_t   InterfaceUpdateCountdown;
+
+uint32_t  PacketSendIndex;
+
+bool CellDiffers(const MapCoords& a, const MapCoords& b)
+{
+	return (uint16_t)((uint32_t)a.x >> INTERFACE_UPDATE_CELL_SHIFT) !=
+	           (uint16_t)((uint32_t)b.x >> INTERFACE_UPDATE_CELL_SHIFT) ||
+	       (uint16_t)((uint32_t)a.z >> INTERFACE_UPDATE_CELL_SHIFT) !=
+	           (uint16_t)((uint32_t)b.z >> INTERFACE_UPDATE_CELL_SHIFT);
+}
+
+bool PointMoved(const LHPoint& last, const LHPoint& current)
+{
+	return fabsf(last.x - current.x) > INTERFACE_UPDATE_MOVE_THRESHOLD ||
+	       fabsf(last.y - current.y) > INTERFACE_UPDATE_MOVE_THRESHOLD ||
+	       fabsf(last.z - current.z) > INTERFACE_UPDATE_MOVE_THRESHOLD;
+}
+
+// Magic that is being cast has to keep telling the other players where the hand is.
+bool AnySpellNeedsContinualPackets(GInterfaceStatus* status)
+{
+	FOREACH_LH_LIST_HEAD(Spell, spell, GGame::g_game->GameLists.spells)
+	{
+		if (spell->NeedsContinualPackets(status))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// Records when a packet went out, so that the latency can be measured when it comes back.
+uint32_t StartPacketSequence()
+{
+	uint32_t sequence = PacketSendIndex;
+	PacketSendTimes[sequence] = GetTickCount();
+	PacketSendIndex = (PacketSendIndex + 1) & PACKET_SEND_TIME_COUNT_MASK;
+	return sequence;
+}
+}
+
+// Seconds after which the position and object last right clicked are forgotten.
+static const float LAST_RCLICKED_FORGET_SECONDS = 15.0f;
+
+static const float SECONDS_PER_MILLISECOND = 0.001f;
+
+static float SecondsSinceTurn(uint32_t turn)
+{
+	return (GGame::g_game->data.GetGameTurn() - turn) * GGameInfo::Info.MillisecondsPerGameTurn *
+	       SECONDS_PER_MILLISECOND;
+}
 
 // clang-format off
 InterfaceActionStateTableEntry InterfaceActionStateTableEntry::StateTable[INTERFACE_ACTION_STATE_LAST] = {
@@ -282,5 +364,207 @@ bool32_t GInterface::InterfaceActionSetBubbleGrip()
 {
 	SetActionState(INTERFACE_ACTION_STATE_BUBBLE_GRIP);
 	flags.Locked = 1;
+	return true;
+}
+
+// BW1W120 005d1120 BW1M119 01031930
+void GInterface::InterfaceActionProcess()
+{
+	InterfaceActionValidateObjectsForStates();
+	InterfaceActionProcessLastRClicked();
+	InInfluence = Influence::CalculatePlayerInfluence(Collide.pos, GetPlayer(), 0, INFL_CALC_TYPE_ALWAYS_INCLUDE_HAND,
+	                                                  true) > 0.0f;
+
+	if (InterfaceActionProcessFirstGUIFeatures() == HELP_INTERFACE_RESULT_RESET)
+	{
+		InterfaceActionForceToNormal();
+		SetActionState(INTERFACE_ACTION_STATE_GUI);
+		flags.Flags = 0;
+		ProcessPowerUpSystem();
+		CalculateHandState();
+		return;
+	}
+	if (GGame::g_game->help_system->ProcessInterface(&ScreenCursorXY, flags.SelectLockOff, flags.ApplyLockOff) ==
+	    HELP_INTERFACE_RESULT_RESET)
+	{
+		InterfaceActionForceToNormal();
+		ResetActionState();
+		flags.Flags = 0;
+		ProcessPowerUpSystem();
+		CalculateHandState();
+		return;
+	}
+
+	if (InterfaceActionStateTableEntry::StateTable[ActionState].AllowsLandscapeMovement && flags.field_0x10_0 &&
+	    flags.field_0x10_1)
+	{
+		InterfaceActionForceToNormal();
+		flags.field_0x10_0 = 1;
+		flags.field_0x10_1 = 1;
+		InterfaceActionSetLandscapeMovement();
+	}
+	bool32_t (GInterface::*state)() = InterfaceActionStateTableEntry::StateTable[ActionState].State;
+	if (state && !(this->*state)())
+	{
+		InterfaceActionForceToNormal();
+	}
+	ProcessPowerUpSystem();
+	CalculateHandState();
+}
+
+// Tells the other players about the hand and the camera when they have moved, then updates the status of everybody
+// interacting.
+// BW1W120 005d2250 BW1M119 010768d0
+void GInterface::UpdateInterfaceCollide()
+{
+	Collide.ValidateObject();
+
+	LHPoint hand_pos = hand.Get()->position;
+	LHPoint camera_focus = LH3DTech::g_camera.foc;
+	LHPoint camera_pos = LH3DTech::g_camera.pos;
+
+	bool needs_continual_packets = AnySpellNeedsContinualPackets(status);
+	if (InterfaceUpdateCountdown != 0 && !needs_continual_packets)
+	{
+		InterfaceUpdateCountdown--;
+	}
+	else
+	{
+		bool hand_moved = CellDiffers(LastSentCollidePos, Collide.pos) || PointMoved(LastSentHandPos, hand_pos);
+		bool camera_moved = PointMoved(LastSentCameraFocus, camera_focus) || PointMoved(LastSentCameraPos, camera_pos);
+		if (hand_moved && camera_moved)
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_UPDATE_HAND_STATUS, Collide.pos, &hand_pos, &camera_focus, &camera_pos,
+			                         StartPacketSequence());
+			LastSentCollidePos = Collide.pos;
+			LastSentHandPos = hand_pos;
+			LastSentCameraFocus = camera_focus;
+			LastSentCameraPos = camera_pos;
+			InterfaceUpdateCountdown = GGame::g_game->GetInterfaceUpdateCount();
+		}
+		else if (hand_moved)
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_UPDATE_HAND_POSITION, Collide.pos, &hand_pos, StartPacketSequence());
+			LastSentCollidePos = Collide.pos;
+			LastSentHandPos = hand_pos;
+			InterfaceUpdateCountdown = GGame::g_game->GetInterfaceUpdateCount();
+		}
+		else if (camera_moved)
+		{
+			GGame::g_game->SetPacket(PACKET_TYPE_UPDATE_CAMERA, &camera_pos, &camera_focus, StartPacketSequence());
+			LastSentCameraFocus = camera_focus;
+			LastSentCameraPos = camera_pos;
+			InterfaceUpdateCountdown = GGame::g_game->GetInterfaceUpdateCount();
+		}
+	}
+
+	GPlayer* player = NULL;
+	while ((player = GGame::g_game->GetNextPlayer(player)) != NULL)
+	{
+		for (unsigned long index = 0; index < INTERFACE_STATUS_COUNT_PER_PLAYER; index++)
+		{
+			GInterface* interface_to_update = player->GetRealInterface(index);
+			if (interface_to_update != NULL)
+			{
+				player->GetRealInterface(index)->status->Process();
+			}
+		}
+	}
+	if (AppliedTurn <= ApplyRecievedPacketTurn)
+	{
+		AppliedTurn = 0;
+		ApplyRecievedPacketTurn = 0;
+	}
+}
+
+// BW1W120 005d2a70 BW1M119 01028300
+int GInterface::InterfaceActionProcessFirstGUIFeatures()
+{
+	if (CreatureMentalEditor::Instance)
+	{
+		int result = CreatureMentalEditor::Instance->ProcessHand(Collide.pos, flags.SelectLockOff, flags.ApplyLockOff);
+		if (result == HELP_INTERFACE_RESULT_RESET)
+		{
+			return result;
+		}
+	}
+	else
+	{
+		int result = PSysEditorInterface::ProcessHand(Collide.pos, flags.SelectLockOff, flags.ApplyLockOff);
+		if (result == HELP_INTERFACE_RESULT_RESET)
+		{
+			return result;
+		}
+	}
+
+	SetupBox::Showing = false;
+	if (SetupBox::GetCurrentActiveBox())
+	{
+		bool wants_mouse = true;
+		if (DialogBoxBase::LastShown != NULL && DialogBoxBase::LastShown->setup_box == SetupBox::GetCurrentActiveBox())
+		{
+			wants_mouse = DialogBoxBase::LastShown->WantsMouseControl();
+		}
+		if (wants_mouse)
+		{
+			SetupThing::MouseCaptured =
+				(LHSys::TheSystem.mouse.Buttons &
+				 (LH_MOUSE_BUTTON_LEFT_DOWN | LH_MOUSE_BUTTON_RIGHT_DOWN | LH_MOUSE_BUTTON_MIDDLE_DOWN)) != 0;
+			if (!FrontEnd::CursorOn)
+			{
+				FrontEnd::SetCursorOn();
+			}
+			SetupBox::Showing = true;
+			return HELP_INTERFACE_RESULT_RESET;
+		}
+		if (FrontEnd::CursorOn)
+		{
+			FrontEnd::SetCursorOff();
+		}
+	}
+
+	if (FrontEnd::CursorOn)
+	{
+		GInterface* my_interface = GGame::g_game->Initialised ? GGame::g_game->MyInterface() : NULL;
+		CHand*      my_hand = my_interface ? my_interface->hand.Get() : NULL;
+		if (!my_hand || my_hand->HandOff || my_hand->CursorOn != 1)
+		{
+			FrontEnd::SetCursorOff();
+			LHSys::GetMouse().SetCursor(NULL, LH_MOUSE_IMAGE_TYPE_HIDDEN, 0);
+		}
+	}
+	SetupBox::Showing = false;
+	return HELP_INTERFACE_RESULT_CONTINUE;
+}
+
+// BW1W120 005d3700 BW1M119 inlined
+bool32_t GInterface::InterfaceActionProcessLastRClicked()
+{
+	if (flags.ApplyLockOff && ActionState == INTERFACE_ACTION_STATE_NORMAL && !status->GetFirstObjectInCurrentHand() &&
+	    !GGame::g_game->Paused)
+	{
+		Object* object = Collide.object;
+		if (object)
+		{
+			GLeashStatus* leash = status->LeashStatus;
+			if (!leash->Activated || leash->ObjectAttachedTo || !object->IsReward())
+			{
+				SetRClickedObject(object);
+				return true;
+			}
+		}
+		LastRClickedObject.Clear();
+		LastRClickedPos = Collide.pos;
+		field_0x478 = GGame::g_game->data.GetGameTurn();
+		return true;
+	}
+	if (SecondsSinceTurn(field_0x478) > LAST_RCLICKED_FORGET_SECONDS)
+	{
+		LastRClickedPos = MapCoords();
+	}
+	if (SecondsSinceTurn(LastRClickedTurn) > LAST_RCLICKED_FORGET_SECONDS)
+	{
+		LastRClickedObject.Clear();
+	}
 	return true;
 }
