@@ -43,6 +43,57 @@
 #include "ColourConstants.h"   /* For White */
 #include "GameTimeConstants.h" /* For SecondsPerYear */
 #include "HalfLifeConstants.h" /* For OneOverLogHalf */
+#include <Black/SpellSeedGraphic.h>
+#include <Lionhead/LH3DLib/development/ScriptedScreenShot.h>
+#include <Black/Creature.h>
+#include <Black/CreatureMental.h>
+#include <Black/CreaturePhysical.h>
+#define XMD_H /* <windows.h> has typedef'd INT32 already */
+#include <Lionhead/LHLib/ver5.0/LHJpeg.h>
+#undef XMD_H
+#include <Black/InnerCamera.h>
+#include <Black/MapCoords.h>
+#include <Lionhead/LH3DLib/development/LH3DObject.h>
+
+#define CREATURE_ROOM_SCREEN_SHOT_WIDTH        400
+#define CREATURE_ROOM_SCREEN_SHOT_HEIGHT       300
+#define CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH  0x104
+#define CREATURE_ROOM_BELT_FIRST_OBJECT        16
+#define CREATURE_ROOM_BELT_COUNT               14
+#define CREATURE_ROOM_BELT_COLOURS             7
+#define CREATURE_ROOM_BELT_STRIPES             4
+#define CREATURE_ROOM_BELT_STEPS               5
+#define CREATURE_ROOM_BELT_SCALE               34.0
+#define CREATURE_ROOM_BELT_UNKNOWN_LEVEL       24
+#define CREATURE_ROOM_BELT_COLOUR              0xffa0a0a0
+#define CREATURE_ROOM_MEDAL_FIRST_OBJECT       6
+#define CREATURE_ROOM_MEDAL_COUNT              5
+#define CREATURE_ROOM_MEDAL_FIRST_ICON         27
+#define CREATURE_ROOM_MEDAL_LEVELS             25
+#define CREATURE_ROOM_MEDAL_PERCENT_SCALE      0.01f
+#define CREATURE_ROOM_MEDAL_WOOD_LEVELS        5
+#define CREATURE_ROOM_MEDAL_COLOUR             0xff808080
+#define CREATURE_ROOM_SPIN_OBJECT_LIFT         1.5f
+#define CREATURE_ROOM_SPIN_OBJECT_COLOUR       0xffa0a0a0
+#define CREATURE_ROOM_SEED_FIRST_EXTRA_POS     7
+#define CREATURE_ROOM_SEED_EXTRA_POS_STEP      2
+#define CREATURE_ROOM_SEED_SIZE                1.0f
+#define CREATURE_ROOM_NO_SPELL_SEED            (-1)
+#define CREATURE_ROOM_NO_POWER_UP              (-1)
+
+// BW1W120 00de0d28 and 00de0d38: the spell seeds on the plinths, from the most learnt spell down, and how much of
+// each is learnt.
+static int   SpellSeedTypes[CREATURE_ROOM_NUM_SPELL_SEEDS];
+static float SpellSeedProgress[CREATURE_ROOM_NUM_SPELL_SEEDS];
+
+// BW1W120 00de0fe8
+static float MagicLearnt;
+
+// BW1W120 00de0fc4
+static uint8_t* ScreenShotBuffer;
+
+// BW1W120 00dd0c10
+static char ScreenShotPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
 
 LHPoint CreatureRoom::CameraPosition;
 LHPoint CreatureRoom::CameraFocus;
@@ -411,4 +462,121 @@ void CreatureRoom::Draw()
 	}
 
 	SetGameTimeInc(gameTimeInc);
+}
+
+// BW1W120 00787420 BW1M119 01289ad0
+void CreatureRoom::UpdateBeltsAndMedals()
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	for (int belt = 0; belt < CREATURE_ROOM_BELT_COUNT; belt++)
+	{
+		int  group = belt / CREATURE_ROOM_BELT_COLOURS;
+		int  colour = belt % CREATURE_ROOM_BELT_COLOURS;
+		long level;
+		switch (group)
+		{
+		case 0:
+			level = (long)(((creature->mind->learning.field_0x1522c + 1.0f) * 0.5f) * CREATURE_ROOM_BELT_SCALE);
+			break;
+		case 1:
+			level = (long)((1.0 - (creature->mind->learning.field_0x1522c + 1.0f) * 0.5f) * CREATURE_ROOM_BELT_SCALE);
+			break;
+		case 3:
+			level = (long)(creature->physical->strength * CREATURE_ROOM_BELT_SCALE);
+			break;
+		default:
+			level = CREATURE_ROOM_BELT_UNKNOWN_LEVEL;
+			break;
+		}
+		level -= colour * CREATURE_ROOM_BELT_STEPS;
+		LH3DObject*& object = Objects[CREATURE_ROOM_BELT_FIRST_OBJECT + belt];
+		if (level > 0)
+		{
+			if (level >= CREATURE_ROOM_BELT_STRIPES)
+			{
+				level = CREATURE_ROOM_BELT_STRIPES;
+			}
+			object->SetMesh(GetIconMesh(level + colour * CREATURE_ROOM_BELT_STRIPES - 1), NULL, NULL);
+		}
+		else
+		{
+			object->SetMesh(NULL, NULL, NULL);
+		}
+		Colours[CREATURE_ROOM_BELT_FIRST_OBJECT + belt] = CREATURE_ROOM_BELT_COLOUR;
+	}
+
+	for (int medal = 0; medal < CREATURE_ROOM_MEDAL_COUNT; medal++)
+	{
+		int         objectIndex = CREATURE_ROOM_MEDAL_FIRST_OBJECT + medal * 2;
+		LH3DObject* object = Objects[objectIndex];
+		float       learnt = medal == 0 ? MagicLearnt : SpellSeedProgress[medal - 1];
+		long        level = (long)(learnt * CREATURE_ROOM_MEDAL_PERCENT_SCALE * CREATURE_ROOM_MEDAL_LEVELS);
+		if (level > 0)
+		{
+			if (level >= CREATURE_ROOM_MEDAL_LEVELS)
+			{
+				level = CREATURE_ROOM_MEDAL_LEVELS;
+			}
+			object->SetMesh(GetIconMesh(level + CREATURE_ROOM_MEDAL_FIRST_ICON), NULL, NULL);
+			EnvMaps[objectIndex] = level > CREATURE_ROOM_MEDAL_WOOD_LEVELS ? LH3DObject::ENV_MAP_TYPE_DEFAULT
+			                                                               : LH3DObject::ENV_MAP_TYPE_NONE;
+		}
+		else
+		{
+			object->SetMesh(NULL, NULL, NULL);
+		}
+		Colours[objectIndex] = CREATURE_ROOM_MEDAL_COLOUR;
+	}
+
+	for (int spin = CREATURE_ROOM_FIRST_SPIN_OBJECT; spin <= CREATURE_ROOM_LAST_SPIN_OBJECT; spin++)
+	{
+		Objects[spin]->SetMesh(NULL, NULL, NULL);
+		inner_room->Object->GetExtraPos(spin, &Objects[spin]->matrix);
+		Objects[spin]->matrix.NormaliseMatrixOnly();
+		Objects[spin]->matrix.RotateX(-HALF_PI_F);
+		Objects[spin]->matrix.GetPos().y += CREATURE_ROOM_SPIN_OBJECT_LIFT;
+		Colours[spin] = CREATURE_ROOM_SPIN_OBJECT_COLOUR;
+	}
+
+	for (int seed = 0; seed < CREATURE_ROOM_NUM_SPELL_SEEDS; seed++)
+	{
+		LHPoint position;
+		inner_room->Object->GetExtraPos(CREATURE_ROOM_SEED_FIRST_EXTRA_POS + seed * CREATURE_ROOM_SEED_EXTRA_POS_STEP,
+		                                &position);
+		MapCoords coords;
+		GLandscape::ConvertLHPointToMapCoord(position, coords);
+		if (SpellSeeds[seed] == NULL && SpellSeedTypes[seed] != CREATURE_ROOM_NO_SPELL_SEED)
+		{
+			SpellSeeds[seed] = SpellSeedGraphic::Create(coords, static_cast<SPELL_SEED_TYPE>(SpellSeedTypes[seed]),
+			                                            GGame::g_game->MyPlayer(), CREATURE_ROOM_SEED_SIZE,
+			                                            static_cast<POWER_UP_TYPE>(CREATURE_ROOM_NO_POWER_UP));
+			SpellSeeds[seed]->SetAutoUpdate(false);
+		}
+	}
+}
+
+// BW1W120 007885f0 BW1M119 0128b780
+void InnerCamera::Reinit()
+{
+	if (lh3dcamera == NULL)
+	{
+		ReloadCamera(filename);
+	}
+}
+
+// Writes the screen shot that has been taken as the JPEG a creature's portrait is shown from.
+// BW1W120 007899f0 BW1M119 01093ca0
+void CreatureRoom::ProcessScreenShot()
+{
+	if (ScriptedScreenShot::g_b_fullscreen_ready == true)
+	{
+		LHJpeg jpeg;
+		jpeg.SetFilename(ScreenShotPath);
+		jpeg.SetImageHeader(CREATURE_ROOM_SCREEN_SHOT_WIDTH, CREATURE_ROOM_SCREEN_SHOT_HEIGHT);
+		jpeg.SetSourceBuffer((char*)ScreenShotBuffer);
+		jpeg.Compress();
+		delete[] ScreenShotBuffer;
+		ScreenShotBuffer = NULL;
+		ScriptedScreenShot::g_b_fullscreen_ready = false;
+	}
 }
