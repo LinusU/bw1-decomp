@@ -1119,7 +1119,7 @@ def generate_build_ninja(
         n.comment("Link an Equivalent unit beside its split, keeping the image layout")
         n.rule(
             name="equivalent",
-            command="$python tools/equivalent-link.py $in $out",
+            command="$python tools/equivalent-link.py $in $out --symbols $symbols",
             description="EQUIV $out",
         )
         n.newline()
@@ -1850,11 +1850,16 @@ def generate_build_ninja(
                     # layout and the recompiled object for its code (tools/equivalent-link.py).
                     kept = Path(obj_path).with_suffix(".equivalent.o")
                     moved = built_obj_path.with_suffix(".equivalent.o")
+                    symbols = config.config_path.parent
+                    if link_step.module_id != 0:
+                        symbols = symbols / link_step.name
+                    symbols = symbols / "symbols.txt"
                     n.build(
                         outputs=[kept, moved],
                         rule="equivalent",
                         inputs=[Path(obj_path), built_obj_path],
-                        implicit=[Path("tools/equivalent-link.py")],
+                        implicit=[Path("tools/equivalent-link.py"), symbols],
+                        variables={"symbols": serialize_path(symbols)},
                     )
                     link_step.add(kept)
                     link_step.add(moved)

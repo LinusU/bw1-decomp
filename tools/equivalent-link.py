@@ -15,13 +15,13 @@ pointer the split missed), which then points at the wrong bytes. Instead both ob
   - A function runs from the compiled object: the split's callers, vftables and initializer
     slots reach the compiled code, and the split's copy is left unreached.
   - The compiled object's other COMDATs (inline functions, strings, constants) get private
-    names: other objects define them too, not always as COMDATs.
+    names where the image has them: other objects define them too, not always as COMDATs.
   - Data stays the split's copy at its original address, which the compiled code uses.
 - The compiled unit's dynamic initializers run from the split's .CRT$XCU slots, which reach them
   as functions like any other, and the compiled object's own .CRT$XCU is dropped (adding slots
   would grow .data). A compiled initializer with no slot in the split stops the build.
 
-Usage: equivalent-link.py SPLIT.o COMPILED.o OUT_SPLIT.o OUT_COMPILED.o
+Usage: equivalent-link.py SPLIT.o COMPILED.o OUT_SPLIT.o OUT_COMPILED.o --symbols SYMBOLS.txt
 """
 
 import argparse
@@ -29,7 +29,7 @@ import os
 import re
 import struct
 import sys
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 IMAGE_SCN_CNT_CODE = 0x20
 IMAGE_SCN_LNK_REMOVE = 0x800
@@ -200,7 +200,7 @@ def is_initializer(obj: CoffObject, symbol: Symbol) -> bool:
     return symbol.name.startswith(INITIALIZER_PREFIX) and is_code(obj, symbol)
 
 
-def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
+def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Set[str], image_comdats: Set[str]) -> List[str]:
     """Pair what both objects define, return the compiled initializers no split slot runs."""
     local = f"{RENAMED_SUFFIX}${tag}"
     pairs: List[Tuple[Symbol, Symbol]] = []
@@ -212,9 +212,13 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
     for in_split, in_compiled in pairs:
         name = in_split.name
         if is_code(compiled, in_compiled):
+            if name in image_comdats:
+                # A shared COMDAT (an inline function other units also define): the original
+                # stays, and the compiled object keeps a private copy (below).
+                continue
             # The compiled function replaces the original, whose bytes stay unreached.
             target = name
-            if in_compiled.storage_class != IMAGE_SYM_CLASS_EXTERNAL or is_comdat(compiled, in_compiled):
+            if in_compiled.storage_class != IMAGE_SYM_CLASS_EXTERNAL:
                 target = name + local
                 compiled.rename_symbol(in_compiled, target)
                 compiled.make_external(in_compiled)
@@ -232,18 +236,19 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
                 compiled.rename_symbol(in_compiled, name + "$unused" + local)
             compiled.redirect(in_compiled, target)
 
-    # Other objects define the compiled unit's own COMDATs (inline functions, strings, constants)
-    # too, some not as COMDATs: the compiled object keeps private copies.
+    paired = {in_compiled.index for in_split, in_compiled in pairs if in_split.name not in image_comdats}
+    # The image's other objects define the compiled unit's other COMDATs (inline functions,
+    # strings, constants) too, some not as COMDATs: the compiled object keeps private copies.
     for symbol in compiled.symbols:
         if (
             symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
             and symbol.section > 0
             and is_comdat(compiled, symbol)
-            and RENAMED_SUFFIX not in symbol.name
+            and symbol.name in image_symbols
+            and symbol.index not in paired
         ):
             compiled.rename_symbol(symbol, symbol.name + local)
 
-    paired = {in_compiled.index for _, in_compiled in pairs}
     lost = sorted(s.name for s in compiled.symbols if is_initializer(compiled, s) and s.index not in paired)
 
     for section in compiled.sections:
@@ -262,11 +267,21 @@ def main() -> None:
     parser.add_argument("compiled")
     parser.add_argument("out_split")
     parser.add_argument("out_compiled")
+    parser.add_argument("--symbols", required=True, help="the module's symbols.txt")
     args = parser.parse_args()
     split = CoffObject(args.split)
     compiled = CoffObject(args.compiled)
     tag = re.sub(r"[^A-Za-z0-9]", "_", os.path.splitext(os.path.normpath(args.compiled))[0])
-    lost = prepare(split, compiled, tag)
+    image_symbols = set()
+    image_comdats = set()
+    with open(args.symbols) as f:
+        for line in f:
+            name, _, rest = line.partition(" = ")
+            if rest:
+                image_symbols.add(name)
+                if " comdat" in rest:
+                    image_comdats.add(name)
+    lost = prepare(split, compiled, tag, image_symbols, image_comdats)
     if lost:
         sys.exit(f"{args.compiled}: initializers with no slot in the split: {', '.join(lost)}")
     split.write(args.out_split)
