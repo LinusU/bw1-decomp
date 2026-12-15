@@ -2,6 +2,12 @@
 #include "Wonder.h"
 #include "GameOSFile.h" /* For class GameOSFile */
 
+void Wonder::ToBeDeleted(int delete_now)
+{
+	DeleteDependancys();
+	Abode::ToBeDeleted(delete_now);
+}
+
 void Wonder::MakeFunctional()
 {
 	Abode::MakeFunctional();
