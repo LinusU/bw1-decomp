@@ -1347,3 +1347,6 @@ void LandscapeVortex::ResetLandscapeHeights()
 		}
 	}
 }
+
+// BW1W120 005fd3f0 BW1M119 013c0fa0
+GVortexInfo::~GVortexInfo() {}
