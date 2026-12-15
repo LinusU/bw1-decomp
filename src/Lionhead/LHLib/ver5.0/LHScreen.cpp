@@ -5,14 +5,18 @@
 #include <string.h> /* For memcmp, memset, strcpy, strlen, strstr */
 #include <ctype.h>  /* For tolower */
 #include <stdio.h>  /* For sprintf */
+#include <float.h>  /* For _controlfp, _MCW_EM */
 #include <windows.h>
 #include <ddraw.h>
 
+#include <Lionhead/LH3DLib/development/LHIlib.h>      /* For LHIlib */
+#include <Lionhead/LH3DLib/development/LHRegionF.h>   /* For struct LHRegionF */
 #include <Lionhead/LH3DLib/development/LH3DTech.h>    /* For g_b_any_voodoo */
 #include <Lionhead/LH3DLib/development/LH3DTexture.h> /* For g_b_banshee, g_b_voodoo2 */
 #include <Lionhead/LH3DLib/development/LHColor.h>     /* For struct LHColor */
 #include <Lionhead/LHLib/ver5.0/LHTimer.h>            /* For struct LHTimer */
 #include <Lionhead/LHLib/ver5.0/LHMouse.h>            /* For LHMouse::Draw */
+#include <Lionhead/LHLib/ver5.0/LHSurface.h>          /* For LHSurface::InvalidateAll */
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>           /* For LHSys::TheSystem */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>              /* For operator new(size_t, const char*, uint32_t) */
 #include <Lionhead/LHLog/ver4.0/LHRegistry.h>         /* For RegistryRetrieveULong */
@@ -31,7 +35,6 @@ void Report3D(const char* fmt, ...);
 int LHGetBits(unsigned long mask, unsigned char* scale, unsigned char* shift);
 
 // Peer LH subsystems (not yet decompiled).
-int  LH3DRenderIsInit();
 void LH3DVRAMTexReleaseAll();
 void LH3DVRAMTexAllocAllVRAM();
 void LHMouseInitDirectInput();
@@ -39,53 +42,80 @@ void LHSurfaceRestoreAll(int restore);
 void LHSPrintfSetString(void* self, const char* fmt, ...);
 void LHPixel16Set(uint16_t value);
 
+// BW1W120 007db8f0
+int TurnOnMenu();
+// BW1W120 007db910
+bool AnyWindowMessages();
+// BW1W120 007db940
+void ProcessWindowMessages();
+// BW1W120 007dc9a0
+int LHResetMSWindow(unsigned short width, unsigned short height);
+// BW1W120 007dbc30
+int __stdcall jmp_addr_0x007dbc30(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show);
+// BW1W120 007db410
+void ParseCommandLineToArgv(int* argc, char*** argv);
+// BW1W120 00641c60
+int pc_main(int argc, char* argv[]);
+// BW1W120 007dbed0
+void LHTerminate();
+
+#define WINDOW_MESSAGE_ALT_TAB_DEACTIVATE 0x8002
+#define ASSERT_DIALOG_CLOSED_NOTIFY       8
+#define ASSERT_DIALOG_OPEN_NOTIFY         0x13
+#define FPU_PRECISION_CONTROL_CLEAR_MASK  0xfcff
+#define FPU_DEFAULT_EXCEPTION_MASK        0x8001e
+
+// BW1W120 00e8c0ac
+static int g_pending_window_message = 0;
+// BW1W120 00e8c0b4
+static void (*g_window_message_listener)(void* context, int message) = NULL;
+// BW1W120 00e8c0b8
+static void* g_window_message_context = NULL;
+
 // Fixed-address globals (MEMORY[...] in the dump).
 __declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
-extern int                dword_C3132C;             // 0xC3132C one-time DDraw-init guard
+int                       dword_C3132C = 1;         // 0xC3132C one-time DDraw-init guard
 
 // Device enumeration state.
-extern unsigned int DDrawDeviceCount;
+// BW1W120 00e8c5c8
+unsigned int DDrawDeviceCount = 0;
 // BW1W120 00e8c5cc BW1M119 0136d64c (LHCombined Release)
-extern void (*WindowedNotifyCallBackFunction)(int in_window);
+void (*WindowedNotifyCallBackFunction)(int in_window) = NULL;
 // BW1W120 00e8c5d0 BW1M119 0136d648 (LHCombined Release)
-extern void (*WindowedNotifyAltTabCallbackFunction)(int active);
+void (*WindowedNotifyAltTabCallbackFunction)(int active) = NULL;
 // BW1W120 00e8c5d4
-extern GUID* PreferredDDrawGUID;
+GUID* PreferredDDrawGUID = NULL;
 
 // Lock/Unlock bookkeeping and the mouse/render back-buffer publish target.
-extern int unk_E8C5D8;                       // Lock() double-lock marker
-extern int unk_E8C5DC;                       // Unlock() not-locked marker
+int        unk_E8C5D8 = 0;                   // Lock() double-lock marker
+int        unk_E8C5DC = 0;                   // Unlock() not-locked marker
 void       sub_FC1285(uint32_t backAddress); // notify mouse/render of new back address
 
 // Clear() statics.
-extern uint8_t unk_E8C1AB; // "atexit registered" bit
-extern LHColor unk_E8C1A8; // default clear colour
-extern DDBLTFX unk_E8C130; // clear DDBLTFX (dwFillColor at +0x50 == unk_E8C180)
-extern RECT    unk_E8C198; // clear rect
+uint8_t        unk_E8C1AB = 0; // "atexit registered" bit
+LHColor        unk_E8C1A8;     // default clear colour
+DDBLTFX        unk_E8C130;     // clear DDBLTFX (dwFillColor at +0x50 == unk_E8C180)
+RECT           unk_E8C198;     // clear rect
 void           nullsub_93();
-void           sub_87FC80(); // renderer clear
 
 // ChangeMode clip-window globals + 256-colour marker.
-extern int unk_E8C5B8;               // clip left
-extern int unk_E8C5BC;               // clip top
-extern int unk_E8C5C0;               // clip right  (width - 1)
-extern int unk_E8C5C4;               // clip bottom (height - 1)
-void       sub_7DECE0();             // restore/reset window state
-void       sub_7DC9A0(int a, int b); // windowed window fit-up
-void       sub_7DED10();             // fullscreen cooperative level setup
-void       sub_7DB8F0();             // windowed extra setup
+int unk_E8C5B8 = 0; // clip left
+int unk_E8C5BC = 0; // clip top
+int unk_E8C5C0 = 0; // clip right  (width - 1)
+int unk_E8C5C4 = 0; // clip bottom (height - 1)
+// BW1W120 007dece0
+void sub_7DECE0();
+// BW1W120 007ded10
+void sub_7DED10();
 
 // Flip() overlay + present pump.
-extern uint8_t unk_E8C5B1;      // Flip atexit-registered bit
-extern char    byte_E8C1B0[64]; // FPS overlay text buffer (LHSPrintf)
+uint8_t        unk_E8C5B1 = 0;  // Flip atexit-registered bit
+char           byte_E8C1B0[64]; // FPS overlay text buffer (LHSPrintf)
 void           nullsub_92();
 void           sub_7E45F0(int x, int y, int text, int colour, int flags); // draw text
-int            sub_7DB910();                                              // window-message pending?
-void           sub_7DB940();                                              // pump window messages
 
 // RunInMSWindow().
-extern char unk_E8C5E4;   // re-entrancy guard (accessed as a byte)
-void        sub_7E69B0(); // pre-mode-switch teardown
+char unk_E8C5E4 = 0; // re-entrancy guard (accessed as a byte)
 
 // AltTab().
 // Defined here: it sits in this TU's screen-state .data cluster.
@@ -618,7 +648,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 
 	if (windowed)
 	{
-		sub_7DC9A0(0, 0);
+		LHResetMSWindow(0, 0);
 	}
 	else
 	{
@@ -640,7 +670,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 		SetWindowLongA(LHSys::GetScreen().MsWindowHandle, GWL_STYLE, WS_OVERLAPPEDWINDOW); // 0x00CF0000
 		SetWindowLongA(LHSys::GetScreen().MsWindowHandle, GWL_EXSTYLE, 0);
 		sub_7DECE0();
-		sub_7DB8F0();
+		TurnOnMenu();
 	}
 
 	DDSURFACEDESC2 desc;
@@ -693,7 +723,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 
 	if (windowed)
 	{
-		sub_7DC9A0(0, 0);
+		LHResetMSWindow(0, 0);
 		if (windowed)
 		{
 			RECT dst;
@@ -773,17 +803,17 @@ int LHScreen::Flip(bool32_t clear)
 	int flipResult = LHFlip(clear);
 	LeaveCriticalSection(&LHScreen::CriticalSection);
 
-	if ((unsigned char)sub_7DB910())
-		sub_7DB940();
+	if (AnyWindowMessages())
+		ProcessWindowMessages();
 	return flipResult;
 }
 
 // BW1W120 007de200 BW1M119 0114d500 (LHCombined Release)
 int LHScreen::Clear(LHColor* colour, LHRegion* region)
 {
-	if (LH3DRenderIsInit())
+	if (LHIlib::LH3DRenderIsInit())
 	{
-		sub_87FC80();
+		LHIlib::LH3DRenderCleanScreen();
 		return 0;
 	}
 
@@ -969,7 +999,7 @@ int LHScreen::RunInMSWindow(int in_window)
 		int wasOpened = opened;
 		if (in_window == windowed)
 			return 0;
-		sub_7E69B0();
+		LHSurface::InvalidateAll();
 		windowed = (windowed == 0);
 		if (wasOpened == 1)
 			result = ChangeMode(width, height, depth);
@@ -1005,6 +1035,18 @@ int LHScreen::SetMSOffset()
 	MsClientOffsetX = 0;
 	MsClientOffsetY = 0;
 	return 0;
+}
+
+// BW1W120 007de8d0
+void sub_7DE8D0()
+{
+	int message = g_pending_window_message;
+	if (message == WINDOW_MESSAGE_ALT_TAB_DEACTIVATE)
+		LHSys::GetScreen().AltTabDeactivate();
+	g_pending_window_message = message;
+	if (g_window_message_listener && message)
+		g_window_message_listener(g_window_message_context, message);
+	g_pending_window_message = 0;
 }
 
 // BW1W120 007de930 BW1M119 0114cc60 (LHCombined Release)
@@ -1059,6 +1101,35 @@ int LHScreen::SaveBitmap()
 	return result;
 }
 
+int LHRegion::CoordInRegion(const LHCoord& coord) const
+{
+	return coord.x >= start.x && coord.x <= end.x && coord.y >= start.y && coord.y <= end.y;
+}
+
+void LHRegion::CentreCoord(LHCoord* out) const
+{
+	out->x = start.x + (end.x - start.x + 1) / 2;
+	out->y = start.y + (end.y - start.y + 1) / 2;
+}
+
+void LHRegion::BoundWithRegion(LHRegion* other)
+{
+	int left = start.x < other->start.x ? start.x : other->start.x;
+	int right = end.x > other->end.x ? end.x : other->end.x;
+	int top = start.y < other->start.y ? start.y : other->start.y;
+	int bottom = end.y > other->end.y ? end.y : other->end.y;
+	start.y = top;
+	start.x = left;
+	end.x = right;
+	end.y = bottom;
+}
+
+void LHRegionF::CentreCoord(LHCoordF* out) const
+{
+	out->x = (end.x - start.x + 1.0f) * 0.5f + start.x;
+	out->y = (end.y - start.y + 1.0f) * 0.5f + start.y;
+}
+
 // BW1W120 007dec80 BW1M119 0114c650 (LHCombined Release)
 int LHScreen::GetAvailableVidMem()
 {
@@ -1078,10 +1149,85 @@ int LHScreen::WaitForVerticalBlank()
 	return PDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0) != 0 ? 2 : 0;
 }
 
+// BW1W120 007dece0
+void sub_7DECE0()
+{
+	LHScreen& screen = LHSys::GetScreen();
+	if (IsWindow(screen.MsWindowHandle))
+		SendMessageA(screen.MsWindowHandle, WM_USER + 1, (WPARAM)screen.PDirectDraw, ASSERT_DIALOG_CLOSED_NOTIFY);
+}
+
+// BW1W120 007ded10
+void sub_7DED10()
+{
+	LHScreen& screen = LHSys::GetScreen();
+	if (IsWindow(screen.MsWindowHandle))
+		SendMessageA(screen.MsWindowHandle, WM_USER + 1, (WPARAM)screen.PDirectDraw, ASSERT_DIALOG_OPEN_NOTIFY);
+}
+
 void LHScreen::SetDriver(unsigned long driver) {}
 
 // BW1W120 007ded50 BW1M119 0103d180 (LHCombined Release)
 int LHScreen::IsAppMinimized()
 {
 	return LHSys::TheSystem.AppMinimized;
+}
+
+void LHRegion::GetRect(tagRECT* out) const
+{
+	out->top = start.y;
+	out->bottom = end.y + 1;
+	out->left = start.x;
+	out->right = end.x + 1;
+}
+
+void LHClearFPUExceptions(unsigned int mask)
+{
+	LHResetFPU();
+	if (mask == 0)
+		mask = FPU_DEFAULT_EXCEPTION_MASK;
+	_controlfp(_controlfp(0, 0) & ~mask, _MCW_EM);
+}
+
+void LHResetFPU()
+{
+	unsigned short control_word;
+	__asm
+		{
+		fninit
+		fnstcw control_word
+		}
+	control_word &= FPU_PRECISION_CONTROL_CLEAR_MASK;
+	__asm
+	{
+		fldcw control_word
+	}
+}
+
+void LHSetFPUExceptions(unsigned int mask)
+{
+	LHResetFPU();
+	if (mask == 0)
+		mask = FPU_DEFAULT_EXCEPTION_MASK;
+	_controlfp(_controlfp(0, 0) | mask, _MCW_EM);
+}
+
+extern "C" int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show)
+{
+	unsigned long isDeveloperPatch;
+	LHRegistrySetCurrentKey(LH_REG_KEY_TYPE_CURRENT_USER);
+	if (RegistryRetrieveULong("Software\\Lionhead Studios Ltd\\Black & White", "IsDeveloperPatch", &isDeveloperPatch) !=
+	    0)
+		isDeveloperPatch = 0;
+	if (isDeveloperPatch &&
+	    MessageBoxA(NULL, "This is a developer beta patch.", "Lionhead", MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
+		return 0;
+
+	jmp_addr_0x007dbc30(hInstance, prev_instance, cmd_line, cmd_show);
+	int    argc;
+	char** argv;
+	ParseCommandLineToArgv(&argc, &argv);
+	pc_main(argc, argv);
+	LHTerminate();
+	return 0;
 }
