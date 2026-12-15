@@ -5,6 +5,15 @@
 #include "LH3DMem.h" /* For LH3DMem */
 #include "LHPoint.h" /* For struct LHPoint */
 
+#define FLOAT_MANTISSA_BITS            23
+#define FLOAT_EXPONENT_MASK            0xff
+#define FLOAT_SIGN_AND_EXPONENT_MASK   0xff800000
+#define INVERSE_SQRT_EXPONENT_SHIFT    22
+#define INVERSE_SQRT_EXPONENT_BIAS     0x5f000000
+#define INVERSE_SQRT_TABLE_SHIFT       17
+#define INVERSE_SQRT_TABLE_MASK        0x7f
+#define INVERSE_SQRT_TABLE_ENTRY_SHIFT 15
+
 // BW1W120 00eea394
 uint8_t (*LH3DMath::g_inverse_sqrt_lookup_table)[0x80];
 
@@ -194,6 +203,18 @@ long LHSinTable[2560] = {
 	65327,  65343,  65358,  65372,  65386,  65400,  65412,  65424,  65436,  65446,  65457,  65466,  65475,  65483,
 	65491,  65498,  65505,  65511,  65516,  65520,  65524,  65528,  65531,  65533,  65534,  65535,
 };
+
+float __cdecl InverseSquareRoot(float x)
+{
+	uint32_t bits = *(uint32_t*)&x;
+	uint32_t exponent = ((bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_MASK) << INVERSE_SQRT_EXPONENT_SHIFT;
+	uint32_t table_entry =
+		(*LH3DMath::g_inverse_sqrt_lookup_table)[(bits >> INVERSE_SQRT_TABLE_SHIFT) & INVERSE_SQRT_TABLE_MASK];
+	uint32_t guess_bits = ((INVERSE_SQRT_EXPONENT_BIAS - exponent) & FLOAT_SIGN_AND_EXPONENT_MASK) |
+	                      (table_entry << INVERSE_SQRT_TABLE_ENTRY_SHIFT);
+	float    guess = *(float*)&guess_bits;
+	return (3.0f - x * guess * guess) * guess * 0.5f;
+}
 
 // BW1W120 00841230 BW1M119 010609f0 (LHCombined Release)
 void LH3DMath::Open()
