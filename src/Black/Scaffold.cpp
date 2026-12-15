@@ -372,7 +372,6 @@ bool32_t Scaffold::InterfaceSetInMagicHand(GInterfaceStatus* status)
 // BW1W120 006e9770 BW1M119 011499f0
 bool32_t Scaffold::InterfaceSetOutMagicHand(GInterfaceStatus* status)
 {
-	// TODO(native): 0x8e0 is taken to be GPlayer::type.
 	if (status != NULL && status->GetPlayer() != NULL && status->GetPlayer()->type != PLAYER_TYPE_COMPUTER &&
 	    IsPlannedValid(PLANNED_TYPE_0) && BuildOnLanding)
 	{
