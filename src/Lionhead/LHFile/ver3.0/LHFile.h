@@ -165,7 +165,10 @@ public:
 		return value;
 	}
 	// BW1W120 inlined BW1M119 inlined
-	void WriteLong(long value) { WriteSegmentData(&value, sizeof(value)); }
+	void WriteLong(long value)
+	{
+		WriteSegmentData(&value, sizeof(value));
+	}
 	// BW1W120 inlined BW1M119 inlined
 	void WriteFloat(float value) { WriteSegmentData(&value, sizeof(value)); }
 };

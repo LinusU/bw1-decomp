@@ -8,7 +8,7 @@
 
 struct RPAvoid
 {
-	int      ObjectId;
+	int ObjectId;
 	bool32_t Active;
 	Point2D  Centre;
 	float    Radius;

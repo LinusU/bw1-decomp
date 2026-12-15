@@ -24,7 +24,7 @@ public:
 	void*           UserData;                     /* 0x108 */
 	unsigned long   UserDataLen;                  /* 0x10c */
 	wchar_t         Name[LH_MAX_NAME_LENGTH + 1]; /* 0x110 */
-	long            PlayerId;                     /* 0x174 */
+	long PlayerId; /* 0x174 */
 	LH_USER_ID      UserId;                       /* 0x178 */
 	void*           SystemData;                   /* 0x17c */
 	LHTransportInfo TransportInfo;                /* 0x180 */

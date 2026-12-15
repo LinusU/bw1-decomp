@@ -49,8 +49,8 @@ struct BManButton
 	int             X2;
 	int             Y2;
 	int             Data;
-	int             Value;
-	int             Value2;
+	int        Value;
+	int        Value2;
 	bool32_t        Pressed;
 	int             Type;
 	LH3DVideo::Col* Colour;

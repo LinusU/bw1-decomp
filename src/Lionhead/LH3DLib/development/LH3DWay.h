@@ -35,8 +35,8 @@ public:
 	uint32_t field_0x8;
 	float    field_0xc;
 	int32_t  NumFrames; /* 0x10 */
-	uint8_t  field_0x14[0xc];
-	float*   Speeds; /* 0x20 */
+	uint8_t field_0x14[0xc];
+	float*  Speeds; /* 0x20 */
 
 	// BW1W120 00ef6554 BW1M119 01342384 (LHCombined Release)
 	static LH3DColor g_color;

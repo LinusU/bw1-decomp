@@ -72,7 +72,11 @@ struct TShadowInfo;
 struct SubmeshName
 {
 	char     Name[0x20];
-	uint8_t  field_0x20[0x38];
+	uint8_t  field_0x20[0x20];
+	uint8_t  Flags; /* 0x40 */
+	uint8_t  field_0x41[7];
+	LHPoint  LightPosition; /* 0x48 */
+	float    LightRadius;
 	LHPoint  Pivot; /* 0x58 */
 	int      Bone;
 	LHMatrix Transform;        /* 0x68 */
@@ -82,6 +86,8 @@ struct SubmeshName
 };
 static_assert(sizeof(SubmeshName) == 0xe0, "Data type is of wrong size");
 
+// The three structs below lead the sections that follow the mesh. Natively LH3DMesh::Create builds them (and their
+// pointers) from the 32-bit offsets of the file, so they hold the same words in the same places as on Win32.
 struct SubmeshNameData
 {
 	uint32_t     Size;
