@@ -5,6 +5,8 @@
 
 #include "GJBaseUtils.h" /* For GJArray */
 
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For LHPoint */
+
 // A key point of a cubic spline: the parameter, the value and the second derivative computed
 // by t_spline.
 template <class ValueType> class KPSI_Element

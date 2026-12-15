@@ -1,19 +1,40 @@
 #ifndef BW1_DECOMP_PLAYER_SYMBOL_SPRITE_INCLUDED_H
 #define BW1_DECOMP_PLAYER_SYMBOL_SPRITE_INCLUDED_H
 
-#include <stdint.h> /* For uint32_t */
+#include <stdint.h> /* For uint32_t, uint8_t */
 
 // Forward Declares
 
+struct LH3DSprite;
 struct LHPoint;
 
 class PlayerSymbolSprite
 {
 public:
-	// BW1W120 0069d540 BW1M119 0142e770
-	static PlayerSymbolSprite* Create(uint8_t player_number);
+	LH3DSprite* Halo; /* 0x0 */
+	LH3DSprite* Symbol;
+	uint32_t    Colour;
+	float       HaloFrame; /* 0xc */
+	float       SymbolFrame;
+	float       HaloAngle;
+
+	// Constructors
+
+	// BW1W120 0069d5a0 BW1M119 inlined
+	PlayerSymbolSprite();
+
+	// Destructor
+
+	// BW1W120 0069d600 BW1M119 inlined
+	~PlayerSymbolSprite();
 
 	// Non-virtual methods
+
+	// BW1W120 0069d630 BW1M119 inlined
+	void SetPlayer(uint8_t player_number);
+
+	// BW1W120 0069d540 BW1M119 0142e770
+	static PlayerSymbolSprite* Create(uint8_t player_number);
 
 	// BW1W120 0069d580 BW1M119 0142e6c0
 	void Release();

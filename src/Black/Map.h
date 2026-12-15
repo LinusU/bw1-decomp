@@ -107,6 +107,18 @@ static_assert(sizeof(MapCellIterator) == 0xc, "MapCellIterator size is incorrect
 struct SafeMapCellIterator : public MapCellIterator
 {
 	Object* next;
+
+	// Non-virtual methods
+
+	// BW1W120 007252d0 BW1M119 01526fa0
+	void SafeMoveToMobileObsIfNeededAndPoss()
+	{
+		if (next == NULL && IsFixed)
+		{
+			next = cell->FirstObjectMobile;
+			IsFixed = 0;
+		}
+	}
 };
 
 static_assert(sizeof(SafeMapCellIterator) == 0x10, "SafeMapCellIterator size is incorrect");

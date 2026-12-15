@@ -157,6 +157,8 @@ public:
 	float GetWorshipSpeed();
 	// BW1W120 00738270 BW1M119 0154e350
 	void SetWorshipPercentage(float percentage);
+	// BW1W120 007381c0 BW1M119 0154e470
+	void SetPlayersCreature();
 };
 
 #endif /* BW1_DECOMP_TOTEM_STATUE_INCLUDED_H */

@@ -20,7 +20,7 @@ public:
 		Flag5 = 0;
 	}
 
-	long     Action;
+	long Action;
 	uint32_t field_0x4;
 	uint32_t Level;
 	uint32_t field_0xc;

@@ -4,6 +4,10 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
+#include <Lionhead/LHLib/ver5.0/LHLinkedList.h> /* For LHLinkedList */
+#include <Lionhead/LHLib/ver5.0/LHListHead.h>   /* For LHListHead */
+#include <Lionhead/LHLib/ver5.0/LHListNode.h>   /* For LHListNode */
+
 #include "SpellWithObjects.h" /* For struct SpellWithObjects */
 
 // Forward Declares
@@ -13,10 +17,12 @@ class GMagicInfo;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
+class InfluenceRing;
 class Living;
 struct MapCoords;
 struct PSysProcessInfo;
 class Reaction;
+class Town;
 class Spell;
 struct SpellCastData;
 
@@ -31,8 +37,18 @@ class SpellShield : public SpellWithObjects
 public:
 	// BW1W120 0072ba00 BW1M119 0153b560
 	static Spell* IsPointInAShield(const MapCoords& pos, SHIELD_TYPE type);
+	// BW1W120 0072b990 BW1M119 0100f6e0
+	static bool IsThingShieldedFromReactionInitiator(GameThingWithPos* thing, GameThingWithPos* initiator);
 
-	uint8_t field_0xf4[0x18];
+	// All the shield spells that are alive.
+	// BW1W120 00da07f0
+	static LHListHead<SpellShield> Shields;
+
+	Reaction*                       StruckReaction;
+	Reaction*                       ShieldReaction;
+	Town*                           NearestTown;
+	LHListNode<SpellShield>         next;
+	LHLinkedList<InfluenceRing*>    InfluenceRings;
 
 	// Override methods
 
@@ -72,6 +88,8 @@ public:
 
 	// BW1W120 0072b3f0 BW1M119 0153c6b0
 	SpellShield();
+	// BW1W120 0072b4b0 BW1M119 0153c500
+	SpellShield(MAGIC_TYPE type, GameThing* creator);
 
 	// Non-virtual methods
 

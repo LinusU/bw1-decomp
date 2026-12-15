@@ -15,11 +15,15 @@
 
 struct GSpotVisualInfo;
 class Base;
+class PSysInterface;
 class GPlayer;
 class GameOSFile;
 class GameThing;
 struct LHPoint;
 struct MapCoords;
+
+// Value Process returns once the particle system has finished.
+#define GPARTICLE_CONTAINER_PROCESS_FINISHED 5
 
 class GParticleContainer : public GameThingWithPos
 {
@@ -29,10 +33,10 @@ public:
 	static void DrawParticleContainers(); // 0063e0d0
 
 	LHPTR<GameThingWithPos>        thing;
-	uint32_t                       field_0x2c;
-	uint32_t                       field_0x30;
+	PSysInterface*                 psys;
+	int32_t                        TurnsRemaining;
 	float                          ParticleStrength;
-	bool                           field_0x38;
+	bool                           DeferredDrawing;
 	LHListNode<GParticleContainer> next;
 
 	// Override methods
@@ -65,6 +69,8 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	GParticleContainer() { SetToZero(); }
+	// BW1W120 0063e0f0 BW1M119 0109aa00
+	GParticleContainer(const MapCoords& coords, GameThingWithPos* thing, const GSpotVisualInfo* info, float scale);
 
 	// BW1W120 0063e1b0 BW1M119 010a0640
 	void SetToZero();
@@ -72,6 +78,10 @@ public:
 	void AddTarget(GameThing* target);
 	// BW1W120 0063e380 BW1M119 01119f60
 	void AddTarget(const LHPoint& target);
+	// BW1W120 0063e410 BW1M119 01011210
+	bool32_t Init(const MapCoords& coords, PARTICLE_TYPE type, float scale, long duration);
+	// BW1W120 0063e240 BW1M119 01029870
+	void Draw();
 	// BW1W120 0063e3e0 BW1M119 01119de0
 	void SetParticleStrength(float strength);
 	// BW1W120 inlined BW1M119 01509340
@@ -80,7 +90,7 @@ public:
 	uint32_t Process();
 	// BW1W120 0063e4b0 BW1M119 0109de20
 	static GParticleContainer* Create(const MapCoords& coords, GameThingWithPos* thing, const GSpotVisualInfo* info,
-	                                  float, long);
+	                                  float scale, long duration);
 	// BW1W120 0063e370 BW1M119 01119fe0
 	void CloseDown();
 };

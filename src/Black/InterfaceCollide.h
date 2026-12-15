@@ -60,6 +60,10 @@ public:
 		object = NULL;
 		ObjectDistance = FLT_MAX;
 	}
+	// BW1W120 005d5e40 BW1M119 inlined
+	void SetObject(Object* new_object, float distance);
+	// BW1W120 005d5df0 BW1M119 inlined
+	void ValidateObject();
 	// BW1W120 inlined BW1M119 013603e0
 	void ClearBubble();
 	void SetLeash(float distance);

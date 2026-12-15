@@ -34,13 +34,18 @@ class GGuidance : public Base
 public:
 	enum GUIDANCE_SFX_TYPE
 	{
-		GUIDANCE_SFX_TYPE_0 = 0
+		GUIDANCE_SFX_TYPE_0 = 0,
+		GUIDANCE_SFX_TYPE_RESOURCE_DROP = 1,
+		GUIDANCE_SFX_TYPE_HEART_BEAT = 6
 	};
 
 	enum ONE_OFF_GUIDANCE_TYPE
 	{
 		ONE_OFF_GUIDANCE_TYPE_ELIMINATED = 0,
+		ONE_OFF_GUIDANCE_TYPE_SPOOKY_VOICE = 1,
 		ONE_OFF_GUIDANCE_TYPE_CHAT = 3,
+		ONE_OFF_GUIDANCE_TYPE_PLAYER_WATCHING = 4,
+		ONE_OFF_GUIDANCE_TYPE_MOON_PHASE = 5,
 		ONE_OFF_GUIDANCE_TYPE_PLAYER_LEFT = 6
 	};
 
@@ -60,16 +65,16 @@ public:
 	uint32_t                  field_0x98;
 	uint32_t                  field_0x9c;
 	uint32_t                  field_0xa0;
-	uint32_t                  field_0xa4;
-	float                     field_0xa8;
+	uint32_t                  HeartBeatValue;
+	float                     HeartBeatPitch;
 	float                     NonInterpedHeartBeatPulseValue;
 	float                     PreviousHeartBeatPulseValue;
-	uint32_t                  field_0xb4;
+	uint32_t                  HeartBeatPhase;
 	float                     HeartBeatSFXFrequencyPerSecond;
 	uint32_t                  field_0xbc;
-	uint32_t                  field_0xc0;
-	uint32_t                  field_0xc4;
-	uint32_t                  field_0xc8;
+	float                     SmoothedAlignmentChange;
+	uint32_t                  SmoothedBelief;
+	uint32_t                  SmoothedInfluence;
 	GInterfaceStatus*         InterfaceStatus;
 	uint32_t                  field_0xd0[0x7];
 
@@ -104,6 +109,8 @@ public:
 
 	// BW1W120 0071ac70 BW1M119 01519d90
 	void Init(GInterfaceStatus& status);
+	// BW1W120 0071abf0 BW1M119 0151a060
+	void Close();
 	// BW1W120 0071c960 BW1M119 015167f0
 	void HelpSpritesCreatureAttackingThem(Creature* creature, EffectValues& values);
 	// BW1W120 0071c9f0 BW1M119 01516560
@@ -136,6 +143,24 @@ public:
 	void HelpSpritesSayOneOffGuidanceIfNecessary(ONE_OFF_GUIDANCE_TYPE type);
 	// BW1W120 0071cc40 BW1M119 01515fe0
 	void HelpSpritesVillagerUnhappy(Town& town, float strength);
+	// BW1W120 0071ca60 BW1M119 null
+	void HelpSpritesLowOnFood(Town& town, float strength);
+	// BW1W120 0071caf0 BW1M119 null
+	void HelpSpritesLowOnWood(Town& town, float strength);
+	// BW1W120 0071c190 BW1M119 01072600
+	void ProcessHeartBeatSFX();
+	// BW1W120 0071c460 BW1M119 01072360
+	void HeartBeatSFX(float value);
+	// BW1W120 0071af50 BW1M119 01099d00
+	bool32_t PlayNow(GUIDANCE_SFX_TYPE type);
+	// BW1W120 0071b130 BW1M119 01519370
+	void CheckTownDesiresSFX(uint32_t* desire_type, float* strength, GameThingWithPos** thing);
+	// BW1W120 0071b270 BW1M119 015190a0
+	void CheckWorshipSiteDesiresSFX(uint32_t* desire_type, float* strength, GameThingWithPos** thing);
+	// BW1W120 0071c6f0 BW1M119 01072920
+	void PlaySample(int positional, unsigned long sample, unsigned long object, GUIDANCE_SFX_TYPE type,
+	                unsigned long volume, unsigned long pitch, unsigned long pan, const MapCoords& pos, float range,
+	                int use_table);
 	// BW1W120 0071c3f0 BW1M119 01516e00
 	void SetHeartBeatSFXFrequencyPerSecond(float frequency);
 	// BW1W120 0071c450 BW1M119 01516cf0

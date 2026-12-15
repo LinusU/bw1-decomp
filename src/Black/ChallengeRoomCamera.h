@@ -2,12 +2,38 @@
 #define BW1_DECOMP_CHALLENGE_ROOM_CAMERA_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#include <stdint.h> /* For int32_t, uint8_t */
+
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+#include <Lionhead/LH3DLib/development/Zoomer.h>  /* For struct Zoomer */
 
 #include "InnerCamera.h" /* For struct InnerCamera */
+
+#define CHALLENGE_ROOM_CAMERA_POINT_COUNT 4
 
 class ChallengeRoomCamera : public InnerCamera
 {
 public:
+	Zoomer  HeadingZoomer;
+	Zoomer  PitchZoomer;
+	Zoomer  DistanceZoomer;
+	float   Heading; /* 0x4fc */
+	float   Pitch;
+	float   Distance;
+	float   ZoomMin;
+	float   ZoomMax;
+	int32_t field_0x510;
+	int32_t RoomType;
+	LHPoint CameraPoints[CHALLENGE_ROOM_CAMERA_POINT_COUNT];
+	uint8_t CameraFlag;
+	LHPoint EndPosition; /* 0x54c */
+	bool    field_0x558;
+
+	// Non-virtual methods
+
+	// BW1W120 00785580 BW1M119 011bf2f0
+	void CalcPosFoc(LHPoint* position, LHPoint* focus, InnerRoom* room);
+
 	// Override methods
 
 	// BW1W120 00785300 BW1M119 011bf8a0
@@ -16,6 +42,15 @@ public:
 	virtual void Reinit();
 	// BW1W120 007854c0 BW1M119 011bf840
 	virtual void Close();
+	// BW1W120 007854d0 BW1M119 011bf7d0
+	virtual void Update(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
+	                    bool param_6);
+	// BW1W120 00785500 BW1M119 011bf700
+	virtual void UpdateState(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
+	                         bool param_6);
+	// BW1W120 007859d0 BW1M119 011be730
+	virtual void UpdateMain(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
+	                        bool param_6);
 };
 
 #endif /* BW1_DECOMP_CHALLENGE_ROOM_CAMERA_INCLUDED_H */

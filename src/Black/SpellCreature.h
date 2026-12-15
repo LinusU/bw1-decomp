@@ -9,6 +9,7 @@
 // Forward Declares
 
 class Base;
+class Creature;
 class GameOSFile;
 class GameThing;
 class Object;
@@ -18,8 +19,8 @@ struct SpellCastData;
 class SpellCreature : public Spell
 {
 public:
-	uint32_t CreatureCastOn; /* 0xec */
-	uint8_t  field_0xf0[0x4];
+	Creature* CreatureCastOn; /* 0xec */
+	uint8_t   PourStarted;    /* 0xf0 */
 
 	// Override methods
 
@@ -34,9 +35,9 @@ public:
 	// BW1W120 00722220 BW1M119 01521700
 	virtual uint32_t GetSaveType();
 	// BW1W120 00722490 BW1M119 01521a70
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 007222c0 BW1M119 01521f40
-	virtual uint32_t GetCreatureCastOn();
+	virtual Creature* GetCreatureCastOn();
 	// BW1W120 00722380 BW1M119 01521c60
 	virtual uint32_t Process();
 	// BW1W120 007224f0 BW1M119 01521a20
@@ -49,6 +50,11 @@ public:
 	SpellCreature();
 	// BW1W120 00722270 BW1M119 01521f80
 	SpellCreature(MAGIC_TYPE type, GameThing* caster);
+
+	// BW1W120 007222b0 BW1M119 inlined
+	void ClearPourStarted() { PourStarted = 0; }
+	// BW1W120 00722400 BW1M119 01521cb0
+	void StartPourIfCastFromHand();
 };
 
 #endif /* BW1_DECOMP_SPELL_CREATURE_INCLUDED_H */

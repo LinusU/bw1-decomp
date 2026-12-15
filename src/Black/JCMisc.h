@@ -15,12 +15,26 @@
 
 class Creature;
 struct HBITMAP__;
+class LH3DSurfDesc;
 struct LH3DTexture;
+
+#define GTATTOO_PLAYER_COUNT 8
+#define GTATTOO_SLOT_COUNT   8
 
 class GTattoo
 {
 public:
+	// Static data
+
+	// BW1W120 00d19b28 BW1M119 null
+	static unsigned char* Data[GTATTOO_PLAYER_COUNT][GTATTOO_SLOT_COUNT];
+
 	// Static methods
+
+	// BW1W120 005df570 BW1M119 01379b20
+	static void AddCompressTattoo(long player, long index, unsigned char* data);
+	// BW1W120 005df4a0 BW1M119 01379ca0
+	static void AddDefaultTattoo(long player, long symbol, long index, LH3DSurfDesc* surface);
 
 	// BW1W120 005df310 BW1M119 0137a190
 	static void Draw(long flip, long rotate, LH3DTexture* skin, float x, float y, float scale, long player,

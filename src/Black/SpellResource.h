@@ -16,7 +16,7 @@ struct SpellEventInfo;
 class SpellResource : public Spell
 {
 public:
-	uint8_t field_0xec[0x4];
+	bool FirstEventDone;
 
 	// Override methods
 
@@ -31,7 +31,7 @@ public:
 	// BW1W120 00724c90 BW1M119 015273d0
 	virtual bool HasEnoughChantsAndLifeForRecast();
 	// BW1W120 00724d80 BW1M119 01527130
-	virtual void SpellEvent(const SpellEventInfo& param_1);
+	virtual bool32_t SpellEvent(const SpellEventInfo& info);
 
 	// BW1W120 inlined BW1M119 inlined
 	SpellResource() { SetToZero(); }

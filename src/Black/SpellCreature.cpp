@@ -13,7 +13,7 @@ char* SpellCreature::GetDebugText()
 	return "SpellCreature:";
 }
 
-uint32_t SpellCreature::GetCreatureCastOn()
+Creature* SpellCreature::GetCreatureCastOn()
 {
 	return CreatureCastOn;
 }

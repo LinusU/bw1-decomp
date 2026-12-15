@@ -5,7 +5,7 @@
 #include <stddef.h> /* For size_t */
 #include <stdint.h> /* For uint32_t */
 
-#include <chlasm/Enum.h> /* For enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
+#include <chlasm/Enum.h> /* For enum PARTICLE_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
@@ -28,23 +28,28 @@ class PSysInterface;
 class SpellSeedGraphic : public GameThingWithPos
 {
 public:
-	uint32_t        field_0x28;
-	Game3DObject*   Game3dObject;
-	Game3DObject*   PUBand;
-	float           UVFrame;
-	float           PulsePhase;
-	float           YAngle;
-	float           BandSpinAngle;
-	float           BandAngle;
-	SPELL_SEED_TYPE SeedType;
-	uint32_t        field_0x4c;
-	PSysInterface*  PSys;
-	float           Size;
-	float           BandScale;
-	bool            InterpolateParticles;
-	POWER_UP_TYPE   power_up_type;
-	LHPoint         BandPos;
-	uint8_t         BandAlpha;
+	// BW1W120 00d9d3d0
+	static SpellSeedGraphic* First;
+	// BW1W120 00d9d3d4
+	static uint32_t Count;
+
+	SpellSeedGraphic* next;
+	Game3DObject*     Game3dObject;
+	Game3DObject*     PUBand;
+	float             UVFrame;
+	float             PulsePhase;
+	float             YAngle;
+	float             BandSpinAngle;
+	float             BandAngle;
+	SPELL_SEED_TYPE   SeedType;
+	GPlayer*          Player;
+	PSysInterface*    PSys;
+	float             Size;
+	float             BandScale;
+	bool              InterpolateParticles;
+	POWER_UP_TYPE     power_up_type;
+	LHPoint           BandPos;
+	uint8_t           BandAlpha;
 
 	// Override methods
 
@@ -77,6 +82,8 @@ public:
 
 	// BW1W120 00726dc0 BW1M119 0152af50
 	SpellSeedGraphic();
+	// BW1W120 00726e70 BW1M119 inlined
+	SpellSeedGraphic(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size, POWER_UP_TYPE effect);
 
 	// Static methods
 
@@ -84,6 +91,8 @@ public:
 	static void* operator new(size_t size, const char* file_name, uint32_t line);
 	// BW1W120 005f8870 BW1M119 0110bac0
 	static void operator delete(void* ptr, size_t size);
+	// BW1W120 00727350 BW1M119 01084060
+	static void ProcessSpellSeedGraphics();
 	// BW1W120 00726f60 BW1M119 0152ac10
 	static SpellSeedGraphic* Create(const MapCoords& coords, SPELL_SEED_TYPE type, GPlayer* player, float size,
 	                                POWER_UP_TYPE effect);
@@ -100,6 +109,18 @@ public:
 	bool32_t IsSpellG3DObjectDrawn();
 	// BW1W120 00727700 BW1M119 015299f0
 	GSpellSeedInfo* GetSpellSeedInfo() const;
+	// BW1W120 007276e0 BW1M119 01529a70
+	PARTICLE_TYPE GetParticleType();
+	// BW1W120 00727190 BW1M119 0152a2c0
+	void CreateGraphic();
+	// BW1W120 007270e0 BW1M119 0152a530
+	void ConvertFromCentrePos(const MapCoords& centre, MapCoords* coords, LHPoint* point);
+	// BW1W120 007274d0 BW1M119 01529e80
+	void Update(const LHPoint& point, float scale, long time);
+	// BW1W120 00727440 BW1M119 01529fd0
+	void ChangeMeshIfNeeded();
+	// BW1W120 00727720 BW1M119 01529850
+	void MoveMapObject(const MapCoords& coords);
 	// BW1W120 00727630 BW1M119 01529cb0
 	void DrawUpdateAtPos(const LHMatrix& matrix, float scale);
 	// BW1W120 00519ad0 BW1M119 010c9140

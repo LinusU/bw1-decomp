@@ -22,8 +22,11 @@ class AtomCollection;
 class AtomCore;
 class Creature;
 class DefensiveSphere;
+class Game3DObject;
 class FloatProvider;
+class GLightSheet;
 class GameThingWithPos;
+class LH3DGJAnimVolFX;
 class LH3DStorm;
 class LandscapeVortex;
 class MagicFireBall;
@@ -31,7 +34,10 @@ class Object;
 class ParticleCreator;
 class PropertyList;
 class TEventCondition;
+class TownCentre;
 class UR_Lightning_CollectionData;
+struct LH3DMesh;
+struct LightSheet;
 
 class RemoveSoundFromAtom : public AppearanceUpdateRule
 {
@@ -390,6 +396,15 @@ public:
 };
 static_assert(sizeof(UR_Articulate) == 0x28, "Data type is of wrong size");
 
+enum FLOCK_ACCN_TYPE
+{
+	FLOCK_ACCN_TYPE_CONSTANT = 0,
+	FLOCK_ACCN_TYPE_LINEAR = 1,
+	FLOCK_ACCN_TYPE_SQUARED = 2,
+};
+
+#define FLOCK_MIN_DISTANCE 0.01f
+
 class UR_Flocking : public UpdateRule
 {
 public:
@@ -424,6 +439,10 @@ public:
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 	// BW1W120 00684160 BW1M119 014091b0
 	void UpdateBanking(AtomCore* atom, const LHPoint& velocity, const LHPoint& acceleration) const;
+	// BW1W120 00683520 BW1M119 inlined
+	float GetAccnScale(float distance, long accn_type, bool invert) const;
+	// BW1W120 006840e0 BW1M119 inlined
+	void FaceCamera(AtomCore* atom, const LHPoint& velocity) const;
 
 	// BW1W120 006ac0c0 BW1M119 01472700
 	long GetAccnType() { return AccnType; }
@@ -486,10 +505,12 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
+		bool FirstUpdate;
+
 		// BW1W120 006879d0 BW1M119 inlined
 		virtual ~CollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 006879a0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier);
 	};
 
@@ -2310,8 +2331,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t  field_0x20[0xc];
-		uint32_t field_0x2c;
+		AtomData*    Previous; /* 0x20 */
+		AtomData*    Next;
+		GLightSheet* Sheet;
+		uint32_t     Colour;
+
+		// BW1W120 0069c890 BW1M119 inlined
+		static void DrawAll();
 
 		// BW1W120 0069c820 BW1M119 inlined
 		virtual ~AtomData();
@@ -2349,8 +2375,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		uint8_t           field_0x20[0xc];
-		GTPointer<Object> field_0x2c;
+		AtomData*         Previous; /* 0x20 */
+		AtomData*         Next;
+		LH3DGJAnimVolFX*  VolFX;
+		GTPointer<Object> Target;
+
+		// BW1W120 0069ce50 BW1M119 inlined
+		static void DrawAll();
 
 		// BW1W120 0069ccf0 BW1M119 inlined
 		virtual ~AtomData();
@@ -2375,6 +2406,9 @@ public:
 	// BW1W120 0069cee0 BW1M119 0142ebb0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 0069ce90 BW1M119 inlined
+	LH3DGJAnimVolFX* CreateVolFX(Game3DObject* object) const;
+
 	long    MatInd;
 	float   AnimSpeedU;
 	float   AnimSpeedV;
@@ -2393,9 +2427,20 @@ static_assert(sizeof(UR_VolFXOnObject) == 0x50, "Data type is of wrong size");
 class UR_GesturingRecognised : public AtomCreateRule
 {
 public:
-	class AtomData
+	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		AtomData*   Previous; /* 0x20 */
+		AtomData*   Next;
+		uint32_t    field_0x28;
+		LightSheet* Sheet;
+
+		// BW1W120 006883c0 BW1M119 inlined
+		static void DrawAllLightSheets();
+
+		// BW1W120 00688320 BW1M119 inlined
+		void DrawLightSheets();
+
 		// BW1W120 00688200 BW1M119 014129f0
 		virtual ~AtomData();
 	};
@@ -2636,17 +2681,17 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		uint8_t                      field_0x20;
-		uint8_t                      field_0x21;
-		LHPoint                      field_0x24;
-		uint32_t                     field_0x30;
-		GJVector<GTPointer<Object> > field_0x34;
-		long                         field_0x48;
-		uint32_t                     field_0x4c;
-		uint8_t                      field_0x50;
-		uint8_t                      field_0x51;
-		uint8_t                      field_0x52;
-		GameThing*                   field_0x54;
+		bool                         FirstUpdate;
+		bool                         ObjectsRemain;
+		LHPoint                      Origin;
+		float                        Radius;
+		GJVector<GTPointer<Object> > Objects;
+		long                         NumObjectsExploded;
+		long                         NumObjectsDeleted;
+		bool                         SmokeStarted;
+		bool                         BeamStarted;
+		bool                         Blocked;
+		GameThing*                   Beam;
 
 		// BW1W120 0067e1b0 BW1M119 inlined
 		virtual ~CollectionData();
@@ -2661,6 +2706,9 @@ public:
 
 		// BW1W120 inlined BW1M119 01401c10
 		CollectionData(const AtomCollectionModifier* modifier);
+
+		// BW1W120 0067e8c0 BW1M119 inlined
+		LHPoint* GetBlastCentre(LHPoint* centre) const;
 	};
 
 	class AtomData : public BaseAtomModifierData
@@ -2700,6 +2748,8 @@ public:
 	float BeamDelay;
 	// BW1W120 0067e200 BW1M119 01401410
 	void InitCollection(AtomCollection* collection, CollectionData* data) const;
+	// BW1W120 0067e900 BW1M119 01400bd0
+	void UpdateCollection(AtomCollection* collection, CollectionData* data) const;
 };
 static_assert(sizeof(UR_Explosion::AtomData) == 0x24, "Data type is of wrong size");
 static_assert(sizeof(UR_Explosion) == 0x50, "Data type is of wrong size");
@@ -2717,6 +2767,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 006814e0 BW1M119 0108c3b0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 006807b0 BW1M119 013febc0
+	void ExplodeMesh(AtomCollection* collection, const GJArray<long>& groups, LH3DMesh* mesh, const LHMatrix& matrix,
+	                 long max_trigs_per_frag, const LHPoint& centre, float force) const;
 
 	long  MaxTrigsPerFrag;
 	float RandomFactor;
@@ -2736,6 +2790,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 00681560 BW1M119 0108c530
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 0067ffb0 BW1M119 013ff5b0
+	void ExplodeMesh2(AtomCollection* collection, const GJArray<long>& groups, LH3DMesh* mesh, const LHMatrix& matrix,
+	                  long max_depth, const LHPoint& centre, float force) const;
 
 	float RandomFactor;
 	long  MaxDepth;
@@ -3294,11 +3352,11 @@ public:
 	public:
 		bool FirstUpdate;
 		long NumEmitted;
-		long EmitTime;
+		float EmitTime;
 
 		// BW1W120 00560660 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			FirstUpdate = true;
 		}
@@ -3345,11 +3403,11 @@ public:
 		LHPoint End;
 		bool    FirstUpdate;
 		long    NumEmitted;
-		long    EmitTime;
+		float   EmitTime;
 
 		// BW1W120 005606e0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			Start = End = LHPoint(0.0f, 0.0f, 0.0f);
 			FirstUpdate = true;
@@ -3431,11 +3489,11 @@ public:
 	public:
 		bool FirstUpdate;
 		long NumEmitted;
-		long EmitTime;
+		float EmitTime;
 
 		// BW1W120 00560820 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0)
+			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
 		{
 			FirstUpdate = true;
 		}
@@ -3726,8 +3784,8 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint field_0x20;
-		uint8_t field_0x2c;
+		LHPoint Position;
+		uint8_t Alpha;
 
 		// BW1W120 0055f4f0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -3794,20 +3852,31 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
+		TownCentre* Centre;
+		bool        WaitingForTarget;
+
 		// BW1W120 0069c6f0 BW1M119 inlined
 		virtual ~CollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c680 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier);
 	};
 
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		uint32_t PlayerNumber;
+		float    OrbitAngle;
+		float    OrbitTilt;
+		float    SpeedPhase;
+		float    TimeToNextFight;
+		float    FightElapsed;
+		float    FightDuration;
+
 		// BW1W120 0069c720 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c6b0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 	};
 
@@ -3961,6 +4030,12 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		// BW1W120 00d4ec88
+		static long NumInstances;
+
+		LHPoint Position;
+		float   Duration;
+
 		// BW1W120 00693a40 BW1M119 inlined
 		virtual ~AtomData();
 
@@ -3988,12 +4063,12 @@ public:
 	public:
 		KPSplineInterpolator<LHPoint> Spline;
 		long                          Index;
-		bool32_t                      Active;
+		long                          NumBeams;
 
 		// BW1W120 0055f160 BW1M119 inlined
 		SubCollectionData(const AtomCollectionModifier* modifier) : BaseCollectionModifierData(modifier), Index(0)
 		{
-			Active = true;
+			NumBeams = 1;
 		}
 
 		// BW1W120 0055f1a0 BW1M119 01429620
@@ -4012,8 +4087,8 @@ public:
 	{
 	public:
 		GTPointer<GameThingWithPos> Target;
-		LHPoint                     field_0x28;
-		LHPoint                     field_0x34;
+		LHPoint                     TargetPos;
+		LHPoint                     StartPos;
 
 		// BW1W120 0055f110 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -4035,6 +4110,10 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 006760e0 BW1M119 013f03a0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// Fits the spline of a beam to the points between the start and the target of its atom.
+	// BW1W120 00675d00 BW1M119 inlined
+	void UpdateBeamSpline(AtomCollection* beam, AtomData* data) const;
 
 	long     MaxJointsPerFork;
 	uint32_t field_0x30;
@@ -4279,7 +4358,7 @@ public:
 	uint8_t     field_0x5f;
 	float       MaxUVChange;
 	float       MaxVertexChange;
-	uint32_t    field_0x68;
+	float       field_0x68;
 	bool        ClampToLandscape;
 	bool        DoRaiseAboveLandscape;
 	uint8_t     field_0x6e;
@@ -4288,7 +4367,7 @@ public:
 	float       RaiseAboveLandscapeRadius;
 	float       AlphaFadeIn;
 	float       AlphaFadeOut;
-	uint32_t    field_0x80;
+	float       field_0x80;
 	float       Scale;
 	bool        UseLighting;
 	uint8_t     field_0x89;

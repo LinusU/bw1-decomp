@@ -25,17 +25,33 @@ class GameThingWithPos;
 class Living;
 class Object;
 struct MapCoords;
-class SortTreesOnDistanceFromForest;
+
+// The trees of a forest are held in lists sorted by distance from the forest.
+class SortTreesOnDistanceFromForest : public Tree
+{
+public:
+	// BW1W120 0053a890 BW1M119 010fa3b0
+	float DistanceToForest();
+	// BW1W120 inlined BW1M119 010f9ef0
+	bool operator<(SortTreesOnDistanceFromForest& other) { return DistanceToForest() < other.DistanceToForest(); }
+};
 
 class Forest : public Container
 {
 public:
+	// BW1W120 00bea238
+	static uint32_t NextID;
+	// BW1W120 00cd04a8
+	static GContainerInfo ContainerInfo;
+
 	// BW1W120 0053b2f0 BW1M119 010f8ba0
 	static void OnClearMap();
 	// BW1W120 00539d70 BW1M119 01027fe0
 	static void ProcessForests();
 
-	uint8_t                                            field_0x30[0x8];
+	GFootpathLink*                                     FootpathLink;
+	uint16_t                                           EmptyCountdown;
+	uint16_t                                           TreeCreationTimer;
 	BigForest*                                         BigForestObject;
 	bool32_t                                           IsScenic;
 	uint32_t                                           id;
@@ -99,8 +115,12 @@ public:
 	void RemoveTree(Tree* tree);
 	// BW1W120 0053a310 BW1M119 010fab00
 	void AddTree(Tree* tree);
-	// BW1W120 null BW1M119 010fa5f0
+	// BW1W120 0053a740 BW1M119 010fa5f0
 	float GetHeightHighestTree();
+	// BW1W120 0053a520 BW1M119 010fa900
+	float GrowTrees(long count, float amount);
+	// BW1W120 0053a490 BW1M119 010faa00
+	float DecayTrees(long count, float amount);
 	// BW1W120 0053a010 BW1M119 010fb080
 	Tree* TryToCreateTreeAt(Tree* tree);
 	// BW1W120 0053abf0 BW1M119 010f9e00

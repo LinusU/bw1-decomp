@@ -14,6 +14,7 @@
 #include "CameraHelpTypes.h"        /* For enum KEYALIGN */
 #include "GameReturns.h"            /* For enum GAME_RETURNS */
 #include "GameThingWithPos.h"       /* For struct GameThingWithPos */
+#include "GestureSystemPacketData.h" /* For struct GestureSystemPacketData */
 #include "InterfaceActionState.h"   /* For enum INTERFACE_ACTION_STATE */
 #include "InterfaceCollide.h"       /* For struct GInterfaceCollide */
 #include "InterfaceFlags.h"         /* For struct GInterfaceFlags */
@@ -22,6 +23,7 @@
 #include "InterfaceMessageBuffer.h" /* For struct GInterfaceMessageBuffer */
 
 enum HELP_EVENT_TYPE;
+enum PACKET_TYPE;
 
 // Immersion Foundation Classes: keep an effect's current iteration count
 #define IMM_EFFECT_DONT_CHANGE 0x80000000
@@ -37,6 +39,7 @@ class Base;
 class CHand;
 class Creature;
 class GInterfaceStatus;
+struct LookingForArray;
 class GPlayer;
 class GameOSFile;
 class GameThing;
@@ -51,6 +54,15 @@ struct GestureSystemPacketData;
 class Leash;
 struct LiquidParticleGroup;
 class SpellSeed;
+
+#define GINTERFACE_SPELL_COUNT         30
+#define GINTERFACE_SPELL_GESTURE_COUNT 3
+
+// The gestures that are drawn one after another to ask for a spell.
+struct GInterfaceSpellGestures
+{
+	GESTURE_TYPE Gestures[GINTERFACE_SPELL_GESTURE_COUNT];
+};
 
 struct GInterfaceLimits
 {
@@ -82,28 +94,33 @@ public:
 	LHReleasedOSFile       file;               /* 0x50 */
 	uint32_t               IsSpecificPlayback; /* 0x15c */
 	uint32_t               IsAnyPlayback;      /* 0x160 */
-	uint8_t                field_0x164[0x14];
-	GESTURE_TYPE           Gesture;
-	uint8_t                field_0x17c[0x18];
-	uint32_t               field_0x194;
+	uint32_t               PlayBackFirstTurn;  /* 0x164 */
+	uint32_t               PlayBackStartTime;  /* 0x168 */
+	uint32_t               PowerUpGestures[POWER_UP_TYPE_LAST];
+	uint32_t               SpellSelectionGesture; /* 0x178 */
+	bool                   SpellGestureReady; /* 0x17c */
+	uint8_t                field_0x17d[3];
+	LHPoint                SpellGesturePos;
+	float                  SpellGestureSize;
+	uint32_t               SpellGestureType;
+	float                  SpellGestureTime;
 	Leash*                 LocalLeash;
 	Leash*                 Leash0x19c;
 	Leash*                 Leash0x1a0;
-	uint32_t               field_0x1a4;
-	uint32_t               field_0x1a8;
-	uint32_t               field_0x1ac;
-	uint32_t               field_0x1b0;
-	uint32_t               field_0x1b4;
-	uint32_t               field_0x1b8;
+	GestureSystemPacketData SpellGesturePacket; /* 0x1a4 */
 	LHPlayer*              player;
-	uint8_t                field_0x1c0[0x1a0];
+	GInterfaceSpellGestures SpellGestures[GINTERFACE_SPELL_COUNT]; /* 0x1c0 */
+	bool                   SpellRequestable[GINTERFACE_SPELL_COUNT];
+	bool                   GestureWanted[GESTURE_TYPE_LAST];
+	uint8_t                field_0x35e[2];
 	uint32_t               field_0x360;
 	uint32_t               field_0x364;
-	uint32_t               field_0x368;
+	float                  SpellGestureSelectionTime;
 	uint32_t               field_0x36c;
 	bool                   SelectingLeashType;
-	uint32_t               field_0x374;
-	uint32_t               field_0x378;
+	bool                   field_0x371;
+	float                  field_0x374;
+	float                  PowerUpCooldown;
 	uint32_t               field_0x37c;
 	uint32_t               field_0x380;
 	uint32_t               field_0x384;
@@ -187,16 +204,10 @@ public:
 	void KeyBoardRepeatSpell();
 	// BW1W120 005d03d0 BW1M119 013607c0
 	void KeyBoardStartSpellSelectionSystem();
-	// BW1W120 005cf300 BW1M119 0106bef0
-	void ProcessPowerUpSystem();
-	// BW1W120 005d01f0 BW1M119 013608a0
-	void DoLeashSelectionSystem(LookingForArray& looking_for);
 	// BW1W120 005d8dd0 BW1M119 0136efb0
 	void SetImmersionGainAndFrequency(IMMERSION_EFFECT_TYPE type, unsigned long gain, unsigned long frequency);
 	// BW1W120 005d8d00 BW1M119 0136f050
 	static void SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE type, float period);
-	// BW1W120 005d8320 BW1M119 010935d0
-	void UpdateCollideImmersion();
 	// BW1W120 005d8af0 BW1M119 0136f110
 	void StopAllImmersion();
 	// BW1W120 005d8a80 BW1M119 0136f1a0
@@ -264,10 +275,12 @@ public:
 
 	// BW1W120 005ce4d0 BW1M119 01363950
 	void SetToZero();
-	// BW1W120 005ce670 BW1M119 013637d0
-	void Init(uint8_t player_number);
 	// BW1W120 005ce750 BW1M119 013636d0
 	void UnInit();
+	// BW1W120 005ced60 BW1M119 01362920
+	Object* RemoveFromCurrentHand();
+	// BW1W120 005ce670 BW1M119 013637d0
+	void Init(uint8_t player_number);
 	// BW1W120 005ce7f0 BW1M119 01363560
 	void InitLeash();
 	// BW1W120 005ce920 BW1M119 01363380
@@ -300,6 +313,8 @@ public:
 	INTERFACE_ACTION_STATE GetActionState() const { return ActionState; }
 	// BW1W120 005dad60 BW1M119 013742f0
 	void StartPlayBack(char* path, uint32_t task, bool32_t without_hand_modify);
+	// BW1W120 005daee0 BW1M119 01373800
+	uint32_t NextPlayBack(bool32_t first, bool32_t* processed);
 	// BW1W120 005d0610 BW1M119 01086440
 	void UpdateHandRenderCollide();
 	// BW1W120 005d5a70 BW1M119 010768d0
@@ -360,8 +375,36 @@ public:
 	bool32_t LoadFiles();
 	// BW1W120 005d9130 BW1M119 01033f60
 	void UpdateAllLeashes();
+	// BW1W120 005d8320 BW1M119 010935d0
+	void UpdateCollideImmersion();
+	// BW1W120 005d9a20 BW1M119 01074d60
+	void ProcessMessageBuffer();
+	// BW1W120 005d9bc0 BW1M119 01096580
+	bool32_t ProcessMessage(GInterfaceMessage* message);
+	// BW1W120 005d9a10 BW1M119 010987d0
+	void PreMessageProcess();
+	// BW1W120 005d98e0 BW1M119 010a0c10
+	bool32_t MessageSetSelect();
+	// BW1W120 005d9900 BW1M119 010a0d50
+	bool32_t MessageSetSelectLockOff();
+	// BW1W120 005d9910 BW1M119 01370ca0
+	bool32_t MessageSetApply();
+	// BW1W120 005d9960 BW1M119 01370c30
+	bool32_t MessageSetApplyLockOff();
+	// BW1W120 005d9930 BW1M119 01370ad0
+	bool32_t MessageSetDoubleApply();
+	// BW1W120 005d99c0 BW1M119 010a0cb0
+	bool32_t MessageSetScrollZoomToPos();
+	// BW1W120 005d9970 BW1M119 0100f560
+	bool32_t MessageSetScreenCursorXY(LHCoord* position);
+	// BW1W120 005d99e0 BW1M119 0109bda0
+	bool32_t LocalMessageSetScreenCursorXY(LHCoord* position);
+	// BW1W120 005d5980 BW1M119 01025e60
+	bool32_t SendScreenCursorCollision(LHCoord* position);
 	// BW1W120 005d94a0 BW1M119 01033e80
 	void UpdateLocalLeashesFromInterfaceStatus();
+	// BW1W120 005d9510 BW1M119 inlined
+	void SetLocalLeashFromInterfaceStatus();
 	// BW1W120 005d9d80 BW1M119 010042e0
 	bool SendMessageA(INTERFACE_MESSAGE_TYPES param_1, LHCoord* param_2);
 	// BW1W120 005d9dd0 BW1M119 0109e2e0
@@ -382,8 +425,88 @@ public:
 	bool32_t InterfaceStateIsCollideObjectRelated();
 	// BW1W120 005d1120 BW1M119 01031930
 	void InterfaceActionProcess();
+	// BW1W120 005d3700 BW1M119 inlined
+	bool32_t InterfaceActionProcessLastRClicked();
 	// BW1W120 005d2a70 BW1M119 01028300
-	void InterfaceActionProcessFirstGUIFeatures();
+	int InterfaceActionProcessFirstGUIFeatures();
+	// BW1W120 005d1330 BW1M119 01369420
+	bool32_t InterfaceActionApply();
+	// BW1W120 005d1560 BW1M119 013690a0
+	bool32_t InterfaceActionApplyObjectInHand();
+	// BW1W120 005d4210 BW1M119 01364cb0
+	bool32_t InterfaceActionDoubleApply();
+	// BW1W120 005d1740 BW1M119 01368e90
+	bool32_t InterfaceActionWaitHandPluck(Object* object);
+	// BW1W120 005d1850 BW1M119 01368cd0
+	bool32_t InterfaceActionApplyHandObjectToMapCoord();
+	// BW1W120 005d18f0 BW1M119 01368b80
+	bool32_t InterfaceActionFailed(Object* object, const MapCoords& coords);
+	// BW1W120 005d1950 BW1M119 01368870
+	bool32_t InterfaceActionBeginStartLockedSelect(Object* object);
+	// BW1W120 005d1a00 BW1M119 01368a00
+	bool32_t InterfaceActionStartLockedSelect(Object* object);
+	// BW1W120 005d2800 BW1M119 01368020
+	bool32_t InterfaceActionPlaceInHand(Object* object);
+	// BW1W120 005d2c40 BW1M119 01366bf0
+	bool32_t InterfaceActionSelectInterfacePosToFight(const MapCoords& coords);
+	// BW1W120 005d2e60 BW1M119 013668e0
+	bool32_t InterfaceActionApplyInterfacePosToFight(const MapCoords& coords);
+	// BW1W120 005d3080 BW1M119 013667e0
+	bool32_t InterfaceActionGiveHandObjectToObject(Object* held_object, Object* target);
+	// BW1W120 005d3340 BW1M119 013660f0
+	bool32_t InterfaceActionHandObjectApplyToPos();
+	// BW1W120 005d38a0 BW1M119 01365ce0
+	bool32_t InterfaceActionActualTap(Object* object);
+	// BW1W120 005d3930 BW1M119 01365b40
+	bool32_t InterfaceActionTappedObject(Object* object);
+	// BW1W120 005d39e0 BW1M119 013656b0
+	Object* InterfaceActionCheckPosForApplyObject(const MapCoords& coords);
+	// BW1W120 005d3d10 BW1M119 01365520
+	bool32_t InterfaceActionApplyMapPos(const MapCoords& coords);
+	// BW1W120 005d3dd0 BW1M119 01365360
+	bool32_t InterfaceActionFightSpecialMove(Creature* creature, long move);
+	// BW1W120 005d3ef0 BW1M119 01365000
+	bool32_t InterfaceActionFightToObject(Object* object, PACKET_TYPE type, int apply);
+	// BW1W120 005d4180 BW1M119 01364ed0
+	bool32_t InterfaceActionApplyLeash(Object* object);
+	// BW1W120 005d4440 BW1M119 01364780
+	bool32_t InterfaceActionStartLeashInteract();
+	// BW1W120 005cf300 BW1M119 0106bef0
+	void ProcessPowerUpSystem();
+	// BW1W120 005cef50 BW1M119 010210b0
+	bool32_t IsSpellSelectionSystem();
+	// BW1W120 005cf1c0 BW1M119 01077c70
+	bool32_t IsPowerUpSystem();
+	// BW1W120 005cefb0 BW1M119 0107c1d0
+	bool32_t IsLeashSelectionSystem();
+	// BW1W120 005cf2d0 BW1M119 01081940
+	bool32_t CanPlayerGestureWhenCameraMoving();
+	// BW1W120 005cf220 BW1M119 inlined
+	bool32_t IsGestureRecognised(long gesture);
+	// BW1W120 005ce420 BW1M119 inlined
+	void FinishGesture(bool recognised);
+	// BW1W120 005cef80 BW1M119 inlined
+	void StartLeashTypeSelection();
+	// BW1W120 005cf010 BW1M119 013620e0
+	bool32_t StartSpellSelectionSystem(long gesture);
+	// BW1W120 005cf040 BW1M119 01361da0
+	bool32_t InitSpellSelectionSystem(long gesture);
+	// BW1W120 005d30d0 BW1M119 01366520
+	bool32_t InterfaceActionHandObjectApplyToObject();
+	// BW1W120 005cee30 BW1M119 inlined
+	void StartPowerUpSystem();
+	// BW1W120 005cee80 BW1M119 01362280
+	bool32_t InitPowerUpSystem();
+	// BW1W120 005cf270 BW1M119 01361c50
+	uint32_t GetPowerUpResult();
+	// BW1W120 005d0000 BW1M119 013612e0
+	bool32_t DoSpellSelectionSystem(LookingForArray& looking_for);
+	// BW1W120 005cfae0 BW1M119 01360c10
+	bool32_t DoPowerUpSystem(LookingForArray& looking_for);
+	// BW1W120 005d01f0 BW1M119 013608a0
+	bool32_t DoLeashSelectionSystem(LookingForArray& looking_for);
+	// BW1W120 005cfde0 BW1M119 01360f80
+	bool32_t DoCreatureFightSelectionSystem(LookingForArray& looking_for);
 	// BW1W120 005d2980 BW1M119 01367fc0
 	void SetActionState(INTERFACE_ACTION_STATE state);
 	// BW1W120 005d2990 BW1M119 010272e0
@@ -397,7 +520,7 @@ public:
 	// BW1W120 005cedc0 BW1M119 01362540
 	void SetActive(bool32_t active);
 	// BW1W120 005d1ab0 BW1M119 01097d30
-	void InterfaceActionSetLandscapeMovement();
+	bool32_t InterfaceActionSetLandscapeMovement();
 	// BW1W120 005d1320 BW1M119 010020f0
 	void InterfaceActionSelect();
 	// BW1W120 005d2c20 BW1M119 01366f00

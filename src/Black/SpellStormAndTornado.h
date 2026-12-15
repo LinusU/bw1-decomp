@@ -4,12 +4,16 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include <Lionhead/LHLib/ver5.0/LHListHead.h> /* For LHListHead */
+#include <Lionhead/LHLib/ver5.0/LHListNode.h> /* For LHListNode */
+
 #include "Spell.h" /* For struct Spell */
 
 // Forward Declares
 
 class Base;
 class GameThing;
+class Reaction;
 struct MapCoords;
 
 class SpellStormAndTornado : public Spell
@@ -18,7 +22,13 @@ public:
 	// BW1W120 0072dcc0 BW1M119 01536ae0
 	static void CreatePuttingOutFireReactionAtPosIfNecessary(MapCoords& pos);
 
-	uint8_t field_0xec[0xc];
+	// All the storms that are alive.
+	// BW1W120 00da07f8
+	static LHListHead<SpellStormAndTornado> Storms;
+
+	GameThing*                       Effect;                 /* 0xec */
+	Reaction*                        PuttingOutFireReaction; /* 0xf0 */
+	LHListNode<SpellStormAndTornado> next;                   /* 0xf4 */
 
 	// Override methods
 
@@ -37,6 +47,8 @@ public:
 
 	// BW1W120 0072d900 BW1M119 01537510
 	SpellStormAndTornado();
+	// BW1W120 0072d9c0 BW1M119 01537210
+	SpellStormAndTornado(MAGIC_TYPE type, GameThing* creator);
 };
 
 #endif /* BW1_DECOMP_SPELL_STORM_AND_TORNADO_INCLUDED_H */

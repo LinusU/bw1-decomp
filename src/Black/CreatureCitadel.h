@@ -8,6 +8,8 @@
 class CreatureCitadel : public LH3DCreature
 {
 public:
+	CreatureCitadel(LH3DCreature& other, const LHPoint& pos, void* param_3) : LH3DCreature(other, pos, param_3) {}
+
 	// BW1W120 007865d0 BW1M119 0128b630
 	virtual float GetAltitude(const LHPoint& pos);
 };

@@ -6,6 +6,10 @@
 
 #include <re_common.h> /* For bool32_t */
 
+struct LH3DAnim;
+struct LH3DDynamicShadow;
+class LH3DObject;
+struct LH3DSprite;
 struct LHPoint;
 
 class Intro
@@ -34,6 +38,16 @@ enum PETIT_NAVIRE_TYPE
 	PETIT_NAVIRE_TYPE_BOAT_CRASH = 12,
 	PETIT_NAVIRE_TYPE_BOAT_CRASH2 = 13,
 };
+#else
+// The two scenes of the intro boat; the second one starts when the first ends.
+enum PETIT_NAVIRE_TYPE
+{
+	PETIT_NAVIRE_TYPE_SAILING = 0,
+	PETIT_NAVIRE_TYPE_TITANIC = 1,
+};
+
+#define PETIT_NAVIRE_SAILOR_ANIM_COUNT 3
+#define PETIT_NAVIRE_WAKE_COUNT        5
 #endif
 
 class PetitNavire
@@ -45,12 +59,34 @@ public:
 
 #ifdef VERSION_BW1WCI
 	uint8_t field_0x0[0x70];
+#else
+	LH3DAnim*          BoatAnims[2];                                /* 0x0 */
+	LH3DAnim*          PushAnim;                                    /* 0x8 */
+	LH3DAnim*          SailorAnims[PETIT_NAVIRE_SAILOR_ANIM_COUNT]; /* 0xc */
+	LH3DAnim*          PassengerAnim;                               /* 0x18 */
+	LH3DAnim*          SwingingAnim;                                /* 0x1c */
+	LH3DAnim*          ScrubbingAnim;                               /* 0x20 */
+	long               AnimTime;                                    /* 0x24 */
+	LH3DObject*        Boat;                                        /* 0x28 */
+	LH3DDynamicShadow* Shadow;                                      /* 0x2c */
+	long               Type;                                        /* 0x30 */
+	long               Time;                                        /* 0x34 */
+	long               SmokeTime;                                   /* 0x38 */
+	LH3DObject*        Person;                                      /* 0x3c */
+	LH3DObject*        Cow;                                         /* 0x40 */
+	LH3DObject*        Cargo;                                       /* 0x44 */
+	bool32_t           Arriving;                                    /* 0x48 */
+	LH3DSprite*        Wakes;                                       /* 0x4c */
+	long               WakeTimes[PETIT_NAVIRE_WAKE_COUNT];          /* 0x50 */
+	long               PreviousAnimTime;                            /* 0x64 */
+#endif
 
+	// BW1W120 005e1020 BW1M119 01377830
 	// BW1WCI 005f68a0 BW1MCI119 0139c630
 	PetitNavire(long type);
+	// BW1W120 005e13c0 BW1M119 013776a0
 	// BW1WCI 005f6cc0 BW1MCI119 0139c460
 	~PetitNavire();
-#endif
 	// BW1W120 005dff20 BW1M119 01379010
 	// BW1WCI 005f53d0 BW1MCI119 0139e170
 	void PreDraw();
@@ -61,7 +97,11 @@ public:
 
 #ifdef VERSION_BW1WCI
 static_assert(sizeof(PetitNavire) == 0x70, "Data type is of wrong size");
+#else
+static_assert(sizeof(PetitNavire) == 0x68, "Data type is of wrong size");
+#endif
 
+#ifdef VERSION_BW1WCI
 class AndyEye
 {
 public:

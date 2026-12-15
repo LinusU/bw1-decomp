@@ -27,7 +27,7 @@ public:
 	HELP_SPIRIT_TYPE  Type;
 	GameThingWithPos* PointObject;
 	GameThingWithPos* LookObject;
-	uint32_t          field_0x60;
+	bool32_t          PointInWorld;
 
 	// Override methods
 
@@ -51,6 +51,11 @@ public:
 
 	// BW1W120 005c4b30 BW1M119 01354d40
 	static HelpSpirit* Create(const MapCoords& coords, HelpSystem* help_system, HELP_SPIRIT_TYPE type);
+
+	// BW1W120 005c5290 BW1M119 01353c00
+	static uint32_t GetInterruptCough(HELP_SPIRIT_TYPE type);
+	// BW1W120 005c52c0 BW1M119 01353c90
+	static uint32_t GetBitterInterruptComment(HELP_SPIRIT_TYPE type);
 
 	// BW1W120 005c4bd0 BW1M119 01354bd0
 	void Eject(bool32_t appear);
@@ -90,6 +95,10 @@ public:
 	void Home(bool32_t disappear);
 	// BW1W120 005c5250 BW1M119 inlined
 	HELPDUDE_ENUM GetDudeType() const;
+	// BW1W120 005c50c0 BW1M119 010857a0
+	void ProcessPointAtObject();
+	// BW1W120 005c5170 BW1M119 010855a0
+	void ProcessLookAtObject();
 };
 
 #endif /* BW1_DECOMP_HELP_SPIRIT_INCLUDED_H */

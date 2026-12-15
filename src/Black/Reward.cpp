@@ -2,6 +2,7 @@
 #include "Reward.h"
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
 #include "RewardInfo.h"
+#include "SpellSeedGraphic.h" /* For class SpellSeedGraphic */
 #include "GameOSFile.h" /* For class GameOSFile */
 #include "Town.h"
 #include "Player.h"
@@ -54,19 +55,19 @@ bool32_t Reward::Load(GameOSFile& file)
 {
 	if (MobileObject::Load(file))
 	{
-		file.ReadPtr((GameThing**)&field_0x68);
+		file.ReadPtr((GameThing**)&SeedGraphic);
 		file.ReadPtr((GameThing**)&Player);
 		file.ReadPtr((GameThing**)&town);
 		file.ReadIt(Alignment);
 		file.ReadIt(Active);
 		file.ReadIt(field_0x80);
-		file.ReadIt(field_0x84);
-		file.ReadIt(field_0x88);
-		file.ReadIt(field_0x8c);
-		file.ReadIt(field_0x90);
-		file.ReadIt(field_0x98);
-		file.ReadIt(field_0x9c);
-		file.ReadIt(field_0xa4);
+		file.ReadIt(State);
+		file.ReadIt(Landed);
+		file.ReadIt(InsertPending);
+		file.ReadIt(FallTime);
+		file.ReadIt(LastDrawnFrame);
+		file.ReadIt(SavedValue);
+		file.ReadIt(DustTimeLeft);
 		return true;
 	}
 	return false;
@@ -76,19 +77,19 @@ bool32_t Reward::Save(GameOSFile& file)
 {
 	if (MobileObject::Save(file))
 	{
-		file.WritePtr(field_0x68);
+		file.WritePtr(SeedGraphic);
 		file.WritePtr(Player);
 		file.WritePtr(town);
 		file.WriteIt(Alignment);
 		file.WriteIt(Active);
 		file.WriteIt(field_0x80);
-		file.WriteIt(field_0x84);
-		file.WriteIt(field_0x88);
-		file.WriteIt(field_0x8c);
-		file.WriteIt(field_0x90);
-		file.WriteIt(field_0x98);
-		file.WriteIt(field_0x9c);
-		file.WriteIt(field_0xa4);
+		file.WriteIt(State);
+		file.WriteIt(Landed);
+		file.WriteIt(InsertPending);
+		file.WriteIt(FallTime);
+		file.WriteIt(LastDrawnFrame);
+		file.WriteIt(SavedValue);
+		file.WriteIt(DustTimeLeft);
 		return true;
 	}
 	return false;

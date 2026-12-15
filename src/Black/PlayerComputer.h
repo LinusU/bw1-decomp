@@ -111,7 +111,9 @@ public:
 	uint8_t field_0x1bc[0x14];
 #endif
 	int8_t  CreatureSizeMode;
-	uint8_t field_0x1d1[0x2b];
+	uint8_t field_0x1d1[7];
+	GComputerAttitudeToPlayer* AttitudeToPlayer[8]; /* 0x1d8 */
+	uint8_t                    field_0x1f8[4];
 
 	// BW1W120 00656d40 BW1M119 014b0ad0
 	GComputerPlayer(GPlayer* player, float param_2, float param_3, unsigned long param_4);
@@ -176,6 +178,16 @@ public:
 	                                         WorshipSpellIcon** icon);
 	// BW1W120 00666820 BW1M119 014c7870
 	float FindSpellIconAndReturnDesireToCast(CPDesireNode& node, MAGIC_TYPE type, const MapCoords& pos);
+	// BW1W120 006668f0 BW1M119 014c7550
+	float FindSpellIconAndReturnDesireToCast(MAGIC_TYPE type, const MapCoords& pos, WorshipSpellIcon** icon);
+	// BW1W120 00664a50 BW1M119 014c7170
+	float GetSpellAvailableTimeDesireAndIcon(MAGIC_TYPE type, WorshipSpellIcon** icon);
+	// BW1W120 00658020 BW1M119 014ae250
+	void SetCastRequested(MAGIC_TYPE type);
+	// BW1W120 00658700 BW1M119 014ad1f0
+	float CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE type);
+	// BW1W120 00658630 BW1M119 014ad270
+	float ActionEffectivenessAtPos(const MapCoords& pos);
 
 	// BW1W120 00658ff0 BW1M119 null
 	Creature* GetMyCreature(CPDesireNode& node);
@@ -406,7 +418,8 @@ public:
 class GComputerSpellCast : public GameThing
 {
 public:
-	uint8_t field_0x14[0x8];
+	GameThing* field_0x14;
+	uint32_t   field_0x18;
 
 	// Override methods
 
@@ -420,7 +433,7 @@ public:
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_GCOMPUTER_SPELL_CAST; }
 
 	// BW1W120 inlined BW1M119 inlined
-	GComputerSpellCast() {}
+	GComputerSpellCast() : field_0x14(NULL), field_0x18(0) {}
 };
 
 class PlayerActionState : public GameThingWithPos

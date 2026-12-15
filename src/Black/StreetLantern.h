@@ -17,7 +17,10 @@ class GameOSFile;
 class GameThing;
 class GameThingWithPos;
 class GMobileStaticInfo;
+class GObjectInfo;
+class SoundTag;
 class LHOSFile;
+struct EclairagePublic;
 struct MapCoords;
 
 class GStreetLantern : public Object
@@ -34,7 +37,9 @@ public:
 	// BW1WCI 00575bb0 BW1MCI119 01570260
 	virtual bool32_t IsActive() const { return Active; }
 #else
-	uint8_t field_0x58[0xc];
+	bool32_t         IsCountryLantern;
+	EclairagePublic* Light;
+	SoundTag*        Sound;
 #endif
 
 	// Override methods
@@ -68,6 +73,8 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	GStreetLantern() { SetToZero(); }
+	// BW1W120 inlined BW1M119 inlined
+	GStreetLantern(const MapCoords& coords, const GObjectInfo* info);
 
 	// Static methods
 

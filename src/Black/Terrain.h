@@ -32,6 +32,8 @@ public:
 
 	// BW1W120 007352b0 BW1M119 01045c70
 	static ATMOS_TYPE GetAtmosType(uint16_t x, uint16_t z);
+	// BW1W120 00735380 BW1M119 01062200
+	static uint32_t GetTerrainMaterial(uint16_t x, uint16_t z);
 	// BW1W120 00735330 BW1M119 0106a3b0
 	static GTerrainMaterialInfo* GetMaterialInfo(uint16_t x, uint16_t z);
 };

@@ -330,10 +330,12 @@ struct GatheringText;
 class GameThing;
 class GameThingWithPos;
 class GameOSFile;
+struct GatheringText;
 struct HelpDudeControl;
 class HelpSpirit;
 class HelpText;
 struct KMIcon;
+struct LH3DColor;
 struct LHCoord;
 struct LHPoint;
 struct LHRegion;
@@ -352,7 +354,7 @@ char* const TextTopToBottomSetting = "TEXT_TOPTOBOTTOM";
 
 struct HelpHistoryLine
 {
-	unsigned long         Text;
+	unsigned long Text;
 	HELP_TEXT_INTERACTION Interaction;
 	float                 Number;
 	HELP_TEXT_NARRATOR    Narrator;
@@ -637,17 +639,17 @@ public:
 	bool32_t IsInScriptWideScreen() const { return WideScreen && GetWideScreenControl(); }
 	// BW1W120 005c8280 BW1M119 0135a370
 	void TriggerCategory(HELP_SET_CATEGORY category);
+	// BW1W120 005c8530 BW1M119 0135a870
+	bool32_t BubbleCallBack(int index, LH3DColor* colour, wchar_t** text, float* scale, GatheringText** font);
+	// BW1W120 005c8620 BW1M119 0135a7d0
+	static int __stdcall BubbleCallBackStub(int index, unsigned long user, LH3DColor* colour, wchar_t** text,
+	                                        float* scale, GatheringText** font);
 	// BW1W120 005c8330 BW1M119 0135ab30
 	void SetBubbleProperties(Object* object, unsigned long script_id, DYK_CATEGORY category);
 	// BW1W120 005c83d0 BW1M119 01017a30
 	void DrawBubble();
 	// BW1W120 005c8490 BW1M119 0135a9b0
 	void InitBubble();
-	// BW1W120 005c8530 BW1M119 0135a870
-	bool32_t BubbleCallBack(int index, LH3DColor* colour, wchar_t** text, float* scale, GatheringText** font);
-	// BW1W120 005c8620 BW1M119 0135a7d0
-	static int __stdcall BubbleCallBackStub(int index, unsigned long user, LH3DColor* colour, wchar_t** text,
-	                                        float* scale, GatheringText** font);
 	// BW1W120 005c86b0 BW1M119 0108b4f0
 	void ProcessConditions();
 	// BW1W120 005c8720 BW1M119 0135aca0
@@ -660,6 +662,15 @@ public:
 	HELP_SYSTEM_MESSAGE_SET GetRandomBanterSet();
 	// BW1W120 005c81c0 BW1M119 0108f5b0
 	void ProcessBanter();
+	// BW1W120 005c8a80 BW1M119 0135bb20
+	void SetSetSent(HELP_SYSTEM_MESSAGE_SET set);
+	// BW1W120 005c8ae0 BW1M119 0135b9d0
+	void GetStartAndEndTextForSet(HELP_SYSTEM_MESSAGE_SET set, unsigned long* start_text, unsigned long* end_text,
+	                              GameThingWithPos* thing);
+	// BW1W120 005c8c10 BW1M119 0135b820
+	unsigned long GetRandomTextFromSet(HELP_SYSTEM_MESSAGE_SET set);
+	// BW1W120 005c8c90 BW1M119 0135b660
+	uint32_t RunMessage(char* script);
 	// BW1W120 005c8b80 BW1M119 0135b8c0
 	uint32_t RunMessageSet(HELP_SYSTEM_MESSAGE_SET set, GameThingWithPos* thing);
 	// BW1W120 005c8c40 BW1M119 0135b770

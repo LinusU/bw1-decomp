@@ -24,16 +24,19 @@ class SoundTag : public LocalBase
 public:
 	LHListNode<SoundTag> next;
 	GameThingWithPos*    AttachedThing;
-	LHPoint              field_0x10;
-	LHPoint              field_0x1c;
+	LHPoint              ThingPos;
+	LHPoint              Offset;
 	uint32_t             Sample;
 	uint32_t             BankIndex;
-	bool                 field_0x30;
+	bool                 Follow;
 	bool32_t             IsAtmospheric;
-	uint32_t             field_0x38[0x2];
-	int                  field_0x40[0x3];
-	uint32_t             field_0x4c;
-	uint16_t             field_0x50;
+	uint32_t             PlayType;
+	uint32_t             LoopCount;
+	int                  Doppler;
+	int                  Positional;
+	int                  Delay;
+	uint32_t             Active;
+	uint16_t             Age;
 
 	// Override methods
 
@@ -52,6 +55,10 @@ public:
 	// BW1W120 0071e840 BW1M119 0151bd10
 	static SoundTag* Create(GameThingWithPos* thing, unsigned long sample, bool follow, unsigned long play_type,
 	                        unsigned long loop_count, bool32_t doppler, bool32_t positional,
+	                        AUDIO_SFX_BANK_TYPE bank_type, int delay);
+	// BW1W120 0071e8c0 BW1M119 0151bbf0
+	static SoundTag* Create(GameThingWithPos* thing, const LHPoint& pos, unsigned long sample, bool follow,
+	                        unsigned long play_type, unsigned long loop_count, bool32_t doppler, bool32_t positional,
 	                        AUDIO_SFX_BANK_TYPE bank_type, int delay);
 	// BW1W120 0071e920 BW1M119 0151ba70
 	static SoundTag* Create(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type,
@@ -79,6 +86,10 @@ public:
 	SoundTag(GameThingWithPos* param_1, const LHPoint& param_2, uint32_t param_3, bool param_4, uint32_t param_5,
 	         uint32_t param_6, int param_7, int param_8, AUDIO_SFX_BANK_TYPE param_9, int param_10);
 
+	// BW1W120 0071e3e0 BW1M119 010a2060
+	SoundTag(const LHPoint& pos, uint32_t sample, bool follow, uint32_t play_type, uint32_t loop_count, int doppler,
+	         int positional, AUDIO_SFX_BANK_TYPE bank_type, int delay);
+
 	// Non-virtual methods
 
 	// BW1W120 0071e4f0 BW1M119 010a21f0
@@ -95,6 +106,8 @@ public:
 	void Process();
 	// BW1W120 0071ed60 BW1M119 inlined
 	bool32_t Matches(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_BANK_TYPE bank_type) const;
+	// BW1W120 0071e640 BW1M119 0151c060
+	void SetActive(int active);
 };
 
 #endif /* BW1_DECOMP_SOUND_TAG_INCLUDED_H */

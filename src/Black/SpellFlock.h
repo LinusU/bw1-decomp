@@ -9,6 +9,7 @@
 // Forward Declares
 
 class Base;
+class Flock;
 class GInterfaceStatus;
 class GameOSFile;
 class GameThing;
@@ -20,11 +21,11 @@ struct SpellCastData;
 class SpellFlock : public SpellWithObjects
 {
 public:
-	GameThing* field_0xf4;
-	uint32_t   field_0xf8;
-	uint32_t   field_0xfc;
-	MapCoords  field_0x100;
-	uint32_t   field_0x10c;
+	Flock*    flock;
+	int32_t   NumberCreated;
+	float     CreateProgress;
+	MapCoords PreviousSpawnPos;
+	uint32_t  field_0x10c;
 
 	// Override methods
 
@@ -44,8 +45,24 @@ public:
 	// BW1W120 00723240 BW1M119 01525f20
 	virtual float CalculateCostToMaintain();
 
+	// Pure virtual methods
+
+	// BW1W120 null BW1M119 null
+	virtual float GetNumToEmitPerSecond() = 0;
+	// BW1W120 null BW1M119 null
+	virtual int GetNumberToCreate() = 0;
+	// BW1W120 null BW1M119 null
+	virtual float GetDistanceToTravel() = 0;
+	// BW1W120 null BW1M119 null
+	virtual float GetAngleVariation() = 0;
+
 	// BW1W120 inlined BW1M119 01310e70
 	SpellFlock() { SetToZero(); }
+	// BW1W120 inlined BW1M119 01526060
+	SpellFlock(MAGIC_TYPE type, GameThing* creator) : SpellWithObjects(type, creator) { SetToZero(); }
+
+	// BW1W120 00723570 BW1M119 01525390
+	bool32_t GetDestPos(const MapCoords& from, MapCoords* dest);
 
 	// BW1W120 00723210 BW1M119 01525fc0
 	void SetToZero();

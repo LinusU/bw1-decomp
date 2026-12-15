@@ -16,7 +16,7 @@ class Reaction;
 class SpellWater : public Spell
 {
 public:
-	uint8_t   field_0xec[0x4];
+	float     LastRippleAge;
 	Reaction* PuttingOutFireReaction; /* 0xf0 */
 
 	// Override methods
