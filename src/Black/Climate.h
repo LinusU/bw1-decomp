@@ -20,6 +20,16 @@ class LH3DStorm;
 struct LHPoint;
 struct WeatherInfo;
 
+#define CLIMATE_HOURS_PER_DAY   24
+#define CLIMATE_MONTHS_PER_YEAR 12
+
+// BW1W120 00dcb8dc
+extern float RainMonthAdjustment[CLIMATE_MONTHS_PER_YEAR + 1];
+// BW1W120 00dcb910
+extern float RainHourAdjustment[CLIMATE_HOURS_PER_DAY];
+// BW1W120 00dcb970
+extern float RainGain;
+
 struct RainInfo
 {
 	float   Rain;
