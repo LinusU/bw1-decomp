@@ -132,3 +132,9 @@ MapCell* NewCollideDescriptor::GetNext()
 
 	return NULL;
 }
+
+// BW1W120 0046aad0 BW1M119 011ccb50
+NewCollideDescriptor::NewCollideDescriptor(Game3DObject* obj)
+{
+	Init(obj);
+}
