@@ -59,3 +59,9 @@ GBaseInfo* GPFootballPositionInfo::GetBaseInfo(uint32_t& info_count)
 	info_count = FOOTBALL_POSITION_INFO_LAST;
 	return Infos;
 }
+
+// BW1W120 00643620 BW1M119 0111aeb0
+GPFootballInfo::~GPFootballInfo() {}
+
+// BW1W120 006436f0 BW1M119 0111abf0
+GPFootballPositionInfo::~GPFootballPositionInfo() {}
