@@ -5,6 +5,12 @@
 #include "Villager.h"     /* For class Villager */
 #include "VillagerInfo.h" /* For class GVillagerInfo */
 
+#include "Abode.h"
+#include "AbodeInfo.h"
+#include "BuildingSite.h"
+#include "PlannedMultiMapFixed.h"
+#include "Wonder.h"
+
 void TownStats::SetToZero()
 {
 	int i;
@@ -195,4 +201,114 @@ void TownStats::ProcessBirthday()
 		FoodUsed = 0.0f;
 		WoodUsed = 0.0f;
 	}
+}
+
+void TownStats::Add(Abode* abode)
+{
+	GAbodeInfo* info = abode->GetInfo();
+	VillagerSpaceLeftInAbodes += info->MaxVillagersInAbode;
+	ChildSpaceLeftInAbodes += info->MaxChildrenInAbode;
+	TotalSpaceLeftInAbodes += info->MaxVillagersInAbode + info->MaxChildrenInAbode;
+	NumAbodesAdded++;
+	if (dynamic_cast<Wonder*>(abode) != NULL)
+	{
+		NumWonders++;
+	}
+	if (info->MaxVillagersInAbode + info->MaxChildrenInAbode != 0)
+	{
+		NumAbodes++;
+		MaxVillagersInAbodes += info->MaxVillagersInAbode;
+		MaxChildrenInAbodes += info->MaxChildrenInAbode;
+	}
+	if (abode->IsCivic())
+	{
+		NumCivicBuildings++;
+	}
+	NumAbodesOfNumber[info->AbodeNumber]++;
+}
+
+void TownStats::Remove(Abode* abode)
+{
+	GAbodeInfo* info = abode->GetInfo();
+	TotalSpaceLeftInAbodes -= info->MaxVillagersInAbode + info->MaxChildrenInAbode;
+	VillagerSpaceLeftInAbodes -= info->MaxVillagersInAbode;
+	ChildSpaceLeftInAbodes -= info->MaxChildrenInAbode;
+	if (dynamic_cast<Wonder*>(abode) != NULL)
+	{
+		NumWonders--;
+	}
+	if (info->MaxVillagersInAbode + info->MaxChildrenInAbode != 0)
+	{
+		NumAbodes--;
+		MaxVillagersInAbodes -= info->MaxVillagersInAbode;
+		MaxChildrenInAbodes -= info->MaxChildrenInAbode;
+	}
+	if (abode->IsCivic())
+	{
+		NumCivicBuildings--;
+	}
+	NumAbodesOfNumber[info->AbodeNumber]--;
+}
+
+void TownStats::Add(PlannedMultiMapFixed* planned)
+{
+	NumPlannedBuildings++;
+	if (planned->IsCivic())
+	{
+		NumPlannedCivicBuildings++;
+	}
+	if (planned->IsWonder())
+	{
+		NumPlannedWonders++;
+	}
+}
+
+void TownStats::Add(BuildingSite* site)
+{
+	NumBuildingSites++;
+	if (site->GetRootBuilding()->IsCivic())
+	{
+		NumCivicBuildingSites++;
+	}
+	if (site->GetRootBuilding()->IsWonder())
+	{
+		NumWonderSites++;
+	}
+	TotalBuildingSiteCost += (float)site->GetWoodForStats();
+}
+
+void TownStats::Remove(PlannedMultiMapFixed* planned)
+{
+	NumPlannedBuildings--;
+	if (planned->IsCivic())
+	{
+		NumPlannedCivicBuildings--;
+	}
+	if (planned->IsWonder())
+	{
+		NumPlannedWonders--;
+	}
+}
+
+void TownStats::Remove(BuildingSite* site)
+{
+	NumBuildingSites--;
+	if (site->GetRootBuilding()->IsCivic())
+	{
+		NumCivicBuildingSites--;
+	}
+	if (site->GetRootBuilding()->IsWonder())
+	{
+		NumWonderSites--;
+	}
+	TotalBuildingSiteCost -= (float)site->GetWoodForStats();
+}
+
+float TownStats::GetAverageAbodeSize()
+{
+	if (NumAbodes == 0)
+	{
+		return 0.0f;
+	}
+	return (float)(MaxChildrenInAbodes + MaxVillagersInAbodes) / (float)NumAbodes;
 }
