@@ -1,7 +1,6 @@
 #include "GameTimeConstants.h"
 #include "FireEffect.h"
 
-#include <stdlib.h> /* For getenv */
 
 #include <chlasm/LHSample.h>                       /* For LH_SAMPLE_G_FIRE_01 */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
@@ -1200,10 +1199,7 @@ FireGraphic* FireEffect::CreateSprites()
 		delete Graphic;
 		Graphic = NULL;
 	}
-	if (getenv("BW1_NO_PSYS") == NULL)
-	{
-		BW1_UNIMPLEMENTED("FireGraphic flames");
-	}
+	BW1_UNIMPLEMENTED("FireGraphic flames");
 	return Graphic;
 }
 
