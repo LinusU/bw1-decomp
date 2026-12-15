@@ -185,8 +185,8 @@ public:
 class GBaseOnly : public Object
 {
 public:
-	GBaseOnly* next;
-	uint32_t   field_0x58;
+	GBaseOnly*         next;
+	LH3DJustFootPrint* FootPrint;
 
 	// BW1W120 00d3ee54
 	static LHListHead<GBaseOnly> AllBases;
