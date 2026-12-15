@@ -733,6 +733,12 @@ void Creature::SetToZero()
 #endif
 }
 
+// BW1W120 00472c80 BW1M119 011d9dd0
+CreatureInfo::~CreatureInfo() {}
+
+// BW1W120 00472d50 BW1M119 011d9c40
+DifferentCreatureInfo::~DifferentCreatureInfo() {}
+
 // BW1W120 0047b2d0 BW1M119 011dbe50
 void __stdcall CreatureMusicMoodCallback(MusicMoodPacket packet);
 // BW1W120 0047b310 BW1M119 011dbcc0
