@@ -207,6 +207,9 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUtils.h>
 #include "Creed.h"
+#include <Black/TreeInfo.h>
+#include <Black/VillagerInfo.h>
+#include <Black/VillagerStateTableInfo.h>
 
 #define TEMPORARY_FILE_EXTENSION    ".tmp"
 #define LOAD_SAVE_BOX_HALF_HEIGHT   30
@@ -240,6 +243,48 @@ void LoadSaveBox(wchar_t* text, bool finished);
 void GameLoadingBox(bool finished);
 // BW1W120 00557fc0 BW1M119 01312ae0
 void GameSavingBox(bool finished);
+// BW1W120 0055c9c0
+MESH_LIST Villager::GetMesh() const
+{
+	return ((const GVillagerInfo*)info)->StdDetail;
+}
+
+// BW1W120 0055c9d0
+int Villager::GetDetailMesh(int detail) const
+{
+	return (&((const GVillagerInfo*)info)->HighDetail)[detail];
+}
+
+// BW1W120 0055c9f0
+bool32_t Villager::IsScriptState(unsigned long state) const
+{
+	return GVillagerStateTableInfo::Infos[state].isScriptState;
+}
+
+// BW1W120 0055ca10
+bool32_t Villager::IsScriptInterruptableState(unsigned long state) const
+{
+	return GVillagerStateTableInfo::Infos[state].isScriptInterruptableState;
+}
+
+// BW1W120 0055cac0
+bool32_t Villager::IsMaleVillager()
+{
+	return ((const GVillagerInfo*)info)->sex == SEX_MALE;
+}
+
+// BW1W120 0055cae0
+bool32_t Villager::IsFemaleVillager()
+{
+	return ((const GVillagerInfo*)info)->sex == SEX_FEMALE;
+}
+
+// BW1W120 0055d8a0 BW1M119 01161720
+MESH_LIST Tree::GetMesh() const
+{
+	return GetInfo()->Mesh;
+}
+
 // BW1W120 005fa000 BW1M119 0110bf80
 void InputReset();
 // BW1W120 0054ca90 BW1M119 014367c0
