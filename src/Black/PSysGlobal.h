@@ -6,6 +6,8 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 // Forward Declares
 
 class GInterfaceStatus;
@@ -28,6 +30,8 @@ public:
 
 	// BW1W120 00c02978
 	static long CitadelHeartBeamMesh;
+	// BW1W120 00c0297c
+	static long TownCentreBeamMesh;
 	// BW1W120 00c0299c
 	static bool32_t DrawParticles;
 	// BW1W120 00c029a0
@@ -54,6 +58,26 @@ public:
 	static bool32_t DrawAtoms;
 	// BW1W120 00c029cc
 	static bool32_t InterpolateAtoms;
+	// BW1W120 00c029d0
+	static bool32_t SendSpellEvents;
+	// BW1W120 00c029d8
+	static bool32_t UpdateParticles;
+	// BW1W120 00c029dc
+	static bool32_t AnimateAtoms;
+	// BW1W120 00c029ec
+	static bool32_t ExplosionsDestroyObjects;
+	// BW1W120 00c029f0
+	static bool32_t RunGameLoop;
+	// BW1W120 00c029f4
+	static bool32_t RunDrawLoop;
+	// BW1W120 00c029fc
+	static bool32_t ProcessFire;
+	// BW1W120 00c02a00
+	static bool32_t ProcessManaPath;
+	// BW1W120 00c02a04
+	static bool32_t ProcessGesture;
+	// BW1W120 00d4ec0c
+	static long SpellEventMode;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08
@@ -63,15 +87,43 @@ public:
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
 
+	// Non-virtual methods
+
+	// BW1W120 0068fb20 BW1M119 01417f60
+	void AddManaPathSprite(const MapCoords& start, const MapCoords& end, LH3DColor color, float alpha);
+
 	// Static methods
 
-	static void DrawLoop(); // 0068f5e0
+	// BW1W120 0068f5e0 BW1M119 01031ea0
+	static void DrawLoop();
 	// BW1W120 0069b550 BW1M119 0142ff90
 	static void CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& point, long value, unsigned long color);
 	// BW1W120 0068f750 BW1M119 01418710
 	static void InitializeOneTimeOnly();
 	// BW1W120 0068f7e0 BW1M119 01418680
 	static void CloseOneTimeOnly();
+	// BW1W120 0068f540 BW1M119 inlined
+	static void LoadNextFileData();
+	// BW1W120 0068f660 BW1M119 inlined
+	static void ResetTimer();
+	// BW1W120 0068f680 BW1M119 inlined
+	static void UpdateTimer();
+	// BW1W120 0068f710 BW1M119 inlined
+	static float GetTimerFraction();
+	// BW1W120 0068f720 BW1M119 inlined
+	static float GetSecondsSinceTimerFraction(float fraction);
+	// BW1W120 0069b720 BW1M119 inlined
+	static void ClearBeliefSprites();
+	// BW1W120 006811d0 BW1M119 inlined
+	static void ClearSecondaryExplosions();
+	// BW1W120 00681200 BW1M119 inlined
+	static void ClearExplosions();
+	// BW1W120 006880b0 BW1M119 inlined
+	static void ClearGestures();
+	// BW1W120 00692f30 BW1M119 inlined
+	static void ClearObjectArcers();
+	// BW1W120 00693770 BW1M119 inlined
+	static void ClearLightningStrikes();
 	// BW1W120 0068f590 BW1M119 01091210
 	static void GameLoopStart();
 	// BW1W120 0068f5b0 BW1M119 01085520

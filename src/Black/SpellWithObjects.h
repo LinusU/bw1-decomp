@@ -33,7 +33,7 @@ public:
 	// BW1W120 0055cf60 BW1M119 01521520
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_WITH_OBJECTS; }
 	// BW1W120 007212f0 BW1M119 0151e450
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 00721290 BW1M119 0151e4b0
 	virtual uint32_t Process();
 	// BW1W120 00721300 BW1M119 0151e390
@@ -43,6 +43,13 @@ public:
 
 	// BW1W120 0055cf30 BW1M119 01310d00
 	SpellWithObjects() {}
+	// BW1W120 inlined BW1M119 inlined
+	SpellWithObjects(MAGIC_TYPE type, GameThing* creator) : Spell(type, creator) {}
+
+	// Non-virtual methods
+
+	// BW1W120 00721040 BW1M119 0151e900
+	bool32_t ProcessSpellObjectsAndRemoveToBeDeleted();
 };
 
 #endif /* BW1_DECOMP_SPELL_WITH_OBJECTS_INCLUDED_H */

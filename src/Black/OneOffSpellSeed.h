@@ -17,6 +17,7 @@ class Base;
 class Creature;
 class EffectValues;
 class GInterfaceStatus;
+class GMagicInfo;
 class GSpellSeedInfo;
 class GameOSFile;
 class GameThing;
@@ -25,6 +26,7 @@ class LHOSFile;
 struct LHMatrix;
 struct MapCoords;
 class Object;
+class SpellSeed;
 class SpellSeedGraphic;
 
 class OneOffSpellSeed : public MobileObject
@@ -33,7 +35,8 @@ public:
 	SPELL_SEED_TYPE         SeedType;
 	float                   DurationMultiplier;
 	LHPTR<SpellSeedGraphic> Graphic;
-	uint8_t                 field_0x74[0x8];
+	float                   FramePhase;
+	POWER_UP_TYPE           PowerUp;
 
 	// Override methods
 
@@ -96,6 +99,8 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	OneOffSpellSeed() { SetToZero(); }
+	// BW1W120 0072a3a0 BW1M119 inlined
+	OneOffSpellSeed(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up, float scale);
 
 	// Non-virtual methods
 
@@ -103,6 +108,8 @@ public:
 	void SetToZero();
 	// BW1W120 0072a5f0 BW1M119 0152fc00
 	const GSpellSeedInfo* GetSeedInfo() const;
+	// BW1W120 0072a610 BW1M119 inlined
+	GMagicInfo* GetMagicInfo() const;
 	// BW1W120 00518720 BW1M119 010cbdc0
 	void FaceCamera();
 	// BW1W120 0072a570 BW1M119 0152fc70
@@ -115,8 +122,8 @@ public:
 	// BW1W120 0072a2f0 BW1M119 01530300
 	static OneOffSpellSeed* Create(const MapCoords& coords, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up, float scale);
 	// BW1W120 0072a730 BW1M119 0152f740
-	static OneOffSpellSeed* CreateSpellIntoHand(GInterfaceStatus* status, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
-	                                            float scale);
+	static SpellSeed* CreateSpellIntoHand(GInterfaceStatus* status, SPELL_SEED_TYPE type, POWER_UP_TYPE power_up,
+	                                      float scale);
 };
 
 #endif /* BW1_DECOMP_ONE_OFF_SPELL_SEED_INCLUDED_H */

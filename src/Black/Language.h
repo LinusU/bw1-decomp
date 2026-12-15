@@ -6,6 +6,8 @@
 
 #include "Base.h" /* For struct Base */
 
+class LHDLL;
+
 class GLanguage : public Base
 {
 public:

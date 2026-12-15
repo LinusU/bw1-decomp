@@ -33,12 +33,22 @@ public:
 	// BW1W120 0055d2d0 BW1M119 015236c0
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_SPELL_FLOCK_GROUND; }
 	// BW1W120 00724290 BW1M119 01524470
-	virtual void GetParticleType();
+	virtual PARTICLE_TYPE GetParticleType();
 	// BW1W120 007242a0 BW1M119 01523ea0
 	virtual uint32_t Process();
+	// BW1W120 007230f0 BW1M119 01526320
+	virtual float GetNumToEmitPerSecond();
+	// BW1W120 00724250 BW1M119 015244b0
+	virtual int GetNumberToCreate();
+	// BW1W120 00723540 BW1M119 01525960
+	virtual float GetDistanceToTravel();
+	// BW1W120 00723560 BW1M119 015258c0
+	virtual float GetAngleVariation();
 
 	// BW1W120 inlined BW1M119 inlined
 	SpellFlockGround() { SetToZero(); }
+	// BW1W120 00723a00 BW1M119 01525150
+	SpellFlockGround(MAGIC_TYPE type, GameThing* creator) : SpellFlock(type, creator) {}
 };
 
 #endif /* BW1_DECOMP_SPELL_FLOCK_GROUND_INCLUDED_H */

@@ -59,6 +59,9 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* param_1);
 	// BW1W120 0072c020 BW1M119 0153cb40
 	virtual uint32_t SaveObject(LHOSFile& param_1, const MapCoords* param_2);
+	virtual void     ProcessShield() = 0;
+	virtual void     DrawShield() = 0;
+	virtual bool     IsPointDefinietlyWithinShieldVolume(const MapCoords& pos) = 0;
 
 	// Constructors
 
@@ -73,6 +76,10 @@ public:
 	void SetToZero();
 	// BW1W120 0072be20 BW1M119 0153a770
 	static MapShield* Create(const MapCoords& coords, SpellShield* shield, float);
+	// BW1W120 0072bf80 BW1M119 0108e9c0
+	static void ProcessShields();
+	// BW1W120 0072bf50 BW1M119 01017e70
+	static void DrawShields();
 };
 
 #endif /* BW1_DECOMP_MAP_SHIELD_INCLUDED_H */

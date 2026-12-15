@@ -18,10 +18,16 @@ class Base;
 class EffectValues;
 class GInterfaceStatus;
 class GMagicInfo;
+class GPlayer;
+class GSpellSeedInfo;
+class Game3DObject;
 class GameOSFile;
 class GameThing;
 class GameThingWithPos;
 struct GestureSystemPacketData;
+struct PSysProcessInfo;
+struct SpellCastData;
+class Spell;
 class LHOSFile;
 struct MapCoords;
 class WorshipSite;
@@ -30,19 +36,34 @@ class WorshipSpellIcon;
 enum SPELL_SEED_FLAG
 {
 	SPELL_SEED_FLAG_IN_SPELL_ICON_LIST = 0x1,
+	SPELL_SEED_FLAG_DISABLED = 0x2,
 };
 
 class SpellSeed : public Object
 {
 public:
 	uint8_t                 SpellSeedFlags; /* 0x54 */
-	uint8_t                 field_0x55[0x7];
-	LHPTR<WorshipSpellIcon> Icon; /* 0x5c */
-	uint8_t                 field_0x60[0x28];
+	uint8_t                 field_0x55[0x3];
+	const GSpellSeedInfo*   SeedInfo; /* 0x58 */
+	LHPTR<WorshipSpellIcon> Icon;     /* 0x5c */
+	LHPTR<Spell>            SpellLink;
+	GInterfaceStatus*       Status;
+	GameThing*              Creator;
+	POWER_UP_TYPE           PowerUp; /* 0x6c */
+	bool                    RecastAllowed;
+	uint8_t                 field_0x71;
+	bool                    IsOneShotSpell;
+	float                   ChantStore; /* 0x74 */
+	float                   field_0x78;
+	float                   StoredSpellLife;
+	int                     StoredMaxObjectsToCreate;
+	float                   StoredSpellMagnitude;
 	float                   DurationMultiplier; /* 0x88 */
 	float                   PSysPower;          /* 0x8c */
 	uint8_t                 DrawnInHand;        /* 0x90 */
-	uint8_t                 field_0x91[0xb];
+	uint8_t                 field_0x91[0x3];
+	uint32_t                HandFrames;
+	MAGIC_TYPE              SelectedMagicType;
 	LHListNode<SpellSeed>   next; /* 0x9c */
 
 	// Override methods
@@ -139,11 +160,37 @@ public:
 
 	// BW1W120 00727f20 BW1M119 01535290
 	SpellSeed();
+	// BW1W120 00727ff0 BW1M119 01535110
+	SpellSeed(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status, POWER_UP_TYPE power_up,
+	          float scale);
+	// BW1W120 007280a0 BW1M119 01534f40
+	SpellSeed(const MapCoords& coords, const GSpellSeedInfo* info, GInterfaceStatus* status, POWER_UP_TYPE power_up,
+	          float scale);
 
 	// Non-virtual methods
 
 	// BW1W120 00728200 BW1M119 01534c10
 	void ClearSpellLink();
+	// BW1W120 00728140 BW1M119 01534eb0
+	void SetToZero();
+	// BW1W120 007281a0 BW1M119 inlined
+	void SetSpellLink(Spell* spell);
+	// BW1W120 007281c0 BW1M119 01534de0
+	void RemoveFromSpellIcon();
+	// BW1W120 007281d0 BW1M119 01534d70
+	void ClearSpellIconLink();
+	// BW1W120 00729800 BW1M119 01531b60
+	GPlayer* GetPlayer() const;
+	// BW1W120 00729810 BW1M119 01531b20
+	GInterfaceStatus* GetInterfaceStatus();
+	// BW1W120 00729820 BW1M119 01531ac0
+	bool IsSpellCastInHand() const;
+	// BW1W120 00729840 BW1M119 01531a60
+	bool IsSpellKeptInHand() const;
+	// BW1W120 00729a50 BW1M119 inlined
+	float SetChantStore(float amount);
+	// BW1W120 00729a70 BW1M119 01531480
+	SPELL_SEED_TYPE GetSeedType() const;
 	// BW1W120 00729860 BW1M119 01531970
 	float GetChantNeededForSpellSeed(POWER_UP_TYPE power_up);
 	// BW1W120 00729890 BW1M119 015318e0
@@ -152,6 +199,48 @@ public:
 	void SetWaitBeforeActive(bool wait);
 	// BW1W120 00729a30 BW1M119 015314e0
 	float AddToChantStore(float amount);
+	// BW1W120 00728780 BW1M119 01533be0
+	bool32_t StoreChantsAndAgeFromSpell();
+	// BW1W120 007289c0 BW1M119 01533820
+	uint32_t ApplyToWorshipSite(WorshipSite* site);
+	// BW1W120 00729a80 BW1M119 015313b0
+	uint32_t ApplyToWorshipSite();
+	// BW1W120 00729ad0 BW1M119 015312c0
+	TRIBE_TYPE GetTribalPowerTribe() const;
+	// BW1W120 00729150 BW1M119 01532630
+	bool32_t CanCast(const MapCoords& coords, GPlayer* player) const;
+	// BW1W120 00729190 BW1M119 01532450
+	bool32_t CanCast(Object* object, GPlayer* player) const;
+	// BW1W120 00729120 BW1M119 015326f0
+	bool32_t CanCastAtPosition(const MapCoords& coords) const;
+	// BW1W120 00729110 BW1M119 015327a0
+	GameThing* GetCreator() const { return Creator; }
+	// BW1W120 00728a20 BW1M119 015336e0
+	bool32_t ValidToApplyToMagicFireBall(GPlayer* player, Object* object) const;
+	// BW1W120 00728ae0 BW1M119 015334d0
+	bool32_t ApplyToMagicFireBall(GPlayer* player, Object* object);
+	// BW1W120 00728a50 BW1M119 01533590
+	bool32_t ValidToApplyToWorshipSite(GPlayer* player, Object* object) const;
+	// BW1W120 00728b30 BW1M119 015332b0
+	uint32_t ApplyToWorshipSite(GPlayer* player, Object* object);
+	// BW1W120 00728c50 BW1M119 inlined
+	bool32_t ValidToApplyToSpellDispenser(GPlayer* player, Object* object) const;
+	// BW1W120 00728c80 BW1M119 01533160
+	bool32_t ApplyToSpellDispenser(GPlayer* player, Object* object);
+	// BW1W120 00729690 BW1M119 01531bd0
+	bool32_t Cast(Object* object, Spell** spell, GestureSystemPacketData* packet);
+	// BW1W120 00728fc0 BW1M119 015329e0
+	bool32_t IsDrawFromSpell();
+	// BW1W120 00728f70 BW1M119 01532ac0
+	void ProcessFromSpell();
+	// BW1W120 00729020 BW1M119 01532890
+	void DrawFromSpell();
+	// BW1W120 00729520 BW1M119 01531da0
+	bool32_t Cast(const MapCoords& coords, Spell** spell, GestureSystemPacketData* packet);
+	// BW1W120 00729460 BW1M119 01531f70
+	void DoPreCastThings(const GMagicInfo* info, PSysProcessInfo* process_info, SpellCastData* cast_data);
+	// BW1W120 00729260 BW1M119 015320d0
+	void DoPostCastThings(const MapCoords& coords, Spell* spell);
 	// BW1W120 00729b30 BW1M119 01530fd0
 	void SetPowerUp(POWER_UP_TYPE power_up);
 	// BW1W120 inlined BW1M119 01509390
@@ -159,18 +248,27 @@ public:
 
 	// Static methods
 
+	// BW1W120 00728450 BW1M119 015344f0
+	static void ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* object, GPlayer* player);
 	// BW1W120 007282a0 BW1M119 01534a60
 	static SpellSeed* Create(const MapCoords& coords, WorshipSpellIcon* icon, GInterfaceStatus* status,
+	                         POWER_UP_TYPE power_up, float power);
+	// BW1W120 00728300 BW1M119 01534940
+	static SpellSeed* Create(const MapCoords& coords, const GSpellSeedInfo* info, GInterfaceStatus* status,
 	                         POWER_UP_TYPE power_up, float power);
 
 	// Non-virtual methods
 
+	// BW1W120 007290e0 BW1M119 inlined
+	const GSpellSeedInfo* GetSpellSeedInfo() const { return SeedInfo; }
 	// BW1W120 007290f0 BW1M119 015327e0
 	GMagicInfo* GetMagicInfo() const;
 	// BW1W120 007285e0 BW1M119 01534330
 	PARTICLE_TYPE GetInHandParticleType() const;
 	// BW1W120 00728620 BW1M119 01534250
 	bool IsDrawAtGraspPos();
+	// BW1W120 007281f0 BW1M119 01534d10
+	bool32_t IsThisSeedDeletedOnceCast();
 };
 
 #endif /* BW1_DECOMP_SPELL_SEED_INCLUDED_H */

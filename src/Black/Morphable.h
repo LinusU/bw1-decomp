@@ -24,9 +24,17 @@ struct LH3DMesh;
 struct LH3DObjectHair;
 class LHFile;
 struct LHMatrix;
-struct Morphable_field_0x4314_t;
 
 #define MORPHABLE_ANIM_SET_COUNT 6
+
+struct MorphableAnimEvent
+{
+	long                Type; /* 1 switches a hair group, 0 and 2 play a sound */
+	long                Time;
+	long                Index; /* The sound, or the hair group */
+	long                Param;
+	MorphableAnimEvent* Next;
+};
 
 struct MorphableSoundEffect
 {
@@ -47,10 +55,7 @@ public:
 	LHReleasedFile            file;
 	LHPoint                   position;
 	float                     Heading;
-	uint8_t                   field_0x88;
-	uint8_t                   field_0x89;
-	uint8_t                   field_0x8a;
-	uint8_t                   field_0x8b;
+	int32_t                   field_0x88;
 	float                     MeshSize;
 	float                     Size1;
 	float                     Size2;
@@ -60,14 +65,11 @@ public:
 	float                     ThinFat;
 	float                     field_0xa8;
 	float                     WeakStrong;
-	uint8_t                   field_0xb0;
-	uint8_t                   field_0xb1;
-	uint8_t                   field_0xb2;
-	uint8_t                   field_0xb3;
+	float                     field_0xb0;
 	LH3DMesh*                 meshes[0x8];
 	Name                      names[0x8];
 	LH3DAnimSet               AnimSets[MORPHABLE_ANIM_SET_COUNT];
-	Morphable_field_0x4314_t* field_0x4314[LH3D_ANIM_SET_ANIM_COUNT];
+	MorphableAnimEvent*       AnimEvents[LH3D_ANIM_SET_ANIM_COUNT];
 	MorphableSoundEffect      SoundEffects[16];
 	int                       NumSoundEffects;
 	int                       NumBoneMatrices;
@@ -110,6 +112,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 006177e0 BW1M119 01112010
+	void SetActive();
 	// BW1W120 00617310 BW1M119 01112440
 	void MorphInit(LHPoint& point, long param_3, void* param_4);
 	// BW1W120 00617470 BW1M119 01112360
@@ -142,6 +146,8 @@ public:
 	long AdvanceSimple(long anim, long time, long delta);
 	// BW1W120 00618c40 BW1M119 0107bcd0
 	void UpdateMorphing();
+	// BW1W120 00618d10 BW1M119 01110080
+	void MorphVertices();
 	// BW1W120 00619650 BW1M119 01086c40
 	CAnim* GetAnim(long anim_index, long param_3);
 	// BW1W120 00619690 BW1M119 01086830

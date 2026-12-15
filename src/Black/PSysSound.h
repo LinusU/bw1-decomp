@@ -46,6 +46,15 @@ public:
 
 	// BW1W120 006d0ee0 BW1M119 0148f690
 	PSysSound();
+
+	// Whether the sound is still being heard.
+	// BW1W120 006d1090 BW1M119 inlined
+	bool IsPlaying();
+
+	// BW1W120 006d0ea0 BW1M119 inlined
+	static void ProcessAll();
+	// BW1W120 006d0eb0 BW1M119 inlined
+	static void ClearAll();
 };
 
 static_assert(offsetof(PSysSound, Core) == 0x38, "PSysSound core offset is incorrect");

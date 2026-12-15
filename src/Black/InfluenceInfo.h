@@ -14,7 +14,9 @@ class Base;
 class GInfluenceInfo : public GBaseInfo
 {
 public:
-	uint8_t field_0x10[0xc];
+	float CoreRadiusFraction;
+	float FalloffRadiusFraction;
+	float FalloffStrengthLoss;
 
 	// BW1W120 00d17cc0
 	static GInfluenceInfo Info;
@@ -28,7 +30,7 @@ public:
 
 	// TODO(#377): The original declared this class in Influence.h.
 	// Out of line: LoadBinary at 0042f700, Load at 0042f6b0.
-	INFO_DATA_BLOCK(field_0x10, field_0x10)
+	INFO_DATA_BLOCK(CoreRadiusFraction, FalloffStrengthLoss)
 	INFO_ROOT_LOADERS(19, "Influence.h")
 };
 

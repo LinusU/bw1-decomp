@@ -81,6 +81,10 @@ public:
 	                               const LHPoint& velocity, float strength, PSysInterface::NET_GAME_TYPE game_type);
 	// BW1W120 0068f200 BW1M119 01419010
 	static PSysFileData* GetOrCreatePSysFileData(PARTICLE_TYPE type);
+	// BW1W120 0068ea00 BW1M119 0109fc40
+	static void InitFileNames();
+	// BW1W120 0068f240 BW1M119 01418ef0
+	static void LoadFileData(PARTICLE_TYPE type);
 };
 
 #endif /* BW1_DECOMP_JP_SYS_INTERFACE_INCLUDED_H */

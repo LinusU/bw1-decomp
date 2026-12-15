@@ -4,7 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
-#include <chlasm/Enum.h> /* For enum MAGIC_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
+#include <chlasm/Enum.h>          /* For enum HOLD_TYPE, enum MAGIC_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
+#include <chlasm/HelpTextEnums.h> /* For enum HELP_TEXT */
 
 #include "ObjectInfo.h"  /* For struct GObjectInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
@@ -18,14 +19,34 @@ class GMagicInfo;
 class GSpellSeedInfo : public GObjectInfo
 {
 public:
-	GESTURE_TYPE Gesture;
-	uint8_t      field_0x104[0x20];
-	MAGIC_TYPE   MagicTypes[POWER_UP_TYPE_LAST + 1];
-	uint8_t      field_0x134[0x10];
-	float        DrawScale;
-	uint8_t      field_0x148[0x34];
-	bool32_t     Enabled; /* 0x17c */
-	uint8_t      field_0x180[0x10];
+	GESTURE_TYPE  Gesture;
+	GESTURE_TYPE  SecondGesture;
+	GESTURE_TYPE  ThirdGesture;
+	uint32_t      HandEffect; /* 0x10c */
+	bool32_t      ThrownSpell;
+	bool32_t      KeptInHand;
+	bool32_t      AppliesToObjects;
+	uint32_t      field_0x11c[0x2];
+	MAGIC_TYPE    MagicTypes[POWER_UP_TYPE_LAST + 1];
+	GESTURE_TYPE  PowerUpGestures[POWER_UP_TYPE_LAST];
+	MESH_LIST     Mesh;
+	float         DrawScale;
+	uint32_t      field_0x148;
+	float         HoldLoweringMultiplier;
+	float         HoldRadiusMultiplier;
+	float         HoldYRotate;
+	HOLD_TYPE     HoldType;
+	bool32_t      DrawAtGraspPos;
+	float         MapHeightOffset;       /* 0x160 */
+	float         LandscapeHeightOffset; /* 0x164 */
+	bool32_t      DeletedOnceCast;
+	uint8_t       field_0x16c[0x8];
+	PARTICLE_TYPE ParticleType; /* 0x174 */
+	bool32_t      DrawsMesh;    /* 0x178 */
+	bool32_t      Enabled;      /* 0x17c */
+	uint32_t      field_0x180;
+	HELP_TEXT     PickUpToolTip;
+	uint8_t       field_0x188[0x8];
 
 	// Static data
 
@@ -58,10 +79,27 @@ public:
 
 	// BW1W120 0072af70 BW1M119 01536200
 	POWER_UP_TYPE GetPowerUpFromMagicType(MAGIC_TYPE magic_type) const;
+	// BW1W120 0072afa0 BW1M119 inlined
+	int GetPowerUpLevelCount() const
+	{
+		int count = 1;
+		for (int i = 1; i <= POWER_UP_TYPE_LAST; i++)
+		{
+			if (MagicTypes[i] != MAGIC_TYPE_NONE)
+			{
+				count++;
+			}
+		}
+		return count;
+	}
 	// BW1W120 0072afc0 BW1M119 01536110
 	MAGIC_TYPE GetMagicTypeFromPULevel(POWER_UP_TYPE power_type) const;
+	// BW1W120 0072afe0 BW1M119 01536070
+	GMagicInfo* GetMagicInfoFromPULevel(POWER_UP_TYPE power_type) const;
 	// BW1W120 0072b060 BW1M119 inlined
 	bool SpellSeedIsOfMagicType(MAGIC_TYPE type) const;
+	// BW1W120 0072b010 BW1M119 01535fa0
+	GESTURE_TYPE GetGestureForMagic(MAGIC_TYPE magic_type, POWER_UP_TYPE* power_up) const;
 	// BW1W120 0072b230 BW1M119 01535610
 	MAGIC_TYPE GetFirstMagicType() const;
 	// BW1W120 0072af10 BW1M119 01536360
@@ -70,7 +108,7 @@ public:
 	GMagicInfo* GetMagicInfo(GESTURE_TYPE gesture) const;
 
 	// Out of line: LoadBinary at 0042f620, Load at 0042f5b0.
-	INFO_DATA_BLOCK(Gesture, field_0x180)
+	INFO_DATA_BLOCK(Gesture, field_0x188)
 	INFO_DERIVED_LOADERS(43, "SpellSeedInfo.h", GObjectInfo)
 
 	// BW1W120 0072b170 BW1M119 01535af0

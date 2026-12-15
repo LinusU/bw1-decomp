@@ -41,6 +41,8 @@ public:
 	static bool32_t IsInAntiInfluence(const MapCoords& coords, GPlayer* player);
 	// BW1W120 005cd460 BW1M119 01069830
 	static bool32_t IsInPlayerRawInfluence(const MapCoords& coords, GPlayer* player);
+	// BW1W120 005cd400 BW1M119 inlined
+	static float CalculateAlliedInfluence(const MapCoords& coords, GPlayer* player);
 };
 
 class InfluenceRing : public GameThingWithPos
@@ -54,8 +56,10 @@ public:
 	static InfluenceRing* Create(GameThingWithPos* thing, GPlayer* player, float radius, int anti);
 	// BW1W120 005cda60 BW1M119 01035970
 	bool32_t IsInInfluence(const MapCoords& coords) const;
-	// BW1W120 null BW1M119 010442b0
+	// BW1W120 005cdc00 BW1M119 010442b0
 	void Process();
+	// BW1W120 005cdbd0 BW1M119 inlined
+	Base* GetAttachedBase();
 
 	BaseInfo                  info;
 	LHPTR<GPlayer>            player;

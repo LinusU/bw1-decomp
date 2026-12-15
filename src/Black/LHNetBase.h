@@ -19,6 +19,7 @@ enum LH_NET_STATE
 {
 	LH_NET_STATE_INTERNET = 1,
 	LH_NET_STATE_LOCAL_LOBBY = 2,
+	LH_NET_STATE_GAME = 3,
 };
 
 class LHNetBase
@@ -71,6 +72,9 @@ public:
 	// BW1W120 005ebd20 BW1M119 0137cbc0
 	int WaitUntilGameLoopStarted();
 };
+
+// BW1W120 005ebac0
+void StripOutUnprintable(char* text);
 
 // BW1W120 005ea750 BW1M119 0137e980
 void RunWebPage(const char* url);

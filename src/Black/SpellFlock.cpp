@@ -12,10 +12,10 @@ bool32_t SpellFlock::Load(GameOSFile& file)
 {
 	if (SpellWithObjects::Load(file))
 	{
-		file.ReadPtr((GameThing**)&field_0xf4);
-		file.ReadIt(field_0xf8);
-		file.ReadIt(field_0xfc);
-		file.ReadIt(field_0x100);
+		file.ReadPtr((GameThing**)&flock);
+		file.ReadIt(NumberCreated);
+		file.ReadIt(CreateProgress);
+		file.ReadIt(PreviousSpawnPos);
 		file.ReadIt(field_0x10c);
 		return true;
 	}

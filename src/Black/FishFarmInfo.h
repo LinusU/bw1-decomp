@@ -16,7 +16,8 @@ struct MapCoords;
 class GFishFarmInfo : public GMultiMapFixedInfo
 {
 public:
-	uint8_t field_0x120[0x8];
+	uint8_t  field_0x120[0x4];
+	uint32_t FishRegrowthInterval;
 
 	// Override methods
 
@@ -38,7 +39,7 @@ public:
 	static GFishFarmInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in FishFarm.h.
-	INFO_DATA_BLOCK(field_0x120, field_0x120)
+	INFO_DATA_BLOCK(field_0x120, FishRegrowthInterval)
 	INFO_DERIVED_LOADERS(13, "FishFarm.h", GMultiMapFixedInfo)
 };
 

@@ -13,14 +13,16 @@ class Base;
 class GMagicRadiusSpellInfo : public GMagicInfo
 {
 public:
-	uint8_t field_0x58[0xc];
+	float MinRadius;
+	float MaxRadius;
+	float CostRadius;
 
 	// Override methods
 
 	// Non-virtual methods
 
 	// TODO(#377): The original declared this class in MagicShieldInfo.h.
-	INFO_DATA_BLOCK(field_0x58, field_0x58)
+	INFO_DATA_BLOCK(MinRadius, CostRadius)
 	INFO_DERIVED_LOADERS(10, "MagicShieldInfo.h", GMagicInfo)
 };
 static_assert(sizeof(GMagicRadiusSpellInfo) == 0x64, "Data type is of wrong size");

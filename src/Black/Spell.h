@@ -12,6 +12,7 @@
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 #include "LHPTR.h"            /* For class LHPTR */
 #include "MapCoords.h"        /* For struct MapCoords */
+#include "PSysProcessInfo.h" /* For struct PSysProcessInfo */
 
 // Forward Declares
 
@@ -19,13 +20,14 @@ class Base;
 class EffectValues;
 class Creature;
 class GInterfaceStatus;
+class GMagicEffectInfo;
 class GMagicInfo;
 class GPlayer;
 class GameOSFile;
 class GameThing;
 class Living;
 class Object;
-struct PSysProcessInfo;
+class PSysInterface;
 class SpellSeed;
 class Reaction;
 class SpellSeedGraphic;
@@ -55,14 +57,15 @@ public:
 	// BW1W120 007202e0 BW1M119 01520310
 	void SetSpellMagnitude(float magnitude);
 	// BW1W120 inlined BW1M119 01505670
-	GameThing*  GetCreator() { return creator; }
-	static void DrawSpells(); // 007203f0
+	GameThing* GetCreator() { return creator; }
+	// BW1W120 007203f0 BW1M119 01020c10
+	static void DrawSpells();
 	// BW1W120 null BW1M119 0108f120
 	static void ProcessMiniMap();
 	// BW1W120 null BW1M119 0151da60
 	void CreatureNoticesPlayerCastingSpell(const MapCoords& pos);
 	// BW1W120 null BW1M119 0151f290
-	void InitialiseDefaultEffectAndPayForIt(EffectValues* values);
+	bool32_t InitialiseDefaultEffectAndPayForIt(EffectValues* values);
 	// BW1W120 null BW1M119 0151f350
 	void InitialiseDefaultEffect(EffectValues* values);
 	// BW1W120 null BW1M119 015205f0
@@ -73,19 +76,27 @@ public:
 	bool32_t IsCastRuleOKAtPos();
 	// BW1W120 null BW1M119 01520fb0
 	void SetToZero();
+	// BW1W120 00720730 BW1M119 0151fb10
+	GMagicEffectInfo* GetMagicEffectInfo() const;
+	// BW1W120 00721570 BW1M119 0151de00
+	static void MiniMapActivitySet(const MapCoords& pos, uint8_t value);
+	// BW1W120 00720b70 BW1M119 0151f140
+	bool32_t ApplyEffectToSpell(EffectValues* values, Spell* target);
+	// BW1W120 00720fa0 BW1M119 0151eac0
+	void SetInitialChants(float life);
 
 	LHPTR<Reaction> SpellReaction;
-	float           field_0x2c;
-	uint32_t        field_0x30;
-	uint32_t        field_0x34;
+	LHPoint         MovementDirection;
 	float           Life;
-	uint32_t        field_0x3c[0x3];
+	float           InitialLife;
+	bool32_t        ClosedDown;
+	bool32_t        CastByLocalInterface;
 	bool32_t        CreatureCasting;
-	uint32_t        field_0x4c;
+	bool32_t        HumanPlayerCasting;
 	float           TimeRemaining;
-	float           field_0x54;
-	float           field_0x58;
-	uint8_t         field_0x5c;
+	float           MaintainingChantAccumulator;
+	float           CastingChantAccumulator;
+	uint8_t         IsFree;
 #ifndef VERSION_BW1WCI
 	uint8_t field_0x5d;
 #endif
@@ -93,23 +104,18 @@ public:
 #ifdef VERSION_BW1WCI
 	bool32_t CreatesReaction;
 #endif
-	LHPoint           field_0x64;
-	LHPoint           field_0x70;
-	LHPoint           field_0x7c;
-	LHPoint           field_0x88;
-	float             field_0x94;
-	uint32_t          field_0x98;
-	uint8_t           field_0x9c;
+	PSysProcessInfo   ProcessInfo;
 	GameThing*        creator;
 	GPlayer*          Player;
 	GameThing*        InterfaceStatus;
 	SpellSeed*        SpellSeedLink;
-	uint32_t          field_0xb0;
+	PSysInterface*    ParticleSystem;
 	MAGIC_TYPE        magic_type;
-	float             field_0xb8[0x2];
-	MapCoords         field_0xc0;
+	float             Age;
+	float             SpellMagnitude;
+	MapCoords         StartPos;
 	MapCoords         SpellCastPos;
-	uint32_t          field_0xd8[0x3];
+	LHPoint           InitialHandVelocity;
 	float             StrengthMult;
 	LHListNode<Spell> next;
 
@@ -172,9 +178,9 @@ public:
 	// BW1W120 0055cd80 BW1M119 013b9ab0
 	virtual MapCoords GetSpellCastPos() { return SpellCastPos; }
 	// BW1W120 00721370 BW1M119 0151e240
-	virtual void ProcessSpellSeed();
+	virtual uint32_t ProcessSpellSeed();
 	// BW1W120 00720130 BW1M119 01520900
-	virtual void GetParticleType();
+	virtual PARTICLE_TYPE GetParticleType();
 	// BW1W120 00721360 BW1M119 0151e2e0
 	virtual void DrawSpellSeed();
 	// BW1W120 00720430 BW1M119 01520060
@@ -190,11 +196,11 @@ public:
 	// BW1W120 0055ce20 BW1M119 013b9cc0
 	virtual void SetUpDestroyedReaction() {}
 	// BW1W120 0055ce30 BW1M119 013b9d00
-	virtual uint32_t GetCreatureCastOn() { return 0; }
+	virtual Creature* GetCreatureCastOn() { return NULL; }
 	// BW1W120 00720710 BW1M119 0151fb80
 	virtual uint32_t Process();
 	// BW1W120 00720f40 BW1M119 0151eb40
-	virtual void SpellEvent(const SpellEventInfo& param_1);
+	virtual bool32_t SpellEvent(const SpellEventInfo& info);
 	// BW1W120 0055ce40 BW1M119 01284790
 	virtual void CloseDown() { CoreCloseDown(); }
 	// BW1W120 0071fe50 BW1M119 01520a30
@@ -251,7 +257,7 @@ public:
 	// BW1W120 007202c0 BW1M119 015203d0
 	float GetSpellMagnitude();
 	// BW1W120 00720390 BW1M119 0108f420
-	void ProcessMaintainRequests();
+	static void ProcessMaintainRequests();
 	// BW1W120 007204d0 BW1M119 0151fd20
 	bool32_t ProcessMaintainRequest();
 	// BW1W120 00720660 BW1M119 0151fbf0

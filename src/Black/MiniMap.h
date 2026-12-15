@@ -15,7 +15,8 @@ struct LH3DTexture;
 
 struct MiniMapCell
 {
-	uint32_t field_0x0;
+	uint8_t  Altitude;
+	uint8_t  field_0x1[3];
 	int      Player;
 	int      Influence;
 };
@@ -32,8 +33,8 @@ public:
 	LH3DMaterial* Material;
 	LH3DTexture*  Texture;
 	MiniMapCell   Cells[MINI_MAP_SIZE + 1][MINI_MAP_SIZE + 1];
-	int           field_0xc620;
-	int           field_0xc624;
+	int           PlayerColourFade;
+	int           InfluenceFade;
 
 	// Non-virtual methods
 
@@ -47,6 +48,9 @@ public:
 	void DrawMap();
 	// BW1W120 00797590 BW1M119 01541c30
 	LHPoint CalcPoint(float x, float z, float* map_height);
+	// Takes a point on the map to the land it shows.
+	// BW1W120 00797760
+	void MapPointToLand(const LHPoint& point, float* land_x, float* land_z);
 	// BW1W120 0079da40 BW1M119 015aea20
 	void DrawMarker(const LH3DColor& colour, LHPoint pos, LH3DObject* object, float angle, float scale);
 

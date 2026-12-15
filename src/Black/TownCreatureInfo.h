@@ -19,6 +19,11 @@ public:
 	uint32_t  field_0x18;
 	uint32_t  field_0x1c;
 
+	// Constructors
+
+	// BW1W120 inlined BW1M119 inlined
+	TownCreatureInfo(Creature* creature);
+
 	// Override methods
 
 	// BW1W120 007437d0 BW1M119 015609c0

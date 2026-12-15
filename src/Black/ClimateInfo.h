@@ -9,6 +9,8 @@
 #include "BaseInfo.h"    /* For struct GBaseInfo */
 #include "InfoLoaders.h" /* For INFO_DATA_BLOCK */
 
+#define CLIMATE_SEASON_COUNT 4
+
 // Forward Declares
 
 class Base;
@@ -16,7 +18,13 @@ class Base;
 class GClimateInfo : public GBaseInfo
 {
 public:
-	uint8_t field_0x10[0x90];
+	uint8_t field_0x10[0x30];
+	float   RainTime[CLIMATE_SEASON_COUNT];
+	float   Rain[CLIMATE_SEASON_COUNT];
+	float   MinTemperature[CLIMATE_SEASON_COUNT];
+	float   MaxTemperature[CLIMATE_SEASON_COUNT];
+	float   field_0x80[CLIMATE_SEASON_COUNT];
+	float   StormInterval[CLIMATE_SEASON_COUNT];
 
 	// Override methods
 
@@ -36,7 +44,7 @@ public:
 	static GClimateInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in Weather.h.
-	INFO_DATA_BLOCK(field_0x10, field_0x10)
+	INFO_DATA_BLOCK(field_0x10, StormInterval)
 	INFO_ROOT_LOADERS(61, "Weather.h")
 };
 

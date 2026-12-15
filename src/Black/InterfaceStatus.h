@@ -36,31 +36,29 @@ public:
 	GInterface*        iface;
 	GGuidance*         guidance;
 	SPELL_SEED_TYPE    LastSpellGained;
-	uint32_t           field_0x38;
+	uint32_t           LastSpellGainedTurn;
 	Object*            ObjectInteract;
 	long               MultiPickupTicks;
 	HandPhysicsInfo    HandPhysics;
 	GMagicHand         magic_hand[1];
 	bool               HandHoldingSomething;
 	LHCoord            field_0x94;
-	uint32_t           field_0x9c;
+	uint32_t           UnlockValue;
 	uint32_t           CameraTurns;
-	LHPoint            field_0xa4;
+	LHPoint            CurrentHandPos;
 	LHPoint            CameraPos;
 	LHPoint            CameraFoc;
 	LHPoint            ReportedHandPos; /* 0xc8 */
 	LHPoint            HandMoveStart;
 	int                HandMoveTime;
 	int                HandMoveDuration;
-	LHPoint            field_0xe8;
-	float              field_0xf4;
-	float              field_0xf8;
-	float              field_0xfc;
+	LHPoint            HandMove;
+	LHPoint            HandMoveTotal;
 	float              HandSpeed;
-	float              field_0x104;
-	float              field_0x108;
+	float              HandHeading;
+	float              HandCurvature;
 	LHPoint            HandVelocity;
-	float              field_0x118;
+	float              HandLateralAcceleration;
 	uint32_t           field_0x11c;
 	Object*            LastPickedUpObject;
 	Object*            LastDroppedObject;
@@ -135,10 +133,24 @@ public:
 	GInterface* GetInterface();
 	// BW1W120 005dd1a0 BW1M119 013746a0
 	void Init(uint8_t player_number, GInterface* iface);
+	// BW1W120 005dd220 BW1M119 01374610
+	void UnInit();
+	// BW1W120 005dc4e0 BW1M119 01074c20
+	void Process();
+	// BW1W120 005dbc60 BW1M119 01059c70
+	void ProcessHandInfo();
+	// BW1W120 005dc610 BW1M119 01070850
+	void ValidateHands();
+	// BW1W120 005dc6a0 BW1M119 010709e0
+	void ProcessHands();
+	// BW1W120 005dc6f0 BW1M119 01375de0
+	void TidyHands();
 	// BW1W120 005dc870 BW1M119 01375b90
 	void PlaceObjectInMagicHand(Object* object);
 	// BW1W120 005dc8d0 BW1M119 01375a50
 	MapCoords GetHandMapCoords();
+	// BW1W120 005dca20 BW1M119 inlined
+	void SetLastSpellGained(SPELL_SEED_TYPE type);
 	// BW1W120 005dca40 BW1M119 0108dfc0
 	SPELL_SEED_TYPE GetLastSpellGained();
 	// Inliner IL size: <= 40
@@ -154,7 +166,18 @@ public:
 #ifdef VERSION_BW1WCI
 	// BW1WCI 005f17b0 BW1MCI119 0139a280
 	bool32_t AddToCurrentHandArray(Object* object);
+#else
+	// BW1W120 005dc330 BW1M119 013761b0
+	bool32_t AddToCurrentHandArray(Object* object);
 #endif
+	// BW1W120 005dc2a0 BW1M119 01376440
+	bool32_t AddToNewHand(Object* object);
+	// BW1W120 005dc1e0 BW1M119 01376500
+	Object* RemoveFromCurrentHand();
+	// BW1W120 005dc170 BW1M119 01376650
+	void CleanupHand(GMagicHand* hand);
+	// BW1W120 005dc110 BW1M119 01376780
+	void SetObjectInteract(Object* object);
 };
 
 #endif /* BW1_DECOMP_INTERFACE_STATUS_INCLUDED_H */

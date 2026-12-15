@@ -7,9 +7,9 @@
 template <typename T, int SIZE, int PARAM> class EverlastingGraph
 {
 public:
-	T              Data[SIZE];
-	unsigned long  Size;
-	unsigned long  Index;
+	T Data[SIZE];
+	unsigned long Size;
+	unsigned long Index;
 	unsigned short SamplesPerSlot;
 	unsigned short SamplesInSlot;
 

@@ -121,6 +121,9 @@ public:
 
 	// BW1W120 inlined BW1M119 inlined
 	StoragePit() {}
+	// BW1W120 00732b90 BW1M119 inlined
+	StoragePit(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale, float food,
+	           int wood);
 
 	// Static methods
 
@@ -132,6 +135,10 @@ public:
 
 	// BW1W120 007336e0 BW1M119 0115a060
 	MapCoords GetTownDesireFlagPos(unsigned long index);
+	// BW1W120 00733350 BW1M119 0115a5e0
+	MapCoords GetResourcePos(RESOURCE_TYPE type, uint32_t index);
+	// BW1W120 00732ea0 BW1M119 0115af50
+	void InitDesireFlags();
 	// BW1W120 007337d0 BW1M119 01159e10
 	PileResource* GetResourcePile(RESOURCE_TYPE type, unsigned long index);
 };
