@@ -16,6 +16,9 @@
 #include "Reaction.h"
 #include "Town.h"
 #include "Villager.h"
+#include <Black/Creature.h>
+#include <Black/VillagerStates.h>
+#include <Black/Football.h>
 
 // BW1W120 00531a00 BW1M119 012bff20
 static void ComputeMatrixPosition(Object* object, LHMatrix* matrix);
@@ -429,4 +432,30 @@ bool32_t Football::IsInsidePitch(const LH3DBoundingBox& box, LHPoint point)
 		return false;
 	}
 	return true;
+}
+
+// BW1W120 00532db0
+bool32_t Villager::IsPlayingFootball(Creature* creature)
+{
+	return VillagerStateTableEntry::StateTable[GetFinalState()].ExitState == &Villager::ExitFootball;
+}
+
+// BW1W120 00532e00
+bool32_t Villager::IsPlayingFootballAndMySideHasJustScored(Creature* creature)
+{
+	if (!IsPlayingFootball(creature))
+		return false;
+	Football* football = GetFootball();
+	return football != NULL && football->PlayState == Football::FOOTBALL_STATES_3 &&
+	       football->ScoringSide == creature->IsOnHomeTeam();
+}
+
+// BW1W120 00532e50
+bool32_t Villager::IsPlayingFootballAndOtherSideHasJustScored(Creature* creature)
+{
+	if (!IsPlayingFootball(creature))
+		return false;
+	Football* football = GetFootball();
+	return football != NULL && football->PlayState == Football::FOOTBALL_STATES_3 &&
+	       football->ScoringSide == !creature->IsOnHomeTeam();
 }
