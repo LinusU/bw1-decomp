@@ -14,6 +14,8 @@ pointer the split missed), which then points at the wrong bytes. Instead both ob
   move to an undefined symbol for the other side's copy.
   - A function runs from the compiled object: the split's callers, vftables and initializer
     slots reach the compiled code, and the split's copy is left unreached.
+  - The compiled object's other COMDATs (inline functions, strings, constants) get private
+    names: other objects define them too, not always as COMDATs.
   - Data stays the split's copy at its original address, which the compiled code uses.
 - The compiled unit's dynamic initializers run from the split's .CRT$XCU slots, which reach them
   as functions like any other, and the compiled object's own .CRT$XCU is dropped (adding slots
@@ -31,6 +33,7 @@ from typing import Dict, List, Optional, Tuple
 
 IMAGE_SCN_CNT_CODE = 0x20
 IMAGE_SCN_LNK_REMOVE = 0x800
+IMAGE_SCN_LNK_COMDAT = 0x1000
 IMAGE_SCN_LNK_NRELOC_OVFL = 0x01000000
 IMAGE_SYM_CLASS_EXTERNAL = 2
 IMAGE_SYM_CLASS_STATIC = 3
@@ -188,6 +191,11 @@ def is_code(obj: CoffObject, symbol: Symbol) -> bool:
     return section is not None and bool(section.characteristics & IMAGE_SCN_CNT_CODE)
 
 
+def is_comdat(obj: CoffObject, symbol: Symbol) -> bool:
+    section = obj.section_of(symbol)
+    return section is not None and bool(section.characteristics & IMAGE_SCN_LNK_COMDAT)
+
+
 def is_initializer(obj: CoffObject, symbol: Symbol) -> bool:
     return symbol.name.startswith(INITIALIZER_PREFIX) and is_code(obj, symbol)
 
@@ -206,7 +214,7 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
         if is_code(compiled, in_compiled):
             # The compiled function replaces the original, whose bytes stay unreached.
             target = name
-            if in_compiled.storage_class != IMAGE_SYM_CLASS_EXTERNAL:
+            if in_compiled.storage_class != IMAGE_SYM_CLASS_EXTERNAL or is_comdat(compiled, in_compiled):
                 target = name + local
                 compiled.rename_symbol(in_compiled, target)
                 compiled.make_external(in_compiled)
@@ -223,6 +231,17 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str) -> List[str]:
             if in_compiled.storage_class == IMAGE_SYM_CLASS_EXTERNAL:
                 compiled.rename_symbol(in_compiled, name + "$unused" + local)
             compiled.redirect(in_compiled, target)
+
+    # Other objects define the compiled unit's own COMDATs (inline functions, strings, constants)
+    # too, some not as COMDATs: the compiled object keeps private copies.
+    for symbol in compiled.symbols:
+        if (
+            symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
+            and symbol.section > 0
+            and is_comdat(compiled, symbol)
+            and RENAMED_SUFFIX not in symbol.name
+        ):
+            compiled.rename_symbol(symbol, symbol.name + local)
 
     paired = {in_compiled.index for _, in_compiled in pairs}
     lost = sorted(s.name for s in compiled.symbols if is_initializer(compiled, s) and s.index not in paired)
