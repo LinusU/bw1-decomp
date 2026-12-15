@@ -2,6 +2,7 @@
 #define BW1_DECOMP_LH_NET_BASE_INCLUDED_H
 
 #include <stdint.h>
+#include <uchar.h> /* For char16_t */
 
 #include <Lionhead/LHMultiplayer/ver4.0/LHMPPacketSave.h> /* For struct LHReplayPacketInfo, enum LH_PACKET_SOURCE */
 #include <Lionhead/LHMultiplayer/ver4.0/LHNetUser.h>      /* For struct LH_USER_ID */
@@ -41,6 +42,8 @@ public:
 	void*              Peer;
 	char               UserName[100];
 
+	// BW1W120 005ea7b0 BW1M119 0137e780
+	LHNetBase();
 	// BW1W120 005ebaa0 BW1M119 0137d1d0
 	void ListenForChats();
 	// BW1W120 005ea980 BW1M119 0137e440
