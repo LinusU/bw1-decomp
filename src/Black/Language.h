@@ -11,7 +11,7 @@ class LHDLL;
 class GLanguage : public Base
 {
 public:
-	uint32_t field_0x8;
+	LHDLL*   field_0x8;
 
 	// Override methods
 
