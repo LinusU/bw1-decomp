@@ -6,27 +6,40 @@
 #include "Abode.h"
 #include "Field.h"
 #include "FishFarm.h"
+#include "Map.h"
 #include "MultiMapFixed.h"
+#include "ObjectInfo.h"
 #include "Object.h"
 #include "Player.h"
 #include "Town.h"
 #include "TownCentre.h"
 #include "Tree.h"
+#include "Utils.h"
 #include "VillagerInfo.h"
 
-// BW1W120 00756d30 BW1M119 0157b5f0
+#define INTERACT_SEARCH_SPIRAL_SIZE  9
+#define INTERACT_DESIRE_MAX_DISTANCE 6.0f
+#define INTERACT_MIN_DESIRE          0.001f
+
+static float GetInteractWeight(Villager* villager, Object* object)
+{
+	float distance = object->GetDistanceFromObject((Object*)villager);
+	if (!(distance > 0.0f))
+		distance = 0.0f;
+	float desire = villager->CalculateDesireChangeByDistance(distance, INTERACT_DESIRE_MAX_DISTANCE);
+	return desire * ((const GObjectInfo*)object->info)->VillagerInteractDesire;
+}
+
 bool32_t Villager::InteractDecideWhatToDoForOtherVillager()
 {
 	return 0;
 }
 
-// BW1W120 00756e10 BW1M119 0157b580
 bool32_t Villager::InteractDecideWhatToDo()
 {
 	return DecideWhatToDo();
 }
 
-// BW1W120 00757180 BW1M119 0157b170
 bool32_t Villager::CheckMoveHouse(Object* object)
 {
 	Abode* abode = dynamic_cast<Abode*>(object);
@@ -49,7 +62,6 @@ bool32_t Villager::CheckMoveHouse(Object* object)
 	return false;
 }
 
-// BW1W120 00757210 BW1M119 0157b080
 bool32_t Villager::CheckMoveIntoTown(Town& target_town)
 {
 	// TODO: ~6% (diff-alignment artifact) — tail-duplication-asymmetry (OPEN). Logic verified
@@ -76,19 +88,16 @@ bool32_t Villager::CheckMoveIntoTown(Town& target_town)
 	return true;
 }
 
-// BW1W120 00757260 BW1M119 0157b040
 bool32_t Villager::CheckInteractWithAnimal()
 {
 	return false;
 }
 
-// BW1W120 00757270 BW1M119 0157ad60
 bool32_t Villager::CheckInteractWithWorshipSite()
 {
 	return false;
 }
 
-// BW1W120 00757420 BW1M119 0157aa80
 bool32_t Villager::CheckInteractWithAbode()
 {
 	MultiMapFixed* mmf = dynamic_cast<MultiMapFixed*>((Object*)TargetThing);
@@ -126,7 +135,6 @@ bool32_t Villager::CheckInteractWithAbode()
 	return false;
 }
 
-// BW1W120 00757590 BW1M119 0157a940
 bool32_t Villager::CheckInteractWithField()
 {
 	Field* field = dynamic_cast<Field*>((Object*)TargetThing);
@@ -142,7 +150,6 @@ bool32_t Villager::CheckInteractWithField()
 	return false;
 }
 
-// BW1W120 00757610 BW1M119 0157a800
 bool32_t Villager::CheckInteractWithFishFarm()
 {
 	FishFarm* fishFarm = dynamic_cast<FishFarm*>((Object*)TargetThing);
@@ -158,7 +165,6 @@ bool32_t Villager::CheckInteractWithFishFarm()
 	return false;
 }
 
-// BW1W120 00757690 BW1M119 0157a6d0
 bool32_t Villager::CheckInteractWithTree()
 {
 	Tree* tree = dynamic_cast<Tree*>((Object*)TargetThing);
@@ -173,31 +179,26 @@ bool32_t Villager::CheckInteractWithTree()
 	return true;
 }
 
-// BW1W120 00757720 BW1M119 0157a690
 bool32_t Villager::CheckInteractWithBall()
 {
 	return false;
 }
 
-// BW1W120 00757730 BW1M119 0157a650
 bool32_t Villager::CheckInteractWithPot()
 {
 	return true;
 }
 
-// BW1W120 00757740 BW1M119 0157a610
 bool32_t Villager::CheckInteractWithRock()
 {
 	return true;
 }
 
-// BW1W120 00757750 BW1M119 0157a5c0
 bool32_t Villager::CheckInteractWithFootBall()
 {
 	return false;
 }
 
-// BW1W120 00757760 BW1M119 0157a420
 bool32_t Villager::CheckInteractWithVillager()
 {
 	Villager* other = dynamic_cast<Villager*>((Object*)TargetThing);
@@ -217,7 +218,6 @@ bool32_t Villager::CheckInteractWithVillager()
 	return false;
 }
 
-// BW1W120 00757820 BW1M119 0157a390
 void Villager::SetDiscipleFollower(VILLAGER_DISCIPLE disciple_type)
 {
 	Flags |= VILLAGER_FLAG_DISCIPLE_FOLLOWER;
@@ -225,8 +225,55 @@ void Villager::SetDiscipleFollower(VILLAGER_DISCIPLE disciple_type)
 	SetTopState(VILLAGER_STATE_DECIDE_WHAT_TO_DO);
 }
 
-// BW1W120 00757850 BW1M119 0157a340
 bool32_t Villager::CheckInteractWithMagicLiving()
 {
 	return false;
+}
+
+bool32_t Villager::FindCloseObjectsForInteract(LHOrderedLinkedList<SortedObject>* objects, const MapCoords& pos)
+{
+	if (objects == NULL)
+		return false;
+	MapCoords searchPos = pos;
+	long      spiralX = 1;
+	long      spiralZ = 1;
+	bool32_t  found = false;
+	for (int count = INTERACT_SEARCH_SPIRAL_SIZE; count != 0; count--)
+	{
+		if (searchPos.InBounds())
+		{
+			for (MapCellIterator it = searchPos.GetFirstIterator(); it.object != NULL;)
+			{
+				Object* object = it.object;
+				if (object != this && object->IsAvailable())
+				{
+					float weight = GetInteractWeight(this, object);
+					if (weight > INTERACT_MIN_DESIRE)
+					{
+						OrderedNode<SortedObject>* node = new OrderedNode<SortedObject>((SortedObject*)object, NULL);
+						OrderedNode<SortedObject>* previous = NULL;
+						OrderedNode<SortedObject>* current = objects->head;
+						while (current != NULL)
+						{
+							if (GetInteractWeight(this, current->data) < weight)
+								break;
+							previous = current;
+							current = current->next;
+						}
+						node->next = current;
+						if (previous == NULL)
+							objects->head = node;
+						else
+							previous->next = node;
+						objects->count++;
+						found = true;
+					}
+				}
+				it.object = object->GetMapChild(*it.cell);
+				it.MoveToMobileObsIfNeededAndPoss();
+			}
+		}
+		searchPos += *GUtils::Spiral(spiralX, spiralZ);
+	}
+	return found;
 }
