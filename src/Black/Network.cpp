@@ -576,12 +576,21 @@ void GNetwork::ProcessLobbyPackets()
 			{
 				LHNetBase::Instance.Ping(&LHTransportInfo(LobbyServerAddress, LH_TRANSPORT_DEFAULT_PORT));
 				LHNetBase::Instance.BroadcastIAmHere();
+#if defined(BW1_NATIVE)
+				int32_t friends[GatheringBox::MAX_FRIENDS];
+				int     count = GatheringBox::GetFriendArray(friends);
+				if (count != 0)
+					LHNetBase::Instance.RequestOnlineStatus(
+						count, (uint32_t*)friends,
+						&LHTransportInfo(LobbyServerAddress, LH_TRANSPORT_DEFAULT_PORT));
+#else
 				long friends[GatheringBox::MAX_FRIENDS];
 				int  count = GatheringBox::GetFriendArray(friends);
 				if (count != 0)
 					LHNetBase::Instance.RequestOnlineStatus(
 						count, (unsigned long*)friends,
 						&LHTransportInfo(LobbyServerAddress, LH_TRANSPORT_DEFAULT_PORT));
+#endif
 			}
 			GatheringBox::UpdateOnlineStatus(NULL, 0);
 		}
@@ -638,8 +647,13 @@ void GNetwork::ProcessLobbyPackets()
 			ProcessSpeechPacket(netEvent);
 			break;
 		case LH_NETEVENT_TYPE_LOBBY_BROADCAST_PING_REPLY:
+#if defined(BW1_NATIVE)
+			GatheringBox::UpdateOnlineStatus((int32_t*)netEvent->GetDataPtr(),
+			                                 netEvent->GetDataLen() / (2 * sizeof(int32_t)));
+#else
 			GatheringBox::UpdateOnlineStatus((long*)netEvent->GetDataPtr(),
 			                                 netEvent->GetDataLen() / (2 * sizeof(long)));
+#endif
 			break;
 		case LH_NETEVENT_TYPE_CLIENT_BROADCAST_MESSAGE: {
 			wchar_t* text;
