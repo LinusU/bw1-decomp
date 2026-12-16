@@ -6,6 +6,9 @@
 #include "PSysInterface.h"
 #include "Utils.h"
 
+// BW1W120 00d44470
+GSpotVisualInfo GSpotVisualInfo::Infos[SPOT_VISUAL_TYPE_LAST];
+
 GBaseInfo* GSpotVisualInfo::GetBaseInfo(uint32_t& info_count)
 {
 	info_count = 0;
