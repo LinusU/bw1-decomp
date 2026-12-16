@@ -1,3 +1,6 @@
+#include "ParticleConstants.h"
+#include "GameTimeConstants.h"
+#include "HalfLifeConstants.h"
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include "PSysAtomCore.h"
