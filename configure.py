@@ -1464,7 +1464,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/SpellSeedInfo.cpp"),
             GameCodeObject(NonMatching, "Black/SpellShield.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/SpellWater.cpp"),
-            GameCodeObject(NonMatching, "Black/SpookyVoices.cpp"),
+            GameCodeObject(Equivalent, "Black/SpookyVoices.cpp"),
             GameCodeObject(Equivalent, "Black/SpreadEffect.cpp"),
             GameCodeObject(Equivalent, "Black/StoragePit.cpp"),
             GameCodeObject(Equivalent, "Black/Stream.cpp"),
