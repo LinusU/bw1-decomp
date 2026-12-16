@@ -1,4 +1,5 @@
 #include "GameTimeConstants.h"
+#include "HalfLifeConstants.h" /* For OneOverLogHalf */
 #include "SpellIcon.h"
 #include "SpellSeedGraphic.h"
 #include "SpellIconInfo.h"
@@ -41,6 +42,11 @@
 #include <Lionhead/LHAudio/ver7.0/LH_SamplePlayOptions.h>
 #include <chlasm/LHSample.h>
 
+inline LightSheet::~LightSheet()
+{
+	Close();
+}
+
 // BW1W120 00d9d3e8
 GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 
@@ -75,10 +81,7 @@ GSpellIconInfo GSpellIconInfo::Infos[SPELL_ICON_INFO_LAST];
 #define SPELL_ICON_MILLISECONDS_TO_SECONDS     0.001f
 
 // BW1W120 00d9d3d0
-SpellSeedGraphic* SpellSeedGraphic::First;
-
-// BW1W120 00d9d3d4
-uint32_t SpellSeedGraphic::Count;
+LHListHead<SpellSeedGraphic> SpellSeedGraphic::List;
 
 // BW1W120 00726f10 BW1M119 inlined
 static void SetGraphicToZero(SpellSeedGraphic* graphic)
@@ -528,9 +531,9 @@ void SpellIcon::DrawSpellSeedGraphic(uint8_t alpha)
 SpellSeedGraphic::SpellSeedGraphic()
 {
 	SetGraphicToZero(this);
-	next = First;
-	First = this;
-	Count++;
+	next = List.head;
+	List.head = this;
+	List.count++;
 }
 
 
@@ -585,9 +588,9 @@ SpellSeedGraphic::SpellSeedGraphic(const MapCoords& coords, SPELL_SEED_TYPE type
 	SetGraphicToZero(this);
 	SeedType = type;
 	power_up_type = effect;
-	next = First;
-	First = this;
-	Count++;
+	next = List.head;
+	List.head = this;
+	List.count++;
 	Player = player;
 	Size = size;
 	PSys = NULL;
@@ -601,7 +604,7 @@ SpellSeedGraphic* SpellSeedGraphic::Create(const MapCoords& coords, SPELL_SEED_T
 	SpellSeedGraphic* graphic = NEW(623) SpellSeedGraphic(coords, type, player, size, effect);
 	if (graphic != NULL)
 	{
-		graphic->CreateGraphic();
+		graphic->CreateGraphic(graphic->Pos);
 	}
 	return graphic;
 }
@@ -609,20 +612,20 @@ SpellSeedGraphic* SpellSeedGraphic::Create(const MapCoords& coords, SPELL_SEED_T
 // BW1W120 00726fe0 BW1M119 0152a830
 void SpellSeedGraphic::ToBeDeleted(bool32_t delete_now)
 {
-	if (First == this)
+	if (List.head == this)
 	{
-		First = next;
-		Count--;
+		List.head = next;
+		List.count--;
 		next = NULL;
 	}
 	else
 	{
-		for (SpellSeedGraphic* graphic = First; graphic != NULL; graphic = graphic->next)
+		for (SpellSeedGraphic* graphic = List.head; graphic != NULL; graphic = graphic->next)
 		{
 			if (graphic->next == this)
 			{
 				graphic->next = next;
-				Count--;
+				List.count--;
 				next = NULL;
 				break;
 			}
@@ -678,13 +681,18 @@ void SpellSeedGraphic::ConvertFromCentrePos(const MapCoords& centre, MapCoords* 
 	point->y += info->LandscapeHeightOffset * Size;
 }
 
-// BW1W120 00727190 BW1M119 0152a2c0
-void SpellSeedGraphic::CreateGraphic()
+// BW1W120 00726f00
+void SpellSeedGraphic::CreateGraphic(const MapCoords& coords)
 {
-	if (!IsAvailable())
+	if ((GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE) == 0)
 	{
-		return;
+		CreateGraphicObject();
 	}
+}
+
+// BW1W120 00727190 BW1M119 0152a2c0
+void SpellSeedGraphic::CreateGraphicObject()
+{
 	if (Game3dObject != NULL)
 	{
 		Game3dObject->Release();
@@ -740,13 +748,13 @@ float SpellSeedGraphic::GetScale()
 // BW1W120 00727350 BW1M119 01084060
 void SpellSeedGraphic::ProcessSpellSeedGraphics()
 {
-	for (SpellSeedGraphic* graphic = First; graphic != NULL; graphic = graphic->next)
+	for (SpellSeedGraphic* graphic = List.head; graphic != NULL; graphic = graphic->next)
 	{
 		ProcessParticles(graphic);
 	}
 	if (GGame::g_game->data.GameTurn % SPELL_SEED_GRAPHIC_MESH_UPDATE_INTERVAL == 0)
 	{
-		for (SpellSeedGraphic* graphic = First; graphic != NULL; graphic = graphic->next)
+		for (SpellSeedGraphic* graphic = List.head; graphic != NULL; graphic = graphic->next)
 		{
 			graphic->ChangeMeshIfNeeded();
 		}
@@ -959,5 +967,5 @@ bool32_t SpellSeedGraphic::Save(GameOSFile& file)
 // BW1W120 00727e30 BW1M119 01528d50
 void SpellSeedGraphic::ResolveLoad()
 {
-	CreateGraphic();
+	CreateGraphic(Pos);
 }

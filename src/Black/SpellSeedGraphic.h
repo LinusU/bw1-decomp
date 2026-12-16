@@ -8,6 +8,7 @@
 #include <chlasm/Enum.h> /* For enum PARTICLE_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+#include <Lionhead/LHLib/ver5.0/LHListHead.h>            /* For struct LHListHead */
 
 #include "GameThingWithPos.h" /* For struct GameThingWithPos */
 
@@ -29,9 +30,7 @@ class SpellSeedGraphic : public GameThingWithPos
 {
 public:
 	// BW1W120 00d9d3d0
-	static SpellSeedGraphic* First;
-	// BW1W120 00d9d3d4
-	static uint32_t Count;
+	static LHListHead<SpellSeedGraphic> List;
 
 	SpellSeedGraphic* next;
 	Game3DObject*     Game3dObject;
@@ -111,8 +110,10 @@ public:
 	GSpellSeedInfo* GetSpellSeedInfo() const;
 	// BW1W120 007276e0 BW1M119 01529a70
 	PARTICLE_TYPE GetParticleType();
+	// BW1W120 00726f00
+	void CreateGraphic(const MapCoords& coords);
 	// BW1W120 00727190 BW1M119 0152a2c0
-	void CreateGraphic();
+	void CreateGraphicObject();
 	// BW1W120 007270e0 BW1M119 0152a530
 	void ConvertFromCentrePos(const MapCoords& centre, MapCoords* coords, LHPoint* point);
 	// BW1W120 007274d0 BW1M119 01529e80
