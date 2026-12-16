@@ -594,7 +594,11 @@ int LHScreen::Lock(unsigned long flags)
 	if (hr)
 		return (hr != 0x8876021C) + 2; // soft (2) unless surface lost -> hard (3)
 
+#if defined(BW1_NATIVE)
+	uintptr_t newBackAddr = (uintptr_t)desc.lpSurface;
+#else
 	uint32_t newBackAddr = (uint32_t)desc.lpSurface;
+#endif
 	bool     same = (backAddress == newBackAddr);
 	isLocked = 1;
 	if (!same)
@@ -603,7 +607,11 @@ int LHScreen::Lock(unsigned long flags)
 		backPixelPitch = 8 * desc.lPitch / depth;
 		SelfModSetBackAddress(newBackAddr);
 	}
+#if defined(BW1_NATIVE)
+	uintptr_t addr = backAddress;
+#else
 	uint32_t addr = backAddress;
+#endif
 	int      pitch = backPixelPitch;
 	LHSystem::GetDraw().pixelPitch = pitch;
 	LHSystem::GetDraw().drawAddress = addr;
@@ -812,7 +820,11 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 	frontPitchBytes = desc.lPitch;
 	this->depth = (uint8_t)desc.ddpfPixelFormat.dwRGBBitCount;
 	FrontPixelPitch = 8 * frontPitchBytes / (unsigned int)this->depth;
+#if defined(BW1_NATIVE)
+	FrontAddress = (uintptr_t)desc.lpSurface;
+#else
 	FrontAddress = (uint32_t)desc.lpSurface;
+#endif
 	PPrimarySurface->Unlock(NULL);
 
 	if (windowed)
@@ -842,7 +854,11 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 	// Read the back surface pitch/address + pixel format.
 	PBackSurface->Lock(NULL, &desc, DDLOCK_WAIT, NULL);
 	backPitchBytes = desc.lPitch;
+#if defined(BW1_NATIVE)
+	backAddress = (uintptr_t)desc.lpSurface;
+#else
 	backAddress = (uint32_t)desc.lpSurface;
+#endif
 	backPixelPitch = 8 * backPitchBytes / this->depth;
 	PBackSurface->Unlock(NULL);
 	SetRGBInfo(&desc.ddpfPixelFormat);
@@ -1009,7 +1025,11 @@ int LHScreen::LHFlip(bool32_t clear)
 	{
 		if (!windowed)
 		{
+#if defined(BW1_NATIVE)
+			uintptr_t oldFront = FrontAddress;
+#else
 			uint32_t oldFront = FrontAddress;
+#endif
 			int      oldBackPixelPitch = backPixelPitch;
 			FrontAddress = backAddress;
 			int oldFrontPixelPitch = FrontPixelPitch;
@@ -1112,7 +1132,12 @@ int LHScreen::SetMSOffset()
 			MsClientOffset.x = (int16_t)point.x;
 			MsClientOffset.y = (int16_t)point.y;
 			// Byte address of the window client origin within the primary surface.
+#if defined(BW1_NATIVE)
+			// Signed offset: a window partly off-screen has a negative client origin.
+			DrawAddress = FrontAddress + (((intptr_t)depth * (point.x + point.y * FrontPixelPitch)) >> 3);
+#else
 			DrawAddress = FrontAddress + (((unsigned int)depth * (point.x + point.y * FrontPixelPitch)) >> 3);
+#endif
 			return 0;
 		}
 		return 2;
