@@ -422,8 +422,15 @@ LH_RETURN LHLobbyServer::ProcessLobbyClientJoinChannel(LHConnection* connection,
 	if (event->GetUserID() != connection->GetConnectedUserID())
 		return LH_ERROR;
 
+#if defined(BW1_NATIVE)
+	unsigned long modeWire; // 'U' stores an unsigned long, wider than the enum
+	event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_JOIN_CHANNEL, &name, &runsMessageServer, &userName, &password,
+	               &modeWire, &userFile);
+	mode = (LH_NET_CHANNEL_MODE)modeWire;
+#else
 	event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_JOIN_CHANNEL, &name, &runsMessageServer, &userName, &password, &mode,
 	               &userFile);
+#endif
 
 	if (strcmp(name, LH_CHANNEL_DEFAULT_NAME) == 0 && GetUserID().IsType(LH_USER_ID::CATEGORY_GLOBAL_SERVER))
 	{
@@ -620,9 +627,19 @@ LH_RETURN LHLobbyServer::ProcessLobbyClientStartMServeResult(LHConnection* conne
 	char*             mserveName;
 	LH_OPERATING_MODE mode;
 
+#if defined(BW1_NATIVE)
+	unsigned long startedWire; // 'U' stores an unsigned long, wider than bool32_t and the enum
+	unsigned long modeWire;
+	if (event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_START_MSERVE_RESULT, &channelName, &startedWire, &transportInfo,
+	                   &mserveName, &modeWire) != LH_OK)
+		return LH_FAIL;
+	started = (bool32_t)startedWire;
+	mode = (LH_OPERATING_MODE)modeWire;
+#else
 	if (event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_START_MSERVE_RESULT, &channelName, &started, &transportInfo,
 	                   &mserveName, &mode) != LH_OK)
 		return LH_FAIL;
+#endif
 
 	LHLobbyServerChannel* channel = FindChannel(channelName);
 	if ((channel != NULL && channel->Players.count > 0) == false)
@@ -677,8 +694,15 @@ LH_RETURN LHLobbyServer::ProcessLobbyClientMGJRequest(LHConnection* connection, 
 	bool32_t askPlayers;
 
 	LHLobbyServerChannel* channel = FindChannel(event->GetChannelName());
+#if defined(BW1_NATIVE)
+	unsigned long askPlayersWire; // 'U' stores an unsigned long, wider than bool32_t
+	if (event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_MGJ_REQUEST, &channelName, &askPlayersWire) != LH_OK)
+		return LH_ERROR;
+	askPlayers = (bool32_t)askPlayersWire;
+#else
 	if (event->VDecode(LH_NETEVENT_TYPE_LOBBY_CLIENT_MGJ_REQUEST, &channelName, &askPlayers) != LH_OK)
 		return LH_ERROR;
+#endif
 
 	if (channel == NULL || !channel->MServeStarted || channel->TransportInfo.type == LH_TRANSPORT_TYPE_BASE ||
 	    channel->TransportInfo.type == LH_TRANSPORT_TYPE_SYNC)
