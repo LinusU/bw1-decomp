@@ -35,7 +35,7 @@ enum HELPDUDE_POINT_MODE
 
 struct HelpDudeControl
 {
-	bool32_t            Initialised;
+	LH_AudioSystem*     AudioSystem;
 	HelpDude*           Dudes[HELPDUDE_LAST];
 	bool32_t            Visible[HELPDUDE_LAST];
 	float               field_0x14[HELPDUDE_LAST];
@@ -103,6 +103,8 @@ struct HelpDudeControl
 	// BW1WCI 005d8c00 BW1MCI119 01374210
 	void Talk(HELPDUDE_ENUM dude, unsigned long text, int delay);
 #else
+	// BW1W120 005c3640 BW1M119 null
+	void SetBank(HELPDUDE_ENUM dude, const LH_AudioBank* bank);
 	// BW1W120 005c3660 BW1M119 01351880
 	void SetSoundBank(const LH_AudioBank* good_bank, const LH_AudioBank* evil_bank);
 	// BW1W120 005c36d0 BW1M119 013517a0
