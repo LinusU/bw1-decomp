@@ -1840,7 +1840,7 @@ bool32_t PSysFileData::SaveToFile(const char* filename)
 			return false;
 		}
 		uint32_t size = stream.str().size();
-		uint32_t written = 0;
+		size_t   written = 0;
 		if (file.Write(stream.str().c_str(), size, &written) != LH_FILE_RESULT_OK)
 		{
 			failed = 1;
@@ -1866,7 +1866,7 @@ bool32_t PSysFileData::SaveAsCode(const char* filename)
 			return false;
 		}
 		uint32_t size = stream.str().size();
-		uint32_t written = 0;
+		size_t   written = 0;
 		if (file.Write(stream.str().c_str(), size, &written) != LH_FILE_RESULT_OK)
 		{
 			failed = 1;

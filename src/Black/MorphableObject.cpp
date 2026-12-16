@@ -753,8 +753,8 @@ uint32_t Morphable::LoadExtraTexture()
 	{
 		return false;
 	}
-	texture =
-		LH3DTexture::Create(MORPHABLE_HAIR_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, -1, NULL);
+	texture = LH3DTexture::Create((void*)MORPHABLE_HAIR_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA,
+	                              -1, NULL);
 	if (texture == NULL)
 	{
 		return false;

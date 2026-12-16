@@ -1074,7 +1074,7 @@ void GLandscape::Open(char* path)
 		}
 	}
 	CenterWorld.Set((maxX + minX) * 0.5f, 0.0f, (maxZ + minZ) * 0.5f);
-	texture = LH3DTexture::Create(SKY_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+	texture = LH3DTexture::Create((void*)SKY_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, texture);
 	material->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	FuncDrawSubPixel = DrawSubPixel;

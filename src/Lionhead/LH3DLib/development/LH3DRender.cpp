@@ -811,7 +811,11 @@ void LH3DRender::ResetAllState()
 				SetRenderState((D3DRENDERSTATETYPE)type, g_original_render_states[type]);
 			}
 		}
+#if defined(BW1_NATIVE)
+		for (int type = 0; type < LH3D_RENDER_TEXTURE_STAGE_STATE_COUNT; type++)
+#else
 		for (type = 0; type < LH3D_RENDER_TEXTURE_STAGE_STATE_COUNT; type++)
+#endif
 		{
 			for (int stage = 0; stage < LH3D_RENDER_TEXTURE_STAGE_COUNT; stage++)
 			{

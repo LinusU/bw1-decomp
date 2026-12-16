@@ -79,7 +79,7 @@ wchar_t* LHCHAR2WCHAR(const char* string)
 // BW1W120 00c341c0 BW1M119 011db8a4 (LHCombined Release)
 static char LastParsedLine[512] = "no line parsed yet";
 
-LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
+template<> LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
 	{"OPEN_SCREEN", "NNNN    "},
 	{"BUILD_ALL_MNT_TEXTURE", "N       "},
 	{"D3D_SETUP", "N       "},
@@ -113,7 +113,7 @@ LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
 	{NULL, ""},
 };
 
-LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
+template<> LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
 	{L"OPEN_SCREEN", "NNNN    "},
 	{L"BUILD_ALL_MNT_TEXTURE", "N       "},
 	{L"D3D_SETUP", "N       "},
@@ -147,13 +147,13 @@ LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
 	{NULL, ""},
 };
 
-char* LHScriptX<char>::Conditions[] = {"MAX_DEPTH", "LH_OK", "LH_FAIL", "LH_ERROR", "LH_NO_MEMORY", NULL};
+template<> char* LHScriptX<char>::Conditions[] = {"MAX_DEPTH", "LH_OK", "LH_FAIL", "LH_ERROR", "LH_NO_MEMORY", NULL};
 
-wchar_t* LHScriptX<wchar_t>::Conditions[] = {L"MAX_DEPTH", L"LH_OK", L"LH_FAIL", L"LH_ERROR", L"LH_NO_MEMORY", NULL};
+template<> wchar_t* LHScriptX<wchar_t>::Conditions[] = {L"MAX_DEPTH", L"LH_OK", L"LH_FAIL", L"LH_ERROR", L"LH_NO_MEMORY", NULL};
 
-char* LHScriptX<char>::NamesToCondition[] = {"=", "==", "<>", "!=", "<", ">", "<=", ">=", NULL};
+template<> char* LHScriptX<char>::NamesToCondition[] = {"=", "==", "<>", "!=", "<", ">", "<=", ">=", NULL};
 
-wchar_t* LHScriptX<wchar_t>::NamesToCondition[] = {L"=", L"==", L"<>", L"!=", L"<", L">", L"<=", L">=", NULL};
+template<> wchar_t* LHScriptX<wchar_t>::NamesToCondition[] = {L"=", L"==", L"<>", L"!=", L"<", L">", L"<=", L">=", NULL};
 
 template <class T> LHScriptPramX<T> LHScriptX<T>::Pram;
 
@@ -831,7 +831,7 @@ template <class T> char LHScriptX<T>::GetConditionState(long value1, unsigned ch
 	}
 }
 
-void LHScriptX<wchar_t>::PostFileOpenStuff(LHReleasedOSFile& file)
+template<> void LHScriptX<wchar_t>::PostFileOpenStuff(LHReleasedOSFile& file)
 {
 	size_t  bytesRead = 0;
 	wchar_t byteOrderMark;

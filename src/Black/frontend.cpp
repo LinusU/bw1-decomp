@@ -360,7 +360,7 @@ void FrontEnd::Close()
 
 void Plasma::Init()
 {
-	PinTexture = LH3DTexture::Create("data\\textures\\pin.raw", 0x41, NULL, NULL);
+	PinTexture = LH3DTexture::Create((void*)"data\\textures\\pin.raw", 0x41, NULL, NULL);
 	PinMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, PinTexture);
 	PinMaterial->Flags |= LH3DMaterial::FLAG_NEED_TILLING;

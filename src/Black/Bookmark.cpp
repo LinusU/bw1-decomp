@@ -235,7 +235,14 @@ void Bookmark::SetCameraToBookMark(unsigned long index)
 		{
 			LHPoint focus;
 			GLandscape::ConvertMapCoordToLandscapePoint(Bookmarks[index].Pos, focus);
+#if defined(BW1_NATIVE)
+			{
+				LHPoint position = Bookmarks[index].CameraOffset + focus;
+				mode->FlyToPosFoc(position, focus, BOOKMARK_FLY_TIME);
+			}
+#else
 			mode->FlyToPosFoc(Bookmarks[index].CameraOffset + focus, focus, BOOKMARK_FLY_TIME);
+#endif
 			Bookmarks[BOOKMARK_INDEX_BEFORE_JUMP].Flags |= BOOKMARK_FLAG_SET;
 			Bookmarks[BOOKMARK_INDEX_BEFORE_JUMP].Target = NULL;
 			Bookmarks[BOOKMARK_INDEX_BEFORE_JUMP].Pos = GGame::g_game->MyInterface()->status->Pos;
@@ -444,9 +451,17 @@ void Bookmark::SetFocusToOwnedTown()
 					CameraModeNew3* mode = dynamic_cast<CameraModeNew3*>(GGame::g_game->GetCamera()->GetCurrentMode());
 					if (mode != NULL)
 					{
+#if defined(BW1_NATIVE)
+						{
+							LHPoint position = coords.GetLHPoint() + LHPoint(-BOOKMARK_TOWN_OFFSET_X, BOOKMARK_TOWN_OFFSET_Y, BOOKMARK_TOWN_OFFSET_Z);
+							LHPoint target = coords.GetLHPoint();
+							mode->FlyToPosFoc(position, target, BOOKMARK_FLY_TIME);
+						}
+#else
 						mode->FlyToPosFoc(coords.GetLHPoint() + LHPoint(-BOOKMARK_TOWN_OFFSET_X, BOOKMARK_TOWN_OFFSET_Y,
 						                                                BOOKMARK_TOWN_OFFSET_Z),
 						                  coords.GetLHPoint(), BOOKMARK_FLY_TIME);
+#endif
 					}
 					return;
 				}

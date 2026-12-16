@@ -44,7 +44,7 @@ bool32_t LH_AudioSystem::LHWaveOpen()
 	config.dwSamplingRate = HWRate;
 	config.iChannels = EnableMusic ? MaxSamples + LH_WAVE_MUSIC_CHANNELS : MaxSamples;
 	config.lpIDirectSound = DirectSound;
-	config.lpGuid = DirectSoundGuid;
+	config.lpGuid = (LPGUID)DirectSoundGuid;
 	config.iLatency = Latency;
 	config.hwnd = Window;
 	config.iMath = 0;
