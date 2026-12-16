@@ -229,6 +229,9 @@ void FishFarm::CallVirtualFunctionsForCreation(const MapCoords& coords)
 	LH3DMem::Free(waterCount);
 }
 
+// BW1W120 00ccfc78
+GFishFarmInfo GFishFarmInfo::Infos[FISH_FARM_INFO_LAST];
+
 GBaseInfo* GFishFarmInfo::GetBaseInfo(uint32_t& info_count)
 {
 	info_count = FISH_FARM_INFO_LAST;
