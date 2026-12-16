@@ -62,11 +62,47 @@ struct ExplodeObjectInf2 : public ExplodeObjectInf
 {
 };
 
-// BW1W120 00d4e308
-static GJVector<ExplodeObjectInf2> SecondaryExplosions;
+// The first two lists are not used by the decompiled code yet; the original keeps them here.
+struct ExplodeObjectUnused
+{
+	uint8_t field_0x0[0x1c];
+};
+
+struct ExplodeObjectList
+{
+	uint8_t                field_0x0[0x1c];
+	GJVector<uint32_t> Items;
+};
+
+// BW1W120 00d4e350
+static GJVector<ExplodeObjectList> UnusedObjectLists;
+
+// A growing list like GJVector, with an allocator that keeps a flag.
+struct ExplodeObjectUnusedList
+{
+	ExplodeObjectUnused* Data;
+	long                 Capacity;
+	long                 Size;
+	long                 GrowthIncrement;
+	uint32_t             field_0x10;
+	bool                 Flag;
+
+	ExplodeObjectUnusedList() : Data(NULL), Capacity(0), Size(0), GrowthIncrement(10), Flag(false) {}
+	~ExplodeObjectUnusedList()
+	{
+		ExplodeObjectUnused* end = Data + Size;
+		delete[] (char*)Data;
+	}
+};
+
+// BW1W120 00d4e338
+static ExplodeObjectUnusedList UnusedObjects;
 
 // BW1W120 00d4e320
 static GJVector<ExplodeObjectInf> Explosions;
+
+// BW1W120 00d4e308
+static GJVector<ExplodeObjectInf2> SecondaryExplosions;
 
 static void AddExplodeObject(LH3DObject* object, const LHMatrix& matrix, const LHPoint& centre, float force,
                              float unused, bool use_second_rule)
