@@ -14,7 +14,7 @@ public:
 	static bool ClimateActive;
 
 	// BW1W120 00770e80 BW1M119 015aa3f0
-	virtual ~GWeather();
+	virtual ~GWeather() {}
 
 	// BW1W120 00770e50 BW1M119 inlined
 	GWeather() {}

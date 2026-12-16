@@ -129,8 +129,6 @@ GBaseInfo* GWeatherInfo::GetBaseInfo(uint32_t& info_count)
 
 GWeatherInfo::~GWeatherInfo() {}
 
-GWeather::~GWeather() {}
-
 LH3DStorm* CreateScriptStorm(const LHPoint& pos, float inner_radius, float outer_radius, float time,
                              const GWeatherInfo* info)
 {
