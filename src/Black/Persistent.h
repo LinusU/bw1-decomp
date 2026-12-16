@@ -2,7 +2,11 @@
 #define BW1_DECOMP_PERSISTENT_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#if defined(BW1_NATIVE)
+#include <string> /* For std::string */
+#else
 #include <xstring>
+#endif
 
 #include <re_common.h> /* For bool32_t */
 
