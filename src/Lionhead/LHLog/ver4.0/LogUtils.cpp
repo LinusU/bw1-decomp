@@ -42,13 +42,28 @@ LH_REG_KEY_TYPE LHRegistryGetCurrentKey()
 
 LH_RETURN RegistryRetrieveULong(char* key, char* value, unsigned long* out)
 {
+#if defined(BW1_NATIVE)
+	/* REG_DWORD is 32 bits, but unsigned long is 64 bits natively. */
+	uint32_t dword = 0;
+	unsigned long size = sizeof(dword);
+	LH_RETURN result = RegistryRetrieveVal(key, value, (uint8_t*)&dword, &size, REG_DWORD);
+	if (result == LH_OK)
+		*out = dword;
+	return result;
+#else
 	unsigned long size = sizeof(unsigned long);
 	return RegistryRetrieveVal(key, value, (uint8_t*)out, &size, REG_DWORD);
+#endif
 }
 
 LH_RETURN RegistrySetULong(char* key, char* value, unsigned long data)
 {
+#if defined(BW1_NATIVE)
+	uint32_t dword = (uint32_t)data;
+	return RegistrySetVal(key, value, (uint8_t*)&dword, sizeof(dword), REG_DWORD);
+#else
 	return RegistrySetVal(key, value, (uint8_t*)&data, sizeof(data), REG_DWORD);
+#endif
 }
 
 LH_RETURN RegistryRetrieveINT64(char* key, char* value, __int64* out)
