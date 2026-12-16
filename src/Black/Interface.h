@@ -128,8 +128,8 @@ public:
 	LHFastPointer<CHand>    hand; /* 0x3a0 */
 	InterfaceHandState      HandState;
 	GInterfaceCollide       interface_collide; /* 0x3b0 */
-	uint32_t                field_0x3e0;
-	uint32_t                field_0x3e4;
+	float                   HoverTime; /* How long the same object has been under the cursor */
+	Object*                 HoverObject;
 	GInterfaceCollide       Collide;        /* 0x3e8 */
 	LHCoord                 ScreenCursorXY; /* 0x418 */
 	LHCoord                 ScreenCursorChangeXY;
