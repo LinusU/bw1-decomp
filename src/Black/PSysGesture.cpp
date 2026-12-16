@@ -18,10 +18,12 @@
 #include "PSysGlobal.h"
 #include "SpriteBank.h"
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
 
 LHRegionF UR_GesturingRecognised::TransformedRegion;
 
-#define ANIMATED_GESTURE_PATH_FORMAT    ".\\data\\symbols\\PathSymbol%d.cam"
+#define ANIMATED_GESTURE_PATH_PREFIX    ".\\data\\symbols\\PathSymbol"
+#define ANIMATED_GESTURE_PATH_SUFFIX    "%d.cam"
 #define ANIMATED_GESTURE_FALLBACK_TYPE  GESTURE_TYPE_CIRCLE
 #define ANIMATED_GESTURE_PATH_CENTRE    100.0f
 #define ANIMATED_GESTURE_PATH_SCALE     0.005f
@@ -733,7 +735,8 @@ void AnimatedGesture::LoadFromFile(GESTURE_TYPE type)
 	uint32_t length = 0;
 	for (;;)
 	{
-		_snprintf(path, sizeof(path), ANIMATED_GESTURE_PATH_FORMAT, (int)type);
+		strcpy(path, ANIMATED_GESTURE_PATH_PREFIX);
+		strcat(path, LHSPrintf(ANIMATED_GESTURE_PATH_SUFFIX, (int)type));
 		LHFileLength(path, &length);
 		if (length != 0)
 		{
