@@ -485,6 +485,94 @@ bool32_t GInterface::InterfaceActionSetBubbleGrip()
 	return true;
 }
 
+// BW1W120 005d1330 BW1M119 01369420
+bool32_t GInterface::InterfaceActionApply()
+{
+	if (status->ObjectHeldInHand())
+	{
+		return InterfaceActionApplyObjectInHand();
+	}
+	Object* object;
+	if (flags.SelectLock && Collide.GetBubble() == NULL)
+	{
+		goto find_object;
+	}
+	if (Collide.GetBubble() != NULL)
+	{
+		return InterfaceActionSetBubbleGrip();
+	}
+	if (Collide.LeashHit)
+	{
+		return InterfaceActionStartLeashInteract();
+	}
+	object = Collide.GetObjectA();
+	if (object == NULL)
+	{
+		object = InterfaceActionCheckPosForApplyObject(Collide.GetPos());
+		if (object == NULL)
+		{
+			goto find_object;
+		}
+	}
+	if (object->ValidForLockedSelectProcess(status) != 1 || object->IsCannotBePickedUp() ||
+	    (object->Flags & GAME_THING_WITH_POS_FLAG_INTERACTING))
+	{
+		goto not_locked_select;
+	}
+	if (ActionState != 0 || !object->InterfaceMustBeInInfluenceForInteraction())
+	{
+		if (!object->IsCreature() || object->GetPlayer() == GetPlayer())
+		{
+			return InterfaceActionStartLockedSelect(object);
+		}
+		if (object->GetPlayer() != NULL && object->GetPlayer()->IsAllied(GetPlayer()))
+		{
+			return InterfaceActionStartLockedSelect(object);
+		}
+	}
+	if (object->IsCreature())
+	{
+		if (object->GetPlayer() == GetPlayer())
+		{
+			return InterfaceActionStartLockedSelect(object);
+		}
+		if (object->GetPlayer() != NULL && object->GetPlayer()->IsAllied(GetPlayer()))
+		{
+			return InterfaceActionStartLockedSelect(object);
+		}
+	}
+not_locked_select:
+	if (object == NULL)
+	{
+	find_object:
+		object = Collide.GetObjectA();
+		if (object == NULL)
+		{
+			object = InterfaceActionCheckPosForApplyObject(Collide.GetPos());
+		}
+	}
+	if (!status->IsSpaceInHands())
+	{
+		return true;
+	}
+	if (flags.RSystemInProgress)
+	{
+		if (object == NULL || !object->IsScriptHighlight())
+		{
+			return true;
+		}
+	}
+	if (object != NULL)
+	{
+		if ((object->ValidForPlaceInHand(status) == 1 && !object->IsCannotBePickedUp()) ||
+		    object->InterfaceValidToTap(status) || (status->LeashStatus->Activated && status->LeashStatus->ObjectAttachedTo == NULL))
+		{
+			return InterfaceActionWaitHandPluck(object);
+		}
+	}
+	return InterfaceActionApplyMapPos(Collide.GetPos());
+}
+
 // BW1W120 005d1120 BW1M119 01031930
 void GInterface::InterfaceActionProcess()
 {
