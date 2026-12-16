@@ -182,6 +182,18 @@ public:
 	                            float x_angle, float y_angle, float z_angle, float scale);
 };
 
+class GBaseOnly;
+
+// The original's list of bases has no constructor or destructor to run: it starts zeroed.
+template <> struct LHListHead<GBaseOnly>
+{
+	GBaseOnly* head;
+	uint32_t   count;
+
+	GBaseOnly* Get() { return head; }
+	void       Set(GBaseOnly* element) { head = element; }
+};
+
 class GBaseOnly : public Object
 {
 public:
