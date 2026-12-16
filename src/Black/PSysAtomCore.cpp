@@ -29,6 +29,11 @@ char* AtomCore::GetDebugText()
 	return PSYS_DEBUG_TEXT;
 }
 
+uint32_t AtomCollection::GetSaveType()
+{
+	return GAME_THING_TYPE_ATOM_COLLECTION;
+}
+
 char* AtomCollection::GetDebugText()
 {
 	return PSYS_DEBUG_TEXT;
