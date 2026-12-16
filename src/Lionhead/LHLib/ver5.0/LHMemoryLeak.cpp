@@ -30,7 +30,7 @@ public:
 };
 
 // BW1W120 00e8c5e8
-extern LHDebugStack gDebugStack;
+LHDebugStack gDebugStack;
 // BW1W120 00e905e8
 extern int gDebugStackDepth;
 
