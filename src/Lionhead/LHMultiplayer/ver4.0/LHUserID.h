@@ -28,8 +28,14 @@ struct LH_MULTIPLAYER_API LH_USER_ID
 		uint32_t id;
 		struct
 		{
+#if defined(BW1_NATIVE)
+			// The user id is four bytes in packets, so its fields may not widen to a native long.
+			uint32_t Number : 29;
+			uint32_t Category : 3;
+#else
 			unsigned long Number : 29;
 			unsigned long Category : 3;
+#endif
 		};
 	};
 
