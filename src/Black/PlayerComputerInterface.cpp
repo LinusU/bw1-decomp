@@ -1,3 +1,5 @@
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "PlayerComputer.h"
 #include "Citadel.h"
 #include "Player.h"
@@ -5,6 +7,26 @@
 #include "WorshipSpellIcon.h"
 
 GComputerPlayerQueue::~GComputerPlayerQueue() {}
+
+// BW1W120 006644d0 BW1M119 01070f80
+void GComputerPlayerQueue::ValidateAll(GComputerPlayer& player)
+{
+	GComputerPlayerQueue* queue = player.Queue.head;
+	while (queue != NULL)
+	{
+		GComputerPlayerQueue* next = queue->next.Get();
+		bool                  invalid = false;
+		if (queue->Target != NULL && !queue->Target->IsAvailable())
+		{
+			invalid = true;
+		}
+		if ((queue->Target2 != NULL && !queue->Target2->IsAvailable()) || invalid)
+		{
+			queue->Destroy(player);
+		}
+		queue = next;
+	}
+}
 
 // BW1W120 00664a50 BW1M119 014c7170
 float GComputerPlayer::GetSpellAvailableTimeDesireAndIcon(MAGIC_TYPE type, WorshipSpellIcon** icon)
