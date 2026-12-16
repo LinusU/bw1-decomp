@@ -4039,7 +4039,7 @@ public:
 		// BW1W120 00693a40 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 00693a00 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 	};
 
