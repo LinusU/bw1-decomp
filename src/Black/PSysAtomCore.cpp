@@ -6,7 +6,18 @@
 #include "PSysManager.h"
 #include "PSysRenderParticle.h"
 #include "PSysSound.h"
+#include "Alignment.h"
+#include "Audio.h"
+#include "Camera.h"
+#include "Game.h"
+#include "Global.h"
+#include "Player.h"
+#include "SoundMap.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
+
+// windows.h, pulled in by the game headers above, renames AtomCollection::AddAtom.
+#undef AddAtom
 
 uint32_t AtomCore::GetSaveType()
 {
@@ -22,6 +33,9 @@ char* AtomCollection::GetDebugText()
 {
 	return PSYS_DEBUG_TEXT;
 }
+
+// Speed of sound in metres per second.
+const float SOUND_SPEED_OF_SOUND = 347.0f;
 
 #define PSYS_ALPHA_OPAQUE         0xff
 #define PSYS_ALPHA_SCALE_DIVISOR  255
@@ -480,6 +494,75 @@ bool AtomCore::HasActiveSoundOfAction(long action)
 		}
 	}
 	return false;
+}
+
+// BW1W120 006745d0 BW1M119 0109f6c0
+void AtomCore::StartSound(const PSysSoundAction& action)
+{
+	if (action.Action == PSYS_SOUND_ACTION_NONE)
+	{
+		return;
+	}
+	PSysSoundAction request = action;
+	LHPoint         pos;
+	CalculateGlobalPos(&pos);
+	if (action.Flag5)
+	{
+		pos.y = LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z));
+	}
+	if (action.UseSurface)
+	{
+		request.field_0x4 = GSoundMap::GetSurfaceType(MapCoords(pos));
+	}
+	GPlayer* player = Collection->Manager->GetPlayer();
+	if (player != NULL)
+	{
+		switch (GAlignment::GetDiscreteAlignmentValue(player->GetAlignmentValue()))
+		{
+		case ALIGNMENT_DEVILISH:
+		case ALIGNMENT_EVIL:
+			request.field_0xc = 1;
+			break;
+		case ALIGNMENT_BAD:
+		case ALIGNMENT_NEUTRAL:
+		case ALIGNMENT_NICE:
+			request.field_0xc = 2;
+			break;
+		case ALIGNMENT_GOOD:
+		case ALIGNMENT_ANGELIC:
+			request.field_0xc = 3;
+			break;
+		}
+	}
+	PSysSound* sound = NEW(522) PSysSound(this, request);
+	if (sound == NULL)
+	{
+		return;
+	}
+	Sounds.InsertIntoList(sound);
+	if (!DrawPosState)
+	{
+		LastDrawPosInfo.Transform._41 = pos.x;
+		LastDrawPosInfo.Transform._42 = pos.y;
+		LastDrawPosInfo.Transform._43 = pos.z;
+	}
+	float distance = GGame::g_game->GetCamera()->GetDistance(pos);
+	if (!request.Flag1)
+	{
+		long key[SOUND_KEY_LENGTH];
+		key[0] = request.Level;
+		key[1] = request.field_0xc;
+		key[2] = 1;
+		key[3] = request.field_0x4;
+		key[4] = request.Action;
+		GGlobal::Global.audio->SamplePlayAnimEffect(sound, distance, key, 0,
+		                                            GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_SPELL), 1, 0.0f,
+		                                            0.0f);
+	}
+	else
+	{
+		sound->SoundDelay = distance / SOUND_SPEED_OF_SOUND;
+	}
 }
 
 // BW1W120 006747e0 BW1M119 013eb080
