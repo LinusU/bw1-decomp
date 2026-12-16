@@ -22,6 +22,9 @@
 #include <Black/WorldRoomCamera.h>
 
 #define CHALLENGE_ROOM_HI_RES_PICTURE_FORMAT      "screenshots_hires_%i_map_0.raw"
+#define CHALLENGE_ROOM_LO_RES_PICTURE_FORMAT      "screenshots_lores_%i_map_0.raw"
+#define CHALLENGE_ROOM_HI_RES_FILE_COUNT          11
+#define CHALLENGE_ROOM_LO_RES_FILE_COUNT          3
 #define CHALLENGE_ROOM_PICTURE_COMPLETE_SUCCESS   1.0f
 #define CHALLENGE_ROOM_PICTURE_CAMERA_ROLL        25.0f
 #define CHALLENGE_ROOM_SCROLL_CAMERA_PITCH        (-30.0f)
@@ -114,6 +117,39 @@ bool32_t ChallengeRoom::CreateChallengeFiles(char* path)
 		GGame::g_game->path_creator.CheckAndRecreateSaveGamePaths();
 	}
 	return true;
+}
+
+// BW1W120 00784a30 BW1M119 011b4e70
+bool32_t ChallengeRoom::CopyChallengeFiles(char* from, char* to)
+{
+	bool32_t success = true;
+	for (unsigned long i = 0; i < CHALLENGE_ROOM_HI_RES_FILE_COUNT; i++)
+	{
+		char fileName[0x48];
+		char source[MAX_PATH];
+		char destination[MAX_PATH];
+		sprintf(fileName, CHALLENGE_ROOM_HI_RES_PICTURE_FORMAT, i);
+		sprintf(source, "%s\\%s", from, fileName);
+		sprintf(destination, "%s\\%s", to, fileName);
+		if (!CopyFileA(source, destination, FALSE))
+		{
+			success = false;
+		}
+	}
+	for (unsigned long j = 0; j < CHALLENGE_ROOM_LO_RES_FILE_COUNT; j++)
+	{
+		char fileName[0x48];
+		char source[MAX_PATH];
+		char destination[MAX_PATH];
+		sprintf(fileName, CHALLENGE_ROOM_LO_RES_PICTURE_FORMAT, j);
+		sprintf(source, "%s\\%s", from, fileName);
+		sprintf(destination, "%s\\%s", to, fileName);
+		if (!CopyFileA(source, destination, FALSE))
+		{
+			success = false;
+		}
+	}
+	return success;
 }
 
 // BW1W120 00784c70 BW1M119 011b4a70
