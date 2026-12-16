@@ -1,3 +1,5 @@
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "MagicResourceInfo.h"
 #include "Object.h"
 #include "SpellResource.h"
