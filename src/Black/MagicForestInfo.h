@@ -17,7 +17,11 @@ struct MapCoords;
 class GMagicForestInfo : public GMagicInfo
 {
 public:
-	long     MaxTrees;
+#if defined(BW1_NATIVE)
+	int32_t MaxTrees;
+#else
+	long MaxTrees;
+#endif
 	uint32_t field_0x5c;
 	float    GrowSpeed;
 	float    DecaySpeed;
