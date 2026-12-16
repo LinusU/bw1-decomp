@@ -373,7 +373,12 @@ void FragMesh::SplitUnconnectedGroups(bool split, Object* object, LHPoint& pos)
 					mesh->Primitives = NEW(273) FragPrimitive* [1];
 					mesh->Primitives[0] = piece;
 					LHPoint centre(0.0f, 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+					int t;
+					for (t = 0; t < piece->NumTriangles; t++)
+#else
 					for (int t = 0; t < piece->NumTriangles; t++)
+#endif
 					{
 						for (int v = 0; v < FRAG_TRIANGLE_VERTICES; v++)
 						{
@@ -470,7 +475,12 @@ int FragPrimitive::Impact(LHPoint* pos, LHPoint* velocity, float radius, FragPri
 		}
 		mesh->KeepSnowLevel = true;
 		LHPoint centre(0.0f, 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+		int t;
+		for (t = 0; t < piece->NumTriangles; t++)
+#else
 		for (int t = 0; t < piece->NumTriangles; t++)
+#endif
 		{
 			for (int v = 0; v < FRAG_TRIANGLE_VERTICES; v++)
 			{
