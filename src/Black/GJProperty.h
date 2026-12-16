@@ -776,6 +776,10 @@ public:
 template <class T> class type_map
 {
 public:
+#if defined(BW1_NATIVE)
+	// clang's -fms-extensions declares an incomplete global type_info, while typeid yields std::type_info.
+	typedef std::type_info type_info;
+#endif
 	class compare
 	{
 	public:

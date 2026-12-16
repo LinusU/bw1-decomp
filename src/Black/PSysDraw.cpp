@@ -694,7 +694,11 @@ void Chain::Draw()
 				normal *= InverseSquareRoot(normal * normal);
 			}
 		}
+#if defined(BW1_NATIVE)
+		for (long segment = 0; segment < Joints.GetSize() - 1; segment++)
+#else
 		for (segment = 0; segment < Joints.GetSize() - 1; segment++)
+#endif
 		{
 			for (long side = 0; side < 2; side++)
 			{

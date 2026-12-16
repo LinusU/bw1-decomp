@@ -417,7 +417,7 @@ void HelpDudeControl::DoDrawTrail()
 	static LH3DMaterial* s_TrailMaterial = NULL;
 	if (s_TrailMaterial == NULL)
 	{
-		s_TrailTexture = LH3DTexture::Create("data\\textures\\rainbow.raw",
+		s_TrailTexture = LH3DTexture::Create((char*)"data\\textures\\rainbow.raw",
 		                                     LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 		s_TrailMaterial =
 			LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_TEXTURED_CHROMA_ALPHA, s_TrailTexture);

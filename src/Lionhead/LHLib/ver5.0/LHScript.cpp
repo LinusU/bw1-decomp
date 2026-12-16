@@ -26,7 +26,7 @@
 static char LastLineParsed[512] = "no line parsed yet";
 
 // BW1W120 00c343c0 BW1M119 011dbaa4 (LHCombined Release)
-LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
+template<> LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
 	{"OPEN_SCREEN", "NNNN    "},
 	{"BUILD_ALL_MNT_TEXTURE", "N       "},
 	{"D3D_SETUP", "N       "},
@@ -61,7 +61,7 @@ LHScriptCommandX<char> LHScriptX<char>::Commands[] = {
 };
 
 // BW1W120 00c345b0 BW1M119 011dbc94 (LHCombined Release)
-LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
+template<> LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
 	{L"OPEN_SCREEN", "NNNN    "},
 	{L"BUILD_ALL_MNT_TEXTURE", "N       "},
 	{L"D3D_SETUP", "N       "},
@@ -96,21 +96,21 @@ LHScriptCommandX<wchar_t> LHScriptX<wchar_t>::Commands[] = {
 };
 
 // BW1W120 00c347a0 BW1M119 011dbe84 (LHCombined Release)
-char* LHScriptX<char>::Conditions[] = {"MAX_DEPTH", "LH_OK", "LH_FAIL", "LH_ERROR", "LH_NO_MEMORY", NULL};
+template<> char* LHScriptX<char>::Conditions[] = {"MAX_DEPTH", "LH_OK", "LH_FAIL", "LH_ERROR", "LH_NO_MEMORY", NULL};
 
 // BW1W120 00c347b8 BW1M119 011dbe9c (LHCombined Release)
-wchar_t* LHScriptX<wchar_t>::Conditions[] = {L"MAX_DEPTH", L"LH_OK", L"LH_FAIL", L"LH_ERROR", L"LH_NO_MEMORY", NULL};
+template<> wchar_t* LHScriptX<wchar_t>::Conditions[] = {L"MAX_DEPTH", L"LH_OK", L"LH_FAIL", L"LH_ERROR", L"LH_NO_MEMORY", NULL};
 
 // BW1W120 00c347d0 BW1M119 011dbeb4 (LHCombined Release)
-char* LHScriptX<char>::NamesToCondition[] = {"=", "==", "<>", "!=", "<", ">", "<=", ">=", NULL};
+template<> char* LHScriptX<char>::NamesToCondition[] = {"=", "==", "<>", "!=", "<", ">", "<=", ">=", NULL};
 
 // BW1W120 00c347f4 BW1M119 011dbed8 (LHCombined Release)
-wchar_t* LHScriptX<wchar_t>::NamesToCondition[] = {L"=", L"==", L"<>", L"!=", L"<", L">", L"<=", L">=", NULL};
+template<> wchar_t* LHScriptX<wchar_t>::NamesToCondition[] = {L"=", L"==", L"<>", L"!=", L"<", L">", L"<=", L">=", NULL};
 
 // BW1W120 00fadce0
-LHScriptPramX<wchar_t> LHScriptX<wchar_t>::Pram;
+template<> LHScriptPramX<wchar_t> LHScriptX<wchar_t>::Pram;
 // BW1W120 00fb9d40
-LHScriptPramX<char> LHScriptX<char>::Pram;
+template<> LHScriptPramX<char> LHScriptX<char>::Pram;
 
 // BW1W120 007e7380 BW1M119 011531f0 (LHCombined Release)
 template <class T> LH_RETURN LHScriptX<T>::Load(char* file_name, long* param_2)
@@ -368,7 +368,7 @@ template <class T> T* LHScriptCommandX<T>::GetCommandAsText(T* text)
 }
 
 // BW1W120 007e9ad0 BW1M119 011c98f8 (LHCombined Release)
-void LHScriptX<char>::PostFileOpenStuff(LHOSFile& file) {}
+template<> void LHScriptX<char>::PostFileOpenStuff(LHOSFile& file) {}
 
 // BW1W120 007e8170 BW1M119 01154080 (LHCombined Release)
 template <class T> LH_RETURN LHScriptX<T>::LoadFile(char* file_name, long* param_2)
