@@ -1390,10 +1390,14 @@ void LHRegion::GetRect(tagRECT* out) const
 
 void LHClearFPUExceptions(unsigned int mask)
 {
+#if defined(BW1_NATIVE)
+	// The x87 exception mask does not exist natively; floating point exceptions never trap.
+#else
 	LHResetFPU();
 	if (mask == 0)
 		mask = FPU_DEFAULT_EXCEPTION_MASK;
 	_controlfp(_controlfp(0, 0) & ~mask, _MCW_EM);
+#endif
 }
 
 void LHResetFPU()
@@ -1417,10 +1421,14 @@ void LHResetFPU()
 
 void LHSetFPUExceptions(unsigned int mask)
 {
+#if defined(BW1_NATIVE)
+	// The x87 exception mask does not exist natively; floating point exceptions never trap.
+#else
 	LHResetFPU();
 	if (mask == 0)
 		mask = FPU_DEFAULT_EXCEPTION_MASK;
 	_controlfp(_controlfp(0, 0) | mask, _MCW_EM);
+#endif
 }
 
 extern "C" int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show)
