@@ -959,7 +959,11 @@ char* CameraHelp::GetInputNames(unsigned long input_mask)
 	return names;
 }
 
+#if defined(BW1_NATIVE)
+void CameraHelp::CameraHelpCallback(CameraHelpReason reason, const LHPoint& point, unsigned long input_mask)
+#else
 void CameraHelp::CameraHelpCallback(CameraHelpReason reason, LHPoint& point, unsigned long input_mask)
+#endif
 {
 	int                      index = reason & CAMERA_HELP_REASON_INDEX_MASK;
 	CAMERA_HELP_REASON_GROUP group = static_cast<CAMERA_HELP_REASON_GROUP>(reason & CAMERA_HELP_REASON_GROUP_MASK);
@@ -1165,13 +1169,27 @@ void __stdcall camera_editor_callback(unsigned long message, unsigned long wpara
 			{
 				GGame::g_game->GetCamera()->CameraOriginZoomer.SetPosition(cameraPos);
 				if (mode)
+#if defined(BW1_NATIVE)
+					{
+						LHPoint heading = camera->CameraHeadingZoomer.GetDestination();
+						mode->FlyToPosFoc(cameraPos, heading, CAMERA_EDITOR_FLY_TIME);
+					}
+#else
 					mode->FlyToPosFoc(cameraPos, camera->CameraHeadingZoomer.GetDestination(), CAMERA_EDITOR_FLY_TIME);
+#endif
 			}
 			if (action == CAMERA_EDITOR_ACTION_MOVE_TARGET)
 			{
 				GGame::g_game->GetCamera()->CameraHeadingZoomer.SetPosition(targetPos);
 				if (mode)
+#if defined(BW1_NATIVE)
+					{
+						LHPoint origin = camera->CameraOriginZoomer.GetDestination();
+						mode->FlyToPosFoc(origin, targetPos, CAMERA_EDITOR_FLY_TIME);
+					}
+#else
 					mode->FlyToPosFoc(camera->CameraOriginZoomer.GetDestination(), targetPos, CAMERA_EDITOR_FLY_TIME);
+#endif
 			}
 			if (action == CAMERA_EDITOR_ACTION_SET_FOV)
 			{

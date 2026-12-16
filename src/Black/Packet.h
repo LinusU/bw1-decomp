@@ -203,6 +203,11 @@ struct CreatureBruisePacketData
 class GPacket
 {
 public:
+#if defined(BW1_NATIVE)
+	// The anonymous unions below hold members with non-trivial constructors, which clang treats as
+	// deleting the implicit default constructor. MSVC 6 never constructed the union members.
+	GPacket() {}
+#endif
 	// TODO: The original physics alternative is anonymous (Mac @class$5822).
 	struct PhysicsData
 	{
