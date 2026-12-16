@@ -5,6 +5,7 @@
 
 #include "ColourConstants.h" /* For White */
 #include "FieldTypeInfo.h"
+#include "MapCoordsMeters.h" /* For MapCoords::MetersX */
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
 #include <Black/Interface.h>
 #include <Black/TribeInfo.h>
