@@ -19,7 +19,11 @@ struct FootPrintBase
 	int       Height;
 	int       field_0x8;
 	uint16_t* Pixels;
+#if defined(BW1_NATIVE)
+	void*     field_0x10; /* The Previous of LH3DMeshFootprint, which this struct overlays */
+#else
 	int       field_0x10;
+#endif
 	int       NumTriangles;
 
 	// BW1W120 00e9fe4c BW1M119 01212a3c (LHCombined Release)
