@@ -21,14 +21,21 @@ char LH_SQLBWGAMEDATABASE_URL_USED[LH_DATABASE_URL_LENGTH] = "";
 // BW1W120 10061368 BW1M119 011d1ff0 (LHCombined Release)
 unsigned short LH_SQLBWGAMEDATABASE_PORT_USED = LH_HTTP_DEFAULT_PORT;
 
+#if defined(BW1_NATIVE)
+// The TEA cipher works on 32-bit words; unsigned long is 64-bit natively.
+typedef uint32_t crypt_word;
+#else
+typedef unsigned long crypt_word;
+#endif
+
 // BW1W120 1006136c BW1M119 011d1ff4 (LHCombined Release)
-unsigned long ctempone[4] = {0xaffa, 0x81c4, 0x310f, 0xa022};
+crypt_word ctempone[4] = {0xaffa, 0x81c4, 0x310f, 0xa022};
 // BW1W120 1006137c BW1M119 011d2004 (LHCombined Release)
-unsigned long cryptkey[4] = {0x429c, 0x1d83, 0x7bca, 0x5d10};
+crypt_word cryptkey[4] = {0x429c, 0x1d83, 0x7bca, 0x5d10};
 // BW1W120 1006138c BW1M119 011d2014 (LHCombined Release)
-unsigned long ctemptwo[4] = {0xf81b, 0x1a04, 0x2e44, 0x4c4c};
+crypt_word ctemptwo[4] = {0xf81b, 0x1a04, 0x2e44, 0x4c4c};
 // BW1W120 1006139c BW1M119 011d2024 (LHCombined Release)
-unsigned long cryptuse[4] = {0xaa9c, 0xccc3, 0xffcf, 0xbbbb};
+crypt_word cryptuse[4] = {0xaa9c, 0xccc3, 0xffcf, 0xbbbb};
 
 // BW1W120 10007230 BW1M119 inlined
 void ResetCryptKey();
@@ -46,17 +53,17 @@ void ResetCryptKey()
 	memcpy(cryptuse, cryptkey, sizeof(cryptuse));
 }
 
-void encipher(unsigned long* v, unsigned long* w, const unsigned long* k)
+void encipher(crypt_word* v, crypt_word* w, const crypt_word* k)
 {
-	unsigned long y = v[0];
-	unsigned long z = v[1];
-	unsigned long sum = 0;
-	unsigned long delta = 0x9e3779b9;
-	unsigned long a = k[0];
-	unsigned long b = k[1];
-	unsigned long c = k[2];
-	unsigned long d = k[3];
-	unsigned long n = 32;
+	crypt_word y = v[0];
+	crypt_word z = v[1];
+	crypt_word sum = 0;
+	crypt_word delta = 0x9e3779b9;
+	crypt_word a = k[0];
+	crypt_word b = k[1];
+	crypt_word c = k[2];
+	crypt_word d = k[3];
+	crypt_word n = 32;
 
 	while (n-- > 0)
 	{
@@ -69,17 +76,17 @@ void encipher(unsigned long* v, unsigned long* w, const unsigned long* k)
 	w[1] = z;
 }
 
-void decipher(unsigned long* v, unsigned long* w, const unsigned long* k)
+void decipher(crypt_word* v, crypt_word* w, const crypt_word* k)
 {
-	unsigned long y = v[0];
-	unsigned long z = v[1];
-	unsigned long sum = 0xc6ef3720;
-	unsigned long delta = 0x9e3779b9;
-	unsigned long a = k[0];
-	unsigned long b = k[1];
-	unsigned long c = k[2];
-	unsigned long d = k[3];
-	unsigned long n = 32;
+	crypt_word y = v[0];
+	crypt_word z = v[1];
+	crypt_word sum = 0xc6ef3720;
+	crypt_word delta = 0x9e3779b9;
+	crypt_word a = k[0];
+	crypt_word b = k[1];
+	crypt_word c = k[2];
+	crypt_word d = k[3];
+	crypt_word n = 32;
 
 	while (n-- > 0)
 	{
@@ -100,11 +107,11 @@ int MyCrypt(char* source, char* destination, int length, char decrypt)
 	{
 		if (!decrypt)
 		{
-			encipher((unsigned long*)source, (unsigned long*)destination, cryptuse);
+			encipher((crypt_word*)source, (crypt_word*)destination, cryptuse);
 		}
 		else
 		{
-			decipher((unsigned long*)source, (unsigned long*)destination, cryptuse);
+			decipher((crypt_word*)source, (crypt_word*)destination, cryptuse);
 		}
 		length -= LH_DATABASE_CRYPT_BLOCK_SIZE;
 		source += LH_DATABASE_CRYPT_BLOCK_SIZE;
@@ -117,15 +124,15 @@ int MyCrypt(char* source, char* destination, int length, char decrypt)
 
 	if (length > 0)
 	{
-		unsigned long block[2] = {0, 0};
+		crypt_word block[2] = {0, 0};
 		memcpy(block, source, length);
 		if (!decrypt)
 		{
-			encipher(block, (unsigned long*)destination, cryptuse);
+			encipher(block, (crypt_word*)destination, cryptuse);
 		}
 		else
 		{
-			decipher(block, (unsigned long*)destination, cryptuse);
+			decipher(block, (crypt_word*)destination, cryptuse);
 		}
 		destination += LH_DATABASE_CRYPT_BLOCK_SIZE;
 	}
