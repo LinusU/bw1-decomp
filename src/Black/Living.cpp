@@ -48,6 +48,27 @@
 const uint32_t NumTurnsToDieOver = 600;
 const int16_t  NumTurnsDowned = 300;
 
+// A table of names the original builds from two string tables; the source does not build them yet.
+struct NamedEntry
+{
+	int32_t id;
+	char    name[200];
+	uint8_t flag;
+	int32_t value;
+
+	NamedEntry()
+	{
+		id = -1;
+		name[0] = '\0';
+	}
+	~NamedEntry() {}
+};
+
+// BW1W120 00d23150
+static NamedEntry LargeNameTable[255];
+// BW1W120 00d20568
+static NamedEntry SmallNameTable[53];
+
 uint32_t LivingAction::StateDebugCount;
 uint32_t LivingAction::StateCheckSum;
 uint32_t LivingAction::PosCheckSum;
