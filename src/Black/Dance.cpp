@@ -1,6 +1,7 @@
 #include "GameTimeConstants.h"
 #include "Dance.h"
 #include "DanceGroup.h"
+#include "DanceShape.h" /* For DanceShapePoints */
 
 #include "ColourConstants.h"    /* For White */
 #include "LandscapeConstants.h" /* For LandscapeExtent */
@@ -36,6 +37,9 @@ int DanceGroup::NextUntitledNumber = 1;
 const float DanceTownMaxDistance = FLT_MAX;
 const float MinDanceSpeed = 0.0f;
 const float MaxDanceSpeed = 4.0f;
+
+// BW1W120 00cadb70
+JustXZ DanceShapePoints[DANCE_SHAPE_LAST][DANCE_SHAPE_NUM_POINTS];
 
 GDanceInfo GDanceInfo::Infos[DANCE_INFO_LAST];
 
