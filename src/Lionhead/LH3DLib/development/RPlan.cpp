@@ -5,8 +5,8 @@
 #include <Lionhead/LH3DLib/development/RPAvoid.h>
 #include <Lionhead/LH3DLib/development/Route.h>
 
-int RPlan::BlockingObjectsOwnerID;
-void(__cdecl* RPlan::BlockingObjectsFunction)(int owner_id, int object_id) = NULL;
+RPHandle RPlan::BlockingObjectsOwnerID;
+void(__cdecl* RPlan::BlockingObjectsFunction)(RPHandle owner_id, RPHandle object_id) = NULL;
 
 RPlan::RPlan()
 {
