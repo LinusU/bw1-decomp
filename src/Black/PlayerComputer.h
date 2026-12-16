@@ -173,6 +173,8 @@ public:
 	bool32_t ValidateObject(bool32_t valid, char* failure_text);
 	// BW1W120 00658bc0 BW1M119 014ac450
 	float GetDesireToUseCreature();
+	// BW1W120 00665c70 BW1M119 null
+	void RemoveFinishedSpellCasts();
 	// BW1W120 00666850 BW1M119 014c7700
 	float FindSpellIconAndReturnDesireToCast(BestSpellToCastFunction best_spell, const MapCoords& pos,
 	                                         WorshipSpellIcon** icon);
