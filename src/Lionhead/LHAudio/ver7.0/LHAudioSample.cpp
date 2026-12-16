@@ -949,7 +949,7 @@ bool32_t LH_AudioSystem::LHSamplePlay(LH_SamplePlayOptions* options, LH_SampleIn
 				playParams.lEndLoop = sample->LoopEnd;
 			}
 			playParams.callback = qmixer_done_callback;
-			playParams.dwUser = (DWORD)info;
+			playParams.dwUser = (DWORD_PTR)info;
 			if (QSWaveMixPlayEx(QMixer, info->Channel, QMIX_CLEARQUEUE | QMIX_IMMEDIATE | QMIX_PLAY_NOTIFYSTOP,
 			                    info->Wave, tsample_opts.LoopCount, &playParams))
 			{
