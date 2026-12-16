@@ -1715,12 +1715,13 @@ Black/IpSpecialDialog.cpp:
 	.rdata$r    start:0x009B1788 end:0x009B17D4
 	.CRT$XCU    start:0x009C6D20 end:0x009C6D2C align:4
 	.data       start:0x00BF2AB0 end:0x00BF2AD4
-	.bss        start:0x00D18880 end:0x00D199F8
+	.bss        start:0x00D18880 end:0x00D189D8
 
 Black/JCGameBlock.cpp:
 	.text       start:0x005DDB20 end:0x005DDF40
 	.CRT$XCU    start:0x009C6D2C end:0x009C6D34 align:4
 	.data       start:0x00BF2AD4 end:0x00BF3248
+	.bss        start:0x00D189D8 end:0x00D199F8
 
 Black/JCMisc.cpp:
 	.text       start:0x005DDF40 end:0x005E1650
