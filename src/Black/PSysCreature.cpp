@@ -1,3 +1,7 @@
+#include "ParticleConstants.h"
+#include "GameTimeConstants.h"
+#include "ColourConstants.h"
+#include "HalfLifeConstants.h"
 #include "Creature.h"
 #include "Game.h"
 #include "PSysAtomCore.h"
