@@ -30,9 +30,9 @@ uint32_t PSysInterface::PSysCheckSum;
 // The intro movie, which the script can play as a sequence.
 #define INTRO_VIDEO_PATH "data\\intro.bik"
 
-// The intro movie fades out between these two points, given as multiples of its length.
-#define INTRO_VIDEO_FADE_START_LENGTHS 58
-#define INTRO_VIDEO_FADE_END_LENGTHS   60
+// The intro movie fades out between these two points, given in seconds.
+#define INTRO_VIDEO_FADE_START_SECONDS 58
+#define INTRO_VIDEO_FADE_END_SECONDS   60
 
 // The screen is faded back to normal at once when a sequence starts.
 #define SEQUENCE_SCREEN_FADE_TIME 0
@@ -300,8 +300,8 @@ void PSysGlobal::StartAVISequence(SCRIPT_AVI_SEQUENCE sequence)
 		if (GGame::g_game->VideoPlayer != NULL)
 		{
 			GGame::g_game->VideoFadeStartFrame =
-				GGame::g_game->VideoPlayer->TotalFrames * INTRO_VIDEO_FADE_START_LENGTHS;
-			GGame::g_game->VideoFadeEndFrame = GGame::g_game->VideoPlayer->TotalFrames * INTRO_VIDEO_FADE_END_LENGTHS;
+				GGame::g_game->VideoPlayer->FrameRate * INTRO_VIDEO_FADE_START_SECONDS;
+			GGame::g_game->VideoFadeEndFrame = GGame::g_game->VideoPlayer->FrameRate * INTRO_VIDEO_FADE_END_SECONDS;
 			GGame::g_game->field_0x250530 = 1;
 			GGame::g_game->script->SetupScreenFadeBackToNormal(SEQUENCE_SCREEN_FADE_TIME);
 		}
