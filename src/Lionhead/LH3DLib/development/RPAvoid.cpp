@@ -7,7 +7,7 @@
 #include <math.h>   /* For atan2 */
 #include <stddef.h> /* For NULL */
 
-void RPAvoid::Init(int object_id, const Point2D& centre, float radius)
+void RPAvoid::Init(RPHandle object_id, const Point2D& centre, float radius)
 {
 	ObjectId = object_id;
 	Centre = centre;

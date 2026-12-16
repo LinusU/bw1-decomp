@@ -198,7 +198,7 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 0074a180 BW1M119 01160f50
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* callback)(int, Point2D, float, int));
+	                            void(__cdecl* callback)(RPHandle, Point2D, float, int));
 	// BW1W120 0074a140 BW1M119 01160fc0
 	virtual float GetRoutePlanRadius(Creature* creature);
 	// BW1W120 0074b720 BW1M119 0115fae0
