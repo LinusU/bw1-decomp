@@ -732,7 +732,7 @@ void MPFEChannelSelector::UpdateChannel(wchar_t* name, int num_players, bool clo
 		}
 		else
 		{
-			match = wcsnicmp(name, node->GetData()->Name, 0x200) == 0;
+			match = _wcsnicmp(name, node->GetData()->Name, 0x200) == 0;
 		}
 		if (match)
 		{
@@ -855,7 +855,7 @@ void MPFEChannelSelector::RemoveChannel(unsigned long id, wchar_t* name)
 				break;
 			}
 		}
-		else if (wcsnicmp(name, node->GetData()->Name, 0x100) == 0)
+		else if (_wcsnicmp(name, node->GetData()->Name, 0x100) == 0)
 		{
 			Channels.Remove(node->GetData());
 			break;
@@ -868,7 +868,7 @@ bool MPFEChannelSelector::ChannelExists(wchar_t* name)
 {
 	for (OrderedNode<MPFEChannelDetails>* node = Channels.head; node != NULL; node = node->next)
 	{
-		if (wcsnicmp(name, node->GetData()->Name, 0x200) == 0)
+		if (_wcsnicmp(name, node->GetData()->Name, 0x200) == 0)
 		{
 			return true;
 		}
@@ -880,7 +880,7 @@ MPFEChannelDetails* MPFEChannelSelector::GetChannelDetailsForName(wchar_t* name)
 {
 	for (OrderedNode<MPFEChannelDetails>* node = Channels.head; node != NULL; node = node->next)
 	{
-		if (wcsnicmp(name, node->GetData()->Name, 0x200) == 0)
+		if (_wcsnicmp(name, node->GetData()->Name, 0x200) == 0)
 		{
 			return node->GetData();
 		}

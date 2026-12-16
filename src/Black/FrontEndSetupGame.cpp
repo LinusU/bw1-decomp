@@ -522,7 +522,7 @@ bool SetupOnlineLandscapes::LoadThumbnail(char* path, SetupBox* box, char16_t* m
 	{
 		return false;
 	}
-	int length = filelength(fileno(file));
+	int length = _filelength(fileno(file));
 	fread(header, 1, sizeof(ServerMapFileHeader) - 1, file);
 	if (strcmp(header, ServerMapFileHeader) != 0)
 	{

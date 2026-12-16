@@ -187,7 +187,7 @@ char* MPFEStartGameData::EncodeDataCreatureFile(char* path, char* tyke_path, cha
 	FILE*         file = fopen(path, "rb");
 	if (file != NULL)
 	{
-		creature_size = filelength(fileno(file));
+		creature_size = _filelength(_fileno(file));
 		creature = new char[creature_size];
 		fread(creature, creature_size, 1, file);
 		fclose(file);
@@ -249,7 +249,7 @@ char* MPFEStartGameData::EncodeDataCreatureFile(char* path, char* user_data, uns
 	FILE*         file = fopen(path, "rb");
 	if (file != NULL)
 	{
-		creature_size = filelength(fileno(file));
+		creature_size = _filelength(_fileno(file));
 		creature = new char[creature_size];
 		fread(creature, creature_size, 1, file);
 		fclose(file);
