@@ -1294,7 +1294,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/MagicCreatureSpellInfo.cpp"),
             GameCodeObject(Equivalent, "Black/MagicFood.cpp"),
             GameCodeObject(Equivalent, "Black/MagicFoodInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/MagicForestInfo.cpp"),
+            GameCodeObject(Equivalent, "Black/MagicForestInfo.cpp"),
             GameCodeObject(Equivalent, "Black/MagicHand.cpp"),
             GameCodeObject(Equivalent, "Black/MagicInfo.cpp"),
             GameCodeObject(Equivalent, "Black/MagicLivingInfo.cpp"),
