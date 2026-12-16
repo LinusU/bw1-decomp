@@ -162,7 +162,7 @@ bool32_t PathCreator::CreateBlankFile(char* path, uint32_t size)
 	{
 		return false;
 	}
-	uint32_t written;
+	size_t written;
 	file.Write(buffer, size, &written);
 	if (written != size)
 	{
