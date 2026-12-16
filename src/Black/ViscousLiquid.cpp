@@ -1,3 +1,5 @@
+#include "GameTimeConstants.h"
+#include "HalfLifeConstants.h"
 #include "ViscousLiquid.h"
 #include "Fragment.h"
 
