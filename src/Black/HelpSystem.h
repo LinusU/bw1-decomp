@@ -354,11 +354,18 @@ char* const TextTopToBottomSetting = "TEXT_TOPTOBOTTOM";
 
 struct HelpHistoryLine
 {
+#if defined(BW1_NATIVE)
+	uint32_t Text; // Saved in games as four bytes
+#else
 	unsigned long         Text;
+#endif
 	HELP_TEXT_INTERACTION Interaction;
 	float                 Number;
 	HELP_TEXT_NARRATOR    Narrator;
 };
+#if defined(BW1_NATIVE)
+_Static_assert(sizeof(HelpHistoryLine) == 0x10, "HelpHistoryLine size is incorrect");
+#endif
 
 class HelpSystem : public Base
 {
