@@ -15,12 +15,18 @@
 #include "HelpSystem.h"
 #include "SpellSeedGraphic.h"
 #include "SpellSeedInfo.h"
+#include "PSysAtomCore.h"
 #include "PSysGlobal.h"
+#include "PSysManager.h"
+#include "ParticleCreator.h"
 #include "SpriteBank.h"
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
 
 LHRegionF UR_GesturingRecognised::TransformedRegion;
+
+// How long a chain gesture atom stays after the gesture stops, in seconds.
+#define ZR_CHAIN_GESTURE_FADE_SECONDS 5.0f
 
 #define ANIMATED_GESTURE_PATH_PREFIX    ".\\data\\symbols\\PathSymbol"
 #define ANIMATED_GESTURE_PATH_SUFFIX    "%d.cam"
@@ -317,6 +323,81 @@ ZR_ChainGesture::ZR_ChainGesture(PersistentOwner* owner) : AtomCreateRule(owner)
 	PredictNextPosition = true;
 	DieAge = 1.0f;
 	DrawOnFirstUpdate = true;
+}
+
+// BW1W120 0068a260 BW1M119 inlined
+ZR_ChainGesture::ParentCollectionData::ParentCollectionData(const AtomCollectionModifier* modifier)
+	: BaseCollectionModifierData(modifier), Active(false)
+{
+}
+
+// BW1W120 0068a2d0 BW1M119 inlined
+ZR_ChainGesture::ParentCollectionData::~ParentCollectionData() {}
+
+// BW1W120 0068a290 BW1M119 inlined
+ZR_ChainGesture::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), field_0x38(0), field_0x3c(0), Mode(1), field_0x45(1)
+{
+}
+
+// BW1W120 0068a300 BW1M119 inlined
+ZR_ChainGesture::AtomData::~AtomData() {}
+
+// An atom lives for as long as the gesture is being drawn and for DieAge seconds after it stops.
+// BW1W120 0068a080 BW1M119 01075350
+bool ZR_ChainGesture::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	ParentCollectionData* parent;
+	collection->GetModifierData(this, parent);
+	bool wasActive = parent->Active;
+	unsigned long enabled = PSYS_MANAGER_STATE_ENABLED;
+	parent->Active = InTestMode || collection->Manager->IsInState(enabled);
+	if (wasActive != parent->Active && !wasActive)
+	{
+		while (collection->Atoms.First != NULL)
+		{
+			collection->DeleteFromAtomList(collection->Atoms.First);
+		}
+		AtomCore* atom = AtomCore::Create();
+		atom->Particle = PCreator->CreateParticle(atom);
+		collection->InitNewAtom(atom, NextGroups);
+	}
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (!data->Mode)
+		{
+			if (atom->GetAtomAge() - data->InactiveSince > ZR_CHAIN_GESTURE_FADE_SECONDS)
+			{
+				collection->DeleteFromAtomList(atom);
+				continue;
+			}
+		}
+		if (data->Mode == 1)
+		{
+			if (!parent->Active)
+			{
+				data->Mode = 0;
+				data->InactiveSince = atom->GetAtomAge();
+			}
+			if (data->Mode == 1)
+			{
+				if (atom->SubCollections.First == NULL)
+				{
+					return false;
+				}
+				ModifySubCollection(data, atom->SubCollections.First, atom->LocalPos);
+			}
+		}
+	}
+	return true;
 }
 
 // A quad over the picture that only writes depth, so that what is behind it does not show through the spell seed

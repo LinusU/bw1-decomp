@@ -2272,8 +2272,10 @@ public:
 		// BW1W120 0068a2d0 BW1M119 inlined
 		virtual ~ParentCollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0068a260 BW1M119 inlined
 		ParentCollectionData(const AtomCollectionModifier* modifier);
+
+		bool Active;
 	};
 
 	class AtomData : public BaseAtomModifierData
@@ -2282,8 +2284,15 @@ public:
 		// BW1W120 0068a300 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
+
+		uint8_t  field_0x20[0x18];
+		uint32_t field_0x38;
+		uint32_t field_0x3c;
+		float    InactiveSince;
+		uint8_t  Mode;
+		uint8_t  field_0x45;
 	};
 
 	// BW1W120 00689ff0 BW1M119 014109f0
@@ -2294,6 +2303,9 @@ public:
 	// BW1W120 0068a080 BW1M119 01075350
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 0068a330 BW1M119 inlined
+	void ModifySubCollection(AtomData* data, AtomCollection* collection, const LHPoint& pos) const;
+
 	float          DieAge;
 	float          MinEmitDist;
 	FloatProvider* AdjustInitialScale;
@@ -2302,6 +2314,8 @@ public:
 	bool           InTestMode;
 	uint8_t        field_0x3b;
 };
+static_assert(sizeof(ZR_ChainGesture::ParentCollectionData) == 0x24, "Data type is of wrong size");
+static_assert(sizeof(ZR_ChainGesture::AtomData) == 0x48, "Data type is of wrong size");
 static_assert(sizeof(ZR_ChainGesture) == 0x3c, "Data type is of wrong size");
 
 class UR_LightSheetOnObject : public AtomCreateRule
