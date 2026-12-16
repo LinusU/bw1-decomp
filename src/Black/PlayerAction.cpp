@@ -16,6 +16,12 @@
 #include "GameOSFile.h"
 #include "Interface.h"
 
+// Only the first entry is initialised; the rest stay zero.
+// BW1W120 00bff240
+PlayerSubStateTableEntry PlayerSubStateTableEntry::SubStateTable[PLAYER_SUB_ACTION_LAST] = {
+	{"PickUpObject"}, //
+};
+
 #define PLAYER_ACTION_DEBUG_CATEGORY 4
 
 PlayerActionState::PlayerActionState(GComputerPlayer* computer_player, unsigned long player_number, float hand_speed)
