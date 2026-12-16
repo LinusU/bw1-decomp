@@ -2017,3 +2017,7 @@ bool32_t GameOSFile::IsAutoSaveValid()
 	return true;
 }
 
+// The original inlines these empty destructors into the scalar deleting destructors; they are
+// defined here so that this unit can do the same.
+Flock::~Flock() {}
+Forest::~Forest() {}
