@@ -71,8 +71,8 @@ float SetBaseMatrices(Morphable* morphable, LH3DMesh* mesh)
 // BW1W120 00617140 BW1M119 01112840
 void morphable_error(char* message, char* detail)
 {
-	_snprintf(MorphableError, sizeof(MorphableError), "%s%s", message, detail);
-	fprintf(stderr, "morphable_error: %s\n", MorphableError);
+	strcpy(MorphableError, message);
+	strcat(MorphableError, detail);
 }
 
 // BW1W120 006177e0 BW1M119 01112010
