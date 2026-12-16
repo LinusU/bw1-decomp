@@ -82,7 +82,7 @@ void draw_box(int x1, int y1, int x2, int y2, LH3DVideo::Col* colour)
 	LH3DVideo::RectFill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, fill);
 }
 
-void BMan_Add(Prss* owner, int x1, int y1, int x2, int y2, int data, int value, int value2, bool32_t pressed, int type,
+void BMan_Add(Prss* owner, int x1, int y1, int x2, int y2, int data, RPHandle value, RPHandle value2, bool32_t pressed, int type,
               LH3DVideo::Col* colour, unsigned long id)
 {
 	if (bm.NumButtons < BMAN_MAX_BUTTONS)
@@ -181,7 +181,7 @@ bool32_t BMan_Check(Prss* owner, int x, int y, int button)
 
 void BMan_Btn(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::Col* colour, char* text, unsigned long id)
 {
-	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, (int)text, 0, pressed,
+	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, (RPHandle)text, 0, pressed,
 	         text != NULL ? BMAN_TYPE_TEXT : BMAN_TYPE_BUTTON, colour, id);
 	bm.X += width * BMAN_CHAR_SIZE;
 }
@@ -189,7 +189,7 @@ void BMan_Btn(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::Col
 void BMan_Spec(Prss* owner, int x1, int y1, int x2, int y2, int data, bool32_t pressed, LH3DVideo::Col* colour,
                char* text, unsigned long id)
 {
-	BMan_Add(owner, x1, y1, x2, y2, data, (int)text, 0, pressed, text != NULL ? BMAN_TYPE_TEXT : BMAN_TYPE_BUTTON,
+	BMan_Add(owner, x1, y1, x2, y2, data, (RPHandle)text, 0, pressed, text != NULL ? BMAN_TYPE_TEXT : BMAN_TYPE_BUTTON,
 	         colour, id);
 }
 
@@ -202,7 +202,7 @@ void BMan_Blank(Prss* owner, int x1, int y1, int x2, int y2, int data, bool32_t 
 void BMan_IntTxt(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::Col* colour, int value, char* text,
                  unsigned long id)
 {
-	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (int)text,
+	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (RPHandle)text,
 	         pressed, BMAN_TYPE_INT_TEXT, colour, id);
 	bm.X += width * BMAN_CHAR_SIZE;
 }
@@ -210,7 +210,7 @@ void BMan_IntTxt(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::
 void BMan_TxtInt(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::Col* colour, char* text, int value,
                  unsigned long id)
 {
-	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (int)text,
+	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (RPHandle)text,
 	         pressed, BMAN_TYPE_TEXT_INT, colour, id);
 	bm.X += width * BMAN_CHAR_SIZE;
 }
@@ -218,7 +218,7 @@ void BMan_TxtInt(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::
 void BMan_IntTxt10(Prss* owner, int width, int data, bool32_t pressed, LH3DVideo::Col* colour, int value, char* text,
                    unsigned long id)
 {
-	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (int)text,
+	BMan_Add(owner, bm.X, bm.Y, bm.X + width * BMAN_CHAR_SIZE, bm.Y + BMAN_BUTTON_HEIGHT, data, value, (RPHandle)text,
 	         pressed, BMAN_TYPE_INT_TEXT_10, colour, id);
 	bm.X += width * BMAN_CHAR_SIZE;
 }
@@ -227,28 +227,28 @@ void BMan_Box(Prss* owner, int width, int y, int data, bool32_t pressed, LH3DVid
               unsigned long id)
 {
 	int x = (LH3DVideo::screen_width - width) >> 1;
-	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (int)text, 0, pressed, BMAN_TYPE_BOX, colour, id);
+	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (RPHandle)text, 0, pressed, BMAN_TYPE_BOX, colour, id);
 }
 
 void BMan_Small(Prss* owner, int width, int y, int data, bool32_t pressed, LH3DVideo::Col* colour, char* text,
                 unsigned long id)
 {
 	int x = (LH3DVideo::screen_width - width) >> 1;
-	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (int)text, 0, pressed, BMAN_TYPE_SMALL, colour, id);
+	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (RPHandle)text, 0, pressed, BMAN_TYPE_SMALL, colour, id);
 }
 
 void BMan_Central(Prss* owner, int width, int y, int data, bool32_t pressed, LH3DVideo::Col* colour, char* text,
                   unsigned long id)
 {
 	int x = (LH3DVideo::screen_width - width) >> 1;
-	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (int)text, 0, pressed, BMAN_TYPE_CENTRAL, colour, id);
+	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (RPHandle)text, 0, pressed, BMAN_TYPE_CENTRAL, colour, id);
 }
 
 void BMan_Huge(Prss* owner, int width, int y, int data, bool32_t pressed, LH3DVideo::Col* colour, char* text,
                unsigned long id)
 {
 	int x = (LH3DVideo::screen_width - width) >> 1;
-	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (int)text, 0, pressed, BMAN_TYPE_HUGE, colour, id);
+	BMan_Add(owner, x, y, x + width, y + BMAN_BOX_HEIGHT, data, (RPHandle)text, 0, pressed, BMAN_TYPE_HUGE, colour, id);
 }
 
 void BMan_Int(Prss* owner, int digits, int width, int data, bool32_t pressed, LH3DVideo::Col* colour, int value,
@@ -275,7 +275,7 @@ void BMan_Slider(Prss* owner, int width, int data, LH3DVideo::Col* colour, int v
 		pos = BMAN_SLIDER_KNOB_MIN;
 	if (pos > w - BMAN_SLIDER_KNOB_MIN)
 		pos = w - BMAN_SLIDER_KNOB_MIN;
-	BMan_Add(owner, bm.X, bm.Y, bm.X + w, bm.Y + BMAN_BUTTON_HEIGHT, data, (int)text, value, false,
+	BMan_Add(owner, bm.X, bm.Y, bm.X + w, bm.Y + BMAN_BUTTON_HEIGHT, data, (RPHandle)text, value, false,
 	         text != NULL ? BMAN_TYPE_TEXT : BMAN_TYPE_BUTTON, colour, id);
 	BMan_Add(owner, bm.X + pos - BMAN_SLIDER_KNOB_SIZE, bm.Y + BMAN_SLIDER_KNOB_TOP, bm.X + pos + BMAN_SLIDER_KNOB_SIZE,
 	         bm.Y + BMAN_SLIDER_KNOB_BOTTOM, data, max_value, value, false, BMAN_TYPE_BUTTON, colour, id);
@@ -356,16 +356,16 @@ void BMan_Display()
 			switch (b->Type)
 			{
 			case BMAN_TYPE_INT_TEXT:
-				sprintf(text, "%d%s", b->Value, (char*)b->Value2);
+				sprintf(text, "%d%s", (int)b->Value, (char*)b->Value2);
 				break;
 			case BMAN_TYPE_TEXT_INT:
-				sprintf(text, "%s%d", (char*)b->Value2, b->Value);
+				sprintf(text, "%s%d", (char*)b->Value2, (int)b->Value);
 				break;
 			case BMAN_TYPE_INT_TEXT_10:
-				sprintf(text, "%.1f%s", b->Value / 10.0f, (char*)b->Value2);
+				sprintf(text, "%.1f%s", (int)b->Value / 10.0f, (char*)b->Value2);
 				break;
 			case BMAN_TYPE_INT:
-				sprintf(text, "%d", b->Value);
+				sprintf(text, "%d", (int)b->Value);
 				break;
 			}
 			Fonts[FONT_SIZE_SMALL].Mess(text, ((b->X1 + b->X2) >> 1) - (Fonts[FONT_SIZE_SMALL].Length(text) >> 1),

@@ -644,7 +644,7 @@ void CameraHelp::DrawGlow(int x_min, int y_min, int x_max, int y_max, unsigned l
 	                    -SETUP_NO_CLIP, SETUP_NO_CLIP, false, CAMERA_HELP_BOX_DISTANCE);
 }
 
-void CameraHelp::DrawKeyOrMouse(CH_ANIMTYPE anim_type, int key, int mouse_type, wchar_t* text, int x, int y, int size,
+void CameraHelp::DrawKeyOrMouse(CH_ANIMTYPE anim_type, int key, RPHandle mouse_type, wchar_t* text, int x, int y, int size,
                                 KEYALIGN align, LH3DColor* colour1, LH3DColor* colour2, int alpha)
 {
 	if ((align & KEYALIGN_AT_HAND) == KEYALIGN_AT_HAND)
@@ -867,7 +867,7 @@ void CameraHelp::DrawKeyOrMouse(CH_ANIMTYPE anim_type, int key, int mouse_type, 
 }
 
 KMIcon* CameraHelp::CreateKeyOrMouseIcon(float start_alpha, float end_alpha, float fade_time, CH_ANIMTYPE anim_type,
-                                         int key, int mouse_type, wchar_t* text, int x, int y, int size, KEYALIGN align,
+                                         int key, RPHandle mouse_type, wchar_t* text, int x, int y, int size, KEYALIGN align,
                                          LH3DColor* colour1, LH3DColor* colour2, int alpha)
 {
 	KMIcon* icon = NEW(387) KMIcon;
