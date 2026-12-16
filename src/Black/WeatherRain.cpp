@@ -1,4 +1,5 @@
 #include "Climate.h"
+#include "ClimateRainInfo.h"
 #include "GameInfo.h"
 #include "Rand.h"
 
@@ -16,6 +17,19 @@ int GetHourIndex()
 	return (int)LH3DSky::OldSkoolTime2Time((float)(int)GGameInfo::Info.GetVisualTime());
 }
 } // namespace
+
+// BW1W120 00dcb8d0
+GClimateRainInfo GClimateRainInfo::Info;
+
+// BW1W120 00773c90 BW1M119 015aa6e0
+GBaseInfo* GClimateRainInfo::GetBaseInfo(uint32_t& param_1)
+{
+	param_1 = 1;
+	return &Info;
+}
+
+// BW1W120 00773ce0 BW1M119 015aa730
+GClimateRainInfo::~GClimateRainInfo() {}
 
 RainInfo::RainInfo() : Rain(0.0f), TurnsSinceRain(0), TurnsRaining(0), Raining(0) {}
 

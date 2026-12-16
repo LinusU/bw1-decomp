@@ -13,6 +13,11 @@ class Base;
 class GClimateRainInfo : public GBaseInfo
 {
 public:
+	// Static data
+
+	// BW1W120 00dcb8d0
+	static GClimateRainInfo Info;
+
 	// Override methods
 
 	// BW1W120 00773ce0 BW1M119 015aa730
