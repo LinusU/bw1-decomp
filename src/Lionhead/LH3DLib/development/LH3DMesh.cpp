@@ -754,6 +754,389 @@ void LH3DLODData::DrawLOD(LH3DMesh* mesh, int lod)
 	}
 }
 
+#if defined(BW1_NATIVE)
+// The L3D file holds 32-bit offsets where LH3DMesh and the structs below it hold pointers, so the layout in the file is
+// not that of the native structs. These mirror the x86 layout of the file. Everything without pointers (vertices,
+// triangles, vertex groups, blends, bones, extra points, bounding boxes, the matrices and names of the sections) stays
+// in the copy of the file and is referenced in place.
+namespace
+{
+struct FileMesh
+{
+	char     magic[4];
+	uint32_t flags;
+	uint32_t size;
+	uint32_t submesh_count;
+	uint32_t submeshes;
+	uint8_t  bounding_box[0x20]; /* LH3DBoundingBox */
+	uint32_t bounding_boxes;
+	uint32_t skin_count;
+	uint32_t skins;
+	uint32_t extra_data_count;
+	uint32_t extra_pos;
+	uint32_t footprint_data;
+};
+struct FileSubMesh
+{
+	uint32_t bits;
+	uint32_t primitive_count;
+	uint32_t primitives;
+	uint32_t bone_count;
+	uint32_t bones;
+};
+struct FilePrimitive
+{
+	uint32_t render_mode;
+	uint8_t  alpha_reference;
+	uint8_t  flags;
+	uint16_t pad;
+	uint32_t texture;
+	uint32_t color;
+	uint32_t vertex_count;
+	uint32_t vertices;
+	uint32_t triangle_count;
+	uint32_t triangles;
+	uint32_t vertex_group_count;
+	uint32_t vertex_groups;
+	uint32_t blend_count;
+	uint32_t blends;
+};
+struct FileFootprintData
+{
+	uint32_t count;
+	uint32_t first;
+	uint32_t size;
+};
+struct FileFootprint
+{
+	int32_t  width;
+	int32_t  height;
+	uint32_t field_0x8;
+	uint32_t pixels;
+	uint32_t previous;
+	int32_t  num_triangles;
+};
+struct FileUV2Data
+{
+	uint32_t size;
+	uint32_t field_0x4;
+	uint32_t count;
+	uint32_t uvs;
+	uint32_t light_maps;
+};
+// Size, count and the offset of the array: the names and the extra metrics both start like this
+struct FileArrayData
+{
+	uint32_t size;
+	uint32_t count;
+	uint32_t array;
+};
+typedef char FileMeshSize[sizeof(FileMesh) == 0x4c ? 1 : -1];
+typedef char FileSubMeshSize[sizeof(FileSubMesh) == 0x14 ? 1 : -1];
+typedef char FilePrimitiveSize[sizeof(FilePrimitive) == 0x30 ? 1 : -1];
+typedef char FileFootprintSize[sizeof(FileFootprint) == 0x18 ? 1 : -1];
+
+// Zeroed bytes after the copy of the file: the sizes in the files can reach a few bytes past their end (see
+// CreateFromHD), and the names of old files are shorter than the SubmeshName that they are read as.
+#define LH3D_MESH_NATIVE_SLACK 0x400
+
+template <typename T> T ReadFile(const uint8_t* base, uint32_t offset)
+{
+	T value;
+	memcpy(&value, base + offset, sizeof(T));
+	return value;
+}
+
+size_t Align8(size_t value)
+{
+	return (value + 7) & ~(size_t)7;
+}
+
+// Lays out the sections that FootprintData leads as the native structs, from the same sections in the file. Pass dest
+// NULL to only measure. Returns the size of the sections. The footprints, the light maps and the TnL data hold
+// pointers, so they are rebuilt; the rest of the sections is copied or referenced in place.
+size_t BuildSections(uint8_t* dest, const uint8_t* blob, const FileMesh& file, size_t primitive_total)
+{
+	size_t         pos = 0;
+	const uint8_t* src = blob + file.footprint_data;
+	uint32_t       flags = file.flags;
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_LANDSCAPE_FEATURE)
+	{
+		FileFootprintData file_data = ReadFile<FileFootprintData>(src, 0);
+		size_t            start = pos;
+		pos += sizeof(LH3DMeshFootprintData);
+		LH3DMeshFootprint* first = NULL;
+		if (file_data.first != LH3D_MESH_NO_OFFSET)
+		{
+			LH3DMeshFootprint* previous = NULL;
+			uint32_t           offset = file_data.first;
+			for (uint32_t i = 0; i < file_data.count; i++)
+			{
+				FileFootprint footprint = ReadFile<FileFootprint>(blob, offset);
+				size_t        triangles_size = (size_t)footprint.num_triangles * sizeof(LH3DMeshFootprintTriangle);
+				if (dest)
+				{
+					LH3DMeshFootprint* out = (LH3DMeshFootprint*)(dest + pos);
+					out->Width = footprint.width;
+					out->Height = footprint.height;
+					out->field_0x8 = footprint.field_0x8;
+					out->Pixels = (uint16_t*)(blob + offset + 0x18 + triangles_size);
+					out->Previous = previous;
+					out->NumTriangles = footprint.num_triangles;
+					memcpy(out + 1, blob + offset + 0x18, triangles_size);
+					if (!first)
+					{
+						first = out;
+					}
+					previous = out;
+				}
+				pos += sizeof(LH3DMeshFootprint) + triangles_size;
+				offset += 0x18 + footprint.height * footprint.width * sizeof(uint16_t) + triangles_size;
+			}
+		}
+		if (dest)
+		{
+			LH3DMeshFootprintData* data = (LH3DMeshFootprintData*)(dest + start);
+			data->Count = file_data.count;
+			data->Size = (uint32_t)(pos - start);
+			data->First = first;
+		}
+		src += file_data.size;
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_UV2)
+	{
+		FileUV2Data file_data = ReadFile<FileUV2Data>(src, 0);
+		size_t      start = pos;
+		size_t      materials = (size_t)file_data.count * 2;
+		pos += Align8(sizeof(LH3DMeshUV2Data)) + Align8(materials * sizeof(LH3DMaterial));
+		if (dest)
+		{
+			LH3DMeshUV2Data* data = (LH3DMeshUV2Data*)(dest + start);
+			data->Size = (uint32_t)(pos - start);
+			data->field_0x4 = file_data.field_0x4;
+			data->Count = file_data.count;
+			data->UVs = (float*)(blob + file_data.uvs);
+			data->LightMaps = (LH3DMaterial*)(dest + start + Align8(sizeof(LH3DMeshUV2Data)));
+			for (size_t i = 0; i < materials; i++)
+			{
+				const uint8_t* in = blob + file_data.light_maps + i * 0x10;
+				LH3DMaterial*  out = &data->LightMaps[i];
+				uint32_t       texture = ReadFile<uint32_t>(in, 8);
+				out->render_mode = (LH3DMaterial::RenderMode)ReadFile<uint32_t>(in, 0);
+				out->AlphaReference = in[4];
+				out->Flags = in[5];
+				memcpy(&out->color, in + 12, sizeof(uint32_t));
+				out->texture = texture ? LH3DTexture::GetThisTexture(texture) : NULL;
+			}
+		}
+		src += file_data.size;
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_NAME_DATA)
+	{
+		FileArrayData file_data = ReadFile<FileArrayData>(src, 0);
+		if (dest)
+		{
+			SubmeshNameData* data = (SubmeshNameData*)(dest + pos);
+			data->Size = sizeof(SubmeshNameData);
+			data->Count = file_data.count;
+			data->Names = (SubmeshName*)(blob + file_data.array);
+		}
+		pos += sizeof(SubmeshNameData);
+		src += file_data.size;
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_EXTRA_METRICS)
+	{
+		FileArrayData file_data = ReadFile<FileArrayData>(src, 0);
+		if (dest)
+		{
+			LH3DMeshExtraMetrics* data = (LH3DMeshExtraMetrics*)(dest + pos);
+			data->Size = sizeof(LH3DMeshExtraMetrics);
+			data->Count = (int32_t)file_data.count;
+			data->Matrices = (LHMatrix*)(blob + file_data.array);
+		}
+		pos += sizeof(LH3DMeshExtraMetrics);
+		src += file_data.size;
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_EBONE)
+	{
+		uint32_t size = ReadFile<uint32_t>(src, 0);
+		size_t   native_size = Align8(size);
+		if (dest)
+		{
+			memcpy(dest + pos, src, size);
+			*(uint32_t*)(dest + pos) = (uint32_t)native_size; /* The size is also the first word of ExtraBone */
+		}
+		pos += native_size;
+		src += size;
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_TNL_DATA)
+	{
+		size_t size = 2 * sizeof(uint32_t) + primitive_total * sizeof(LH3DTnLData);
+		if (dest)
+		{
+			*(uint32_t*)(dest + pos) = (uint32_t)size; /* The entries are filled in by InitialiseTnL */
+		}
+		pos += size;
+		src += ReadFile<uint32_t>(src, 0);
+	}
+	if (flags & LH3D_MESH_FLAGS_CONTAINS_NEW_EP)
+	{
+		uint32_t size = ReadFile<uint32_t>(src, 0);
+		if (dest)
+		{
+			memcpy(dest + pos, src, size);
+		}
+		pos += size;
+	}
+	return pos;
+}
+
+// Builds the LH3DMesh from the file in one block, so that Release frees it with one LH3DMem::Free: the mesh, the
+// submeshes and primitives, a copy of the file, and the sections.
+LH3DMesh* LoadNative(void* buf, bool32_t dont_care_about_texture)
+{
+	const uint8_t* file = (const uint8_t*)buf;
+	FileMesh       header = ReadFile<FileMesh>(file, 0);
+	uint32_t       skin_count = dont_care_about_texture ? 0 : header.skin_count;
+
+	size_t primitive_total = 0;
+	for (uint32_t i = 0; i < header.submesh_count; i++)
+	{
+		FileSubMesh sub = ReadFile<FileSubMesh>(file, ReadFile<uint32_t>(file, header.submeshes + 4 * i));
+		primitive_total += sub.primitive_count;
+	}
+	size_t pointer_slots = header.submesh_count + skin_count + primitive_total;
+
+	bool   has_sections = (header.flags & LH3D_MESH_FLAGS_CONTAINS_NEW_DATA) && header.footprint_data != LH3D_MESH_NO_OFFSET;
+	size_t structs_offset = Align8(sizeof(LH3DMesh));
+	size_t submeshes_offset = structs_offset + Align8(pointer_slots * sizeof(void*));
+	size_t primitives_offset = submeshes_offset + header.submesh_count * Align8(sizeof(LH3DSubMesh));
+	size_t blob_offset = Align8(primitives_offset + primitive_total * Align8(sizeof(LH3DPrimitive)));
+	size_t sections_offset = Align8(blob_offset + header.size + LH3D_MESH_NATIVE_SLACK);
+	size_t sections_size = has_sections ? BuildSections(NULL, file, header, primitive_total) : 0;
+
+	uint8_t* block = (uint8_t*)LH3DMem::AllocClear((long)(sections_offset + sections_size));
+	uint8_t* blob = block + blob_offset;
+	memcpy(blob, buf, header.size);
+
+	LH3DMesh* mesh = (LH3DMesh*)block;
+	memcpy(mesh->magic, header.magic, 4);
+	mesh->flags = header.flags;
+	mesh->size = 1;
+	mesh->SubmeshCount = (int)header.submesh_count;
+	memcpy(&mesh->BoundingBox, header.bounding_box, sizeof(mesh->BoundingBox));
+	mesh->BoundingBoxes = header.bounding_boxes != LH3D_MESH_NO_OFFSET ? blob + header.bounding_boxes : NULL;
+	mesh->SkinCount = (int)skin_count;
+	mesh->ExtraDataCount = (int)header.extra_data_count;
+	mesh->ExtraPos = header.extra_data_count ? (LHPoint*)(blob + header.extra_pos) : NULL;
+
+	LH3DTexture**   skins = (LH3DTexture**)(block + structs_offset);
+	mesh->submeshes = (LH3DSubMesh**)(skins + skin_count);
+	LH3DPrimitive** primitive_pointer = (LH3DPrimitive**)(mesh->submeshes + header.submesh_count);
+	LH3DSubMesh*    submesh_out = (LH3DSubMesh*)(block + submeshes_offset);
+	LH3DPrimitive*  primitive_out = (LH3DPrimitive*)(block + primitives_offset);
+
+	if (skin_count == 0)
+	{
+		mesh->skins = NULL;
+	}
+	else
+	{
+		mesh->skins = skins;
+		for (uint32_t i = 0; i < skin_count; i++)
+		{
+			uint32_t offset = ReadFile<uint32_t>(blob, header.skins + 4 * i);
+			if (mesh->flags & LH3D_MESH_FLAGS_PACKED)
+			{
+				skins[i] = LH3DTexture::GetThisTexture(offset);
+			}
+			else
+			{
+				const uint8_t* skin = file + offset;
+				uint32_t       skin_size = ReadFile<uint32_t>(skin, 0);
+				skin += sizeof(skin_size);
+				TextureFormat format;
+				format.Type = LH3D_TEXTURE_FORMAT_MESH_SKIN;
+				g_b_from_l3d = true;
+				if (mesh->flags & LH3D_MESH_FLAGS_SKINS_HAVE_FORMAT)
+				{
+					skins[i] = LH3DTexture::Create((void*)skin, LH3D_TEXTURE_TYPE_SYSTEM_MEMORY, skin_size, &format);
+				}
+				else
+				{
+					skins[i] = LH3DTexture::Create((void*)skin, LH3D_TEXTURE_TYPE_SYSTEM_MEMORY, skin_size, NULL);
+				}
+				g_b_from_l3d = false;
+			}
+		}
+	}
+
+	for (uint32_t i = 0; i < header.submesh_count; i++)
+	{
+		FileSubMesh  sub = ReadFile<FileSubMesh>(blob, ReadFile<uint32_t>(blob, header.submeshes + 4 * i));
+		LH3DSubMesh* out = submesh_out++;
+		mesh->submeshes[i] = out;
+		memcpy(out, &sub.bits, sizeof(uint32_t)); /* The bit fields */
+		out->NumPrimitives = (int)sub.primitive_count;
+		out->NumBones = (int)sub.bone_count;
+		if (!(bool)out->LodAssigned && !out->Lod)
+		{
+			out->Lod = LH3D_MESH_LOD_NEAR | LH3D_MESH_LOD_MEDIUM | LH3D_MESH_LOD_FAR;
+			out->LodAssigned = true;
+		}
+		out->Bones = sub.bone_count ? (LH3DBone*)(blob + sub.bones) : NULL;
+		out->primitives_ = primitive_pointer;
+		primitive_pointer += sub.primitive_count;
+		for (uint32_t j = 0; j < sub.primitive_count; j++)
+		{
+			FilePrimitive  prim = ReadFile<FilePrimitive>(blob, ReadFile<uint32_t>(blob, sub.primitives + 4 * j));
+			LH3DPrimitive* p = primitive_out++;
+			out->primitives_[j] = p;
+			p->Material.render_mode = (LH3DMaterial::RenderMode)prim.render_mode;
+			p->Material.AlphaReference = prim.alpha_reference;
+			p->Material.Flags = prim.flags;
+			memcpy(&p->Material.color, &prim.color, sizeof(uint32_t));
+			if (prim.texture != LH3D_PRIMITIVE_NO_TEXTURE)
+			{
+				if (!dont_care_about_texture)
+				{
+					p->Material.texture = LH3DTexture::GetThisTexture(prim.texture);
+				}
+				else
+				{
+					p->Material.texture = (LH3DTexture*)(uintptr_t)prim.texture;
+				}
+			}
+			else
+			{
+				p->Material.texture = NULL;
+			}
+			p->NumVertices = (int)prim.vertex_count;
+			p->Vertices = prim.vertex_count ? (LH3DVertex*)(blob + prim.vertices) : NULL;
+			p->NumTriangles = (int)prim.triangle_count;
+			p->Triangles = prim.triangle_count ? (LH3DTriangle*)(blob + prim.triangles) : NULL;
+			p->NumVertexGroups = (int)prim.vertex_group_count;
+			p->VertexGroups = prim.vertex_group_count ? (LH3DVertexGroup*)(blob + prim.vertex_groups) : NULL;
+			p->NumBlends = (int)prim.blend_count;
+			p->Blends = prim.blend_count ? (LH3DVertexBlending*)(blob + prim.blends) : NULL;
+		}
+	}
+
+	if (has_sections)
+	{
+		uint8_t* sections = block + sections_offset;
+		BuildSections(sections, blob, header, primitive_total);
+		mesh->FootprintData = sections;
+	}
+	else
+	{
+		mesh->FootprintData = NULL;
+	}
+	return mesh;
+}
+} // namespace
+#endif
+
 LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 {
 	g_b_dont_care_about_texture = dont_care_about_texture;
@@ -771,6 +1154,10 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 		return NULL;
 	}
 
+#if defined(BW1_NATIVE)
+	int       i;
+	LH3DMesh* mesh = LoadNative(buf, dont_care_about_texture);
+#else
 	int       i;
 	long      size = source->size;
 	LH3DMesh* mesh = (LH3DMesh*)LH3DMem::Alloc(size);
@@ -839,10 +1226,13 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 		mesh->ExtraPos = NULL;
 	}
 
+#endif
+
 	ComputeNornal(mesh);
 	mesh->ComputeBoundingBox();
 	g_count++;
 
+#if !defined(BW1_NATIVE)
 	if (mesh->IsContainsNewData() && (uint32_t)mesh->FootprintData != LH3D_MESH_NO_OFFSET)
 	{
 		uint8_t* data = (uint8_t*)mesh + (uint32_t)mesh->FootprintData;
@@ -920,6 +1310,7 @@ LH3DMesh* LH3DMesh::Create(void* buf, bool32_t dont_care_about_texture)
 	{
 		mesh->FootprintData = NULL;
 	}
+#endif
 
 	bool32_t physics = false;
 	for (i = 0; i < mesh->SubmeshCount; i++)
@@ -950,7 +1341,12 @@ LH3DMesh* LH3DMesh::CreateFromHD(char* filename, bool32_t dont_care_about_textur
 		sprintf(error, "Can't create %s", filename);
 		return NULL;
 	}
+#if defined(BW1_NATIVE)
+	/* Some files are shorter than the size that they state, which Create copies */
+	void* data = LH3DMem::AllocClear(length + 16);
+#else
 	void* data = LH3DMem::Alloc(length);
+#endif
 	LHLoadData(filename, data, length, NULL);
 	LH3DMesh* mesh = Create(data, dont_care_about_textures);
 	LH3DMem::Free(data);
@@ -977,7 +1373,11 @@ void LH3DMesh::InitialiseTnL()
 		LH3DSubMesh* submesh = GetListPtrSubmesh()[i];
 		for (int j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
+#if defined(BW1_NATIVE)
+			LH3DTnLData*            data = &GetTnLEntries()[index];
+#else
 			LH3DTnLData*            data = (LH3DTnLData*)&list[index + 1];
+#endif
 			LH3DPrimitive*          primitive = submesh->GetListPtrPrimitive()[j];
 			IDirect3DVertexBuffer7* buffer;
 			desc.dwNumVertices = primitive->GetVerticesCount();
@@ -1022,7 +1422,11 @@ void LH3DMesh::InitialiseTnL()
 				}
 			}
 			data->VertexBuffer = buffer;
+#if defined(BW1_NATIVE)
+			index++;
+#else
 			index += sizeof(LH3DTnLData) / sizeof(uint32_t);
+#endif
 		}
 	}
 }
@@ -1040,6 +1444,20 @@ void LH3DMesh::ReleaseTnL()
 		LH3DSubMesh* submesh = GetListPtrSubmesh()[i];
 		for (int j = 0; j < submesh->GetPrimitiveCount(); j++)
 		{
+#if defined(BW1_NATIVE)
+			LH3DTnLData*            data = &GetTnLEntries()[index];
+			IDirect3DVertexBuffer7* buffer = data->VertexBuffer;
+			if (buffer)
+			{
+				buffer->Release();
+			}
+			uint16_t* indices = data->Indices;
+			if (indices)
+			{
+				delete indices;
+			}
+			index++;
+#else
 			IDirect3DVertexBuffer7* buffer = (IDirect3DVertexBuffer7*)list[index + 1];
 			if (buffer)
 			{
@@ -1052,6 +1470,7 @@ void LH3DMesh::ReleaseTnL()
 				delete indices;
 			}
 			index++;
+#endif
 		}
 	}
 }

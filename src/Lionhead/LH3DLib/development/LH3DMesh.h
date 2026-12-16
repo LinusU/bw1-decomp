@@ -107,7 +107,11 @@ struct LH3DMeshUV2Data
 struct LH3DMeshExtraMetrics
 {
 	uint32_t  Size; /* 0x0 */
+#if defined(BW1_NATIVE)
+	int32_t   Count;
+#else
 	long      Count;
+#endif
 	LHMatrix* Matrices; /* 0x8 */
 };
 
@@ -122,7 +126,11 @@ struct LH3DMesh
 	struct PackHeader
 	{
 		uint32_t field_0x0;
+#if defined(BW1_NATIVE)
+		int32_t Count; /* A word of the pack file, 32 bits as on Win32 */
+#else
 		long     Count;
+#endif
 		uint32_t Offsets[1]; /* 0x8 */
 
 		// BW1W120 inlined BW1M119 010691b0 (LHCombined Release)
@@ -424,6 +432,10 @@ struct LH3DMesh
 		return (uint8_t*)FootprintData + (GetSizeFootprintData() + GetSizeUV2Data() + GetSizeNameData() +
 		                                  GetSizeEMetricsData() + GetSizeEBone() + GetSizeTnLData());
 	}
+#if defined(BW1_NATIVE)
+	// The per primitive vertex buffers of the TnL section, which Create lays out with 64-bit pointers.
+	LH3DTnLData* GetTnLEntries() { return (LH3DTnLData*)(GetTnLData() + 2 * sizeof(uint32_t)); }
+#endif
 	// BW1W120 00805cb0 BW1M119 0106bea0 (LHCombined Release)
 	void DrawLOD(LH3DLODData* lod_data, int lod);
 	// BW1W120 00806870 BW1M119 0106a120 (LHCombined Release)

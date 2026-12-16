@@ -4424,13 +4424,21 @@ struct LH3DNewEP
 {
 	LHMatrix Matrix;
 	uint32_t field_0x30;
+#if defined(BW1_NATIVE)
+	int32_t  Type;
+#else
 	long     Type;
+#endif
 };
 
 struct LH3DNewEPData
 {
 	uint32_t  Size;
+#if defined(BW1_NATIVE)
+	int32_t   Count;
+#else
 	long      Count;
+#endif
 	LH3DNewEP EPs[1];
 };
 
