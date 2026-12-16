@@ -55,7 +55,12 @@ public:
 	// BW1W120 00525670 BW1M119 010cff40
 	void ModifyWithMultiplier(float multiplier);
 	// BW1W120 00525490 BW1M119 010d0120
+#if defined(BW1_NATIVE)
+	// The original returns the object pointer in an int, which does not fit a 64-bit pointer.
+	Object* ApplyEffectToPoint(const LHPoint& point);
+#else
 	int ApplyEffectToPoint(const LHPoint& point);
+#endif
 	// BW1W120 005254c0 BW1M119 010d0070
 	GPlayer* GetPlayer() const;
 	// BW1W120 00525910 BW1M119 010cfbf0
@@ -67,7 +72,11 @@ public:
 	// BW1W120 00525950 BW1M119 010cfb40
 	void operator/=(const EffectNumbers& rhs);
 	// BW1W120 00525100 BW1M119 010d01a0
+#if defined(BW1_NATIVE)
+	Object* ApplyEffectToMapPos(const MapCoords& coords);
+#else
 	int ApplyEffectToMapPos(const MapCoords& coords);
+#endif
 	// BW1W120 00525430 BW1M119 null
 	int GetDestructiveType() const;
 	// BW1W120 00525530 BW1M119 null

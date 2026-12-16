@@ -78,7 +78,11 @@ void EffectValues::SetupValues(const GEffectInfo* info)
 	Info = info;
 }
 
+#if defined(BW1_NATIVE)
+Object* EffectValues::ApplyEffectToMapPos(const MapCoords& coords)
+#else
 int EffectValues::ApplyEffectToMapPos(const MapCoords& coords)
+#endif
 {
 	Object*   result = NULL;
 	MapCoords min = coords;
@@ -128,7 +132,11 @@ int EffectValues::ApplyEffectToMapPos(const MapCoords& coords)
 			}
 		}
 	}
+#if defined(BW1_NATIVE)
+	return result;
+#else
 	return (int)result;
+#endif
 }
 
 int EffectValues::GetDestructiveType() const
@@ -142,7 +150,11 @@ int EffectValues::GetDestructiveType() const
 	return 4;
 }
 
+#if defined(BW1_NATIVE)
+Object* EffectValues::ApplyEffectToPoint(const LHPoint& point)
+#else
 int EffectValues::ApplyEffectToPoint(const LHPoint& point)
+#endif
 {
 	return ApplyEffectToMapPos(MapCoords(point));
 }
