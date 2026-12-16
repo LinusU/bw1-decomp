@@ -548,8 +548,16 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 // BW1W120 007dd360 BW1M119 0114ea10 (LHCombined Release)
 int LHScreen::DDrawInitialiseDevices()
 {
+#if defined(BW1_NATIVE)
+	// GetDeviceIdentifier fills one DDDEVICEIDENTIFIER2: the driver name, then the description. The two
+	// arrays were adjacent stack slots on x86; keep them in one object so they stay adjacent.
+	DDDEVICEIDENTIFIER2 deviceIdentifier;
+	char*               deviceIdentifierA = deviceIdentifier.szDriver;
+	char*               deviceIdentifierB = deviceIdentifier.szDescription;
+#else
 	char deviceIdentifierA[512];
 	char deviceIdentifierB[560];
+#endif
 
 	DDrawDeviceCount = 0;
 	DirectDrawEnumerateA((LPDDENUMCALLBACKA)DDEnumCallback, DeviceInfoArray);
