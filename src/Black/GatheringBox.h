@@ -366,9 +366,17 @@ public:
 	// BW1W120 005754b0 BW1M119 0132a720
 	static void MakeFriends();
 	// BW1W120 00575670 BW1M119 0132a440
+#if defined(BW1_NATIVE)
+	static void UpdateOnlineStatus(int32_t* status, long count);
+#else
 	static void UpdateOnlineStatus(long* status, long count);
+#endif
 	// BW1W120 00575880 BW1M119 0132a370
+#if defined(BW1_NATIVE)
+	static int GetFriendArray(int32_t* user_ids);
+#else
 	static int GetFriendArray(long* user_ids);
+#endif
 	// BW1W120 005758f0 BW1M119 01329ae0
 	static void MakeFriends(GBCategory* category);
 	// BW1W120 00575ad0 BW1M119 013299e0
