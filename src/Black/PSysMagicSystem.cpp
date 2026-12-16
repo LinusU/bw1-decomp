@@ -806,6 +806,11 @@ bool UR_VolFXOnObject::ModifyAtomCollection(AtomCollection* collection) const
 	return true;
 }
 
+GJAnimVolFX* GJAnimVolFX::List;
+long         GJAnimVolFX::ListCount;
+long         GJAnimVolFX::MaterialType = 2;
+uint8_t      GJAnimVolFX::Brightness;
+
 // BW1W120 0069d220 BW1M119 inlined
 GJAnimVolFX::GJAnimVolFX(GameThing* owner, LH3DObject* object)
 {
