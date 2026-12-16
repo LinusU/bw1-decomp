@@ -362,7 +362,7 @@ bool ServerLandscapeMap::LoadThumbnail(char* path)
 		if (file != NULL)
 		{
 			strcpy(ThumbnailFilename, path);
-			int   length = filelength(fileno(file));
+			int   length = _filelength(fileno(file));
 			char* data = NEW(330) char[length];
 			fread(data, 1, length, file);
 			fclose(file);
@@ -392,7 +392,7 @@ bool ServerLandscapeMap::LoadMap(char* path)
 	if (file != NULL)
 	{
 		strcpy(MapFilename, path);
-		int   length = filelength(fileno(file));
+		int   length = _filelength(fileno(file));
 		char* data = NEW(368) char[length];
 		fread(data, 1, length, file);
 		int mapLength = *(int*)data;
@@ -775,7 +775,7 @@ bool LandscapeFile::Load(char* path)
 		FILE* file = fopen(path, "wrb");
 		if (file != NULL)
 		{
-			Length = filelength(fileno(file));
+			Length = _filelength(fileno(file));
 			Data = NEW(772) char[Length];
 			fread(Data, 1, Length, file);
 			fclose(file);
