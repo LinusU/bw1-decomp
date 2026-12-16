@@ -106,8 +106,8 @@ struct ObjectArcerEntry
 
 struct LightningStrikeEntry
 {
-	LHPoint  Position;
-	uint32_t field_0xc;
+	LHPoint Position;
+	float   Radius;
 };
 
 // BW1W120 00d4ec48
@@ -171,6 +171,18 @@ UR_LightningStrike::UR_LightningStrike(PersistentOwner* owner) : AtomCreateRule(
 void PSysGlobal::ClearLightningStrikes()
 {
 	LightningStrikes.SetSize(0);
+}
+
+// BW1W120 00693a80 BW1M119 014199f0
+void PSysGlobal::AddLightningStrike(const LHPoint& pos, float radius)
+{
+	if (ProcessLightningStrikes == 1)
+	{
+		LightningStrikeEntry strike;
+		strike.Position = pos;
+		strike.Radius = radius;
+		LightningStrikes.PushBack(strike);
+	}
 }
 
 // BW1W120 006937a0 BW1M119 01082da0
