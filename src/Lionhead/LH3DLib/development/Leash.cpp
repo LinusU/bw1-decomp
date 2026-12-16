@@ -81,7 +81,7 @@ LH3DTexture* Leash::g_leash_tex;
 LH3DTexture* Leash::GetTexture()
 {
 	if (g_leash_tex == NULL)
-		g_leash_tex = LH3DTexture::Create("data\\textures\\leash.raw",
+		g_leash_tex = LH3DTexture::Create((void*)"data\\textures\\leash.raw",
 		                                  LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	return g_leash_tex;
 }

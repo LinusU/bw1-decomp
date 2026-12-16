@@ -311,36 +311,36 @@ bool32_t LH3DObject::Open()
 	g_count_complex_object = 0;
 	g_first = NULL;
 #ifndef VERSION_BW1W100
-	g_p4t_texture = LH3DTexture::Create(".\\data\\Textures\\p4t.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_p4t_texture = LH3DTexture::Create((void*)".\\data\\Textures\\p4t.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_mat_p4t =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, g_p4t_texture);
 	g_mat_p4t->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
-	g_p4_texture = LH3DTexture::Create(".\\data\\Textures\\p4.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_p4_texture = LH3DTexture::Create((void*)".\\data\\Textures\\p4.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_mat_p4 =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, g_p4_texture);
 	g_mat_p4->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
 #endif
-	g_smoke_texture = LH3DTexture::Create(".\\data\\Textures\\smoke.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_smoke_texture = LH3DTexture::Create((void*)".\\data\\Textures\\smoke.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_smoke_mat =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, g_smoke_texture);
 	g_smoke_mat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
-	g_fire_texture = LH3DTexture::Create(".\\data\\Textures\\s_fire.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_fire_texture = LH3DTexture::Create((void*)".\\data\\Textures\\s_fire.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_fire_mat = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ,
 	                                        g_fire_texture);
 	g_smoke_additif_mat = LH3DRender::CreateMaterial(
 		LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, g_smoke_texture);
 	g_smoke_additif_mat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
 	g_cool_effect_texture =
-		LH3DTexture::Create(".\\data\\Textures\\cool_effect.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+		LH3DTexture::Create((void*)".\\data\\Textures\\cool_effect.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_cool_effect_mat =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_CHROMA_JUST_Z, g_cool_effect_texture);
 	g_cool_effect_mat->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	g_cool_effect_mat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
-	g_tex_misc0 = LH3DTexture::Create(".\\data\\Textures\\misc0.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_tex_misc0 = LH3DTexture::Create((void*)".\\data\\Textures\\misc0.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_mat_misc0 =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, g_tex_misc0);
 	g_mat_misc0->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
-	g_burn_texture = LH3DTexture::Create(".\\data\\Textures\\burn.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
+	g_burn_texture = LH3DTexture::Create((void*)".\\data\\Textures\\burn.raw", LH3D_OBJECT_TEXTURE_FLAGS, -1, NULL);
 	g_burn_mat =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, g_burn_texture);
 	g_burn_mat->Flags |= LH3DMaterial::FLAG_NEED_TILLING;

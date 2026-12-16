@@ -38,17 +38,23 @@ char* CreatureInetFileKey = "Lf23KaM02Dl8qdJaSC0v9s2lakF1clWO";
 char* CreatureInetFileSignature = "LHNILD";
 char* CreatureInetFileName = CREATURE_INET_FILE_NAME;
 
-unsigned long ctempone[4] = {0xaffa, 0x81c4, 0x310f, 0xa022};
-unsigned long cryptkey[4] = {0x429c, 0x1d83, 0x7bca, 0x5d10};
-unsigned long ctemptwo[4] = {0xf81b, 0x1a04, 0x2e44, 0x4c4c};
-unsigned long cryptuse[4] = {0xaa9c, 0xccc3, 0xffcf, 0xbbbb};
+#if defined(BW1_NATIVE)
+// The TEA cipher works on 32-bit words; unsigned long is 64-bit natively.
+typedef uint32_t crypt_word;
+#else
+typedef unsigned long crypt_word;
+#endif
+crypt_word ctempone[4] = {0xaffa, 0x81c4, 0x310f, 0xa022};
+crypt_word cryptkey[4] = {0x429c, 0x1d83, 0x7bca, 0x5d10};
+crypt_word ctemptwo[4] = {0xf81b, 0x1a04, 0x2e44, 0x4c4c};
+crypt_word cryptuse[4] = {0xaa9c, 0xccc3, 0xffcf, 0xbbbb};
 
 // BW1W120 00577490 BW1M119 inlined
 void ResetCryptKey();
 // BW1W120 005774c0 BW1M119 010fd4b0
-void encipher(unsigned long* v, unsigned long* w, const unsigned long* k);
+void encipher(crypt_word* v, crypt_word* w, const crypt_word* k);
 // BW1W120 00577550 BW1M119 010fd3c0
-void decipher(unsigned long* v, unsigned long* w, const unsigned long* k);
+void decipher(crypt_word* v, crypt_word* w, const crypt_word* k);
 // BW1W120 005775f0 BW1M119 010fd280
 int MyCrypt(char* source, char* destination, int length, char decrypt);
 
@@ -57,17 +63,17 @@ void ResetCryptKey()
 	memcpy(cryptuse, cryptkey, sizeof(cryptuse));
 }
 
-void encipher(unsigned long* v, unsigned long* w, const unsigned long* k)
+void encipher(crypt_word* v, crypt_word* w, const crypt_word* k)
 {
-	unsigned long y = v[0];
-	unsigned long z = v[1];
-	unsigned long sum = 0;
-	unsigned long delta = TEA_DELTA;
-	unsigned long a = k[0];
-	unsigned long b = k[1];
-	unsigned long c = k[2];
-	unsigned long d = k[3];
-	unsigned long n = TEA_ROUNDS;
+	crypt_word y = v[0];
+	crypt_word z = v[1];
+	crypt_word sum = 0;
+	crypt_word delta = TEA_DELTA;
+	crypt_word a = k[0];
+	crypt_word b = k[1];
+	crypt_word c = k[2];
+	crypt_word d = k[3];
+	crypt_word n = TEA_ROUNDS;
 	while (n-- > 0)
 	{
 		sum += delta;
@@ -78,17 +84,17 @@ void encipher(unsigned long* v, unsigned long* w, const unsigned long* k)
 	w[1] = z;
 }
 
-void decipher(unsigned long* v, unsigned long* w, const unsigned long* k)
+void decipher(crypt_word* v, crypt_word* w, const crypt_word* k)
 {
-	unsigned long y = v[0];
-	unsigned long z = v[1];
-	unsigned long sum = TEA_DELTA * TEA_ROUNDS;
-	unsigned long delta = TEA_DELTA;
-	unsigned long a = k[0];
-	unsigned long b = k[1];
-	unsigned long c = k[2];
-	unsigned long d = k[3];
-	unsigned long n = TEA_ROUNDS;
+	crypt_word y = v[0];
+	crypt_word z = v[1];
+	crypt_word sum = TEA_DELTA * TEA_ROUNDS;
+	crypt_word delta = TEA_DELTA;
+	crypt_word a = k[0];
+	crypt_word b = k[1];
+	crypt_word c = k[2];
+	crypt_word d = k[3];
+	crypt_word n = TEA_ROUNDS;
 	while (n-- > 0)
 	{
 		z -= ((y << 4) + c) ^ (y + sum) ^ ((y >> 5) + d);
@@ -106,11 +112,11 @@ int MyCrypt(char* source, char* destination, int length, char decrypt)
 	{
 		if (!decrypt)
 		{
-			encipher((unsigned long*)source, (unsigned long*)destination, cryptuse);
+			encipher((crypt_word*)source, (crypt_word*)destination, cryptuse);
 		}
 		else
 		{
-			decipher((unsigned long*)source, (unsigned long*)destination, cryptuse);
+			decipher((crypt_word*)source, (crypt_word*)destination, cryptuse);
 		}
 		length -= CRYPT_BLOCK_SIZE;
 		source += CRYPT_BLOCK_SIZE;
@@ -122,15 +128,15 @@ int MyCrypt(char* source, char* destination, int length, char decrypt)
 	}
 	if (length > 0)
 	{
-		unsigned long block[CRYPT_BLOCK_SIZE / sizeof(unsigned long)] = {0, 0};
+		crypt_word block[CRYPT_BLOCK_SIZE / sizeof(crypt_word)] = {0, 0};
 		memcpy(block, source, length);
 		if (!decrypt)
 		{
-			encipher(block, (unsigned long*)destination, cryptuse);
+			encipher(block, (crypt_word*)destination, cryptuse);
 		}
 		else
 		{
-			decipher(block, (unsigned long*)destination, cryptuse);
+			decipher(block, (crypt_word*)destination, cryptuse);
 		}
 		destination += CRYPT_BLOCK_SIZE;
 	}

@@ -701,7 +701,7 @@ inline char* GetTimerText(LHTimer* timer)
 
 LH_RETURN LHConnectionServer::BaseSendGreeting(LHConnection* connection)
 {
-	char* modeName = Mode == LH_OPERATING_MODE_SYNCHRONOUS ? "SYNCHRONOUS" : "ASYNCHRONOUS";
+	char* modeName = (char*)(Mode == LH_OPERATING_MODE_SYNCHRONOUS ? "SYNCHRONOUS" : "ASYNCHRONOUS");
 
 	if (connection->Write(LHNetEvent::VCreate(LH_NETEVENT_TYPE_SERVER_GREETING, NetUser.GetID(), RegisteredName,
 	                                          UserName, modeName, Players.count, GetTimerText(&Timer), IdleTime)) !=

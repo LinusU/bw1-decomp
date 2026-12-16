@@ -1,3 +1,7 @@
+#if defined(BW1_NATIVE)
+#include <windows.h> /* The IFC headers only include it when _WIN32 is defined */
+
+#endif
 #include <IFC/IFC.h>
 #include <LHALL/Released/Headers/LH3DDivers.h>
 #include <Lionhead/LHLib/ver5.0/LHScreen.h>
@@ -396,7 +400,7 @@ void GInterface::InitImmersionData()
 											LPIMM_PERIODIC per;
 											eff.dwSize = sizeof(IMM_EFFECT);
 
-											ICompoundEffect[count]->GetContainedEffect((ULONG)0)->GetParameters(eff);
+											ICompoundEffect[count]->GetContainedEffect((long)0)->GetParameters(eff);
 											per = (LPIMM_PERIODIC)eff.lpvTypeSpecificParams;
 
 											ImmersionTable[count].Period = per->dwPeriod / 1000;
@@ -458,7 +462,7 @@ void GInterface::InitImmersionData()
 									LPIMM_PERIODIC per;
 									eff.dwSize = sizeof(IMM_EFFECT);
 
-									ICompoundEffect[count]->GetContainedEffect((ULONG)0)->GetParameters(eff);
+									ICompoundEffect[count]->GetContainedEffect((long)0)->GetParameters(eff);
 									per = (LPIMM_PERIODIC)eff.lpvTypeSpecificParams;
 
 									ImmersionTable[count].Period = per->dwPeriod / 1000;

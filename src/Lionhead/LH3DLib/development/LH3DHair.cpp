@@ -136,8 +136,8 @@ void LiquidParticleGroup::InitialiseLiquidParticles()
 {
 	if (LSprite == NULL)
 	{
-		LH3DTexture* texture = LH3DTexture::Create("data\\blobs.raw", LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA,
-		                                           LH3D_TEXTURE_ID_NONE, NULL);
+		LH3DTexture* texture = LH3DTexture::Create(
+			(char*)"data\\blobs.raw", LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, LH3D_TEXTURE_ID_NONE, NULL);
 		AMat = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ,
 		                                  texture);
 		AMat->AlphaReference = LIQUID_PARTICLE_ALPHA_REFERENCE;

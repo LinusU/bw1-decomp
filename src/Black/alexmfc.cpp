@@ -1945,7 +1945,11 @@ void SetupHLineGraph::Draw(bool hovered, bool selected)
 				int   nextBottom = rect.end.y - 2;
 				float total = 0.0f;
 				float nextTotal = 0.0f;
+#if defined(BW1_NATIVE)
+				for (HLineData* line = LineDataList.FindNext(NULL); line != NULL; line = LineDataList.FindNext(line))
+#else
 				for (line = LineDataList.FindNext(NULL); line != NULL; line = LineDataList.FindNext(line))
+#endif
 				{
 					unsigned long solid = RGB_TORGBA(line->color.GetColor());
 					unsigned long clear = solid & LH3D_COLOR_RGB_MASK;

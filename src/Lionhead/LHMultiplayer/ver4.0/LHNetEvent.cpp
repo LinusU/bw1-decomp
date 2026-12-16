@@ -395,7 +395,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		switch (format[i])
 		{
 		case 'I':
+#if defined(BW1_NATIVE)
+			user = va_arg(args, uint32_t);
+#else
 			user = va_arg(args, LH_USER_ID);
+#endif
 			length += sizeof(LH_USER_ID);
 			break;
 		case 'U':
@@ -464,7 +468,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'X': {
 			char* fileName = va_arg(args, char*);
+#if defined(BW1_NATIVE)
+			user = va_arg(args, uint32_t);
+#else
 			user = va_arg(args, LH_USER_ID);
+#endif
 			length += LHNetGetEncodedFileLength(fileName);
 			break;
 		}
@@ -489,7 +497,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		switch (format[i])
 		{
 		case 'I':
+#if defined(BW1_NATIVE)
+			user = va_arg(args, uint32_t);
+#else
 			user = va_arg(args, LH_USER_ID);
+#endif
 			buffer = LHNetEncodeUserID(buffer, user);
 			break;
 		case 'U':
@@ -555,7 +567,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'X': {
 			char* fileName = va_arg(args, char*);
+#if defined(BW1_NATIVE)
+			user = va_arg(args, uint32_t);
+#else
 			user = va_arg(args, LH_USER_ID);
+#endif
 			buffer = LHNetEncodeFile(buffer, user, fileName);
 			break;
 		}

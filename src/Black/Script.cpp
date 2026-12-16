@@ -597,7 +597,11 @@ void GScript::LoadScriptState(char* name)
 
 	sprintf(path, "%s.stb", name);
 	fstream file;
+#if defined(BW1_NATIVE)
+	file.open(path, std::ios::in | std::ios::binary);
+#else
 	file.open(path, ios::in | ios::binary, filebuf::openprot);
+#endif
 	file.read((char*)ScriptManage::VariableTable, sizeof(ScriptManage::VariableTable));
 	file.close();
 	sprintf(path, "%s.ss", name);
@@ -613,7 +617,11 @@ void GScript::SaveScriptState(char* name)
 	g_scriptDLL->SaveState(path);
 	fstream file;
 	sprintf(path, "%s.stb", name);
+#if defined(BW1_NATIVE)
+	file.open(path, std::ios::out | std::ios::binary);
+#else
 	file.open(path, ios::out | ios::binary, filebuf::openprot);
+#endif
 	file.write((char*)ScriptManage::VariableTable, sizeof(ScriptManage::VariableTable));
 	file.close();
 	ValidateVariableTable();

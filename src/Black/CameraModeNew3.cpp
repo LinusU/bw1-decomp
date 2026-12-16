@@ -988,7 +988,7 @@ void CameraModeNew3::Initialise()
 		ForceField->Colour = 0x808080;
 		ForceField->ResetPulses();
 		ForceField->SetScaleFac(1.0f);
-		ForceFieldTexture = LH3DTexture::Create("data\\textures\\forcefield.raw", 0x41, 0, NULL);
+		ForceFieldTexture = LH3DTexture::Create((void*)"data\\textures\\forcefield.raw", 0x41, 0, NULL);
 		ForceFieldMaterial = LH3DRender::CreateMaterial(
 			LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, ForceFieldTexture);
 		ForceFieldMaterial->Flags |= LH3DMaterial::FLAG_NEED_TILLING;

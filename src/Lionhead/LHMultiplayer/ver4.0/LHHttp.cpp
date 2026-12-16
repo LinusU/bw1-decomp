@@ -97,7 +97,7 @@ LH_RETURN LHHttp::SendHeader(char* header)
 		return LH_FAIL;
 	if (Socket->Send(header, strlen(header)) != LH_OK)
 		return LH_FAIL;
-	if (Socket->Send("\r\n", strlen("\r\n")) != LH_OK)
+	if (Socket->Send((void*)"\r\n", strlen("\r\n")) != LH_OK)
 		return LH_FAIL;
 
 	copy = new char[strlen(header) + 10];
@@ -112,7 +112,7 @@ LH_RETURN LHHttp::SendHeaderInternal(char* header)
 		return LH_FAIL;
 	if (Socket->Send(header, strlen(header)) != LH_OK)
 		return LH_FAIL;
-	return Socket->Send("\r\n", strlen("\r\n")) != LH_OK ? LH_FAIL : LH_OK;
+	return Socket->Send((void*)"\r\n", strlen("\r\n")) != LH_OK ? LH_FAIL : LH_OK;
 }
 
 LH_RETURN LHHttp::SendInternalEndOfRequest(bool32_t send_headers)
@@ -123,7 +123,7 @@ LH_RETURN LHHttp::SendInternalEndOfRequest(bool32_t send_headers)
 		{
 			if (Socket->Send(it.Get(), strlen(it.Get())) == LH_FAIL)
 				return LH_FAIL;
-			if (Socket->Send("\r\n", strlen("\r\n")) != LH_OK)
+			if (Socket->Send((void*)"\r\n", strlen("\r\n")) != LH_OK)
 				return LH_FAIL;
 		}
 	}
@@ -135,7 +135,7 @@ LH_RETURN LHHttp::SendEndOfRequest()
 {
 	if (Socket == NULL)
 		return LH_FAIL;
-	if (Socket->Send("\r\n", strlen("\r\n")) != LH_OK)
+	if (Socket->Send((void*)"\r\n", strlen("\r\n")) != LH_OK)
 		return LH_FAIL;
 
 	DocumentSize = 0;

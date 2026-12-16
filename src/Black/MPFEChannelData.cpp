@@ -425,11 +425,11 @@ void MPFEData::A2D_SendChat(wchar_t* name, wchar_t* text, bool is_private)
 	MPFEPlayerDetails* player = GetPlayerDetailsFromName(name);
 	if (!is_private)
 	{
-		D2A_IncomingChatString(local != NULL ? local->Name : L"", text, false, false, false);
+		D2A_IncomingChatString((wchar_t*)(local != NULL ? local->Name : L""), text, false, false, false);
 	}
 	else if (player == GetLocalPlayer())
 	{
-		D2A_IncomingChatString(local != NULL ? local->Name : L"", text, false, false, false);
+		D2A_IncomingChatString((wchar_t*)(local != NULL ? local->Name : L""), text, false, false, false);
 	}
 #endif
 	if (player != NULL)
