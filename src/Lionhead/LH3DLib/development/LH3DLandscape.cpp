@@ -778,6 +778,22 @@ void LH3DLandscape::Material::Close() {}
 
 void __fastcall LH3DLandscape::SetCountries(void* data)
 {
+#if defined(BW1_NATIVE)
+	uint32_t                    count = *(uint32_t*)data;
+	LH3DLandscapeCountryOnDisk* source = (LH3DLandscapeCountryOnDisk*)((uint32_t*)data + 2);
+	for (uint16_t i = 0; i < count; i++)
+	{
+		g_list_country[i] = (Country*)LH3DMem::AllocClear(sizeof(Country));
+		g_list_country[i]->Type = source->Type;
+		for (int a = 0; a < LH3D_LANDSCAPE_NB_ALTITUDES; a++)
+		{
+			g_list_country[i]->Altitudes[a].Material1 = source->Altitudes[a].Material1;
+			g_list_country[i]->Altitudes[a].Material2 = source->Altitudes[a].Material2;
+			g_list_country[i]->Altitudes[a].Coeff = source->Altitudes[a].Coeff;
+		}
+		source++;
+	}
+#else
 	unsigned long count = *(unsigned long*)data;
 	Country*      source = (Country*)((unsigned long*)data + 2);
 	for (uint16_t i = 0; i < count; i++)
@@ -785,6 +801,7 @@ void __fastcall LH3DLandscape::SetCountries(void* data)
 		g_list_country[i] = (Country*)LH3DMem::AllocClear(sizeof(Country));
 		memcpy(g_list_country[i], source++, sizeof(Country));
 	}
+#endif
 	LH3DIsland::g_max_index_country = count - 1;
 }
 
