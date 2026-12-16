@@ -336,7 +336,7 @@ bool32_t GNetwork::ProcessOnePacket()
 			FILE* file = fopen(PathCreator::GetFileInDataFolder("oos.txt"), "rb");
 			if (file != NULL)
 			{
-				unsigned long length = filelength(fileno(file));
+				unsigned long length = _filelength(fileno(file));
 				char*         data = NEW(404) char[length];
 				fread(data, length, 1, file);
 				fclose(file);
