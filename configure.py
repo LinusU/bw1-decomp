@@ -1514,7 +1514,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/VillagerStateTableInfo.cpp"),
             GameCodeObject(Matching, "Black/VillagerTrader.cpp"),
             GameCodeObject(Matching, "Black/VillagerWorshipper.cpp"),
-            GameCodeObject(NonMatching, "Black/VirtualInfluence.cpp"),
+            GameCodeObject(Equivalent, "Black/VirtualInfluence.cpp"),
             GameCodeObject(NonMatching, "Black/ViscousLiquid.cpp"),
             GameCodeObject(Equivalent, "Black/VortexSave.cpp"),
             GameCodeObject(NonMatching, "Black/Wallhug.cpp"),
