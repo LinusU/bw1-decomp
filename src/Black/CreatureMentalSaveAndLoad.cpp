@@ -371,7 +371,12 @@ bool32_t Creature::Load(GameOSFile& file)
 
 void Creature::ResolveLoad()
 {
+#if defined(BW1_NATIVE)
+	// The original keeps the arena pointer in a 32-bit local, which it reuses for the file length.
+	uint32_t length = 0;
+#else
 	uint32_t length = (uint32_t)arena;
+#endif
 	GPlayer* player = NULL;
 	if (SavedPlayerNumber != NO_SAVED_PLAYER)
 	{

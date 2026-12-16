@@ -247,11 +247,20 @@ public:
 	void MakeEnumFile();
 
 	// BW1W120 00585df0 BW1M119 null
+#if defined(BW1_NATIVE)
+	long GetEnumProperty();
+	// BW1W120 00585e00 BW1M119 null
+	void SetEnumProperty(const long& value);
+
+	// Points at a 32-bit enum (MESH_LIST, ANIM_LIST).
+	int32_t* Value;
+#else
 	const long& GetEnumProperty();
 	// BW1W120 00585e00 BW1M119 null
 	void SetEnumProperty(const long& value);
 
 	long* Value;
+#endif
 };
 static_assert(sizeof(EnumProperty) == 0x10, "Data type is of wrong size");
 

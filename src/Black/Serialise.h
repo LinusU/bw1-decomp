@@ -245,8 +245,74 @@ public:
 };
 static_assert(sizeof(Archive) == 0x638, "Data type is of wrong size");
 
+#if defined(BW1_NATIVE)
+#include <type_traits>
+/*
+ * The game serialises fields through `(unsigned long&)field`, which on x86 reinterprets a 32-bit field. Natively
+ * `long` is 64 bits, so such a cast would read and write past the field. ARCHIVE_ULONG_REF / ARCHIVE_LONG_REF wrap the
+ * field instead and convert it to and from the 32 bits stored in the archive.
+ */
+template <class T>
+struct ArchiveBits32
+{
+	static_assert(sizeof(T) <= sizeof(uint32_t) || std::is_integral<T>::value, "field is wider than the archive entry");
+	T& Ref;
+	uint32_t Get() const
+	{
+		return Convert(Ref, std::integral_constant<bool, std::is_integral<T>::value || std::is_enum<T>::value>());
+	}
+	static uint32_t Convert(const T& ref, std::true_type) { return (uint32_t)ref; }
+	static uint32_t Convert(const T& ref, std::false_type)
+	{
+		uint32_t bits = 0;
+		memcpy(&bits, &ref, sizeof(T) < sizeof(bits) ? sizeof(T) : sizeof(bits));
+		return bits;
+	}
+	static void Store(T& ref, uint32_t bits, std::true_type)
+	{
+		if (std::is_enum<T>::value || (std::is_integral<T>::value && std::is_signed<T>::value))
+		{
+			ref = (T)(int64_t)(int32_t)bits;
+		}
+		else
+		{
+			ref = (T)bits;
+		}
+	}
+	static void Store(T& ref, uint32_t bits, std::false_type)
+	{
+		memcpy(&ref, &bits, sizeof(T) < sizeof(bits) ? sizeof(T) : sizeof(bits));
+	}
+	void Set(uint32_t bits) const
+	{
+		Store(Ref, bits, std::integral_constant<bool, std::is_integral<T>::value || std::is_enum<T>::value>());
+	}
+};
+template <class T>
+inline ArchiveBits32<T> ArchiveBits(T& field)
+{
+	ArchiveBits32<T> bits = {field};
+	return bits;
+}
+template <class T>
+inline Archive& operator<<(Archive& archive, ArchiveBits32<T> field)
+{
+	return archive << (unsigned long)field.Get();
+}
+template <class T>
+inline Archive& operator>>(Archive& archive, ArchiveBits32<T> field)
+{
+	unsigned long value;
+	archive >> value;
+	field.Set((uint32_t)value);
+	return archive;
+}
+#define ARCHIVE_ULONG_REF(field) ArchiveBits(field)
+#define ARCHIVE_LONG_REF(field) ArchiveBits(field)
+#else
 #define ARCHIVE_ULONG_REF(field) (unsigned long&)(field)
 #define ARCHIVE_LONG_REF(field)  (long&)(field)
+#endif
 
 // BW1W120 00711fc0 BW1M119 null
 void DeleteGame();
