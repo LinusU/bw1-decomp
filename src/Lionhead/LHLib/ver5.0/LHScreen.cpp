@@ -290,7 +290,17 @@ void LHPixel16Set(uint16_t value);
 int LHScreen::AltTabbedAway;
 
 // BW1W120 00fc1285
+#if defined(BW1_NATIVE)
+// The original patches the new back buffer address into the immediate operands of hand-written x86 span routines
+// (self-modifying code at 00fc1285). Those routines do not exist natively, so the address is only recorded.
+static uintptr_t g_software_back_address = 0;
+static void __cdecl SelfModSetBackAddress(uintptr_t address)
+{
+	g_software_back_address = address;
+}
+#else
 static void(__cdecl* const SelfModSetBackAddress)(uint32_t address) = (void(__cdecl*)(uint32_t))0x00fc1285;
+#endif
 
 // BW1W120 007dce20 BW1M119 0114f160 (LHCombined Release)
 LHScreen::LHScreen()
