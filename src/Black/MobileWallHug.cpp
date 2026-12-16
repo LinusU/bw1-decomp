@@ -958,8 +958,16 @@ void WholeXZToPoint2D(Point2D& point, long x, long z)
 	point.y = z * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
 }
 
+#if defined(BW1_NATIVE)
+template <> Point2D Point2DCompare<false>::origin{};
+#else
 template <> Point2D Point2DCompare<false>::origin;
+#endif
+#if defined(BW1_NATIVE)
+template <> Point2D Point2DCompare<true>::origin{};
+#else
 template <> Point2D Point2DCompare<true>::origin;
+#endif
 
 void CircleHugInfo::ResolveLoad(MobileWallHug* mwh)
 {
