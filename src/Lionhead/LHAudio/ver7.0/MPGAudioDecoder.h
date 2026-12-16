@@ -211,12 +211,16 @@ public:
 	void reinit(unsigned int header)
 	{
 		needs_reinit = false;
+#if defined(BW1_NATIVE)
+		header = __builtin_bswap32(header);
+#else
 		__asm
 			{
 			mov eax, header
 			bswap eax
 			mov header, eax
 		    }
+#endif
 		memset(&fr, 0, sizeof(frame));
 		fr.down_sample = 0;
 		fr.block_size = MPG_BLOCK_SIZE;
@@ -386,12 +390,16 @@ inline void mpg_header_to_wave_format(unsigned long header, WAVEFORMATEX* format
 	int      sampling_frequency;
 	long     rate;
 
+#if defined(BW1_NATIVE)
+	header = __builtin_bswap32((uint32_t)header);
+#else
 	__asm
 	{
 		mov eax, header
 		bswap eax
 		mov header, eax
 	}
+#endif
 	if (header & MPG_HEADER_MPEG1)
 	{
 		lsf = (header & MPG_HEADER_LSF) ? 0 : 1;
