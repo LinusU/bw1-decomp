@@ -506,7 +506,11 @@ public:
 			int      written = 0;
 			uint32_t count = stack.GetSize();
 			WriteIt(stack.GetSizeRef());
+#if defined(BW1_NATIVE)
+			for (long i = (int)(stack.GetSize() - 1); i >= 0; i--)
+#else
 			for (long i = stack.GetSize() - 1; i >= 0; i--)
+#endif
 			{
 				if (++written > (int)count)
 				{
