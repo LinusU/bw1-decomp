@@ -171,8 +171,8 @@ void Leash::Update(LHPoint* start, LHPoint* end, float dt)
 
 LH3DColor Leash::GetNodeColour(int index)
 {
-	unsigned long color;
-	unsigned long specular;
+	LH3DColorWord color;
+	LH3DColorWord specular;
 	LH3DIsland::GetColorAndSpecular(&GetNodePoint(index), &color, &specular);
 	if (index < 0 || index >= LEASH_NODE_COUNT)
 		color &= LH3D_COLOR_RGB_MASK;
@@ -286,8 +286,8 @@ void Leash::Draw()
 	LH3DColor nodeColors[LEASH_NODE_COUNT];
 	for (int n = 0; n < LEASH_NODE_COUNT; n++)
 	{
-		unsigned long color;
-		unsigned long specular;
+		LH3DColorWord color;
+		LH3DColorWord specular;
 		LH3DIsland::GetColorAndSpecular(&Nodes[n].Pos, &color, &specular);
 		float stretch = Nodes[n].Stretch / stretchRange;
 		if (stretch > LEASH_MAX_STRETCH_FADE)

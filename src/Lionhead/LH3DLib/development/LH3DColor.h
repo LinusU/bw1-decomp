@@ -22,7 +22,11 @@
 #define LH3D_HALF_COLOR_OPAQUE(color) ((((color) >> 1) & 0x7f7f7f) | 0xff000000)
 
 // A packed 0xAARRGGBB colour accessed through a pointer; on x86 this is `unsigned long`, natively `long` is 64 bits.
+#if defined(BW1_NATIVE)
+typedef uint32_t LH3DColorWord;
+#else
 typedef unsigned long LH3DColorWord;
+#endif
 
 struct LH3DColor
 {

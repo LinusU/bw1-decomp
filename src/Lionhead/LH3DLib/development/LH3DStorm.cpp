@@ -374,7 +374,7 @@ void LH3DStorm::DrawClouds()
 		unsigned long flash = (unsigned long)(Sheet.Brightness * 127.0f);
 		flash = min(LH3D_COLOR_CHANNEL_MAX, flash);
 		unsigned long specular =
-			LH3DIsland::GetFogValue(&pos, RGBA_MAKE(flash, flash, flash, flash), (unsigned long*)&color);
+			LH3DIsland::GetFogValue(&pos, RGBA_MAKE(flash, flash, flash, flash), (LH3DColorWord*)&color);
 		mist->SetColorSpecular(color.GetColor(), specular);
 		if (color.a > LH3D_STORM_CLOUD_MIN_ALPHA)
 		{
@@ -443,8 +443,8 @@ void LH3DStorm::DebugDraw()
 		LHPoint to(offset.x + Pos.x, Pos.y, offset.z + Pos.z);
 		to.y = LH3DIsland::GetAltitude(to);
 		to.y += 1.0f;
-		unsigned long specular;
-		LH3DIsland::GetColorAndSpecularWithFog(&to, (unsigned long*)&color, &specular);
+		LH3DColorWord specular;
+		LH3DIsland::GetColorAndSpecularWithFog(&to, (LH3DColorWord*)&color, &specular);
 		LH3DLine::AddLine(from, to, &color, NULL);
 		from = to;
 	}
