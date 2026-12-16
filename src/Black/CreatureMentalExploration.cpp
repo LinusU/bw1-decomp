@@ -274,8 +274,13 @@ bool32_t ClearAreaState::FindClearArea(const MapCoords& pos, Creature* creature,
 	}
 
 	const MapCoords& p = pos;
-	long             startX = p.MapX() - (Size / 2);
-	long             startZ = p.MapZ() - (Size / 2);
+#if defined(BW1_NATIVE)
+	long startX = (int)(p.MapX() - (Size / 2));
+	long startZ = (int)(p.MapZ() - (Size / 2));
+#else
+	long startX = p.MapX() - (Size / 2);
+	long startZ = p.MapZ() - (Size / 2);
+#endif
 	for (x = 0; x < Size; x++)
 	{
 		for (z = 0; z < Size; z++)
@@ -349,8 +354,13 @@ void ClearAreaState::Draw()
 	uint32_t         x;
 	uint32_t         z;
 	const MapCoords& centre = Centre;
-	long             startX = centre.MapX() - (Size / 2);
-	long             startZ = centre.MapZ() - (Size / 2);
+#if defined(BW1_NATIVE)
+	long startX = (int)(centre.MapX() - (Size / 2));
+	long startZ = (int)(centre.MapZ() - (Size / 2));
+#else
+	long startX = centre.MapX() - (Size / 2);
+	long startZ = centre.MapZ() - (Size / 2);
+#endif
 	MapCoords        cell;
 	for (x = 0; x < Size; x++)
 	{
