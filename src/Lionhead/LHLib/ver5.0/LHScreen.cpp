@@ -228,7 +228,15 @@ extern int LHAssertIgnoreAllAsserts;
 #else
 __declspec(dllimport) int LHAssertIgnoreAllAsserts;
 #endif
+#if defined(BW1_NATIVE)
+static uintptr_t g_software_back_address = 0;
+static void __cdecl SelfModSetBackAddress(uintptr_t address)
+{
+	g_software_back_address = address;
+}
+#else
 static void(__cdecl* const SelfModSetBackAddress)(uint32_t address) = (void(__cdecl*)(uint32_t))0x00fc1285;
+#endif
 
 uint32_t LHDDEnum::g_count = 0;
 LHRegion LH_FULL_SCREEN;
