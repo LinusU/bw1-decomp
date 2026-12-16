@@ -53,6 +53,11 @@
 #define LH3D_TEXTURE_SYMBOL_LEVEL_MAX        4
 #define LH3D_TEXTURE_BLEND_MAX               LH3D_PIXEL_4444_LEVEL_MAX
 #define LH3D_TEXTURE_PIXEL_BYTES             2
+#if defined(BW1_NATIVE)
+typedef int32_t LH3DPackWord; /* A word of the texture pack file, 32 bits as on Win32 */
+#else
+typedef long LH3DPackWord;
+#endif
 #define LH3D_TEXTURE_CT_HEADER_SIZE          0xc
 #define LH3D_TEXTURE_CT_HEADER_LONGS         3
 #define LH3D_TEXTURE_PACK_INFO_LONGS         2
@@ -233,9 +238,9 @@ void LH3DTexture::SetPackedTexture()
 	if (g_cached_tex_file.GetSegment(LH3D_TEXTURE_INFO_SEGMENT, &segment, true) != LH_FILE_RESULT_NOT_FOUND)
 	{
 		TextureFormat format(LH3D_TEXTURE_FORMAT_555);
-		long*         data = (long*)segment.Data;
+		LH3DPackWord* data = (LH3DPackWord*)segment.Data;
 		g_count_pack = *data;
-		long* entry = data + 1;
+		LH3DPackWord* entry = data + 1;
 		g_pack = (LH3DTexture**)LH3DMem::AllocClear(g_count_pack * sizeof(LH3DTexture*));
 		for (int i = 0; i < g_count_pack; i++, entry += LH3D_TEXTURE_PACK_INFO_LONGS)
 		{
@@ -856,24 +861,24 @@ void __fastcall LH3DTexture::SavePack(void* textures, const char* filename)
 	file.Open(LH_FILE_NEW);
 	LHSegment segment;
 	char      name[0x20];
-	long*     header = (long*)malloc(LH3D_TEXTURE_PACK_HEADER_SIZE);
+	LH3DPackWord*     header = (LH3DPackWord*)malloc(LH3D_TEXTURE_PACK_HEADER_SIZE);
 	header[0] = pack->Count;
-	long* infos = header + 1;
+	LH3DPackWord* infos = header + 1;
 	int   i;
 	for (i = 0; i < pack->GetCount(); i++)
 	{
 		TexturePackEntry* entry = &pack->Entries[i];
 		bool32_t          alpha = false;
-		long              type = LH3D_TEXTURE_PACK_TYPE_CT;
+		LH3DPackWord              type = LH3D_TEXTURE_PACK_TYPE_CT;
 		LH3DCT*           ct = NULL;
-		long*             data;
-		long              size;
+		LH3DPackWord*             data;
+		LH3DPackWord              size;
 		if (entry->Flags & LH3D_TEXTURE_PACK_ENTRY_UNCOMPRESSED)
 		{
-			size = sizeof(long) * LH3D_TEXTURE_CT_HEADER_LONGS + sizeof(entry->Pixels);
+			size = sizeof(LH3DPackWord) * LH3D_TEXTURE_CT_HEADER_LONGS + sizeof(entry->Pixels);
 			type = LH3D_TEXTURE_PACK_TYPE_RAW;
-			data = (long*)LH3DMem::AllocClear(size);
-			long* raw = data + LH3D_TEXTURE_CT_HEADER_LONGS;
+			data = (LH3DPackWord*)LH3DMem::AllocClear(size);
+			LH3DPackWord* raw = data + LH3D_TEXTURE_CT_HEADER_LONGS;
 			memcpy(raw, entry->Pixels, sizeof(entry->Pixels));
 		}
 		else
@@ -915,11 +920,11 @@ void __fastcall LH3DTexture::SavePack(void* textures, const char* filename)
 			ct->Surface->Blt(NULL, LH3DTexture::g_surface_for_load_4444, NULL, DDBLT_WAIT, NULL);
 			LH3DCT::DataOnDisk* saving = ct->CreateSavingData();
 			size = saving->Size + LH3D_TEXTURE_CT_HEADER_SIZE;
-			data = (long*)LH3DMem::AllocClear(size);
+			data = (LH3DPackWord*)LH3DMem::AllocClear(size);
 			memcpy(data + LH3D_TEXTURE_CT_HEADER_LONGS, saving, saving->Size);
 			free(saving);
 		}
-		long* info = &infos[i * LH3D_TEXTURE_PACK_INFO_LONGS];
+		LH3DPackWord* info = &infos[i * LH3D_TEXTURE_PACK_INFO_LONGS];
 		data[0] = size;
 		data[1] = info[0] = entry->Id;
 		data[2] = info[1] = type;
@@ -937,16 +942,16 @@ void __fastcall LH3DTexture::SavePack(void* textures, const char* filename)
 	{
 		TexturePackEntry* entry = &pack->Entries[i];
 		bool32_t          alpha = false;
-		long              type = LH3D_TEXTURE_PACK_TYPE_CT;
+		LH3DPackWord              type = LH3D_TEXTURE_PACK_TYPE_CT;
 		LH3DCT*           ct = NULL;
-		long*             data;
-		long              size;
+		LH3DPackWord*             data;
+		LH3DPackWord              size;
 		if (entry->Flags & LH3D_TEXTURE_PACK_ENTRY_UNCOMPRESSED)
 		{
-			size = sizeof(long) * LH3D_TEXTURE_CT_HEADER_LONGS + sizeof(entry->Pixels);
+			size = sizeof(LH3DPackWord) * LH3D_TEXTURE_CT_HEADER_LONGS + sizeof(entry->Pixels);
 			type = LH3D_TEXTURE_PACK_TYPE_RAW;
-			data = (long*)LH3DMem::AllocClear(size);
-			long* raw = data + LH3D_TEXTURE_CT_HEADER_LONGS;
+			data = (LH3DPackWord*)LH3DMem::AllocClear(size);
+			LH3DPackWord* raw = data + LH3D_TEXTURE_CT_HEADER_LONGS;
 			memcpy(raw, entry->Pixels, sizeof(entry->Pixels));
 		}
 		else
@@ -988,11 +993,11 @@ void __fastcall LH3DTexture::SavePack(void* textures, const char* filename)
 			ct->Surface->Blt(NULL, LH3DTexture::g_surface_for_load_4444, NULL, DDBLT_WAIT, NULL);
 			LH3DCT::DataOnDisk* saving = ct->CreateSavingData();
 			size = saving->Size + LH3D_TEXTURE_CT_HEADER_SIZE;
-			data = (long*)LH3DMem::AllocClear(size);
+			data = (LH3DPackWord*)LH3DMem::AllocClear(size);
 			memcpy(data + LH3D_TEXTURE_CT_HEADER_LONGS, saving, saving->Size);
 			free(saving);
 		}
-		long* info = &infos[i * LH3D_TEXTURE_PACK_INFO_LONGS];
+		LH3DPackWord* info = &infos[i * LH3D_TEXTURE_PACK_INFO_LONGS];
 		data[0] = size;
 		data[1] = info[0] = entry->Id;
 		data[2] = info[1] = type;
