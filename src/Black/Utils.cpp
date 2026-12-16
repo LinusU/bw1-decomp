@@ -224,10 +224,67 @@ long GUtils::XZWholeMapDistance(const MapCoords& from, const MapCoords& to)
 	return Abs(from.WholeX() - to.WholeX()) + Abs(from.WholeZ() - to.WholeZ());
 }
 
+#if defined(BW1_NATIVE)
+// Index (num << 8) / den into the table, with the shift and divide done in 32 bits as on x86.
+static uint16_t ArcTanRatio(uint32_t num, uint32_t den)
+{
+	if (den == 0)
+		return 0; // x86 raises a divide error here; not reachable from the game's inputs
+	return ArcTanTable[(uint32_t)(num << 8) / den];
+}
+#endif
+
 uint16_t __cdecl LHArcTan(long x, long z)
 {
 	uint16_t angle;
 
+#if defined(BW1_NATIVE)
+	// The x86 code negates x in place, then runs the same octant logic with eax = z and ebx = -x.
+	int32_t zs = (int32_t)z;
+	int32_t bs = (int32_t)(0u - (uint32_t)x);
+	if (zs == 0 && bs == 0)
+	{
+		angle = 0;
+	}
+	else if (zs >= 0)
+	{
+		if (bs >= 0)
+		{
+			if (zs < bs)
+				angle = (uint16_t)(GAME_ANGLE_HALF_TURN - ArcTanRatio(zs, bs));
+			else
+				angle = (uint16_t)(ArcTanRatio(bs, zs) + GAME_ANGLE_QUARTER_TURN);
+		}
+		else
+		{
+			uint32_t ab = 0u - (uint32_t)bs;
+			if (zs < (int32_t)ab)
+				angle = ArcTanRatio(zs, ab);
+			else
+				angle = (uint16_t)(GAME_ANGLE_QUARTER_TURN - ArcTanRatio(ab, zs));
+		}
+	}
+	else
+	{
+		uint32_t az = 0u - (uint32_t)zs;
+		if (bs >= 0)
+		{
+			if ((int32_t)az < bs)
+				angle = (uint16_t)(ArcTanRatio(az, bs) + GAME_ANGLE_HALF_TURN);
+			else
+				angle = (uint16_t)((GAME_ANGLE_FULL_TURN - GAME_ANGLE_QUARTER_TURN) - ArcTanRatio(bs, az));
+		}
+		else
+		{
+			uint32_t ab = 0u - (uint32_t)bs;
+			if ((int32_t)az < (int32_t)ab)
+				angle = (uint16_t)(GAME_ANGLE_FULL_TURN - ArcTanRatio(az, ab));
+			else
+				angle = (uint16_t)(ArcTanRatio(ab, az) + (GAME_ANGLE_FULL_TURN - GAME_ANGLE_QUARTER_TURN));
+		}
+	}
+	return angle & GAME_ANGLE_MASK;
+#else
 	__asm {
 		neg   x
 		mov   eax, z
@@ -332,6 +389,7 @@ uint16_t __cdecl LHArcTan(long x, long z)
 		and   angle, GAME_ANGLE_MASK
 		mov   ax, angle
 	}
+#endif
 }
 
 long GUtils::GetAngleFromDXDZ(long dx, long dz)
@@ -1173,7 +1231,7 @@ bool32_t GUtils::DuplicateFile(char* from, char* to)
 		if (destination.Open(to, LH_FILE_NEW) == LH_FILE_RESULT_OK)
 		{
 			char         buffer[1000];
-			unsigned int bytes;
+			size_t       bytes;
 			result = true;
 			while (source.Read(buffer, sizeof(buffer), &bytes) == LH_FILE_RESULT_OK)
 			{
