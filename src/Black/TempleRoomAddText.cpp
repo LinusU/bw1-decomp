@@ -1,3 +1,5 @@
+#include "GameTimeConstants.h"
+#include "ColourConstants.h"
 #include "TempleRoom.h"
 
 #include <string.h>
