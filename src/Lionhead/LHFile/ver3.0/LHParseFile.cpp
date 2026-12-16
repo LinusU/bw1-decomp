@@ -380,6 +380,11 @@ bool32_t LHParseFile::GetNextLine()
 			break;
 		if (Line[strlen(Line) - 1] == '\n')
 			Line[strlen(Line) - 1] = '\0';
+#if defined(BW1_NATIVE)
+		// The MSVC runtime reads a text file without its carriage returns; libc does not.
+		if (Line[0] != '\0' && Line[strlen(Line) - 1] == '\r')
+			Line[strlen(Line) - 1] = '\0';
+#endif
 		uint32_t length = strlen(Line);
 		ParsePtr = Line;
 		LineLength = length;
