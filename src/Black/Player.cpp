@@ -1082,7 +1082,11 @@ void ProcessSpeech(unsigned char* data, LHPlayer* player, bool taunt)
 
 	if (taunt)
 	{
+#if defined(BW1_NATIVE)
+		unsigned long tauntIndex = *(uint32_t*)text;
+#else
 		unsigned long tauntIndex = *(unsigned long*)text;
+#endif
 		if (tauntIndex >= PLAYER_TAUNT_COUNT)
 		{
 			return;
