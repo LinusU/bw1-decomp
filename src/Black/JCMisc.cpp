@@ -875,12 +875,29 @@ static const long TATTOO_ALPHA_MASK = 0xf;
 static const long TATTOO_NIBBLE_SHIFT = 4;
 static const long TATTOO_SYMBOLS_PER_ROW = 4;
 
+// The alpha levels of one tattoo of one player, which are given back when the game ends.
+class TattooBuffer
+{
+public:
+	TattooBuffer() : Data(NULL) {}
+	~TattooBuffer()
+	{
+		if (Data != NULL)
+		{
+			LH3DMem::Free(Data);
+			Data = NULL;
+		}
+	}
+
+	unsigned char* Data;
+};
+
 // BW1W120 00d19b28 BW1M119 null
-unsigned char* GTattoo::Data[GTATTOO_PLAYER_COUNT][GTATTOO_SLOT_COUNT];
+static TattooBuffer Tattoos[GTATTOO_PLAYER_COUNT][GTATTOO_SLOT_COUNT];
 
 static unsigned char* GetTattooData(long player, long index)
 {
-	unsigned char*& data = GTattoo::Data[player][index];
+	unsigned char*& data = Tattoos[player][index].Data;
 	if (data == NULL)
 	{
 		data = (unsigned char*)LH3DMem::Alloc(TATTOO_ALLOCATION_BYTES);
@@ -931,7 +948,7 @@ void GTattoo::AddCompressTattoo(long player, long index, unsigned char* data)
 			}
 		}
 	}
-	BuildTattooLevels(GTattoo::Data[player][index]);
+	BuildTattooLevels(Tattoos[player][index].Data);
 }
 
 // Takes the alpha levels of one of the symbols of the choose symbol texture.
@@ -951,7 +968,7 @@ void GTattoo::AddDefaultTattoo(long player, long symbol, long index, LH3DSurfDes
 			*destination++ = ((unsigned char*)surface->Surface)[offset * 2] & TATTOO_ALPHA_MASK;
 		}
 	}
-	BuildTattooLevels(GTattoo::Data[player][index]);
+	BuildTattooLevels(Tattoos[player][index].Data);
 }
 
 // Draws the tattoo of a player's creature onto its skin.
@@ -965,7 +982,7 @@ void GTattoo::Draw(long flip, long rotate, LH3DTexture* skin, float x, float y, 
 	}
 	if (data == NULL)
 	{
-		data = Data[player][index];
+		data = Tattoos[player][index].Data;
 	}
 	g_flip_tattoo = flip;
 	g_rotate_tattoo = rotate;
