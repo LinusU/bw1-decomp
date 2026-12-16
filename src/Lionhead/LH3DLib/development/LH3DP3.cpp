@@ -1236,7 +1236,7 @@ void __fastcall LH3DP3::ClipTriangle(uint16_t v0, uint16_t v1, uint16_t v2, uint
 		*color = _mm_cvtsi128_si32(_mm_unpackhi_epi64(r, r));                                                          \
 	}
 
-void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	long      x = (long)(pos->x * 0.1f);
 	long      z = (long)(pos->z * 0.1f);
@@ -1259,7 +1259,7 @@ void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, unsigned long* c
 	BLEND_CELL_CORNERS(color, specular, a, b, weight_x, weight_z);
 }
 
-void __fastcall LH3DP3::GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+void __fastcall LH3DP3::GetColorAndSpecular(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	uint32_t  x = coords.MapX();
 	uint32_t  z = coords.MapZ();
@@ -3204,12 +3204,12 @@ void LH3DP3::DrawPrimitive0Wrapper(LH3DPrimitive* primitive)
 	DrawPrimitive0(primitive);
 }
 
-void LH3DP3::GetColorAndSpecularWrapper(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+void LH3DP3::GetColorAndSpecularWrapper(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	GetColorAndSpecular(coords, color, specular);
 }
 
-void LH3DP3::GetColorAndSpecularWrapper(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+void LH3DP3::GetColorAndSpecularWrapper(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	GetColorAndSpecular(pos, color, specular);
 }

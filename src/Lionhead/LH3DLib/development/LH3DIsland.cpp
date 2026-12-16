@@ -638,7 +638,7 @@ void LH3DIsland::SetFogColor(float red, float green, float blue, unsigned long f
 	g_max_color_fog = LH3DColor((uint8_t)red, (uint8_t)green, (uint8_t)blue, 0);
 }
 
-unsigned long LH3DIsland::GetFogValue(const LHPoint* pos, unsigned long specular, unsigned long* color)
+unsigned long LH3DIsland::GetFogValue(const LHPoint* pos, unsigned long specular, LH3DColorWord* color)
 {
 	if (!g_b_use_fog)
 	{
@@ -2184,7 +2184,7 @@ bool32_t LH3DIsland::BuildSoundTGA(char* name)
 	return true;
 }
 
-void LH3DIsland::GetColorAndSpecular(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+void LH3DIsland::GetColorAndSpecular(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 {
 #ifndef VERSION_BW1W100
 	if (LH3DTech::g_b_P3)
@@ -2198,13 +2198,13 @@ void LH3DIsland::GetColorAndSpecular(const LHPoint* pos, unsigned long* color, u
 	LandCell* cell = GetCell(cellX, cellZ);
 	if (cell != NULL)
 	{
-		unsigned long color00 = *(unsigned long*)&cell[0] | 0xff000000;
+		unsigned long color00 = *(LH3DColorWord*)&cell[0] | 0xff000000;
 		unsigned long light00 = LandCell::g_darkness_to_color[cell[0].darkness];
-		unsigned long color01 = *(unsigned long*)&cell[1] | 0xff000000;
+		unsigned long color01 = *(LH3DColorWord*)&cell[1] | 0xff000000;
 		unsigned long light01 = LandCell::g_darkness_to_color[cell[1].darkness];
-		unsigned long color10 = *(unsigned long*)&cell[LAND_BLOCK_SIDE_POINTS] | 0xff000000;
+		unsigned long color10 = *(LH3DColorWord*)&cell[LAND_BLOCK_SIDE_POINTS] | 0xff000000;
 		unsigned long light10 = LandCell::g_darkness_to_color[cell[LAND_BLOCK_SIDE_POINTS].darkness];
-		unsigned long color11 = *(unsigned long*)&cell[LAND_BLOCK_SIDE_POINTS + 1] | 0xff000000;
+		unsigned long color11 = *(LH3DColorWord*)&cell[LAND_BLOCK_SIDE_POINTS + 1] | 0xff000000;
 		unsigned long light11 = LandCell::g_darkness_to_color[cell[LAND_BLOCK_SIDE_POINTS + 1].darkness];
 		float         x = pos->x / MAP_COORDS_METRES_PER_CELL;
 		float         z = pos->z / MAP_COORDS_METRES_PER_CELL;
@@ -2224,7 +2224,7 @@ void LH3DIsland::GetColorAndSpecular(const LHPoint* pos, unsigned long* color, u
 	}
 }
 
-void LH3DIsland::GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+void LH3DIsland::GetColorAndSpecular(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 {
 #ifndef VERSION_BW1W100
 	if (LH3DTech::g_b_P3)
@@ -2236,13 +2236,13 @@ void LH3DIsland::GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long*
 	LandCell* cell = GetCell(coords.MapX(), coords.MapZ());
 	if (cell != NULL)
 	{
-		unsigned long color00 = *(unsigned long*)&cell[0] | 0xff000000;
+		unsigned long color00 = *(LH3DColorWord*)&cell[0] | 0xff000000;
 		unsigned long light00 = LandCell::g_darkness_to_color[cell[0].darkness];
-		unsigned long color01 = *(unsigned long*)&cell[1] | 0xff000000;
+		unsigned long color01 = *(LH3DColorWord*)&cell[1] | 0xff000000;
 		unsigned long light01 = LandCell::g_darkness_to_color[cell[1].darkness];
-		unsigned long color10 = *(unsigned long*)&cell[LAND_BLOCK_SIDE_POINTS] | 0xff000000;
+		unsigned long color10 = *(LH3DColorWord*)&cell[LAND_BLOCK_SIDE_POINTS] | 0xff000000;
 		unsigned long light10 = LandCell::g_darkness_to_color[cell[LAND_BLOCK_SIDE_POINTS].darkness];
-		unsigned long color11 = *(unsigned long*)&cell[LAND_BLOCK_SIDE_POINTS + 1] | 0xff000000;
+		unsigned long color11 = *(LH3DColorWord*)&cell[LAND_BLOCK_SIDE_POINTS + 1] | 0xff000000;
 		unsigned long light11 = LandCell::g_darkness_to_color[cell[LAND_BLOCK_SIDE_POINTS + 1].darkness];
 		unsigned long weightX = coords.MapX() / LAND_WEIGHT_ONE;
 		unsigned long weightZ = coords.MapZ() / LAND_WEIGHT_ONE;
@@ -2871,8 +2871,8 @@ float __fastcall LH3DIsland::GetAltitude(const LH3DMapCoords& coords)
 	return altitude * g_height_unit * (1.0f / LAND_WEIGHT_ONE);
 }
 
-float __fastcall LH3DIsland::GetAltitudeAndSetColorSpecular(const LH3DMapCoords& coords, unsigned long* color,
-                                                            unsigned long* specular)
+float __fastcall LH3DIsland::GetAltitudeAndSetColorSpecular(const LH3DMapCoords& coords, LH3DColorWord* color,
+                                                            LH3DColorWord* specular)
 {
 	if (!IsOnMap(coords))
 	{
@@ -2887,7 +2887,7 @@ float __fastcall LH3DIsland::GetAltitudeAndSetColorSpecular(const LH3DMapCoords&
 		*specular = 0xff000000;
 		return 0.0f;
 	}
-	*specular = *(unsigned long*)cell | 0xff000000;
+	*specular = *(LH3DColorWord*)cell | 0xff000000;
 	*color = LandCell::g_darkness_to_color[cell->darkness];
 	int altitude00;
 	int altitude01;

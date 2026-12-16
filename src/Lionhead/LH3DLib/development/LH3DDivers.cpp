@@ -1425,7 +1425,7 @@ void LH3DExtraDotLight::Draw()
 		LandCell*          cell = LH3DIsland::GetCell(light->X, light->Z);
 		if (cell != NULL)
 		{
-			*(unsigned long*)cell = (*(unsigned long*)cell & 0xff000000) | light->Color;
+			*(LH3DColorWord*)cell = (*(LH3DColorWord*)cell & 0xff000000) | light->Color;
 		}
 	}
 }
@@ -1437,7 +1437,7 @@ void LH3DExtraDotLight::Clear()
 		LandCell* cell = LH3DIsland::GetCell(g_list[lightIndex].X, g_list[lightIndex].Z);
 		if (cell != NULL)
 		{
-			*(unsigned long*)cell = cell->SaveColor << 24;
+			*(LH3DColorWord*)cell = cell->SaveColor << 24;
 		}
 	}
 }
@@ -2342,7 +2342,7 @@ void __fastcall DrawLightLikeHand(float x, float z, uint8_t* light, long size, f
 
 static inline void ClearCell(LandCell* cell)
 {
-	*(unsigned long*)cell = 0;
+	*(LH3DColorWord*)cell = 0;
 	cell->darkness = cell->SaveColor;
 }
 
@@ -3896,11 +3896,11 @@ InfluenceCircle::InfluenceCircle(long player, const LHPoint& pos, float radius)
 	Report3D("InfluenceCircle: seg=%d vert=%d\n", Segments, vertices);
 	Points = (LHPoint*)LH3DMem::AllocClear(vertices * sizeof(LHPoint));
 	UVs = (float*)LH3DMem::AllocClear(vertices * 2 * sizeof(float));
-	Colours = (unsigned long*)LH3DMem::AllocClear(vertices * sizeof(unsigned long));
+	Colours = (LH3DColorWord*)LH3DMem::AllocClear(vertices * sizeof(LH3DColorWord));
 	Indices = (long*)LH3DMem::AllocClear(Segments * INFLUENCE_CIRCLE_SEGMENT_INDICES * sizeof(long));
 	Hidden = (bool32_t*)LH3DMem::AllocClear(vertices * sizeof(bool32_t));
 	LHPoint*       point = Points;
-	unsigned long* colour = Colours;
+	LH3DColorWord* colour = Colours;
 	long*          index = Indices;
 	float*         uv = UVs;
 	float          u = 0.0f;
@@ -4122,7 +4122,7 @@ void InfluenceCircle::DeleteContact(InfluenceCircle* circle, InfluenceCircle* ot
 	other->HideContact(circle);
 }
 
-static inline void HideInfluenceRow(unsigned long*& colour, bool32_t* hidden)
+static inline void HideInfluenceRow(LH3DColorWord*& colour, bool32_t* hidden)
 {
 	*colour = RGBA_SETALPHA(*colour, 0);
 	colour++;
@@ -4135,7 +4135,7 @@ static inline void HideInfluenceRow(unsigned long*& colour, bool32_t* hidden)
 
 void InfluenceCircle::HideContact(InfluenceCircle* other)
 {
-	unsigned long* colour = Colours;
+	LH3DColorWord* colour = Colours;
 	bool32_t*      hidden = Hidden;
 	for (long segmentIndex = 0; segmentIndex < Segments; segmentIndex++)
 	{
