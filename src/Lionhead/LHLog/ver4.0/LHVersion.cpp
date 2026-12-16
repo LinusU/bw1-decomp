@@ -624,7 +624,11 @@ int LHVersion::CopyrightDialogProc(HWND__* hwnd, uint32_t msg, uint32_t wparam, 
 unsigned long LHVersion::ChecksumBlock(uint8_t* block, uint16_t length)
 {
 	srand(LH_VERSION_CRYPT_SEED);
+#if defined(BW1_NATIVE)
+	uint32_t checksum = 0; // The checksum is stored as 32 bits, so it must wrap there.
+#else
 	unsigned long checksum = 0;
+#endif
 	for (uint16_t i = 0; i < length; i++)
 	{
 		checksum += block[i] + rand();
@@ -646,7 +650,11 @@ LHVersion::VALIDATION LHVersion::ValidateBlock()
 		DecryptBlock((uint8_t*)Block->Build, sizeof(LHVersionBlock) - sizeof(Block->StartTag));
 		strcpy(Block->StartTag, LH_VERSION_START_TAG);
 		unsigned long checksum = ChecksumBlock((uint8_t*)Block, Block->Checksum - Block->StartTag);
+#if defined(BW1_NATIVE)
+		uint32_t stored;
+#else
 		unsigned long stored;
+#endif
 		memcpy(&stored, Block->Checksum, sizeof(stored));
 		if (stored != checksum)
 		{
