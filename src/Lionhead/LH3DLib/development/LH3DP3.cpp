@@ -17,10 +17,14 @@
 #include "LHMatrix.h"        /* For LHMatrix */
 #include "MeshLodInfo.h"     /* For MeshLodInfo */
 
+#if !defined(BW1_NATIVE)
 #include <emmintrin.h>
 #include <xmmintrin.h>
+#endif
 
+#if !defined(BW1_NATIVE)
 #include <AMaths.h> /* For am_sincos_ess */
+#endif
 
 // Channels of an A8R8G8B8 colour.
 #define COLOR_ALPHA       0xff000000
@@ -41,6 +45,7 @@
 // Light weights are 8.8 fixed point.
 #define LH3D_P3_WEIGHT_ONE 0x100
 
+#if !defined(BW1_NATIVE)
 // Bit masks to use as float or integer operands.
 union LH3DP3Mask {
 	int     i[4];
@@ -55,6 +60,7 @@ static const LH3DP3Mask kMaskW = {{0, 0, 0, -1}};
 // Keeps x, y and w; clears z
 // BW1W120 00fc0030
 static const LH3DP3Mask kMaskXYW = {{-1, -1, 0, -1}};
+#endif
 
 #ifndef VERSION_BW1W100
 float         LH3DTech::g_max_screen[2] = {639.0f, 479.0f};
@@ -246,6 +252,8 @@ __declspec(cpu_specific(pentium_4)) void LH3DP3::CheckCPU()
 }
 #endif
 
+// The Pentium III/4 renderer paths: natively CheckCPU never selects them.
+#if !defined(BW1_NATIVE)
 inline __m128 Negate(__m128 v)
 {
 	static const LH3DP3Mask kSign = {{0x80000000, 0x80000000, 0x80000000, 0x80000000}};
@@ -3214,6 +3222,8 @@ void LH3DP3::ClipTriangleWrapper(uint16_t v0, uint16_t v1, uint16_t v2, uint32_t
 {
 	ClipTriangle(v0, v1, v2, mask);
 }
+
+#endif
 
 void* LH3DP3::GetTable0()
 {
