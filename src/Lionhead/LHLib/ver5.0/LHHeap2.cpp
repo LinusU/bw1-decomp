@@ -28,6 +28,14 @@
 // BW1W120 00c34098 BW1M119 011da730 (LHCombined Release)
 bool DoNotUsePools = true;
 
+#if defined(BW1_NATIVE)
+// A free block holds a FreeList, which is 24 bytes with 64-bit pointers, and blocks stay aligned for pointers.
+static unsigned long RoundNativeHeapSize(unsigned long size)
+{
+	return max((size + 7) & ~7ul, (unsigned long)sizeof(FreeList));
+}
+#endif
+
 Heap::Heap(uint8_t* base, unsigned long size, unsigned long key_count)
 {
 	MemoryPool = base;
@@ -74,6 +82,9 @@ Heap* Heap::Create(unsigned long size, unsigned long key_count)
 
 void* Heap::New(unsigned long size)
 {
+#if defined(BW1_NATIVE)
+	size = RoundNativeHeapSize(size);
+#endif
 	FreeList* node = FindFreeInFreeList(size);
 	if (!node)
 	{
@@ -111,6 +122,9 @@ void* Heap::NewArray(unsigned long size)
 
 void Heap::Delete(void* ptr, unsigned long size)
 {
+#if defined(BW1_NATIVE)
+	size = RoundNativeHeapSize(size);
+#endif
 	++Deallocates;
 	NewFreeList((uint8_t*)ptr, size);
 }
@@ -708,6 +722,9 @@ void LHPool::ReleaseFromPool(LHPool*& slot, void* ptr, int block_size, Heap* hea
 void* HeapWithPools::New(unsigned long size)
 {
 	int blockSize = (size + HEAP_POOL_SIZE_STEP - 1) / HEAP_POOL_SIZE_STEP * HEAP_POOL_SIZE_STEP;
+#if defined(BW1_NATIVE)
+	blockSize = max(blockSize, (int)sizeof(LHPoolBlock));
+#endif
 	if (DoNotUsePools)
 	{
 		return Heap::New(size);
@@ -729,6 +746,9 @@ void* HeapWithPools::New(unsigned long size)
 void HeapWithPools::Delete(void* ptr, unsigned long size)
 {
 	int blockSize = (size + HEAP_POOL_SIZE_STEP - 1) / HEAP_POOL_SIZE_STEP * HEAP_POOL_SIZE_STEP;
+#if defined(BW1_NATIVE)
+	blockSize = max(blockSize, (int)sizeof(LHPoolBlock));
+#endif
 	if (DoNotUsePools)
 	{
 		Heap::Delete(ptr, size);
