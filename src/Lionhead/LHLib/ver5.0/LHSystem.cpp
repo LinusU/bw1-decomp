@@ -161,12 +161,16 @@ DWORD LHGetCurrentMemoryUsage()
 
 	countersSize = sizeof(counters);
 	countersPtr = &counters;
+#if defined(BW1_NATIVE)
+	memset(countersPtr, 0, countersSize);
+#else
 	__asm {
 		push  countersSize
 		push  countersPtr
 		push  gProcess
 		call  gGetProcessMemoryInfo
 	}
+#endif
 
 	if (gFirstMemoryQuery)
 	{
@@ -196,17 +200,79 @@ unsigned long LHRand(long max, unsigned long& seed)
 	seed *= LH_RAND_MULTIPLIER;
 	seed += LH_RAND_INCREMENT;
 	unsigned long value = seed;
+#if defined(BW1_NATIVE)
+	// unsigned long is 64-bit here, so rotate a 32-bit value as the original did.
+	uint32_t rotated = (uint32_t)value;
+	value = (rotated >> LH_RAND_ROTATION) | (rotated << (32 - LH_RAND_ROTATION));
+#else
 	__asm {
 		ror   value, LH_RAND_ROTATION
 	}
+#endif
 	seed = value;
 	return seed % max;
 }
+
+#if defined(BW1_NATIVE)
+// Index (num << 8) / den into the table, with the shift and divide done in 32 bits as on x86.
+static uint16_t IntArcTanRatio(uint32_t num, uint32_t den)
+{
+	if (den == 0)
+		return 0; // x86 raises a divide error here; not reachable from the game's inputs
+	return gIntArcTanTable[(uint32_t)(num << 8) / den];
+}
+#endif
 
 uint16_t IntArcTan2_2048(long x, long y)
 {
 	uint16_t angle;
 
+#if defined(BW1_NATIVE)
+	int32_t xs = (int32_t)x;
+	int32_t ys = (int32_t)y;
+	if (xs == 0 && ys == 0)
+	{
+		angle = 0;
+	}
+	else if (xs >= 0)
+	{
+		if (ys >= 0)
+		{
+			if (xs < ys)
+				angle = (uint16_t)(INT_ANGLE_HALF_TURN - IntArcTanRatio(xs, ys));
+			else
+				angle = (uint16_t)(IntArcTanRatio(ys, xs) + INT_ANGLE_QUARTER_TURN);
+		}
+		else
+		{
+			uint32_t ay = 0u - (uint32_t)ys;
+			if (xs < (int32_t)ay)
+				angle = IntArcTanRatio(xs, ay);
+			else
+				angle = (uint16_t)(INT_ANGLE_QUARTER_TURN - IntArcTanRatio(ay, xs));
+		}
+	}
+	else
+	{
+		uint32_t ax = 0u - (uint32_t)xs;
+		if (ys >= 0)
+		{
+			if ((int32_t)ax < ys)
+				angle = (uint16_t)(IntArcTanRatio(ax, ys) + INT_ANGLE_HALF_TURN);
+			else
+				angle = (uint16_t)((INT_ANGLE_FULL_TURN - INT_ANGLE_QUARTER_TURN) - IntArcTanRatio(ys, ax));
+		}
+		else
+		{
+			uint32_t ay = 0u - (uint32_t)ys;
+			if ((int32_t)ax < (int32_t)ay)
+				angle = (uint16_t)(INT_ANGLE_FULL_TURN - IntArcTanRatio(ax, ay));
+			else
+				angle = (uint16_t)(IntArcTanRatio(ay, ax) + (INT_ANGLE_FULL_TURN - INT_ANGLE_QUARTER_TURN));
+		}
+	}
+	return angle & INT_ANGLE_MASK;
+#else
 	__asm {
 		mov   eax, x
 		or    eax, eax
@@ -310,6 +376,7 @@ uint16_t IntArcTan2_2048(long x, long y)
 		and   angle, INT_ANGLE_MASK
 		mov   ax, angle
 	}
+#endif
 }
 
 extern "C" float __cdecl Atan2Positive(float x, float y)

@@ -102,7 +102,9 @@ void TempleSaveGame::UpdateDateAndTime()
 	wchar_t dateText[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH] = L"";
 	wchar_t timeText[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH] = L"";
 	char    buffer[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH] = "";
+#ifndef BW1_NATIVE // Only clears a register
 	__asm { mov eax, 0 }
+#endif
 	int dateLength = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, NULL, NULL, dateText, 0);
 	if (!dateLength)
 	{
@@ -115,10 +117,14 @@ void TempleSaveGame::UpdateDateAndTime()
 	}
 	else if (dateLength < TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH)
 	{
+#ifndef BW1_NATIVE // Only clears a register
 		__asm { mov eax, 0 }
+#endif
 		dateLength = GetDateFormatW(LOCALE_USER_DEFAULT, DATE_LONGDATE, NULL, NULL, dateText, dateLength + 1);
 	}
+#ifndef BW1_NATIVE // Only clears a register
 	__asm { mov eax, 0 }
+#endif
 	int timeLength = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, NULL, NULL, timeText, 0);
 	if (!timeLength)
 	{
@@ -131,7 +137,9 @@ void TempleSaveGame::UpdateDateAndTime()
 	}
 	else if (timeLength < TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH)
 	{
+#ifndef BW1_NATIVE // Only clears a register
 		__asm { mov eax, 0 }
+#endif
 		timeLength = GetTimeFormatW(LOCALE_USER_DEFAULT, 0, NULL, NULL, timeText, timeLength + 1);
 	}
 	if (dateLength + timeLength < TEMPLE_SAVE_GAME_MAX_DATE_AND_TIME_LENGTH)
