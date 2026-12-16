@@ -203,7 +203,12 @@ struct LH3DAnim
 
 // The anim header as stored in the files, up to LastUsedTime
 #define LH3D_ANIM_DISK_HEADER_SIZE   0x54
+#if defined(BW1_NATIVE)
+// LH3DAnim has native pointers; only the disk layout has the original offsets
+#define LH3D_ANIM_CACHED_HEADER_SIZE LH3D_ANIM_DISK_HEADER_SIZE
+#else
 #define LH3D_ANIM_CACHED_HEADER_SIZE offsetof(LH3DAnim, LastUsedTime)
+#endif
 
 // BW1W120 0083ac70 BW1M119 010c0230 (LHCombined Release)
 void SetTransformSpecial(LH3DAnim* anim, LHMatrix* bones, long time, LHMatrix& transform);
