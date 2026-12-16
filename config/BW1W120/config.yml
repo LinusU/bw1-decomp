@@ -3250,6 +3250,10 @@ add_relocations:
     type: x86_abs32
     target: 'lbl_009A1622'
     addend: 0x16
+# MPFEFindGame's atexit registration for its Instance pushes the address of the thunk that runs the destructor.
+  - source: 0x0062F571
+    type: x86_abs32
+    target: '_$E_0062F580'
 timestamp: "2002-06-18T06:13:22+00:00"
 force_size: 0x00843000
 linker_version: "6.0"
