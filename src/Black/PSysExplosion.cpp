@@ -73,7 +73,7 @@ struct ExplodeObjectUnused
 
 struct ExplodeObjectList
 {
-	uint8_t            field_0x0[0x1c];
+	uint8_t                field_0x0[0x1c];
 	GJVector<uint32_t> Items;
 };
 
@@ -319,7 +319,12 @@ void UR_Explosion::UpdateCollection(AtomCollection* collection, CollectionData* 
 	}
 	data->Radius += PSysManager::TimeStep * SpreadSpeed;
 	data->ObjectsRemain = false;
+#if defined(BW1_NATIVE)
+	long i;
+	for (i = 0; i < data->Objects.Size; i++)
+#else
 	for (long i = 0; i < data->Objects.Size; i++)
+#endif
 	{
 		ValidatePointer(data->Objects[i]);
 		if (data->Objects[i].Pointer != NULL)

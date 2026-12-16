@@ -421,7 +421,12 @@ void PHandFX::Draw(float time)
 		LH3DMesh*                mesh = handObject->GetMesh();
 		static GJVector<UVCoord> savedUVs;
 		long                     vertexTotal = 0;
+#if defined(BW1_NATIVE)
+		int i;
+		for (i = 0; i < mesh->SubmeshCount; i++)
+#else
 		for (int i = 0; i < mesh->SubmeshCount; i++)
+#endif
 		{
 			LH3DSubMesh* submesh = mesh->submeshes[i];
 			for (int j = 0; j < submesh->NumPrimitives; j++)
@@ -893,7 +898,12 @@ void HandGlows::Draw(LH3DCreature* creature)
 		}
 
 		float scale = HAND_GLOW_SHADOW_SCALE * creature->DynamicShadow->scale;
+#if defined(BW1_NATIVE)
+		int i;
+		for (i = 0; i < HAND_GLOW_MIRRORED_ENTRIES_FROM; i++)
+#else
 		for (int i = 0; i < HAND_GLOW_MIRRORED_ENTRIES_FROM; i++)
+#endif
 		{
 			matrix.m[i] *= scale;
 		}

@@ -335,7 +335,12 @@ void PhysicsObject::UpdateFakeObject(long count)
 {
 	count = min(count, PHYSICS_PREDICTION_FRAMES - 1);
 	NumPredictionFrames = count;
+#if defined(BW1_NATIVE)
+	int i;
+	for (i = 0; i < count; i++)
+#else
 	for (int i = 0; i < count; i++)
+#endif
 	{
 		PredictionMatrices[i] = PredictionPhysOb.Matrix;
 		for (int j = 0; j < PHYSICS_STEPS_PER_TURN; j++)
@@ -380,7 +385,12 @@ static inline void PlayFlybySound()
 
 void PhysicsObject::GameTurnUpdate()
 {
+#if defined(BW1_NATIVE)
+	int i;
+	for (i = 0; i < NumObjects; i++)
+#else
 	for (int i = 0; i < NumObjects; i++)
+#endif
 	{
 		PhysicsObject* physics = &Objects[i];
 		if (physics->object->GetLife() < PHYSICS_LOW_LIFE)
@@ -513,7 +523,12 @@ void PhysicsObject::GameTurnUpdate()
 	{
 		PhysicsObject* physics;
 		PhysOb*        body;
+#if defined(BW1_NATIVE)
+		int indexInStep;
+		for (indexInStep = 0; indexInStep < NumObjects; indexInStep++)
+#else
 		for (int indexInStep = 0; indexInStep < NumObjects; indexInStep++)
+#endif
 		{
 			physics = &Objects[indexInStep];
 			body = &physics->Physics;
