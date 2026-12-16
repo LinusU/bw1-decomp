@@ -120,7 +120,11 @@ struct CreatureDanceLineInput
 	}
 	~CreatureDanceLineInput() { Close(); }
 	// BW1W120 004379b0 BW1M119 null
+#if defined(BW1_NATIVE)
+	void HandleWaveIn(HWAVEIN hwi, UINT msg, DWORD_PTR param1, DWORD_PTR param2);
+#else
 	void HandleWaveIn(HWAVEIN hwi, UINT msg, DWORD param1, DWORD param2);
+#endif
 	// BW1W120 00437a40 BW1M119 null
 	void Open();
 	// BW1W120 00437c00 BW1M119 null
