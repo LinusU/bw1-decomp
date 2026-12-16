@@ -8,6 +8,29 @@
 #include <Lionhead/LHLib/ver5.0/LHLinkedListIterator.h>
 #include "LHNetLog.h"
 
+#if defined(BW1_NATIVE)
+// Encoded as 32 bits on the wire, as on x86.
+inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
+{
+	uint32_t encoded = (uint32_t)value;
+	memcpy(buffer, &encoded, sizeof(encoded));
+	return buffer + sizeof(encoded);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, uint32_t* value)
+{
+	memcpy(value, buffer, sizeof(*value));
+	return buffer + sizeof(*value);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
+{
+	uint32_t decoded;
+	buffer = LHNetDecodeULONG(buffer, &decoded);
+	*value = decoded;
+	return buffer;
+}
+#else
 inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
 {
 	memcpy(buffer, &value, sizeof(value));
@@ -19,6 +42,7 @@ inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* val
 	memcpy(value, buffer, sizeof(*value));
 	return buffer + sizeof(*value);
 }
+#endif
 
 inline unsigned char* LHNetDecodeWideString(unsigned char* buffer, wchar_t** string)
 {
@@ -252,7 +276,11 @@ unsigned char* LHPlayer::DecodeFromBuffer(unsigned char* buffer)
 	wchar_t* name;
 	char*    fileName;
 
+#if defined(BW1_NATIVE)
+	buffer = LHNetDecodeULONG(buffer, (uint32_t*)&UserId);
+#else
 	buffer = LHNetDecodeULONG(buffer, (unsigned long*)&UserId);
+#endif
 	memcpy(&PlayerId, buffer, sizeof(PlayerId));
 	buffer += sizeof(PlayerId);
 	buffer = LHNetDecodeWideString(buffer, &name);
