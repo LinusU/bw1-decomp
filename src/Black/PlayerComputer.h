@@ -437,6 +437,8 @@ public:
 
 	// Static methods
 
+	// BW1W120 00656a20 BW1M119 inlined
+	bool32_t IsTargetAvailable();
 	// BW1W120 00656a30 BW1M119 01070e10
 	static void ValidateAll(LHLinkedList<GComputerSeen*>& list);
 
@@ -662,6 +664,25 @@ public:
 	GameThing* GetChildObject();
 	// BW1W120 00656400 BW1M119 null
 	bool32_t Save(GameOSFile& file);
+};
+
+// Something a computer player is watching to learn from. Nothing creates these in the retail game: AddLookAndLearn is
+// just a return.
+class GComputerLookAndLearn
+{
+public:
+	CPDesireNode*          Node;
+	GameThing*             Object;
+	uint32_t               Duration; /* 0x8 */
+	float*                 Value;
+	float                  field_0x10;
+	float                  LastValue;
+	uint32_t               StartTurn; /* 0x18 */
+	uint32_t               field_0x1c;
+	GComputerLookAndLearn* next; /* 0x20 */
+
+	// BW1W120 00658290 BW1M119 null
+	bool32_t Update();
 };
 
 class CPDecisionPlayer : public CPDesireNode

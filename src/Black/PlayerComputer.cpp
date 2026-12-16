@@ -151,6 +151,105 @@ static uint32_t& ComputerPlayerWord(GComputerPlayer* computer, unsigned long off
 #define COMPUTER_PLAYER_MIN_DESIRE           0.001f
 #define COMPUTER_PLAYER_SAVED_FILLER         (-1)
 
+// BW1W120 00656a20 BW1M119 inlined
+bool32_t GComputerSeen::IsTargetAvailable()
+{
+	return field_0x14->IsAvailable();
+}
+
+// BW1W120 00656a30 BW1M119 01070e10
+void GComputerSeen::ValidateAll(LHLinkedList<GComputerSeen*>& list)
+{
+	LHLinkedNode<GComputerSeen*>* node = list.GetStart();
+	while (node != NULL)
+	{
+		GComputerSeen* seen = node->payload;
+		node = node->next.Get();
+		if (!seen->IsTargetAvailable())
+		{
+			list.Remove(seen);
+			seen->ToBeDeleted(0);
+		}
+	}
+}
+
+// BW1W120 00658290 BW1M119 null
+bool32_t GComputerLookAndLearn::Update()
+{
+	if (GGame::g_game->data.GameTurn - StartTurn > Duration)
+	{
+		if (*Value == field_0x10 && *Value == LastValue)
+		{
+			Node->field_0x90 *= 0.5f;
+		}
+		return false;
+	}
+	if (Object != NULL && Object->IsAvailable())
+	{
+		if (*Value != LastValue)
+		{
+			Node->field_0x90 += LastValue - *Value;
+			if (Node->field_0x90 < 0.0f)
+			{
+				Node->field_0x90 = 0.0f;
+			}
+			else if (Node->field_0x90 > 1.0f)
+			{
+				Node->field_0x90 = 1.0f;
+			}
+			LastValue = *Value;
+		}
+		return true;
+	}
+	if (field_0x1c == 0)
+	{
+		Node->field_0x90 *= 0.5f;
+		return false;
+	}
+	Node->field_0x90 += 1.0f;
+	if (Node->field_0x90 < 1.0f)
+	{
+		Node->field_0x90 = 1.0f;
+	}
+	return false;
+}
+
+// BW1W120 006581d0 BW1M119 01070f10
+void GComputerPlayer::ValidateLookAndLearn()
+{
+	GComputerLookAndLearn* learn = LookAndLearn.head;
+	while (learn != NULL)
+	{
+		GComputerLookAndLearn* next = learn->next;
+		if (!learn->Update())
+		{
+			LookAndLearn.Remove(learn);
+			delete learn;
+		}
+		learn = next;
+	}
+}
+
+// BW1W120 006572c0 BW1M119 014ae930
+void GComputerPlayer::Reset()
+{
+	if (Player != NULL && Player->type == PLAYER_TYPE_COMPUTER)
+	{
+		Player->type = PLAYER_TYPE_0;
+	}
+	Active = false;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) = 0;
+	if (ActionState != NULL)
+	{
+		ActionState->OnClearMap();
+	}
+	Seen.ToBeDeletedAll();
+	SpellCasts.ToBeDeletedAll();
+	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+	LookAndLearn.DeleteEach();
+	Queue.DeleteAll();
+}
+
 // BW1W120 00657420 BW1M119 01057350
 void GComputerPlayer::NewProcess()
 {
