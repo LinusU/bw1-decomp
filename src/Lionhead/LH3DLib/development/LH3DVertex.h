@@ -22,8 +22,14 @@ struct Vertex3D
 	float           y;
 	float           z;
 	float           rhw; /* 0xc */
+#if defined(BW1_NATIVE)
+	// The D3DFVF_TLVERTEX layout has 32-bit colours; `unsigned long` is 64-bit natively.
+	uint32_t color;
+	uint32_t specular;
+#else
 	unsigned long   color;
 	unsigned long   specular;
+#endif
 	struct LHCoordF uv; /* 0x18 */
 };
 static_assert(sizeof(Vertex3D) == 0x20, "Data type is of wrong size");
