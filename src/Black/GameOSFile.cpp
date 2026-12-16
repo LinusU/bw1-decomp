@@ -2019,4 +2019,3 @@ bool32_t GameOSFile::IsAutoSaveValid()
 
 // The original inlines these empty destructors into the scalar deleting destructors; they are
 // defined here so that this unit can do the same.
-Forest::~Forest() {}
