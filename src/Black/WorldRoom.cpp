@@ -88,20 +88,20 @@ inline WorldRoom* GetWorldRoom()
 
 inline char* GetWorldRoomMeshName()
 {
-	return !LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainlo.l3d"
-	                                                  : WORLD_ROOM_ENGINE_PATH "main.l3d";
+	return (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainlo.l3d"
+	                                                  : WORLD_ROOM_ENGINE_PATH "main.l3d");
 }
 
 inline char* GetWorldRoomFloorMeshName()
 {
-	return !LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainfloorlo.l3d"
-	                                                  : WORLD_ROOM_ENGINE_PATH "mainfloor.l3d";
+	return (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainfloorlo.l3d"
+	                                                  : WORLD_ROOM_ENGINE_PATH "mainfloor.l3d");
 }
 
 inline char* GetWorldRoomWaterMeshName()
 {
-	return !LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainwaterlo.l3d"
-	                                                  : WORLD_ROOM_ENGINE_PATH "mainwater.l3d";
+	return (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? WORLD_ROOM_ENGINE_PATH "mainwaterlo.l3d"
+	                                                  : WORLD_ROOM_ENGINE_PATH "mainwater.l3d");
 }
 
 WorldRoom::WorldRoom() : TempleRoom("World Room")
@@ -178,7 +178,7 @@ void WorldRoom::InitEngine()
 	delete camera;
 	camera = NEW(150) WorldRoomCamera;
 	camera->Init(WORLD_ROOM_ENGINE_PATH "main.cam");
-	ScrollTexture = LH3DTexture::Create(WORLD_ROOM_SCROLL_TEXTURE_PATH,
+	ScrollTexture = LH3DTexture::Create((void*)WORLD_ROOM_SCROLL_TEXTURE_PATH,
 	                                    LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	ScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, ScrollTexture);

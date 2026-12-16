@@ -406,17 +406,17 @@ void TempleSaveGame::UpdateDateAndTime()
 SaveGameRoom::SaveGameRoom() : PictureRoomBase("SaveGame Room")
 {
 	Clear();
-	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\savegamelo.l3d"
-	                                                          : "Data\\Citadel\\engine\\savegame.l3d",
+	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\savegamelo.l3d"
+	                                                          : "Data\\Citadel\\engine\\savegame.l3d"),
 	               SAVE_GAME_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	RoomPosition = LHPoint(-87.0f, 0.0f, -87.0f);
-	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamelo.l3d"
-	                                                      : "data\\citadel\\engine\\savegame.l3d";
+	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamelo.l3d"
+	                                                      : "data\\citadel\\engine\\savegame.l3d");
 	LightsName = "data\\citadel\\engine\\savegame.glw";
 	CameraName = "data\\citadel\\engine\\savegame.cam";
 	DomeMeshName = "data\\citadel\\engine\\savegamedome.l3d";
-	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamefloorlo.l3d"
-	                                                           : "data\\citadel\\engine\\savegamefloor.l3d";
+	FloorMeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamefloorlo.l3d"
+	                                                           : "data\\citadel\\engine\\savegamefloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = TEMPLE_ROOM_SAVE_GAME;
 	strcpy(HelpScriptName, "CitadelSaveGameRoomHelp");
@@ -516,11 +516,11 @@ void SaveGameRoom::InitEngine()
 		result = file.DirFindNext(&dir);
 	}
 	file.DirFindEnd(&dir);
-	ScrollTexture = LH3DTexture::Create("Data\\Textures\\ChallengeScroll.raw",
+	ScrollTexture = LH3DTexture::Create((void*)"Data\\Textures\\ChallengeScroll.raw",
 	                                    LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	ScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, ScrollTexture);
-	PictureTexture = LH3DTexture::Create("Data\\Textures\\PictureTexture.raw",
+	PictureTexture = LH3DTexture::Create((void*)"Data\\Textures\\PictureTexture.raw",
 	                                     LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	PictureMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, PictureTexture);
@@ -2167,7 +2167,7 @@ bool32_t SaveGameRoom::SaveGameInfo(char* path, TempleSaveGame* save_game)
 	wchar_t          dateAndTime[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH];
 	wchar_t          name[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH];
 	uint32_t         value;
-	uint32_t         written;
+	size_t           written;
 	sprintf(infoPath, "%s\\SaveGame.inf", path);
 	if (file.Open(infoPath, LH_FILE_NEW))
 	{
@@ -2190,7 +2190,7 @@ bool32_t SaveGameRoom::LoadGameInfo(char* path, TempleSaveGame* save_game, long 
 	wchar_t          dateAndTime[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH];
 	wchar_t          name[TEMPLE_SAVE_GAME_TEXT_BUFFER_LENGTH];
 	uint32_t         value;
-	uint32_t         bytesRead;
+	size_t           bytesRead;
 	sprintf(filePath, "%s\\%d.sav", path, slot);
 	if (file.Open(filePath, LH_FILE_READ_WRITE))
 	{

@@ -761,7 +761,7 @@ void LH3DAtmos::Init(unsigned long init_flags)
 	TextureFormat atmosFormat;
 	atmosFormat.Type =
 		LH3DTexture::g_b_use_low_res ? LH3D_TEXTURE_FORMAT_ALWAYS_256X256_4444 : LH3D_TEXTURE_FORMAT_4444;
-	tex0 = LH3DTexture::Create(LH3D_ATMOS_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0,
+	tex0 = LH3DTexture::Create((void*)LH3D_ATMOS_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0,
 	                           &atmosFormat);
 	mat0 = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, tex0);
 	mat1 = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, tex0);
@@ -769,7 +769,7 @@ void LH3DAtmos::Init(unsigned long init_flags)
 	mat1->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
 	mat0->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	snowtex =
-		LH3DTexture::Create(LH3D_ATMOS_SNOW_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+		LH3DTexture::Create((void*)LH3D_ATMOS_SNOW_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	snowmat = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_TEXTURED_CHROMA, snowtex);
 	snowmat->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	snowmat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;

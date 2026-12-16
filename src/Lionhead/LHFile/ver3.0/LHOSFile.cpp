@@ -180,7 +180,7 @@ LH_FILE_RESULT LHOSFile::Read(void* buffer, size_t size, size_t* out_read)
 	return LH_FILE_RESULT_OK;
 }
 
-LH_FILE_RESULT LHOSFile::Write(const void* data, uint32_t len, uint32_t* written)
+LH_FILE_RESULT LHOSFile::Write(const void* data, uint32_t len, size_t* written)
 {
 	if (!WriteFile(Handle, data, len, (LPDWORD)&len, NULL))
 		return LH_FILE_RESULT_ERROR;
@@ -331,7 +331,7 @@ uint32_t LHLoadData(char* path, void* buffer, uint32_t length, uint32_t* out_rea
 {
 	LHReleasedOSFile file;
 	uint32_t         file_length;
-	uint32_t         read;
+	size_t           read;
 	uint32_t         compressed_length;
 	char             name[256];
 	LH_FILE_RESULT   result = LH_FILE_RESULT_ERROR;
@@ -410,7 +410,7 @@ uint32_t LHLoadData(char* path, void* buffer, uint32_t length, uint32_t* out_rea
 uint32_t LHSaveData(char* path, void* data, uint32_t length, uint32_t* out_written)
 {
 	LHReleasedOSFile file;
-	uint32_t         written;
+	size_t           written;
 	LH_FILE_RESULT   result = LH_FILE_RESULT_ERROR;
 
 	if (file.Open(path, LH_FILE_NEW) == LH_FILE_RESULT_OK)
@@ -436,7 +436,7 @@ uint32_t LHLoadDataToMemory(char* path, void** out_buffer, uint32_t* out_length)
 	LHReleasedOSFile file;
 	uint32_t         length;
 	uint32_t         compressed_length;
-	uint32_t         read;
+	size_t           read;
 	char             name[256];
 
 	sprintf(name, "%s" LH_FILE_COMPRESSED_EXTENSION, path);
