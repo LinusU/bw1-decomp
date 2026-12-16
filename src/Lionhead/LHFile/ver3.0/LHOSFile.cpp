@@ -173,11 +173,20 @@ LH_FILE_RESULT LHOSFile::Seek(long distance, LH_SEEK_MODE mode, uint32_t* out_ne
 
 LH_FILE_RESULT LHOSFile::Read(void* buffer, size_t size, size_t* out_read)
 {
+#if defined(BW1_NATIVE)
+	DWORD bytesRead = 0;
+	if (!ReadFile(Handle, buffer, (DWORD)size, &bytesRead, NULL))
+		return LH_FILE_RESULT_ERROR;
+	if (out_read)
+		*out_read = bytesRead;
+	return LH_FILE_RESULT_OK;
+#else
 	if (!ReadFile(Handle, buffer, size, (LPDWORD)&size, NULL))
 		return LH_FILE_RESULT_ERROR;
 	if (out_read)
 		*out_read = size;
 	return LH_FILE_RESULT_OK;
+#endif
 }
 
 LH_FILE_RESULT LHOSFile::Write(const void* data, uint32_t len, size_t* written)

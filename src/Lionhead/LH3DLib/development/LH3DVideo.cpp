@@ -147,7 +147,11 @@ void LH3DVideo::Horizln(long x1, long x2)
 	}
 	while (start < end)
 	{
+#if defined(BW1_NATIVE)
+		*(int32_t*)start = (int32_t)tri_fill_32;
+#else
 		*(long*)start = tri_fill_32;
+#endif
 		start += 2;
 	}
 }
