@@ -169,6 +169,9 @@ class CoffObject:
             f.write(self.data)
 
 
+TEMPLATE_STATIC_DATA = re.compile(r"^\?[A-Za-z_0-9]+@\?\$[^@]+@.*@@2")
+
+
 def defined_symbols(obj: CoffObject, storage_class: int) -> Dict[str, Symbol]:
     """Defined symbols of a storage class by name, leaving out names the object defines twice."""
     found: Dict[str, Symbol] = {}
@@ -258,6 +261,25 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
             slot = re.sub(r"[?@$]", "_", symbol.name) + "@4"
             if slot in image_symbols:
                 compiled.rename_symbol(symbol, slot)
+
+    # A template's static data member (LHScriptX<T>::Pram) the original keeps in unsplit .bss:
+    # no split object defines it, so the compiled code uses the image's copy.
+    split_externals = defined_symbols(split, IMAGE_SYM_CLASS_EXTERNAL)
+    for symbol in compiled.symbols:
+        if (
+            symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
+            and symbol.section > 0
+            and compiled.section_of(symbol) is not None
+            and not is_code(compiled, symbol)
+            and not is_comdat(compiled, symbol)
+            and TEMPLATE_STATIC_DATA.match(symbol.name)
+            and symbol.name in image_symbols
+            and symbol.name not in split_externals
+        ):
+            name = symbol.name
+            print(f"{tag}: using the image's {name}", file=sys.stderr)
+            compiled.rename_symbol(symbol, name + "$unused" + local)
+            compiled.redirect(symbol, name)
 
     paired = {in_compiled.index for in_split, in_compiled in pairs if in_split.name not in image_comdats}
     # The image's other objects define the compiled unit's other COMDATs (inline functions,
