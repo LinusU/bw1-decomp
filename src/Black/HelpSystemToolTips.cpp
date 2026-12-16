@@ -60,7 +60,7 @@ BINDABLE_ACTIONS ToolTips::Action = BINDABLE_ACTION_NONE;
 KEYALIGN         ToolTips::Align = KEYALIGN_ANCHOR_LEFT;
 CH_ANIMTYPE      ToolTips::AnimType = CH_ANIMTYPE_NONE;
 int              ToolTips::Key = 0;
-int              ToolTips::MouseType = CH_MOUSETYPE_NONE;
+RPHandle         ToolTips::MouseType = CH_MOUSETYPE_NONE;
 bool32_t         ToolTips::CurrentToolTipSubmitted = false;
 
 static float    TimesBlocked[TOOLTIPS_TYPE_LAST];
@@ -181,7 +181,7 @@ void HelpSystem::ProcessToolTips()
 			wchar_t         text[0x100];
 			KEYALIGN        align = KEYALIGN_ANCHOR_LEFT;
 			int             key = 0;
-			int             mouseType = 0;
+			RPHandle             mouseType = 0;
 			CH_ANIMTYPE     animType;
 			HELP_EVENT_TYPE event = HELP_EVENT_TYPE_0;
 			int             size = LHSystem::GetScreen().Height() / TOOLTIP_ICON_SIZE_DIVISOR;
@@ -271,7 +271,7 @@ void HelpSystem::ProcessToolTips()
 }
 
 bool32_t HelpSystem::GetToolTipTextAndAnim(wchar_t* text, unsigned long size, CH_ANIMTYPE* anim_type, int* key,
-                                           int* mouse_type, KEYALIGN* align, HELP_EVENT_TYPE* event)
+                                           RPHandle* mouse_type, KEYALIGN* align, HELP_EVENT_TYPE* event)
 {
 	unsigned long    textId = 0;
 	BINDABLE_ACTIONS action = BINDABLE_ACTION_NONE;

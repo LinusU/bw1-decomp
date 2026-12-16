@@ -1162,7 +1162,7 @@ void CameraModeNew3::TriconDraw()
 			TextOnLeft = 0;
 		}
 		int         key = 0;
-		int         mouseType = GGame::g_game->control_map->IsMouseButtonAssignedToAction(BINDABLE_ACTION_MOVE)
+		RPHandle         mouseType = GGame::g_game->control_map->IsMouseButtonAssignedToAction(BINDABLE_ACTION_MOVE)
 		                            ? HelpProfile::GetMouseType()
 		                            : 3;
 		CH_ANIMTYPE animType = CH_ANIMTYPE_NONE;
