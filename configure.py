@@ -1345,7 +1345,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PathCreator.cpp"),
             GameCodeObject(Equivalent, "Black/PBall.cpp"),
             GameCodeObject(Equivalent, "Black/PCInput.cpp"),
-            GameCodeObject(NonMatching, "Black/PCMain.cpp"),
+            GameCodeObject(Equivalent, "Black/PCMain.cpp"),
             GameCodeObject(Equivalent, "Black/PFootball.cpp"),
             GameCodeObject(Matching, "Black/PhysicsObject.cpp"),
             GameCodeObject(NonMatching, "Black/PictureRoom.cpp"),
