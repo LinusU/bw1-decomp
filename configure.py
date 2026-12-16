@@ -1468,7 +1468,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/SpreadEffect.cpp"),
             GameCodeObject(Equivalent, "Black/StoragePit.cpp"),
             GameCodeObject(Equivalent, "Black/Stream.cpp"),
-            GameCodeObject(NonMatching, "Black/StreetLantern.cpp"),
+            GameCodeObject(Equivalent, "Black/StreetLantern.cpp"),
             GameCodeObject(Matching, "Black/StreetLight.cpp"),
             GameCodeObject(Matching, "Black/SubArgument.cpp"),
             GameCodeObject(NonMatching, "Black/SubOptionEntry.cpp"),
