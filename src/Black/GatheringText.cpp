@@ -176,7 +176,7 @@ bool ProcessGestureOrKey(wchar_t* text, float text_scale, float scale, float tex
 		BINDABLE_ACTIONS action = (BINDABLE_ACTIONS)_wtoi(text + BUBBLE_TOKEN_PREFIX_LENGTH);
 		CH_ANIMTYPE      animType;
 		int              key;
-		int              mouseType;
+		RPHandle              mouseType;
 		if (GGame::g_game->help_system != NULL &&
 		    HelpSystem::ConvertActionToKMIcon(action, &animType, &key, &mouseType))
 		{

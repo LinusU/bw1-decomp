@@ -49,8 +49,8 @@ struct BManButton
 	int             X2;
 	int             Y2;
 	int             Data;
-	int             Value;
-	int             Value2;
+	RPHandle        Value;
+	RPHandle        Value2;
 	bool32_t        Pressed;
 	int             Type;
 	LH3DVideo::Col* Colour;
@@ -161,7 +161,7 @@ void centred_box(int width, int height);
 // BW1W120 00841430 BW1M119 01063570 (LHCombined Release)
 void draw_box(int x1, int y1, int x2, int y2, LH3DVideo::Col* colour);
 // BW1W120 00841520 BW1M119 010634a0 (LHCombined Release)
-void BMan_Add(Prss* owner, int x1, int y1, int x2, int y2, int data, int value, int value2, bool32_t pressed, int type,
+void BMan_Add(Prss* owner, int x1, int y1, int x2, int y2, int data, RPHandle value, RPHandle value2, bool32_t pressed, int type,
               LH3DVideo::Col* colour, unsigned long id);
 // BW1W120 008415c0 BW1M119 01063430 (LHCombined Release)
 void BMan_Home();
