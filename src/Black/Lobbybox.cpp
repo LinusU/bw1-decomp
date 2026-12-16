@@ -665,7 +665,7 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 				LHSPrintfW(L"%s(%d)%s", CHAR2WCHAR(channel->GetName()), channel->GetSize(),
 			               channel->MServeStarted ? HelpTextData::GetTextL(HELP_TEXT_MPFE_PLAYING) : L""),
 				0, 0, 0);
-			GameList->SetItemData(GameList->NumItems - 1, (uint32_t)channel);
+			GameList->SetItemData(GameList->NumItems - 1, (PtrData)channel);
 		}
 		break;
 	}
@@ -869,7 +869,7 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 			                               LHLobby::GetNumberOfPlayersOnDefaultChannel(lobby),
 			                               lobby->GameStarted ? HelpTextData::GetTextL(HELP_TEXT_MPFE_PLAYING) : L""),
 			                    0, 0, 0);
-			GameList->SetItemData(GameList->NumItems - 1, (uint32_t)lobby);
+			GameList->SetItemData(GameList->NumItems - 1, (PtrData)lobby);
 			if (lobby == selected)
 			{
 				GameList->SelectedIndex = GameList->NumItems - 1;
@@ -1077,7 +1077,7 @@ void LobbyBox::ResetUsers(LHLobby* lobby, LHLobbyChannel* channel)
 	for (LHPlayer* player = channel->GetNextPlayer(NULL); player != NULL; player = channel->GetNextPlayer(player))
 	{
 		PlayerList->AddString(player->Name, 0, 0, 0);
-		PlayerList->SetItemData(PlayerList->NumItems - 1, (uint32_t)player);
+		PlayerList->SetItemData(PlayerList->NumItems - 1, (PtrData)player);
 		PlayerList->SetTagData(PlayerList->NumItems - 1, MapList::GetForPlayer((unsigned long)player));
 		MapList* maps = MapList::GetForPlayer((unsigned long)player);
 		if (!Hosting)
