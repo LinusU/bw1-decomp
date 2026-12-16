@@ -25,6 +25,9 @@
 #include "Spell.h"
 #include "SpellEventInfo.h"
 
+// BW1W120 00d4e0e8
+PSysUtilityPSys* PSysUtilityPSys::Instance;
+
 long SpellTargets::GetNumObjects()
 {
 	return Objects.GetSize();
