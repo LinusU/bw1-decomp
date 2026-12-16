@@ -1930,7 +1930,7 @@ Black/MagicShieldInfo.cpp:
 	.rdata      start:0x0092C0FC end:0x0092C108
 	.CRT$XCU    start:0x009C6EAC end:0x009C6EB8 align:4
 	.data       start:0x00BF3EC0 end:0x00BF3EE4
-	.bss        start:0x00D381E8 end:0x00D38204
+	.bss        start:0x00D381E8 end:0x00D381F8
 
 Black/MagicTeleport.cpp:
 	.text       start:0x005FBDC0 end:0x005FCE40
@@ -1938,6 +1938,7 @@ Black/MagicTeleport.cpp:
 	.rdata$r    start:0x009B1B90 end:0x009B1BF4
 	.CRT$XCU    start:0x009C6EB8 end:0x009C6EC0 align:4
 	.data       start:0x00BF3EE4 end:0x00BF3F3C
+	.bss        start:0x00D381F8 end:0x00D38204
 
 Black/MagicTree.cpp:
 	.text       start:0x005FCE40 end:0x005FD2A0
@@ -2454,7 +2455,7 @@ Black/PSysBaseModifiers.cpp:
 	.rdata      start:0x009356CC end:0x00935740
 	.rdata$r    start:0x009B3870 end:0x009B3984
 	.CRT$XCU    start:0x009C72FC end:0x009C7314 align:4
-	.bss        start:0x00D4E170 end:0x00D4E1A4
+	.bss        start:0x00D4E170 end:0x00D4E1A0
 
 Black/PSysBeam.cpp:
 	.text       start:0x00677490 end:0x00677DC0
@@ -2465,7 +2466,7 @@ Black/PSysCreature.cpp:
 	.rdata$r    start:0x009B3988 end:0x009B3A14
 	.CRT$XCU    start:0x009C7314 end:0x009C7328 align:4
 	.data       start:0x00C02328 end:0x00C0234C
-	.bss        start:0x00D4E1A4 end:0x00D4E1C0
+	.bss        start:0x00D4E1A0 end:0x00D4E1C0
 
 Black/PSysDraw.cpp:
 	.text       start:0x00679740 end:0x0067D4A0
@@ -3020,7 +3021,7 @@ Black/SpellIcon.cpp:
 	.rdata$r    start:0x009B9398 end:0x009B9444
 	.CRT$XCU    start:0x009C77D0 end:0x009C77E4 align:4
 	.data       start:0x00C226CC end:0x00C22714
-	.bss        start:0x00D9D3C8 end:0x00D9D650
+	.bss        start:0x00D9D3C8 end:0x00D9D648
 
 Black/SpellSeed.cpp:
 	.text       start:0x00727E90 end:0x0072AD30
@@ -3028,7 +3029,7 @@ Black/SpellSeed.cpp:
 	.rdata$r    start:0x009B9448 end:0x009B949C
 	.CRT$XCU    start:0x009C77E4 end:0x009C77F4 align:4
 	.data       start:0x00C22714 end:0x00C227C8
-	.bss        start:0x00D9D650 end:0x00D9D670
+	.bss        start:0x00D9D648 end:0x00D9D670
 
 Black/SpellSeedInfo.cpp:
 	.text       start:0x0072AD30 end:0x0072B270
@@ -3365,7 +3366,7 @@ Black/VirtualInfluence.cpp:
 	.rdata$r    start:0x009B9E78 end:0x009B9EC4
 	.CRT$XCU    start:0x009C7A58 end:0x009C7A64 align:4
 	.data       start:0x00C24658 end:0x00C24678
-	.bss        start:0x00DCB174 end:0x00DCB188
+	.bss        start:0x00DCB174 end:0x00DCB184
 
 Black/ViscousLiquid.cpp:
 	.text       start:0x0076D460 end:0x0076F840
@@ -3373,7 +3374,7 @@ Black/ViscousLiquid.cpp:
 	.rdata$r    start:0x009B9EC8 end:0x009B9F2C
 	.CRT$XCU    start:0x009C7A64 end:0x009C7A70 align:4
 	.data       start:0x00C24678 end:0x00C246C4
-	.bss        start:0x00DCB188 end:0x00DCB194
+	.bss        start:0x00DCB184 end:0x00DCB194
 
 Black/VortexSave.cpp:
 	.text       start:0x0076F840 end:0x007700B0
