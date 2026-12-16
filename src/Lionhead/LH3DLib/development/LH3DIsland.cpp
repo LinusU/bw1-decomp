@@ -42,6 +42,56 @@ struct LandFileHeader
 };
 static_assert(sizeof(LandFileHeader) == 0x418, "Data type is of wrong size");
 
+#if defined(BW1_NATIVE)
+// The runtime LandBlock and Country hold pointers and 64-bit longs natively, so the file's records (Win32 layout) are
+// read and written through these 32-bit mirrors. compat/include/assert.h turns static_assert into a no-op in C++, so
+// the sizes are checked with array typedefs.
+struct LandBlockOnDisk
+{
+	LandCell Cells[LAND_BLOCK_SIDE_POINTS][LAND_BLOCK_SIDE_POINTS]; /* 0x000 */
+	int32_t  Index;                                                 /* 0x908 */
+	float    X;                                                     /* 0x90c */
+	float    Z;                                                     /* 0x910 */
+	int32_t  GridX;                                                 /* 0x914 */
+	int32_t  GridZ;                                                 /* 0x918 */
+	int32_t  NeedClipping;                                          /* 0x91c */
+	uint32_t Flags;                                                 /* 0x920 */
+	int32_t  MaxAltitude;                                           /* 0x924 */
+	int32_t  DrawSmallBump;                                         /* 0x928 */
+	int32_t  UseLowResTexture;                                      /* 0x92c */
+	int32_t  MeshLod;                                               /* 0x930 */
+	int32_t  MeshLodZone;                                           /* 0x934 */
+	int32_t  TextureLod;                                            /* 0x938 */
+	uint32_t MeshLodType;                                           /* 0x93c */
+	int32_t  FogMode;                                               /* 0x940 */
+	uint32_t Texture;                                               /* 0x944 pointer, meaningless on disk */
+	uint32_t Material;                                              /* 0x948 pointer */
+	uint32_t DrawFlags;                                             /* 0x94c */
+	uint32_t BeforeMaterial;                                        /* 0x950 pointer */
+	uint32_t AfterMaterial;                                         /* 0x954 pointer */
+	float    BeforeMatrix[12];                                      /* 0x958 */
+	float    AfterMatrix[12];                                       /* 0x988 */
+	uint32_t Next;                                                  /* 0x9b8 pointer */
+	float    Distance;                                              /* 0x9bc */
+	uint32_t LowRes;                                                /* 0x9c0 holds the LowResTexture index on disk */
+	float    LowResU;                                               /* 0x9c4 */
+	float    LowResV;                                               /* 0x9c8 */
+	int32_t  LowResPixelU;                                          /* 0x9cc */
+	int32_t  LowResPixelV;                                          /* 0x9d0 */
+	int32_t  SmallTextureUpdated;                                   /* 0x9d4 */
+};
+typedef char LandBlockOnDiskSizeCheck[(sizeof(LandBlockOnDisk) == 0x9d8) ? 1 : -1];
+typedef char LandBlockMatrixSizeCheck[(sizeof(LHMatrix) == sizeof(float) * 12) ? 1 : -1];
+
+typedef char MaterialOnDiskSizeCheck[(sizeof(LH3DLandscape::Material) == 0x20002) ? 1 : -1];
+
+#define LAND_BLOCK_RECORD_SIZE   sizeof(LandBlockOnDisk)
+#define LAND_COUNTRY_RECORD_SIZE sizeof(LH3DLandscapeCountryOnDisk)
+#else
+#define LAND_BLOCK_RECORD_SIZE   sizeof(LandBlock)
+#define LAND_COUNTRY_RECORD_SIZE sizeof(LH3DLandscape::Country)
+#endif
+
 float    LH3DIsland::g_distance_vanish = 700.0f;
 bool32_t LH3DIsland::g_b_use_fog = true;
 bool32_t LH3DIsland::g_b_view_has_changed = true;
@@ -1896,8 +1946,26 @@ void LH3DIsland::LoadFromDisk(char* name)
 	{
 		LandBlock* block = (LandBlock*)AllocClear(sizeof(LandBlock));
 		g_ptr_blocks[i] = block;
+#if defined(BW1_NATIVE)
+		LandBlockOnDisk* record = (LandBlockOnDisk*)buffer;
+		memcpy(block->Cells, record->Cells, sizeof(block->Cells));
+		block->Index = record->Index;
+		block->X = record->X;
+		block->Z = record->Z;
+		block->GridX = record->GridX;
+		block->GridZ = record->GridZ;
+		memcpy(&block->BeforeMatrix, record->BeforeMatrix, sizeof(record->BeforeMatrix));
+		memcpy(&block->AfterMatrix, record->AfterMatrix, sizeof(record->AfterMatrix));
+		block->Distance = record->Distance;
+		block->LowRes = (LowResTexture*)(intptr_t)record->LowRes;
+		block->LowResU = record->LowResU;
+		block->LowResV = record->LowResV;
+		block->LowResPixelU = record->LowResPixelU;
+		block->LowResPixelV = record->LowResPixelV;
+#else
 		memcpy(block, buffer, sizeof(LandBlock));
 		memset(&block->NeedClipping, 0, (char*)&block->Texture - (char*)&block->NeedClipping);
+#endif
 		block->SmallTextureUpdated = false;
 		if (!g_b_use_always_low_texture)
 		{
@@ -1917,13 +1985,24 @@ void LH3DIsland::LoadFromDisk(char* name)
 		block->LowRes = LowResTexture::GetTexture((long)block->LowRes);
 		block->SmallTextureUpdated = false;
 		InitBlockInfo(block);
-		buffer += sizeof(LandBlock);
+		buffer += LAND_BLOCK_RECORD_SIZE;
 	}
 	for (i = 0; i < countryCount; i++)
 	{
 		LH3DLandscape::g_list_country[i] = (LH3DLandscape::Country*)AllocClear(sizeof(LH3DLandscape::Country));
+#if defined(BW1_NATIVE)
+		LH3DLandscapeCountryOnDisk* record = (LH3DLandscapeCountryOnDisk*)buffer;
+		LH3DLandscape::g_list_country[i]->Type = record->Type;
+		for (int a = 0; a < LH3D_LANDSCAPE_NB_ALTITUDES; a++)
+		{
+			LH3DLandscape::g_list_country[i]->Altitudes[a].Material1 = record->Altitudes[a].Material1;
+			LH3DLandscape::g_list_country[i]->Altitudes[a].Material2 = record->Altitudes[a].Material2;
+			LH3DLandscape::g_list_country[i]->Altitudes[a].Coeff = record->Altitudes[a].Coeff;
+		}
+#else
 		memcpy(LH3DLandscape::g_list_country[i], buffer, sizeof(LH3DLandscape::Country));
-		buffer += sizeof(LH3DLandscape::Country);
+#endif
+		buffer += LAND_COUNTRY_RECORD_SIZE;
 	}
 	for (i = 0; i < materialCount; i++)
 	{
@@ -1971,11 +2050,11 @@ void LH3DIsland::SaveOnDisk(char* name)
 	header.CountryCount = countryCount;
 	header.MaterialCount = materialCount;
 	memcpy(header.IndexBlock, g_index_block, sizeof(header.IndexBlock));
-	header.BlockSize = sizeof(LandBlock);
+	header.BlockSize = LAND_BLOCK_RECORD_SIZE;
 	header.MaterialSize = sizeof(LH3DLandscape::Material);
-	header.CountrySize = sizeof(LH3DLandscape::Country);
-	uint32_t size = sizeof(LandFileHeader) + g_block_count * sizeof(LandBlock) +
-	                countryCount * sizeof(LH3DLandscape::Country) +
+	header.CountrySize = LAND_COUNTRY_RECORD_SIZE;
+	uint32_t size = sizeof(LandFileHeader) + g_block_count * LAND_BLOCK_RECORD_SIZE +
+	                countryCount * LAND_COUNTRY_RECORD_SIZE +
 	                LowResTexture::g_count * (LOW_RES_TEXTURE_RECORD_SIZE + LOW_RES_TEXTURE_SAVED_SIZE) +
 	                materialCount * sizeof(LH3DLandscape::Material) + 2 * LH3D_LANDSCAPE_BITMAP_SIZE;
 	uint8_t* data = (uint8_t*)LH3DMem::AllocClear(size);
@@ -1985,19 +2064,63 @@ void LH3DIsland::SaveOnDisk(char* name)
 	{
 		if (g_ptr_blocks[i] != NULL)
 		{
+#if defined(BW1_NATIVE)
+			LandBlock*       block = g_ptr_blocks[i];
+			LandBlockOnDisk* record = (LandBlockOnDisk*)buffer;
+			memset(record, 0, sizeof(*record));
+			memcpy(record->Cells, block->Cells, sizeof(record->Cells));
+			record->Index = block->Index;
+			record->X = block->X;
+			record->Z = block->Z;
+			record->GridX = block->GridX;
+			record->GridZ = block->GridZ;
+			record->NeedClipping = block->NeedClipping;
+			record->Flags = block->Flags;
+			record->MaxAltitude = block->MaxAltitude;
+			record->DrawSmallBump = block->DrawSmallBump;
+			record->UseLowResTexture = block->UseLowResTexture;
+			record->MeshLod = block->MeshLod;
+			record->MeshLodZone = block->MeshLodZone;
+			record->TextureLod = block->TextureLod;
+			record->MeshLodType = block->MeshLodType;
+			record->FogMode = block->FogMode;
+			record->DrawFlags = block->DrawFlags;
+			memcpy(record->BeforeMatrix, &block->BeforeMatrix, sizeof(record->BeforeMatrix));
+			memcpy(record->AfterMatrix, &block->AfterMatrix, sizeof(record->AfterMatrix));
+			record->Distance = block->Distance;
+			record->LowRes = (uint32_t)block->LowRes->Index;
+			record->LowResU = block->LowResU;
+			record->LowResV = block->LowResV;
+			record->LowResPixelU = (int32_t)block->LowResPixelU;
+			record->LowResPixelV = (int32_t)block->LowResPixelV;
+			record->SmallTextureUpdated = block->SmallTextureUpdated;
+			buffer += LAND_BLOCK_RECORD_SIZE;
+#else
 			LowResTexture* lowRes = g_ptr_blocks[i]->LowRes;
 			g_ptr_blocks[i]->LowRes = (LowResTexture*)lowRes->Index;
 			memcpy(buffer, g_ptr_blocks[i], sizeof(LandBlock));
 			g_ptr_blocks[i]->LowRes = lowRes;
 			buffer += sizeof(LandBlock);
+#endif
 		}
 	}
 	for (i = 0; i < countryCount; i++)
 	{
 		if (LH3DLandscape::g_list_country[i] != NULL)
 		{
+#if defined(BW1_NATIVE)
+			LH3DLandscapeCountryOnDisk* record = (LH3DLandscapeCountryOnDisk*)buffer;
+			record->Type = (uint32_t)LH3DLandscape::g_list_country[i]->Type;
+			for (int a = 0; a < LH3D_LANDSCAPE_NB_ALTITUDES; a++)
+			{
+				record->Altitudes[a].Material1 = (uint32_t)LH3DLandscape::g_list_country[i]->Altitudes[a].Material1;
+				record->Altitudes[a].Material2 = (uint32_t)LH3DLandscape::g_list_country[i]->Altitudes[a].Material2;
+				record->Altitudes[a].Coeff = (uint32_t)LH3DLandscape::g_list_country[i]->Altitudes[a].Coeff;
+			}
+#else
 			memcpy(buffer, LH3DLandscape::g_list_country[i], sizeof(LH3DLandscape::Country));
-			buffer += sizeof(LH3DLandscape::Country);
+#endif
+			buffer += LAND_COUNTRY_RECORD_SIZE;
 		}
 	}
 	for (i = 0; i < LH3D_LANDSCAPE_MAX_MATERIALS; i++)
@@ -3182,8 +3305,13 @@ uint32_t LH3DIsland::Create()
 	}
 	else
 	{
+#if defined(BW1_NATIVE)
+		LH3DLandscape::g_filed_index = ((uint32_t*)segment.Data)[0];
+		LH3DLandscape::g_town_index = ((uint32_t*)segment.Data)[1];
+#else
 		LH3DLandscape::g_filed_index = ((unsigned long*)segment.Data)[0];
 		LH3DLandscape::g_town_index = ((unsigned long*)segment.Data)[1];
+#endif
 	}
 	if (file.GetSegment("LH_FILE_SOUND_MAP", &segment, true) != LH_FILE_RESULT_NOT_FOUND)
 	{
