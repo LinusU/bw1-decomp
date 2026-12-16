@@ -340,7 +340,12 @@ void PHandFX::Draw(float time)
 		LH3DMesh*                mesh = handObject->GetMesh();
 		static GJVector<UVCoord> savedUVs;
 		long                     vertexTotal = 0;
+#if defined(BW1_NATIVE)
+		int i;
+		for (i = 0; i < mesh->SubmeshCount; i++)
+#else
 		for (int i = 0; i < mesh->SubmeshCount; i++)
+#endif
 		{
 			LH3DSubMesh* submesh = mesh->submeshes[i];
 			for (int j = 0; j < submesh->NumPrimitives; j++)

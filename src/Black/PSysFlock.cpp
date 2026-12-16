@@ -80,7 +80,12 @@ bool UR_Flocking::ModifyAtomCollection(AtomCollection* collection) const
 
 	LHPoint velocitySum(0.0f, 0.0f, 0.0f);
 	LHPoint positionSum(0.0f, 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+	AtomCore* atom;
+	for (atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+#else
 	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+#endif
 	{
 		velocitySum += atom->Velocity;
 		positionSum += atom->LocalPos;
