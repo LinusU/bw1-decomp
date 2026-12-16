@@ -137,10 +137,6 @@ char TitanicAnimFile[] = "Data\\MISC\\Boat2.anm";
 const LHPoint IntroFirePos(1416.337f, 0.0f, 2053.503f);
 // BW1W120 00d19a38
 const LHPoint IntroHandWithKidPos(1494.379f, -2.5f, 2091.474f);
-#if 0 // EQUIVALENT: the original keeps this point and the arrival angle as statics local to Intro::Process
-// BW1W120 00d19a18
-const LHPoint IntroHandArrivalPos(1416.337f, -1.5f, 2053.503f);
-#endif
 // BW1W120 00d19a08
 const LHPoint PetitNavireSailingPos(1881.0833f, 8.1316f, 3154.1094f);
 // BW1W120 00d199f8
@@ -256,10 +252,12 @@ void Intro::SetPosKiddos(LHPoint* pos)
 	pos->z = kiddos._43;
 }
 
-#if 0 // EQUIVALENT: IntroHandArrivalPos and the arrival angle are statics local to this function in the original
 // BW1W120 005df640 BW1M119 01018e00
 void Intro::Process()
 {
+	// The original keeps these as statics local to this function; they never change.
+	LHPoint IntroHandArrivalPos(1416.337f, -1.5f, 2053.503f);
+	float   IntroHandArrivalScale = INTRO_HAND_SCALE;
 	switch (IntroState)
 	{
 	case INTRO_STATE_NONE:
@@ -346,13 +344,12 @@ void Intro::Process()
 				IntroHandObject->SetCurrentCycleTime(next);
 			}
 		}
-		IntroHandObject->SetPosition(IntroHandArrivalPos, INTRO_HAND_ARRIVAL_ANGLE, INTRO_HAND_SCALE);
+		IntroHandObject->SetPosition(IntroHandArrivalPos, INTRO_HAND_ARRIVAL_ANGLE, IntroHandArrivalScale);
 		IntroHandObject->SetNeedClipping(true);
 		IntroHandObject->Draw();
 		break;
 	}
 }
-#endif
 
 // BW1W120 005df9c0 BW1M119 013797c0
 void Intro::Create(long type)
