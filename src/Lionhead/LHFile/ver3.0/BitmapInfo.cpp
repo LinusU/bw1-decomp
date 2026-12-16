@@ -19,7 +19,7 @@ BitmapInfo::~BitmapInfo() {}
 
 bool32_t BitmapInfo::WriteWord(LHOSFile* file, uint16_t value)
 {
-	uint32_t written;
+	size_t written;
 	if (file->Write(&value, sizeof(value), &written) != LH_FILE_RESULT_OK)
 	{
 		return false;
@@ -29,12 +29,21 @@ bool32_t BitmapInfo::WriteWord(LHOSFile* file, uint16_t value)
 
 bool32_t BitmapInfo::WriteLong(LHOSFile* file, unsigned long value)
 {
-	uint32_t written;
+	size_t written;
+#if defined(BW1_NATIVE)
+	uint32_t word = (uint32_t)value;
+	if (file->Write(&word, sizeof(word), &written) != LH_FILE_RESULT_OK)
+	{
+		return false;
+	}
+	return written == sizeof(word);
+#else
 	if (file->Write(&value, sizeof(value), &written) != LH_FILE_RESULT_OK)
 	{
 		return false;
 	}
 	return written == sizeof(value);
+#endif
 }
 
 bool32_t BitmapInfo::WriteHeader(LHOSFile* file)
@@ -84,7 +93,7 @@ bool32_t BitmapInfo::WriteBitmap(void* data)
 	uint32_t index = 0;
 	uint32_t x = 0;
 	uint32_t y = 0;
-	uint32_t written;
+	size_t   written;
 
 	if (file.Open(FileName, LH_FILE_NEW) != LH_FILE_RESULT_OK)
 	{
