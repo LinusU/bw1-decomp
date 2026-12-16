@@ -77,29 +77,30 @@ static void LoadMeshes(ParticleAnimCreator* creator);
 static void LoadAnim(ParticleAnimCreator* creator);
 static void LoadCamera(ParticleAnimWithCameraCreator* creator);
 
-static LH3DSprite* Pool[SPRITE_BANK_MAX_POOLED];
-static long        PoolCount = 0;
+// BW1W120 00d4ed60
+static GJVector<LH3DSprite*> Pool;
 
 // BW1W120 006a8460 BW1M119 01448e80
 void SpriteBank::Reset()
 {
-	for (long i = 0; i < PoolCount; i++)
+	for (long i = 0; i < Pool.Size; i++)
 	{
-		if (Pool[i] != NULL)
+		if (Pool.Data[i] != NULL)
 		{
-			Pool[i]->Release();
+			Pool.Data[i]->Release();
+			Pool.Data[i] = NULL;
 		}
 	}
-	PoolCount = 0;
+	Pool.SetSize(0);
 }
 
 // BW1W120 006a84c0 BW1M119 0101d230
 LH3DSprite* SpriteBank::CreateSprite(bool32_t use_material)
 {
-	if (PoolCount > 0)
+	if (Pool.Size != 0)
 	{
-		PoolCount--;
-		LH3DSprite* sprite = Pool[PoolCount];
+		LH3DSprite* sprite = Pool.Data[Pool.Size - 1];
+		Pool.Size--;
 		if (sprite != NULL)
 		{
 			sprite->SetToZero();
@@ -107,8 +108,8 @@ LH3DSprite* SpriteBank::CreateSprite(bool32_t use_material)
 			{
 				sprite->UseMaterial = true;
 			}
-			return sprite;
 		}
+		return sprite;
 	}
 	return LH3DSprite::Create(1, use_material);
 }
@@ -116,13 +117,12 @@ LH3DSprite* SpriteBank::CreateSprite(bool32_t use_material)
 // BW1W120 006a8510 BW1M119 01093fc0
 void SpriteBank::ReleaseSprite(LH3DSprite* sprite)
 {
-	if (PoolCount >= SPRITE_BANK_MAX_POOLED)
+	if (Pool.Size >= SPRITE_BANK_MAX_POOLED)
 	{
 		sprite->Release();
 		return;
 	}
-	Pool[PoolCount] = sprite;
-	PoolCount++;
+	Pool.PushBack(sprite);
 }
 
 // BW1W120 006a85e0 BW1M119 inlined
