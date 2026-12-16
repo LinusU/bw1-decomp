@@ -246,26 +246,6 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
                 compiled.rename_symbol(in_compiled, name + "$unused" + local)
             compiled.redirect(in_compiled, target)
 
-    # Data the compiled object defines that the image holds in an object this split does not
-    # cover (a template's static data member the original keeps in unsplit .bss): the compiled
-    # code uses the image's copy.
-    split_externals = defined_symbols(split, IMAGE_SYM_CLASS_EXTERNAL)
-    for symbol in compiled.symbols:
-        if (
-            symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
-            and symbol.section > 0
-            and compiled.section_of(symbol) is not None
-            and not is_code(compiled, symbol)
-            and not is_comdat(compiled, symbol)
-            and symbol.name.startswith("?")
-            and not symbol.name.startswith("??")
-            and symbol.name in image_symbols
-            and symbol.name not in split_externals
-        ):
-            name = symbol.name
-            compiled.rename_symbol(symbol, name + "$unused" + local)
-            compiled.redirect(symbol, name)
-
     # The image names its import slots with the characters of a mangled name replaced
     # (__imp_?F@C@@XZ is __imp__F_C__XZ@4), so the compiled code's imports are renamed to those.
     for symbol in compiled.symbols:
