@@ -451,6 +451,43 @@ void CameraExclusion::DebugDraw(CameraExclusion* selected, int selected_point)
 	}
 }
 
+#if defined(BW1_NATIVE)
+// Landscape and save files hold a CameraExclusion as laid out on x86: the two links are 32-bit pointers.
+struct CameraExclusionFile
+{
+	uint32_t next;
+	uint32_t NextNearby;
+	uint32_t id;
+	LHPoint  pos;
+	float    Radius;
+	float    Height;
+	int32_t  type;
+	int32_t  Saved;
+};
+_Static_assert(sizeof(CameraExclusionFile) == 0x28, "CameraExclusionFile size is incorrect");
+
+static void CameraExclusionFromFile(CameraExclusion* exclusion, const CameraExclusionFile& file)
+{
+	exclusion->id = file.id;
+	exclusion->pos = file.pos;
+	exclusion->Radius = file.Radius;
+	exclusion->Height = file.Height;
+	exclusion->type = (EXCLUSIONTYPE)file.type;
+	exclusion->Saved = file.Saved;
+}
+
+static void CameraExclusionToFile(CameraExclusionFile* file, const CameraExclusion* exclusion)
+{
+	memset(file, 0, sizeof(*file));
+	file->id = exclusion->id;
+	file->pos = exclusion->pos;
+	file->Radius = exclusion->Radius;
+	file->Height = exclusion->Height;
+	file->type = exclusion->type;
+	file->Saved = exclusion->Saved;
+}
+#endif
+
 void CameraExclusion::ResetExclusionFile(unsigned long id)
 {
 	RemoveByID(id);
@@ -488,7 +525,11 @@ void CameraExclusion::LoadExclusionFile(LHFile* file, unsigned long id)
 		int count = 0;
 		file->GetSegmentData(&count, sizeof(count), -1);
 		file->GetSegmentData(&size, sizeof(size), -1);
+#if defined(BW1_NATIVE)
+		if (size != sizeof(CameraExclusionFile) && count != 0)
+#else
 		if (size != sizeof(CameraExclusion) && count != 0)
+#endif
 		{
 			char* buffer = NEW(435) char[size];
 			for (int j = 0; j < count; j++)
@@ -502,10 +543,17 @@ void CameraExclusion::LoadExclusionFile(LHFile* file, unsigned long id)
 		for (int j = 0; j < count; j++)
 		{
 			CameraExclusion* exclusion = CreateDome(id, LHPoint(0.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+			CameraExclusionFile stored;
+			file->GetSegmentData(&stored, sizeof(stored), -1);
+			CameraExclusionFromFile(exclusion, stored);
+			exclusion->id = id;
+#else
 			CameraExclusion* next = exclusion->next;
 			file->GetSegmentData(exclusion, sizeof(CameraExclusion), -1);
 			exclusion->next = next;
 			exclusion->id = id;
+#endif
 		}
 	}
 	file->CloseSegment();
@@ -540,13 +588,23 @@ void CameraExclusion::SaveExclusionFile(LHFile* file, unsigned long id)
 				}
 			}
 			file->WriteSegmentData(&count, sizeof(count));
+#if defined(BW1_NATIVE)
+			version = sizeof(CameraExclusionFile);
+#else
 			version = sizeof(CameraExclusion);
+#endif
 			file->WriteSegmentData(&version, sizeof(version));
 			for (exclusion = ExclusionList; exclusion != NULL; exclusion = exclusion->next)
 			{
 				if (exclusion->id == id && exclusion->Saved)
 				{
+#if defined(BW1_NATIVE)
+					CameraExclusionFile stored;
+					CameraExclusionToFile(&stored, exclusion);
+					file->WriteSegmentData(&stored, sizeof(stored));
+#else
 					file->WriteSegmentData(exclusion, sizeof(CameraExclusion));
+#endif
 				}
 			}
 		}
@@ -575,7 +633,11 @@ void CameraExclusion::LoadExclusionFile(GameOSFile& file)
 		int count = 0;
 		file.ReadIt(count);
 		file.ReadIt(size);
+#if defined(BW1_NATIVE)
+		if (size != sizeof(CameraExclusionFile))
+#else
 		if (size != sizeof(CameraExclusion))
+#endif
 		{
 			char* buffer = NEW(520) char[size];
 			for (int j = 0; j < count; j++)
@@ -588,9 +650,15 @@ void CameraExclusion::LoadExclusionFile(GameOSFile& file)
 		for (int j = 0; j < count; j++)
 		{
 			CameraExclusion* exclusion = CreateDome(0, LHPoint(0.0f, 0.0f, 0.0f), 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+			CameraExclusionFile stored;
+			file.ReadArray((char*)&stored);
+			CameraExclusionFromFile(exclusion, stored);
+#else
 			CameraExclusion* next = exclusion->next;
 			file.ReadArray((char*)exclusion);
 			exclusion->next = next;
+#endif
 		}
 	}
 }
@@ -621,13 +689,23 @@ void CameraExclusion::SaveExclusionFile(GameOSFile& file)
 			}
 		}
 		file.WriteIt(count);
+#if defined(BW1_NATIVE)
+		version = sizeof(CameraExclusionFile);
+#else
 		version = sizeof(CameraExclusion);
+#endif
 		file.WriteIt(version);
 		for (exclusion = ExclusionList; exclusion != NULL; exclusion = exclusion->next)
 		{
 			if (exclusion->Saved)
 			{
+#if defined(BW1_NATIVE)
+				CameraExclusionFile stored;
+				CameraExclusionToFile(&stored, exclusion);
+				file.WriteArray((char*)&stored, sizeof(stored));
+#else
 				file.WriteArray((char*)exclusion, sizeof(CameraExclusion));
+#endif
 			}
 		}
 	}
