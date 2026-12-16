@@ -2,6 +2,14 @@
 #include "HalfLifeConstants.h"
 #include "PSysAtomCore.h"
 #include "PSysRules.h"
+#include "DisplayGesture.h" /* For DisplayGestures */
+
+// BW1W120 00c02710
+float DisplayGestures::Fade = 1.0f;
+// BW1W120 00c02714
+float DisplayGestures::FadeInSpeed = 2.0f;
+// BW1W120 00c02718
+float DisplayGestures::FadeOutSpeed = 2.0f;
 
 #define RING_SPIN_PERCENT_SCALE 0.01f
 #define RING_SPIN_TWO_PI        6.2831855f
