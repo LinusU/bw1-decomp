@@ -1261,7 +1261,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Influence.cpp"),
             GameCodeObject(Equivalent, "Black/Interface.cpp"),
             GameCodeObject(Equivalent, "Black/InterfaceAction.cpp"),
-            GameCodeObject(NonMatching, "Black/InterfaceActionStates.cpp"),
+            GameCodeObject(Equivalent, "Black/InterfaceActionStates.cpp"),
             GameCodeObject(Matching, "Black/InterfaceCollide.cpp"),
             GameCodeObject(Matching, "Black/InterfaceConstants.cpp"),
             GameCodeObject(Matching, "Black/InterfaceFlags.cpp"),
