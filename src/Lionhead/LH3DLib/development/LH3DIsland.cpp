@@ -1976,7 +1976,7 @@ void LH3DIsland::SaveOnDisk(char* name)
 	header.CountrySize = sizeof(LH3DLandscape::Country);
 	uint32_t size = sizeof(LandFileHeader) + g_block_count * sizeof(LandBlock) +
 	                countryCount * sizeof(LH3DLandscape::Country) +
-	                LowResTexture::g_count * (sizeof(LowResTexture) + LOW_RES_TEXTURE_SAVED_SIZE) +
+	                LowResTexture::g_count * (LOW_RES_TEXTURE_RECORD_SIZE + LOW_RES_TEXTURE_SAVED_SIZE) +
 	                materialCount * sizeof(LH3DLandscape::Material) + 2 * LH3D_LANDSCAPE_BITMAP_SIZE;
 	uint8_t* data = (uint8_t*)LH3DMem::AllocClear(size);
 	memcpy(data, &header, sizeof(header));
@@ -3443,8 +3443,17 @@ uint8_t* LowResTexture::SaveThemAll(uint8_t* buffer)
 	for (int i = 0; i < g_count; i++)
 	{
 		LowResTexture* texture = g_list[i];
+#if defined(BW1_NATIVE)
+		int32_t* record = (int32_t*)buffer;
+		record[0] = 0;
+		record[1] = 0;
+		record[2] = texture->Count;
+		record[3] = texture->Index;
+		buffer += LOW_RES_TEXTURE_RECORD_SIZE;
+#else
 		*(LowResTexture*)buffer = *texture;
 		buffer += sizeof(LowResTexture);
+#endif
 		DDSURFACEDESC2 desc;
 		memset(&desc, 0, sizeof(desc));
 		desc.dwSize = sizeof(desc);
@@ -3486,9 +3495,15 @@ uint8_t* LowResTexture::LoadThemAll(uint8_t* buffer)
 	{
 		LowResTexture* texture = Create();
 		g_list[i] = texture;
+#if defined(BW1_NATIVE)
+		texture->Count = ((int32_t*)buffer)[2];
+		texture->Index = ((int32_t*)buffer)[3];
+		buffer += LOW_RES_TEXTURE_RECORD_SIZE;
+#else
 		texture->Count = ((LowResTexture*)buffer)->Count;
 		texture->Index = ((LowResTexture*)buffer)->Index;
 		buffer += sizeof(LowResTexture);
+#endif
 		LH3DCT* ct = LH3DCT::Create((LH3DCT::DataOnDisk*)buffer, true);
 		buffer += ((LH3DCT::DataOnDisk*)buffer)->Size;
 		LH3DTexture::g_surface_for_load_4444->Blt(NULL, ct->Surface, NULL, DDBLT_WAIT, NULL);
