@@ -27,6 +27,17 @@
 #include "JPSysInterface.h"
 #include "PSysFileData.h"
 
+// BW1W120 00d4ec00
+bool32_t PSysGlobal::WireframeMeshes;
+// BW1W120 00d4ec08
+bool32_t PSysGlobal::FadeMeshEdges;
+// BW1W120 00d4ec0c
+long PSysGlobal::SpellEventMode;
+// BW1W120 00d4ec14
+bool32_t PSysGlobal::ChainSharpJoints;
+// BW1W120 00d4ec1c
+bool32_t PSysGlobal::ChainUseUpVector;
+
 uint32_t PSysInterface::PSysCheckSum;
 
 // The intro movie, which the script can play as a sequence.
