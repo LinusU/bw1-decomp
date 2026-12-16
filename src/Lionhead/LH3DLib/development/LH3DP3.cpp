@@ -328,7 +328,7 @@ inline __m128i LerpColor(__m128i a, __m128i b, __m128i weight)
 	return _mm_or_si128(rb, g);
 }
 
-inline void BlendCellCorners(unsigned long* color, unsigned long* specular, __m128i a, __m128i b, __m128i weight_x,
+inline void BlendCellCorners(LH3DColorWord* color, LH3DColorWord* specular, __m128i a, __m128i b, __m128i weight_x,
                              __m128i weight_z)
 {
 	static const LH3DP3Mask kAlpha = {{COLOR_ALPHA, COLOR_ALPHA, COLOR_ALPHA, COLOR_ALPHA}};
@@ -1291,7 +1291,7 @@ void __fastcall LH3DP3::ClipTriangle(uint16_t v0, uint16_t v1, uint16_t v2, uint
 		b = _mm_unpacklo_epi64(_mm_unpacklo_epi32(b0, b1), _mm_unpacklo_epi32(b2, b3));                                \
 	}
 
-void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	long      x = (long)(pos->x * 0.1f);
 	long      z = (long)(pos->z * 0.1f);
@@ -1314,7 +1314,7 @@ void __fastcall LH3DP3::GetColorAndSpecular(const LHPoint* pos, unsigned long* c
 	BlendCellCorners(color, specular, a, b, weight_x, weight_z);
 }
 
-void __fastcall LH3DP3::GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+void __fastcall LH3DP3::GetColorAndSpecular(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	uint32_t  x = coords.MapX();
 	uint32_t  z = coords.MapZ();
@@ -3209,12 +3209,12 @@ void LH3DP3::DrawPrimitive0Wrapper(LH3DPrimitive* primitive)
 	DrawPrimitive0(primitive);
 }
 
-void LH3DP3::GetColorAndSpecularWrapper(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+void LH3DP3::GetColorAndSpecularWrapper(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	GetColorAndSpecular(coords, color, specular);
 }
 
-void LH3DP3::GetColorAndSpecularWrapper(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+void LH3DP3::GetColorAndSpecularWrapper(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 {
 	GetColorAndSpecular(pos, color, specular);
 }

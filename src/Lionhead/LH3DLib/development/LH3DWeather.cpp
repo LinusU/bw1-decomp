@@ -298,7 +298,7 @@ void RainCell::Draw2(float x, float z, float angle, int count, int alpha)
 	LH3DTech::g_local_to_clipping = matrix;
 	LH3DTech::g_current_matrix = &LH3DTech::g_local_to_clipping;
 	LH3DTech::ClipAndDrawLines(lines, LH3DAtmos::v_pnt[LH3D_ATMOS_BUFFER_RAIN],
-	                           (unsigned long*)LH3DAtmos::v_col[LH3D_ATMOS_BUFFER_RAIN],
+	                           (LH3DColorWord*)LH3DAtmos::v_col[LH3D_ATMOS_BUFFER_RAIN],
 	                           LH3DAtmos::v_uv[LH3D_ATMOS_BUFFER_RAIN], LH3DAtmos::mat0);
 }
 
@@ -753,8 +753,8 @@ void LH3DAtmos::Init(unsigned long init_flags)
 	mat0->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
 	mat1->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
 	mat0->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
-	snowtex =
-		LH3DTexture::Create((void*)LH3D_ATMOS_SNOW_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+	snowtex = LH3DTexture::Create((void*)LH3D_ATMOS_SNOW_TEXTURE_PATH,
+	                              LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	snowmat = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_TEXTURED_CHROMA, snowtex);
 	snowmat->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	snowmat->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
@@ -1137,12 +1137,12 @@ void LH3DAtmos::UpdateGlow()
 				               (y * height / LH3D_ATMOS_GLOW_SIZE + offsetY) * pitch + offsetX * bytes;
 				for (int x = 0; x < LH3D_ATMOS_GLOW_SIZE; x++)
 				{
-					long blue = shiftB > 0 ? ((*(unsigned long*)src << shiftB) & channelMask)
-					                       : ((*(unsigned long*)src >> -shiftB) & channelMask);
-					long green = shiftG > 0 ? ((*(unsigned long*)src << shiftG) & channelMask)
-					                        : ((*(unsigned long*)src >> -shiftG) & channelMask);
-					long red = shiftR > 0 ? ((*(unsigned long*)src << shiftR) & channelMask)
-					                      : ((*(unsigned long*)src >> -shiftR) & channelMask);
+					long blue = shiftB > 0 ? ((*(LH3DColorWord*)src << shiftB) & channelMask)
+					                       : ((*(LH3DColorWord*)src >> -shiftB) & channelMask);
+					long green = shiftG > 0 ? ((*(LH3DColorWord*)src << shiftG) & channelMask)
+					                        : ((*(LH3DColorWord*)src >> -shiftG) & channelMask);
+					long red = shiftR > 0 ? ((*(LH3DColorWord*)src << shiftR) & channelMask)
+					                      : ((*(LH3DColorWord*)src >> -shiftR) & channelMask);
 					glow[GLOW_CHANNEL_BLUE] += (blue - glow[GLOW_CHANNEL_BLUE]) / 8;
 					glow[GLOW_CHANNEL_GREEN] += (green - glow[GLOW_CHANNEL_GREEN]) / 8;
 					glow[GLOW_CHANNEL_RED] += (red - glow[GLOW_CHANNEL_RED]) / 8;
