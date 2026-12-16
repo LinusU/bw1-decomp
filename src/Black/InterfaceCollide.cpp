@@ -36,12 +36,6 @@ inline void GInterfaceCollide::ClearPos()
 	PosDistance = FLT_MAX;
 }
 
-inline void GInterfaceCollide::ClearBubble()
-{
-	bubble = NULL;
-	BubbleDistance = FLT_MAX;
-}
-
 inline void GInterfaceCollide::SetLeash(float distance)
 {
 	LeashHit = true;
