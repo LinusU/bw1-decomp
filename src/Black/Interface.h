@@ -400,8 +400,6 @@ public:
 	bool32_t MessageSetScreenCursorXY(LHCoord* position);
 	// BW1W120 005d99e0 BW1M119 0109bda0
 	bool32_t LocalMessageSetScreenCursorXY(LHCoord* position);
-	// BW1W120 005d5980 BW1M119 01025e60
-	bool32_t SendScreenCursorCollision(LHCoord* position);
 	// BW1W120 005d94a0 BW1M119 01033e80
 	void UpdateLocalLeashesFromInterfaceStatus();
 	// BW1W120 005d9510 BW1M119 inlined
