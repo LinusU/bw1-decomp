@@ -423,9 +423,9 @@ void PSysGlobal::CloseOneTimeOnly()
 	if (instance != NULL)
 	{
 		instance->Reset();
-		while (PSysFileData::List != NULL)
+		while (PSysFileData::List.First != NULL)
 		{
-			delete PSysFileData::List;
+			delete PSysFileData::List.First;
 		}
 		delete instance;
 		PSysUtilityPSys::Instance = NULL;

@@ -10,6 +10,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h> /* For class LHLinkedList */
 
+#include "GJBaseUtils.h" /* For class GJDoubleLinkList */
 #include "Persistent.h" /* For class PersistentOwner */
 
 // Forward Declares
@@ -79,9 +80,7 @@ public:
 
 	// The files are kept in a list of their own, newest first.
 	// BW1W120 00d4e0c8
-	static PSysFileData* List;
-	// BW1W120 00d4e0cc
-	static long ListCount;
+	static GJDoubleLinkList<PSysFileData> List;
 
 	PSysFileData*     Previous;
 	PSysFileData*     Next;
