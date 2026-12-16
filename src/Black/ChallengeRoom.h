@@ -202,6 +202,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 00784ea0 BW1M119 inlined
+	void Clear();
 	// BW1W120 00784990 BW1M119 011b5130
 	unsigned long GetNumberOfChallenges();
 	// BW1W120 007849a0 BW1M119 011b5080

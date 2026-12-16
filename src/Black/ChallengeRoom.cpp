@@ -1,6 +1,9 @@
 #include "ChallengeRoom.h"
 
 #include "ColourConstants.h" /* For White */
+#include <string.h> /* For memset, strcpy */
+
+#include <Lionhead/LH3DLib/development/LH3DLevelOfDetail.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
 #include <Lionhead/LH3DLib/development/LH3DText.h>
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
@@ -14,6 +17,8 @@
 #include <Black/GameInfo.h>
 #include <Black/HelpText.h>
 #include <Black/Temple.h>
+#include <Black/GameOSFile.h>
+#include <Black/PathCreator.h>
 #include <Black/WorldRoomCamera.h>
 
 #define CHALLENGE_ROOM_HI_RES_PICTURE_FORMAT      "screenshots_hires_%i_map_0.raw"
@@ -42,6 +47,73 @@
 
 // BW1W120 00dd0bd8
 LHLinkedList<TempleChallenge*> ChallengeRoom::Challenges;
+
+// BW1W120 00784ea0
+void ChallengeRoom::Clear()
+{
+	Challenges.head.Clear();
+	memset(ScrollText, 0, sizeof(ScrollText));
+	Challenges.count = 0;
+	StartPending = false;
+	PendingChallenge = NULL;
+	ScrollTexture = NULL;
+	ScrollMaterial = NULL;
+	ScrollOffset = 0;
+	ScrollLineCount = 0;
+	ButtonHighlighted = false;
+	ScrollSubMeshShown = false;
+	ScrollSubMesh = NULL;
+}
+
+// BW1W120 00781a60 BW1M119 011bcf60
+ChallengeRoom::ChallengeRoom() : PictureRoomBase("Challenge Room")
+{
+	Clear();
+	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\challengelo.l3d"
+	                                                          : "Data\\Citadel\\engine\\challenge.l3d",
+	               CHALLENGE_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
+	RoomPosition = LHPoint(87.0f, 0.0f, -87.0f);
+	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengelo.l3d"
+	                                                      : "data\\citadel\\engine\\challenge.l3d";
+	LightsName = "data\\citadel\\engine\\challenge.glw";
+	CameraName = "data\\citadel\\engine\\challenge.cam";
+	DomeMeshName = "data\\citadel\\engine\\challengedome.l3d";
+	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengefloorlo.l3d"
+	                                                           : "data\\citadel\\engine\\challengefloor.l3d";
+	ExtraMeshName = NULL;
+	RoomType = TEMPLE_ROOM_CHALLENGE;
+	strcpy(HelpScriptName, "CitadelChallengeRoomHelp");
+}
+
+// BW1W120 00784b30 BW1M119 011b4de0
+bool32_t ChallengeRoom::CreateChallengeFiles(char* path)
+{
+	if (!GGame::g_game->path_creator.CheckSaveGamePaths())
+	{
+		GGame::g_game->path_creator.CheckAndRecreateSaveGamePaths();
+	}
+	return true;
+}
+
+// BW1W120 00784c70 BW1M119 011b4a70
+void ChallengeRoom::ChallengeSave(GameOSFile& file)
+{
+	file.WriteIt(Challenges.count);
+	for (uint32_t i = 0; i < Challenges.count; i++)
+	{
+		Challenges.GetAtPosition(i)->SaveChallenge(file);
+	}
+}
+
+// BW1W120 00784de0 BW1M119 011b4630
+void ChallengeRoom::ChallengeClear()
+{
+	for (uint32_t i = 0; i < Challenges.count; i++)
+	{
+		Challenges.GetAtPosition(i)->ReleaseThingReferences();
+	}
+	Challenges.DeleteAll();
+}
 
 static InnerCamera* GetActiveCamera()
 {
