@@ -28556,6 +28556,7 @@ _$E_0086FEC0 = .text:0x0086FEC0; // type:function size:0x20 scope:local
 ?Transform@LH3DWater@@SIXPAULHPoint@@J@Z = .text:0x008797F0; // type:function size:0x140 scope:global
 ?DrawSea@LH3DWater@@SIXPAULH3DMaterial@@@Z = .text:0x00879930; // type:function size:0x760 scope:global
 ?DrawSimpleWater@@YAXPAULH3DMaterial@@@Z = .text:0x0087A090; // type:function size:0x2A0 scope:global
+_$E_0087A330 = .text:0x0087A330; // type:function size:0x10 scope:local
 ??0LH3DPolygonIsland@@QAE@XZ = .text:0x0087A340; // type:function size:0x70 scope:global
 ??_GLH3DPolygonIsland@@UAEPAXI@Z = .text:0x0087A3B0; // type:function size:0x20 scope:global
 ??1LH3DPolygonIsland@@UAE@XZ = .text:0x0087A3D0; // type:function size:0xE0 scope:global
