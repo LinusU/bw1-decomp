@@ -1,4 +1,5 @@
 #include "MagicTeleport.h"
+#include "HalfLifeConstants.h"
 #include "GameOSFile.h" /* For class GameOSFile */
 #include "Reaction.h"
 #include "SpellTeleport.h"
