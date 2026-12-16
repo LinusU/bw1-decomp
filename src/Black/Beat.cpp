@@ -17,7 +17,11 @@
 #include <mmsystem.h> /* For waveIn* */
 
 // BW1W120 00437980 BW1M119 null
+#if defined(BW1_NATIVE)
+void CALLBACK WaveInProc(HWAVEIN hwi, UINT msg, DWORD_PTR instance, DWORD_PTR param1, DWORD_PTR param2);
+#else
 void CALLBACK WaveInProc(HWAVEIN hwi, UINT msg, DWORD instance, DWORD param1, DWORD param2);
+#endif
 
 static const float TempoKernel[LINE_INPUT_TEMPO_KERNEL_SIZE] = {1.0f, 2.0f, 4.0f, 7.0f, 9.0f, 10.0f,
                                                                 9.0f, 7.0f, 4.0f, 2.0f, 1.0f};
@@ -302,7 +306,11 @@ void LineInputAnalysis::AddSamples(short* samples, int count)
 	}
 }
 
+#if defined(BW1_NATIVE)
+void CALLBACK WaveInProc(HWAVEIN hwi, UINT msg, DWORD_PTR instance, DWORD_PTR param1, DWORD_PTR param2)
+#else
 void CALLBACK WaveInProc(HWAVEIN hwi, UINT msg, DWORD instance, DWORD param1, DWORD param2)
+#endif
 {
 	if (instance)
 	{
@@ -310,7 +318,11 @@ void CALLBACK WaveInProc(HWAVEIN hwi, UINT msg, DWORD instance, DWORD param1, DW
 	}
 }
 
+#if defined(BW1_NATIVE)
+void CreatureDanceLineInput::HandleWaveIn(HWAVEIN hwi, UINT msg, DWORD_PTR param1, DWORD_PTR param2)
+#else
 void CreatureDanceLineInput::HandleWaveIn(HWAVEIN hwi, UINT msg, DWORD param1, DWORD param2)
+#endif
 {
 	if (Active && msg == WIM_DATA)
 	{
@@ -352,7 +364,7 @@ void CreatureDanceLineInput::Open()
 	format.wBitsPerSample = LINE_INPUT_BITS_PER_SAMPLE;
 	format.cbSize = 0;
 	Format = format;
-	if (waveInOpen(&Handle, DeviceId, &Format, (DWORD)WaveInProc, (DWORD)this, CALLBACK_FUNCTION) != MMSYSERR_NOERROR)
+	if (waveInOpen(&Handle, DeviceId, &Format, (DWORD_PTR)WaveInProc, (DWORD_PTR)this, CALLBACK_FUNCTION) != MMSYSERR_NOERROR)
 	{
 		return;
 	}
