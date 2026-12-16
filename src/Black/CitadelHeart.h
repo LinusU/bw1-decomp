@@ -170,7 +170,7 @@ public:
 	// BW1W120 00464b40 BW1M119 011c6720
 	virtual LH3DObject::ObjectType Get3DType() { return LH3DObject::CITADEL; }
 	// BW1W120 00464b50 BW1M119 011c9b40
-	virtual uint32_t GetObjectCollide() { return (uint32_t)ObjectCollide.Get(); }
+	virtual PtrData GetObjectCollide() { return (PtrData)ObjectCollide.Get(); }
 	// BW1W120 00464b60 BW1M119 011c9b80
 	virtual ABODE_TYPE GetAbodeType() { return ABODE_TYPE_CITADEL; }
 	// BW1W120 00464b70 BW1M119 011c9bc0
@@ -225,7 +225,7 @@ public:
 	virtual float GetRoutePlanRadius(Creature* creature);
 	// BW1W120 004680d0 BW1M119 011c4d00
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* callback)(int, Point2D, float, int));
+	                            void(__cdecl* callback)(RPHandle, Point2D, float, int));
 	// BW1W120 00468c30 BW1M119 011c4330
 	virtual void* GetActualObjectToEffect(GPlayer* player, bool show_effect);
 	// BW1W120 00468da0 BW1M119 011c42c0
