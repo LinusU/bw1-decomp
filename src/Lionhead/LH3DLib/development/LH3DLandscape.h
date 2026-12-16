@@ -44,6 +44,24 @@ class LH3DObject;
 #define LH3D_LANDSCAPE_SURFACE_FLAGS     (DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PIXELFORMAT | DDSD_MIPMAPCOUNT)
 #define LH3D_LANDSCAPE_SURFACE_CAPS      (DDSCAPS_COMPLEX | DDSCAPS_MIPMAP | DDSCAPS_TEXTURE | DDSCAPS_SYSTEMMEMORY)
 
+#if defined(BW1_NATIVE)
+// A Country as saved in the landscape files: Win32 unsigned longs are 32-bit, the runtime ones are not.
+struct LH3DLandscapeCountryOnDisk
+{
+	struct Altitude
+	{
+		uint32_t Material1; /* 0x0 */
+		uint32_t Material2; /* 0x4 */
+		uint32_t Coeff;     /* 0x8 */
+	};
+
+	uint32_t Type;                                   /* 0x0 */
+	Altitude Altitudes[LH3D_LANDSCAPE_NB_ALTITUDES]; /* 0x4 */
+};
+// compat/include/assert.h turns static_assert into a no-op in C++, so the on-disk size is checked with an array typedef.
+typedef char LH3DLandscapeCountryOnDiskSizeCheck[(sizeof(LH3DLandscapeCountryOnDisk) == 0xc04) ? 1 : -1];
+#endif
+
 class LH3DLandscape
 {
 public:
