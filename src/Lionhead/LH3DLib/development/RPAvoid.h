@@ -8,7 +8,7 @@
 
 struct RPAvoid
 {
-	int      ObjectId;
+	RPHandle ObjectId;
 	bool32_t Active;
 	Point2D  Centre;
 	float    Radius;
@@ -17,7 +17,7 @@ struct RPAvoid
 	RPAvoid() {}
 
 	// BW1W120 00869020 BW1M119 010a7240 (LHCombined Release)
-	void Init(int object_id, const Point2D& centre, float radius);
+	void Init(RPHandle object_id, const Point2D& centre, float radius);
 	// BW1W120 00869050 BW1M119 010a71c0 (LHCombined Release)
 	bool PointIsInside(const Point2D& point);
 	// BW1W120 008690a0 BW1M119 010a7120 (LHCombined Release)

@@ -47,8 +47,9 @@ void RPFollow::FreeAll()
 	RemoveSpecials();
 }
 
-void RPFollow::Init(int context, void(__cdecl* status)(int, int), void(__cdecl* movement)(int, float, float),
-                    float(__cdecl* range)(int), int updates_per_turn)
+void RPFollow::Init(RPHandle context, void(__cdecl* status)(RPHandle, int),
+                    void(__cdecl* movement)(RPHandle, float, float), float(__cdecl* range)(RPHandle),
+                    int updates_per_turn)
 {
 	Context = context;
 	StatusCallback = status;
@@ -191,7 +192,7 @@ void RPFollow::StopMoving()
 	}
 }
 
-void RPFollow::GameTurnUpdate(void(__cdecl* object_encountered)(int, int), int max_updates)
+void RPFollow::GameTurnUpdate(void(__cdecl* object_encountered)(RPHandle, RPHandle), int max_updates)
 {
 	int updates;
 	if (object_encountered != NULL)
