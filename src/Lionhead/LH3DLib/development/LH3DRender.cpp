@@ -1613,6 +1613,9 @@ void LH3DRender::StartFrame()
 	LH3DVB::curv = 0;
 	LH3DVB::curvmt = 0;
 	g_b_sorted_object_drawn_this_frame = false;
+#if defined(BW1_NATIVE)
+	// The x87 control word does not exist natively; nothing to set up.
+#else
 	__asm
 		{
 		finit
@@ -1626,6 +1629,7 @@ void LH3DRender::StartFrame()
 		fldcw new_control_word
 		fwait
 	    }
+#endif
 	caca_static_draw = 0;
 	unsigned long now =
 		(unsigned long)((float)(GetTickCount() - LH3DTech::g_timer.TickCount) * LH3DTech::g_timer.SpeedUpFactor +
