@@ -20,6 +20,9 @@ SCRIPT_OBJECT_TYPE InfluenceRing::GetScriptObjectType()
 	return SCRIPT_OBJECT_TYPE_INFLUENCE_RING;
 }
 
+// BW1W120 00d17cc0
+GInfluenceInfo GInfluenceInfo::Info;
+
 GBaseInfo* GInfluenceInfo::GetBaseInfo(uint32_t& info_count)
 {
 	info_count = 0;
