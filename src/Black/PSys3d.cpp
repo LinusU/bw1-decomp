@@ -103,9 +103,7 @@ void GJPSysInterface::Draw(bool draw_flag)
 }
 
 // BW1W120 00d4e0c8
-PSysFileData* PSysFileData::List = NULL;
-// BW1W120 00d4e0cc
-long PSysFileData::ListCount = 0;
+GJDoubleLinkList<PSysFileData> PSysFileData::List;
 
 // BW1W120 00672310 BW1M119 013e6620
 PSysFileData::PSysFileData() : PersistentOwner(NULL)
@@ -116,13 +114,13 @@ PSysFileData::PSysFileData() : PersistentOwner(NULL)
 		Groups[group].InitiallyCreated = false;
 	}
 	Previous = NULL;
-	Next = List;
-	if (List != NULL)
+	Next = List.First;
+	if (List.First != NULL)
 	{
-		List->Previous = this;
+		List.First->Previous = this;
 	}
-	List = this;
-	ListCount++;
+	List.First = this;
+	List.Count++;
 	ParticleType = PARTICLE_TYPE_NONE;
 	DeleteOnCloseDown = true;
 	MaxSpellAge = -1.0f;
@@ -138,13 +136,13 @@ PSysFileData::~PSysFileData()
 	}
 	else
 	{
-		List = Next;
+		List.First = Next;
 	}
 	if (Next != NULL)
 	{
 		Next->Previous = Previous;
 	}
-	ListCount--;
+	List.Count--;
 }
 
 // BW1W120 00672620 BW1M119 013e5f70
