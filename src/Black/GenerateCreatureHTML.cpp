@@ -255,6 +255,22 @@ char CreatureInetFile::PackBuffer(char* type, char* data, long size, char* file_
 	return CREATURE_INET_FILE_ERROR;
 }
 
+#if defined(BW1_NATIVE)
+// The entries of a creature file hold the x86 bytes of a CreatureInetFileEntry: its two pointers take four bytes.
+struct CreatureInetFileEntryFile
+{
+	char     FileName[150];
+	char     Type[10];
+	uint32_t Next;
+	int32_t  Size;
+	uint32_t Data;
+};
+_Static_assert(sizeof(CreatureInetFileEntryFile) == 0xac, "CreatureInetFileEntryFile size is incorrect");
+#define CREATURE_INET_FILE_ENTRY_SIZE sizeof(CreatureInetFileEntryFile)
+#else
+#define CREATURE_INET_FILE_ENTRY_SIZE sizeof(CreatureInetFileEntry)
+#endif
+
 char CreatureInetFile::LoadFile(char* path)
 {
 	CreatureInetFileEntry* previous = First;
@@ -302,12 +318,20 @@ char CreatureInetFile::LoadFile(char* path)
 			Last = entry;
 			First = entry;
 		}
+#if defined(BW1_NATIVE)
+		CreatureInetFileEntryFile stored;
+		memcpy(&stored, PlainBuffer, sizeof(stored));
+		memcpy(entry->FileName, stored.FileName, sizeof(entry->FileName));
+		memcpy(entry->Type, stored.Type, sizeof(entry->Type));
+		entry->Size = stored.Size;
+#else
 		memcpy(entry, PlainBuffer, sizeof(CreatureInetFileEntry));
+#endif
 		entry->Data = NEW(269) char[entry->Size + CREATURE_INET_FILE_BUFFER_PADDING];
-		memcpy(entry->Data, PlainBuffer + sizeof(CreatureInetFileEntry), entry->Size);
+		memcpy(entry->Data, PlainBuffer + CREATURE_INET_FILE_ENTRY_SIZE, entry->Size);
 		entry->Next = NULL;
-		PlainBuffer += entry->Size + sizeof(CreatureInetFileEntry);
-		offset += entry->Size + sizeof(CreatureInetFileEntry);
+		PlainBuffer += entry->Size + CREATURE_INET_FILE_ENTRY_SIZE;
+		offset += entry->Size + CREATURE_INET_FILE_ENTRY_SIZE;
 	}
 	PlainBuffer = cursor;
 	delete[] PlainBuffer;
@@ -335,7 +359,7 @@ char CreatureInetFile::SaveFile(char* path)
 	{
 		if (entry != NULL)
 		{
-			total += entry->Size + sizeof(CreatureInetFileEntry);
+			total += entry->Size + CREATURE_INET_FILE_ENTRY_SIZE;
 		}
 		entry = GetNext(entry);
 	} while (entry != NULL);
@@ -345,8 +369,17 @@ char CreatureInetFile::SaveFile(char* path)
 	entry = First;
 	do
 	{
+#if defined(BW1_NATIVE)
+		CreatureInetFileEntryFile stored;
+		memset(&stored, 0, sizeof(stored));
+		memcpy(stored.FileName, entry->FileName, sizeof(stored.FileName));
+		memcpy(stored.Type, entry->Type, sizeof(stored.Type));
+		stored.Size = entry->Size;
+		memcpy(PlainBuffer, &stored, sizeof(stored));
+#else
 		memcpy(PlainBuffer, entry, sizeof(CreatureInetFileEntry));
-		PlainBuffer += sizeof(CreatureInetFileEntry);
+#endif
+		PlainBuffer += CREATURE_INET_FILE_ENTRY_SIZE;
 		memcpy(PlainBuffer, entry->Data, entry->Size);
 		PlainBuffer += entry->Size;
 		entry = GetNext(entry);
