@@ -856,6 +856,66 @@ public:
 			Checksum += first + sizeof(value);
 		}
 	}
+#if defined(BW1_NATIVE)
+	void ReadIt(long& out)
+	{
+		if (ReadEnabled)
+		{
+			int32_t value;
+			LH_FILE_RESULT result = Read(&value, sizeof(value), NULL);
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				ReadEnabled = false;
+			}
+			out = value;
+			uint8_t first = *(uint8_t*)&value;
+			Checksum += first + sizeof(value);
+		}
+	}
+	void ReadIt(unsigned long& out)
+	{
+		if (ReadEnabled)
+		{
+			uint32_t value;
+			LH_FILE_RESULT result = Read(&value, sizeof(value), NULL);
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				ReadEnabled = false;
+			}
+			out = value;
+			uint8_t first = *(uint8_t*)&value;
+			Checksum += first + sizeof(value);
+		}
+	}
+	void WriteIt(long& value)
+	{
+		if (WriteEnabled)
+		{
+			int32_t        data = (int32_t)value;
+			LH_FILE_RESULT result = Write(&data, sizeof(data), NULL);
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				WriteEnabled = false;
+			}
+			uint8_t first = *(uint8_t*)&data;
+			Checksum += first + sizeof(data);
+		}
+	}
+	void WriteIt(unsigned long& value)
+	{
+		if (WriteEnabled)
+		{
+			uint32_t       data = (uint32_t)value;
+			LH_FILE_RESULT result = Write(&data, sizeof(data), NULL);
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				WriteEnabled = false;
+			}
+			uint8_t first = *(uint8_t*)&data;
+			Checksum += first + sizeof(data);
+		}
+	}
+#endif
 	// Inliner IL size: 80
 	// BW1W120 00460c20 BW1M119 inlined
 	template <typename T> void ReadArray(T* values)
