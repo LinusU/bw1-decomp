@@ -644,6 +644,22 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 
 	if (flags == LH_DRAW_STYLE_SOLID || flags == 0)
 	{
+#if defined(BW1_NATIVE)
+		// Portable equivalent of the asm below: for each row, copy every pixel that is not
+		// the transparent colour. Sprites are read forwards, so no flip flags reach this path.
+		LHPixel16* rowDst = dst;
+		LHPixel16* rowSrc = src;
+		for (long row = 0; row < height; row++)
+		{
+			for (long col = 0; col < width; col++)
+			{
+				if (rowSrc[col].value != transparent.value)
+					rowDst[col] = rowSrc[col];
+			}
+			rowDst += pixelPitch;
+			rowSrc += sprite->Width;
+		}
+#else
 		LHPixel16* dstEnd = dst + (dstSkip + width) * height;
 		dstSkip *= sizeof(LHPixel16);
 		srcSkip *= sizeof(LHPixel16);
@@ -694,6 +710,7 @@ LH_RETURN LHDraw::Sprite16(long x, long y, LHSprite* sprite, unsigned long flags
 		done:
 			popad
 		}
+#endif
 	}
 	else
 	{

@@ -557,6 +557,11 @@ void TbIMEImpl::OnChangeCandidate(HWND wnd, LPARAM lists)
 // BW1W120 inlined BW1M119 null
 inline uint32_t RotateLeft(uint32_t value, int shift)
 {
+#if defined(BW1_NATIVE)
+	// rol on a 32-bit operand uses the low five bits of the count.
+	unsigned int count = (uint8_t)shift & 31;
+	return (value << count) | (value >> ((32 - count) & 31));
+#else
 	int count = shift;
 	__asm
 	{
@@ -564,6 +569,7 @@ inline uint32_t RotateLeft(uint32_t value, int shift)
 		rol value, cl
 	}
 	return value;
+#endif
 }
 
 // Inliner IL size: 51

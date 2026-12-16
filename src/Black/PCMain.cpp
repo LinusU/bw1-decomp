@@ -620,11 +620,15 @@ void ScanParameters()
 
 int pc_main(int argc, char* argv[])
 {
+#if defined(BW1_NATIVE)
+	// The x87 unit does not exist natively; there is no FPU state to initialise.
+#else
 	__asm {
 		fwait
 		finit
 		fwait
 	}
+#endif
 #ifdef VERSION_BW1WCI
 	LHFAR_InitialiseForModule();
 #endif
