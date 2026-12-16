@@ -13,7 +13,7 @@
 
 // Forward Declares
 
-struct GSpotVisualInfo;
+class GSpotVisualInfo;
 class Base;
 class PSysInterface;
 class GPlayer;
