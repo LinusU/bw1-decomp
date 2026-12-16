@@ -1,5 +1,6 @@
 #include "GameTimeConstants.h"
 #include "Dance.h"
+#include "DanceGroup.h"
 
 #include "ColourConstants.h"    /* For White */
 #include "LandscapeConstants.h" /* For LandscapeExtent */
@@ -23,6 +24,8 @@
 #include <Black/Creature.h>
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
+
+int DanceGroup::NextUntitledNumber = 1;
 
 // How close the hand has to be to a dance for the dance camera to start waiting for it, and for how many seconds.
 #define DANCE_CAMERA_NEAR_DISTANCE_SQUARED 100.0f
