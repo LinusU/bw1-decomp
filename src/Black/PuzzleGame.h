@@ -493,17 +493,6 @@ public:
 	virtual void ToBeDeleted(bool32_t delete_now);
 	// BW1W120 006dde50 BW1M119 null
 	virtual void CallVirtualFunctionsForCreation(const MapCoords& coords);
-	// BW1W120 00422210 BW1M119 inlined
-	virtual void SetUpPhysOb(PhysOb* param_1);
-	// BW1W120 004221e0 BW1M119 inlined
-	virtual bool InteractsWithPhysicsObjects();
-	// BW1W120 004221d0 BW1M119 inlined
-	virtual bool ChecksVerticesVObjects();
-	// BW1W120 00422ec0 BW1M119 inlined
-	virtual bool32_t CreatureMustAvoid(Creature* param_1);
-	// BW1W120 00422ed0 BW1M119 inlined
-	virtual void AddToRoutePlan(RPHolder* param_1, Creature* param_2, int param_3,
-	                            void(__cdecl* param_4)(int, Point2D, float, int));
 	// BW1W120 006de260 BW1M119 null
 	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* coords);
 
