@@ -2,6 +2,7 @@
 #include "PlayerComputer.h"
 
 #include "ColourConstants.h" /* For White */
+#include "Game.h"            /* For GGame */
 #include "MapCellConstants.h"
 #include "CreatureAttitudeConstants.h"
 #include "GameOSFile.h" /* For class GameOSFile */
@@ -125,4 +126,145 @@ void GComputerPlayer::SetCastRequested(MAGIC_TYPE type)
 float GComputerPlayer::CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE type)
 {
 	return ActionEffectivenessAtPos(pos);
+}
+
+// The words of a computer player that the header only knows as bytes.
+static uint32_t& ComputerPlayerWord(GComputerPlayer* computer, unsigned long offset)
+{
+	return *(uint32_t*)((uint8_t*)computer + offset);
+}
+
+#define COMPUTER_PLAYER_INITIALISED_OFFSET   0x64
+#define COMPUTER_PLAYER_LAST_THOUGHT_OFFSET  0x1b4
+#define COMPUTER_PLAYER_PAUSED_OFFSET        0x1bc
+#define COMPUTER_PLAYER_THINKING_OFFSET      0x1c0
+#define COMPUTER_PLAYER_BUSY_BEFORE_OFFSET   0x1c8
+#define COMPUTER_PLAYER_THOUGHT_DELAY_TURNS  30
+#define COMPUTER_PLAYER_MIN_DESIRE           0.001f
+#define COMPUTER_PLAYER_SAVED_FILLER         (-1)
+
+// BW1W120 00657420 BW1M119 01057350
+void GComputerPlayer::NewProcess()
+{
+	Pos = GetHandPos();
+	RemoveFinishedSpellCasts();
+	ValidateLookAndLearn();
+	GComputerSeen::ValidateAll(Seen);
+	GComputerPlayerQueue::ValidateAll(*this);
+	if (ActionState != NULL)
+	{
+		ActionState->CheckForDeletedObjectsInAgenda();
+	}
+	if (!Active || ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET) || IsGameInPause())
+	{
+		return;
+	}
+	if (ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) == 0)
+	{
+		InGameInit();
+	}
+	ProcessSeen();
+	ProcessLeashes();
+	ProcessDebug();
+	if (field_0x30 == 0)
+	{
+		if (ActionState->IsBusy())
+		{
+			ProcessActionState();
+			return;
+		}
+		if (ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) == 0)
+		{
+			return;
+		}
+		if (GComputerPlayerQueue::ForceNext(*this))
+		{
+			return;
+		}
+		if (DecisionPlayer->NewProcessOneGameTurn(this) < COMPUTER_PLAYER_MIN_DESIRE)
+		{
+			return;
+		}
+		DecisionPlayer->PerformDecidedAction(this);
+	}
+	else if (field_0x30 == 1)
+	{
+		if (ActionState->IsBusy() || ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) != 0)
+		{
+			ProcessActionState();
+			ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
+			if (ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) == 0)
+			{
+				float desire = DecisionPlayer->GetBestDesire(this);
+				if (!ActionState->field_0x88)
+				{
+					if (desire - DecisionPlayer->CurrentDesire > DecisionPlayer->CurrentDesire)
+					{
+						DecisionPlayer->PerformDecidedAction(this);
+					}
+				}
+			}
+			return;
+		}
+		if (GComputerPlayerQueue::ForceNext(*this))
+		{
+			return;
+		}
+		uint32_t lastThought = ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET);
+		if ((lastThought != 0 && GGame::g_game->data.GameTurn - lastThought < COMPUTER_PLAYER_THOUGHT_DELAY_TURNS) ||
+		    ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) != 0)
+		{
+			ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 0;
+			return;
+		}
+		if (DecisionPlayer->NewProcessOneGameTurn(this) > 0.0f)
+		{
+			ActionState->field_0x88 = false;
+			DecisionPlayer->PerformDecidedAction(this);
+			ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+		}
+		else
+		{
+			ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = GGame::g_game->data.GameTurn;
+		}
+	}
+}
+
+// BW1W120 00657640 BW1M119 014af650
+bool32_t GComputerPlayer::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	file.WritePtr(Player);
+	file.WritePtr(ActionState);
+	file.WriteSafe(SpellCasts);
+	file.WriteSafe(Seen);
+	file.WriteSafe(Queue);
+	file.WriteIt(HandSpeed);
+	file.WriteIt(ComputerPlayerWord(this, 0x5c));
+	file.WriteIt(ComputerPlayerWord(this, 0x60));
+	file.WriteIt(ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET));
+	static int filler = COMPUTER_PLAYER_SAVED_FILLER;
+	file.WriteIt(filler);
+	file.WriteArray(&ComputerPlayerWord(this, COMPUTER_PLAYER_SAVED_WORDS_OFFSET + 0x5c), COMPUTER_PLAYER_SAVED_WORD_COUNT);
+	file.WriteIt(ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c));
+	file.WriteIt(*(int*)&Active);
+	file.WriteIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET));
+	file.WriteIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET));
+	file.WriteIt(CreatureSizeMode);
+	file.WritePtrArray((GameThing**)AttitudeToPlayer, 8);
+	if (DecisionPlayer != NULL)
+	{
+		DecisionPlayer->Save(file);
+	}
+	return true;
+}
+
+// BW1W120 006588d0 BW1M119 014ace40
+void GComputerPlayer::OnEndOfClearMap()
+{
+	Reset();
+	Init();
 }

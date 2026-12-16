@@ -123,6 +123,24 @@ public:
 	void NewProcess();
 	// BW1W120 006588d0 BW1M119 014ace40
 	void OnEndOfClearMap();
+	// BW1W120 00656e60 BW1M119 014b09b0
+	void Init();
+	// BW1W120 00657060 BW1M119 014b03b0
+	void InGameInit();
+	// BW1W120 006572c0 BW1M119 014afe20
+	void Reset();
+	// BW1W120 006573d0 BW1M119 null
+	void ProcessDebug();
+	// BW1W120 006573e0 BW1M119 null
+	void ProcessActionState();
+	// BW1W120 00657d90 BW1M119 014ae4b0
+	void ProcessSeen();
+	// BW1W120 006581d0 BW1M119 01070c50
+	void ValidateLookAndLearn();
+	// BW1W120 006589f0 BW1M119 014acaf0
+	void ProcessLeashes();
+	// BW1W120 00658b70 BW1M119 014ac610
+	bool IsGameInPause();
 
 	// Override methods
 
@@ -400,6 +418,8 @@ public:
 
 	// Static methods
 
+	// BW1W120 00664480 BW1M119 null
+	static bool ForceNext(GComputerPlayer& player);
 	// BW1W120 006644d0 BW1M119 01070f80
 	static void ValidateAll(GComputerPlayer& player);
 
@@ -414,6 +434,11 @@ class GComputerSeen : public GameThing
 public:
 	GameThing* field_0x14;
 	uint32_t   field_0x18;
+
+	// Static methods
+
+	// BW1W120 00656a30 BW1M119 01070e10
+	static void ValidateAll(LHLinkedList<GComputerSeen*>& list);
 
 	// Override methods
 
@@ -635,6 +660,22 @@ public:
 	CPDesireNode* GetRelevantChild();
 	// BW1W120 00655cf0 BW1M119 014b2a30
 	GameThing* GetChildObject();
+	// BW1W120 00656400 BW1M119 null
+	bool32_t Save(GameOSFile& file);
+};
+
+class CPDecisionPlayer : public CPDesireNode
+{
+public:
+	uint8_t field_0xac[8];
+	float   CurrentDesire; /* 0xb4 */
+
+	// BW1W120 00656930 BW1M119 014b1400
+	float NewProcessOneGameTurn(GComputerPlayer* player);
+	// BW1W120 00656950 BW1M119 014b1550
+	bool32_t PerformDecidedAction(GComputerPlayer* player);
+	// BW1W120 00656980 BW1M119 null
+	float GetBestDesire(GComputerPlayer* player);
 };
 
 #endif /* BW1_DECOMP_PLAYER_COMPUTER_INCLUDED_H */
