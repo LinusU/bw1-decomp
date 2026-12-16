@@ -1530,7 +1530,7 @@ float CitadelHeart::GetRoutePlanRadius(Creature* creature)
 }
 
 void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-                                  void(__cdecl* callback)(int, Point2D, float, int))
+                                  void(__cdecl* callback)(RPHandle, Point2D, float, int))
 {
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
@@ -1538,11 +1538,11 @@ void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 	float   innerRadius = HeartRouteSize * CITADEL_ROUTE_INNER_RADIUS_SCALE;
 	if (callback != NULL)
 	{
-		callback((int)this, centre, innerRadius + CITADEL_ROUTE_INNER_MARGIN, update);
+		callback((RPHandle)this, centre, innerRadius + CITADEL_ROUTE_INNER_MARGIN, update);
 	}
 	else
 	{
-		holder->AddObject((int)this, centre, innerRadius + CITADEL_ROUTE_INNER_MARGIN, update);
+		holder->AddObject((RPHandle)this, centre, innerRadius + CITADEL_ROUTE_INNER_MARGIN, update);
 	}
 
 	GPlayer* player = GetPlayer();
@@ -1601,11 +1601,11 @@ void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 				}
 				if (callback != NULL)
 				{
-					callback((int)this, pos, pointRadius, update);
+					callback((RPHandle)this, pos, pointRadius, update);
 				}
 				else
 				{
-					holder->AddObject((int)this, pos, pointRadius, update);
+					holder->AddObject((RPHandle)this, pos, pointRadius, update);
 				}
 			}
 			else if (j < count)
@@ -1613,11 +1613,11 @@ void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 				Point2D pos(dist * c + centre.x, dist * s + centre.y);
 				if (callback != NULL)
 				{
-					callback((int)this, pos, pointRadius, update);
+					callback((RPHandle)this, pos, pointRadius, update);
 				}
 				else
 				{
-					holder->AddObject((int)this, pos, pointRadius, update);
+					holder->AddObject((RPHandle)this, pos, pointRadius, update);
 				}
 				dist += HeartRouteSize * CITADEL_SECTOR_STEP_SCALE;
 			}
@@ -1634,11 +1634,11 @@ void CitadelHeart::AddToRoutePlan(RPHolder* holder, Creature* creature, int upda
 				pos.y = (float)sin(a) * CITADEL_WORSHIP_SITE_DISTANCE + centre.y;
 				if (callback != NULL)
 				{
-					callback((int)this, pos, CITADEL_WORSHIP_SITE_RADIUS, update);
+					callback((RPHandle)this, pos, CITADEL_WORSHIP_SITE_RADIUS, update);
 				}
 				else
 				{
-					holder->AddObject((int)this, pos, CITADEL_WORSHIP_SITE_RADIUS, update);
+					holder->AddObject((RPHandle)this, pos, CITADEL_WORSHIP_SITE_RADIUS, update);
 				}
 			}
 		}
