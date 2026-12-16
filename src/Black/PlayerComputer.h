@@ -74,6 +74,7 @@ struct CPMemberFunction
 };
 #endif
 
+#pragma pack(push, 4)
 class CPDesireNodeInfo
 {
 public:
@@ -97,6 +98,7 @@ public:
 	uint32_t field_0x54;
 	long     field_0x58[8];
 
+#ifndef CP_OPAQUE_MEMBER_FUNCTIONS
 	CPDesireNodeInfo(char* name, float (GComputerPlayer::*find_function)(CPDesireNode& node),
 	                 float (GComputerPlayer::*cheat_function)(CPDesireNode& node),
 	                 bool32_t (GComputerPlayer::*perform_function)(CPDesireNode& node), float field_0x48_value,
@@ -120,12 +122,14 @@ public:
 		field_0x58[6] = child6;
 		field_0x58[7] = child7;
 	}
+#endif
 
 	// Override methods
 
 	// BW1W120 00655b70 BW1M119 014b2f20
 	virtual int GetNumChildren();
 };
+#pragma pack(pop)
 
 class GComputerPlayer : public GameThingWithPos
 {

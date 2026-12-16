@@ -1363,7 +1363,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PlayerComputerCreature.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerDummy.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerFind.cpp"),
-            GameCodeObject(Equivalent, "Black/PlayerComputerInfo.cpp"),
+            GameCodeObject(Matching, "Black/PlayerComputerInfo.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerInterface.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerReact.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerSpell.cpp"),
