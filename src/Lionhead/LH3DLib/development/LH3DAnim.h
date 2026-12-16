@@ -40,6 +40,8 @@ struct LH3DAnimSet
 
 	// BW1W120 006170e0 BW1M119 01112980
 	LH3DAnimSet();
+	// BW1W120 00617110 BW1M119 inlined
+	~LH3DAnimSet();
 
 	// Non-virtual methods
 
