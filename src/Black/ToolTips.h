@@ -48,7 +48,7 @@ public:
 	// BW1W120 00d17bd8
 	static int Key;
 	// BW1W120 00bf19cc
-	static int MouseType;
+	static RPHandle MouseType;
 	// BW1W120 00d17bdc
 	static bool32_t CurrentToolTipSubmitted;
 

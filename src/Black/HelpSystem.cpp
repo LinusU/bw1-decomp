@@ -347,7 +347,7 @@ void HelpSystem::Draw3D()
 			wchar_t*    text = HelpTextData::GetTextL(HELP_TEXT_TOOLTIP_07);
 			CH_ANIMTYPE animType;
 			int         key;
-			int         mouseType;
+			RPHandle         mouseType;
 			if (ConvertActionToKMIcon(BINDABLE_ACTION_MOVE, &animType, &key, &mouseType))
 			{
 				if (animType == CH_ANIMTYPE_NONE)
@@ -429,7 +429,7 @@ void HelpSystem::SetTextIcon(BINDABLE_ACTIONS action)
 					LH3DColor white(255, 255, 255, 255);
 					LH3DColor yellow(255, 255, 0, 255);
 					KeyIcon = CameraHelp::CreateKeyOrMouseIcon(
-						0.0f, 1.0f, HELP_SYSTEM_ICON_FADE_TIME, CH_ANIMTYPE_KEY, 0, (int)KeyNames, NULL,
+						0.0f, 1.0f, HELP_SYSTEM_ICON_FADE_TIME, CH_ANIMTYPE_KEY, 0, (RPHandle)KeyNames, NULL,
 						LHSystem::GetScreen().Width() - HELP_SYSTEM_ICON_MARGIN, y, size,
 						static_cast<KEYALIGN>(KEYALIGN_ANCHOR_RIGHT | KEYALIGN_TEXT_BEFORE_ICON), &yellow, &white,
 						HELP_SYSTEM_ICON_ALPHA);
@@ -456,7 +456,7 @@ void HelpSystem::SetTextIcon(BINDABLE_ACTIONS action)
 	{
 		CH_ANIMTYPE animType;
 		int         key;
-		int         mouseType;
+		RPHandle         mouseType;
 		if (ConvertActionToKMIcon(action, &animType, &key, &mouseType))
 		{
 			LHRegion* region = &Text->Region;
@@ -1467,7 +1467,7 @@ void HelpSystem::ClearWideScreen(unsigned long task)
 	}
 }
 
-bool32_t HelpSystem::ConvertActionToKMIcon(BINDABLE_ACTIONS action, CH_ANIMTYPE* anim_type, int* key, int* mouse_type)
+bool32_t HelpSystem::ConvertActionToKMIcon(BINDABLE_ACTIONS action, CH_ANIMTYPE* anim_type, int* key, RPHandle* mouse_type)
 {
 	static wchar_t keyText[0x20];
 	static wchar_t iconText[0x20];
@@ -1487,7 +1487,7 @@ bool32_t HelpSystem::ConvertActionToKMIcon(BINDABLE_ACTIONS action, CH_ANIMTYPE*
 	{
 		*anim_type = CH_ANIMTYPE_KEY;
 		*key = 0;
-		*mouse_type = (int)iconText;
+		*mouse_type = (RPHandle)iconText;
 		GGame::g_game->control_map->GetKeyTextForAction(action, keyText);
 		wcscpy(iconText, keyText);
 		return true;
