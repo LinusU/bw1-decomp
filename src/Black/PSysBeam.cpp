@@ -2,6 +2,7 @@
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For LHPoint */
 
+#if !defined(BW1_NATIVE) // KPSplineInterpolator.h specialises t_spline<LHPoint> too, which clang rejects
 inline void SetScalar(LHPoint& point, float scalar)
 {
 	point.Set(scalar, scalar, scalar);
@@ -89,3 +90,4 @@ inline void t_spline<LHPoint>(GJArray<KPSI_Element<LHPoint> >& elements, long co
 
 template void t_spline<LHPoint>(GJArray<KPSI_Element<LHPoint> >& elements, long count, float first_derivative,
                                 float last_derivative);
+#endif

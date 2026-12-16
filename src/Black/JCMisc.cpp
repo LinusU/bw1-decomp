@@ -214,12 +214,12 @@ void PlayerSymbol::OpenOnce()
 	LH3DMem::Free(data);
 
 	NumUserSymbols = 0;
-	SymbolsTexture =
-		LH3DTexture::Create(PLAYER_SYMBOL_PLAYERS_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	TattooTexture =
-		LH3DTexture::Create(PLAYER_SYMBOL_CHOOSE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	OriginalTattooTexture =
-		LH3DTexture::Create(PLAYER_SYMBOL_ORIGINAL_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+	SymbolsTexture = LH3DTexture::Create((void*)PLAYER_SYMBOL_PLAYERS_PATH,
+	                                     LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+	TattooTexture = LH3DTexture::Create((void*)PLAYER_SYMBOL_CHOOSE_PATH,
+	                                    LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+	OriginalTattooTexture = LH3DTexture::Create((void*)PLAYER_SYMBOL_ORIGINAL_PATH,
+	                                            LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	Open();
 }
 

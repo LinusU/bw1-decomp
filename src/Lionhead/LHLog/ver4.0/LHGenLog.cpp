@@ -562,7 +562,7 @@ bool32_t LHLogger::VCreateLogText(LHSPrintf* output, char* library, char* file, 
 		if (file != NULL && LogProps->SourceFlag)
 		{
 			output->AppendString(file);
-			output->AppendString(LogProps->LineFlag ? "(" : ", ");
+			output->AppendString((char*)(LogProps->LineFlag ? "(" : ", "));
 		}
 		if (LogProps->LineFlag)
 		{
