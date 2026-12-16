@@ -1,3 +1,4 @@
+#include "ColourConstants.h"
 #include "ChallengeRoomCamera.h"
 #include <Black/ControlMap.h>
 #include <Black/Game.h>
