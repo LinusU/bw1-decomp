@@ -165,9 +165,16 @@ public:
 	// BW1W120 inlined BW1M119 inlined
 	long ReadLong()
 	{
+#if defined(BW1_NATIVE)
+		// On disk longs are 32 bits wide; a native long is 64 bits.
+		int32_t value;
+		GetSegmentData(&value, sizeof(value), -1);
+		return (long)value;
+#else
 		long value;
 		GetSegmentData(&value, sizeof(value), -1);
 		return value;
+#endif
 	}
 	// BW1W120 inlined BW1M119 inlined
 	float ReadFloat()
@@ -177,7 +184,15 @@ public:
 		return value;
 	}
 	// BW1W120 inlined BW1M119 inlined
-	void WriteLong(long value) { WriteSegmentData(&value, sizeof(value)); }
+	void WriteLong(long value)
+	{
+#if defined(BW1_NATIVE)
+		int32_t data = (int32_t)value;
+		WriteSegmentData(&data, sizeof(data));
+#else
+		WriteSegmentData(&value, sizeof(value));
+#endif
+	}
 	// BW1W120 inlined BW1M119 inlined
 	void WriteFloat(float value) { WriteSegmentData(&value, sizeof(value)); }
 };
