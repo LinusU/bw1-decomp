@@ -3,10 +3,80 @@
 #include "Game.h"
 #include "Game3DObject.h"
 #include "HelpDudeControl.h"
+#include "HelpSpiritInfo.h" /* For class HelpSpiritInfo */
 #include "HelpSystem.h"
+#include "Landscape.h" /* For GLandscape */
 
 #include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For LHSys */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>    /* For NEW */
+
+// BW1W120 005c4aa0 BW1M119 01354e40
+HelpSpirit::HelpSpirit(const MapCoords& coords, HELP_SPIRIT_TYPE type) : Object(coords, &HelpSpiritInfo::Infos[type])
+{
+	Type = type;
+}
+
+#define HELP_SPIRIT_POINT_SIDE_OFFSET   8.0f
+#define HELP_SPIRIT_POINT_HEIGHT_OFFSET 5.0f
+
+// BW1W120 005c4b10 BW1M119 01353a90
+HelpSpirit::~HelpSpirit() {}
+
+// BW1W120 005c4b00 BW1M119 01353bc0
+void HelpSpirit::Create3DObject() {}
+
+// BW1W120 005c4b90 BW1M119 01354c80
+void HelpSpirit::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	InitialiseIsFixedForMapList();
+	HelpDudeControl* dudeControl = GGame::g_game->help_system->DudeControl;
+	Game3dObject = (Game3DObject*)dudeControl->Dudes[GetDudeType()]->DrawObject;
+}
+
+// BW1W120 005c5270 BW1M119 01085730
+uint32_t HelpSpirit::Process()
+{
+	ProcessPointAtObject();
+	ProcessLookAtObject();
+	return true;
+}
+
+// BW1W120 005c50c0 BW1M119 010857a0
+void HelpSpirit::ProcessPointAtObject()
+{
+	if (PointObject != NULL)
+	{
+		if (!PointObject->IsAvailable())
+		{
+			ClearPointing();
+			return;
+		}
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(PointObject->Pos, point);
+		point.y += PointObject->GetHeight();
+		HelpDudeControl* dudeControl = GGame::g_game->help_system->DudeControl;
+		dudeControl->SetPoint(GetDudeType(), point, PointInWorld, HELP_SPIRIT_POINT_SIDE_OFFSET,
+		                      HELP_SPIRIT_POINT_HEIGHT_OFFSET);
+	}
+}
+
+// BW1W120 005c5170 BW1M119 010855a0
+void HelpSpirit::ProcessLookAtObject()
+{
+	if (LookObject != NULL)
+	{
+		if (!LookObject->IsAvailable())
+		{
+			ClearLooking();
+			return;
+		}
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(LookObject->Pos, point);
+		HelpDudeControl* dudeControl = GGame::g_game->help_system->DudeControl;
+		dudeControl->SetPoint(GetDudeType(), point, false, HELP_SPIRIT_POINT_SIDE_OFFSET,
+		                      HELP_SPIRIT_POINT_HEIGHT_OFFSET);
+	}
+}
 
 HelpSpirit* HelpSpirit::Create(const MapCoords& coords, HelpSystem* help_system, HELP_SPIRIT_TYPE type)
 {
