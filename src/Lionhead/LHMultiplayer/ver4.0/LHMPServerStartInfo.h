@@ -25,7 +25,7 @@ struct LHMPServerStartInfo
 	LHTransportInfo*       ListenerAddress;                                      /* 0x4 */
 	char*                  RegisteredName;                                       /* 0x8 */
 	char*                  ServerName;                                           /* 0xc */
-	uint32_t               UserData;                                             /* 0x10 */
+	PtrData                UserData;                                             /* 0x10 */
 	LHTransportInfo*       BroadcastInfo;                                        /* 0x14 */
 	LHTransportInfo*       AcceptorInfo;                                         /* 0x18 */
 	uint32_t               Reserved[2];                                          /* 0x1c */

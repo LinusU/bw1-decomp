@@ -463,7 +463,7 @@ void GatheringBox::RebuildList()
 			UNICODE_sprintf(text, L"%s...", category->Name);
 		PlayerList->AddString(text, (unsigned char)(category->Colour >> 16), (unsigned char)(category->Colour >> 8),
 		                      (unsigned char)category->Colour);
-		PlayerList->SetItemData(PlayerList->NumItems - 1, (uint32_t)category);
+		PlayerList->SetItemData(PlayerList->NumItems - 1, (PtrData)category);
 		PlayerList->SetListBoxDraw(PlayerList->NumItems - 1, CatDraw);
 		if (category->Expanded)
 		{
@@ -475,7 +475,7 @@ void GatheringBox::RebuildList()
 				                      (unsigned char)player->Colour);
 				PlayerList->SetCol(PlayerList->NumItems - 1,
 				                   player->Colour | (player->Selected ? GB_SELECTED_COLOUR_BITS : 0));
-				PlayerList->SetItemData(PlayerList->NumItems - 1, (uint32_t)player);
+				PlayerList->SetItemData(PlayerList->NumItems - 1, (PtrData)player);
 				PlayerList->SetListBoxDraw(PlayerList->NumItems - 1, PlayerDraw);
 			}
 		}
@@ -1546,8 +1546,14 @@ void GatheringBox::SendPacketToPlayers(PACKET_TYPE type, unsigned long size, voi
 	buffer[offset++] = count;
 	memcpy(&buffer[offset], players, count);
 	offset += count;
+#if defined(BW1_NATIVE)
+	uint32_t encodedSize = (uint32_t)size; // Sent as 32 bits.
+	memcpy(&buffer[offset], &encodedSize, sizeof(encodedSize));
+	offset += sizeof(encodedSize);
+#else
 	memcpy(&buffer[offset], &size, sizeof(size));
 	offset += sizeof(size);
+#endif
 	memcpy(&buffer[offset], data, size);
 	offset += size;
 	GGame::g_game->network.session->Write(buffer, offset);
@@ -1563,13 +1569,23 @@ void GatheringBox::MakeFriends()
 	RelinkPeopleList();
 }
 
+#if defined(BW1_NATIVE)
+void GatheringBox::UpdateOnlineStatus(int32_t* status, long count)
+#else
 void GatheringBox::UpdateOnlineStatus(long* status, long count)
+#endif
 {
 	for (int i = 0; i < count * 2; i += 2)
 	{
+#if defined(BW1_NATIVE)
+		unsigned long   id = (uint32_t)status[i];
+		LHTransportInfo transportInfo;
+		ICQinttoLHTransportInfo((uint32_t)status[i + 1], &transportInfo);
+#else
 		unsigned long   id = status[i];
 		LHTransportInfo transportInfo;
 		ICQinttoLHTransportInfo(status[i + 1], &transportInfo);
+#endif
 		for (LHLinkedNode<GBPlayer*>* node = Friends->Players.GetStart(); node != NULL; node = node->next.Get())
 		{
 			GBPlayer* player = node->payload;
@@ -1590,7 +1606,11 @@ void GatheringBox::UpdateOnlineStatus(long* status, long count)
 	}
 }
 
+#if defined(BW1_NATIVE)
+int GatheringBox::GetFriendArray(int32_t* user_ids)
+#else
 int GatheringBox::GetFriendArray(long* user_ids)
+#endif
 {
 	int count = 0;
 	for (LHLinkedNode<GBPlayer*>* node = Friends->Players.GetStart(); node != NULL; node = node->next.Get())

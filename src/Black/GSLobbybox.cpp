@@ -962,7 +962,7 @@ void GSLobbyBox::ListGame(GServer server, PEERBool staging, int message)
 				ServerGetIntValue(server, "password", 0) == 1 ? HelpTextData::GetTextL(HELP_TEXT_MPFE_NEEDS_PASSWORD)
 															  : L""),
 			0, 0, 0);
-		GameList->SetItemData(GameList->NumItems - 1, (uint32_t)server);
+		GameList->SetItemData(GameList->NumItems - 1, (PtrData)server);
 		break;
 	case PEER_UPDATE:
 		for (i = 0; i < GameList->NumItems; i++)

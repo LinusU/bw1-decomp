@@ -2079,7 +2079,7 @@ void LoginBox::DoLogin()
 	LHMPServerStartInfo startInfo;
 	startInfo.ListenerAddress = &LH_LIONHEAD_DEFAULT_LISTNER_ADDRESS;
 	startInfo.User = LHNetBase::Instance.User;
-	startInfo.UserData = (uint32_t)&lobbyAddress;
+	startInfo.UserData = (PtrData)&lobbyAddress;
 	if (LHNetBase::Instance.State == LH_NET_STATE_LOCAL_LOBBY)
 	{
 		if (LHNetBase::Instance.Lobby->OpenLocalLobby(&startInfo) != LH_OK)
