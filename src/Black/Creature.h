@@ -695,7 +695,7 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 0047d500 BW1M119 011d7290
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* add_function)(int object_id, Point2D position, float radius, int update));
+	                            void(__cdecl* add_function)(RPHandle object_id, Point2D position, float radius, int update));
 	// BW1W120 00477f00 BW1M119 011e1890
 	virtual bool32_t IsScary();
 	// BW1W120 00477ee0 BW1M119 011e1920

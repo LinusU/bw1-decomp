@@ -380,8 +380,8 @@ void Object::Create3DObjectAtPos()
 	LH3DObject*      object3d = Game3dObject;
 	LHPoint          position;
 	GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(pos, position);
-	position.y += LH3DIsland::GetAltitudeAndSetColorSpecular(pos, (unsigned long*)&object3d->color,
-	                                                         (unsigned long*)&object3d->specular);
+	position.y += LH3DIsland::GetAltitudeAndSetColorSpecular(pos, (LH3DColorWord*)&object3d->color,
+	                                                         (LH3DColorWord*)&object3d->specular);
 	object3d->LH3DObject::SetPosition(position, 0.0f, 1.0f);
 }
 
@@ -1299,7 +1299,7 @@ bool32_t Object::CreatureMustAvoid(Creature* creature)
 }
 
 void Object::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-                            void(__cdecl* add_function)(int, Point2D, float, int))
+                            void(__cdecl* add_function)(RPHandle, Point2D, float, int))
 {
 	bool onFire = false;
 	if (GetFireEffect() != NULL && creature != NULL)
@@ -1372,11 +1372,11 @@ void Object::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t updat
 			}
 			if (add_function != NULL)
 			{
-				add_function((int)this, pos, radius, update);
+				add_function((RPHandle)this, pos, radius, update);
 			}
 			else
 			{
-				holder->AddObject((int)this, pos, radius, update);
+				holder->AddObject((RPHandle)this, pos, radius, update);
 			}
 		}
 		else
@@ -1396,11 +1396,11 @@ void Object::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t updat
 			{
 				if (add_function != NULL)
 				{
-					add_function((int)this, pos, radius, update);
+					add_function((RPHandle)this, pos, radius, update);
 				}
 				else
 				{
-					holder->AddObject((int)this, pos, radius, update);
+					holder->AddObject((RPHandle)this, pos, radius, update);
 				}
 				pos += step;
 			}
@@ -1409,7 +1409,7 @@ void Object::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t updat
 }
 
 void Object::SimpleAddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-                                  void(__cdecl* add_function)(int, Point2D, float, int))
+                                  void(__cdecl* add_function)(RPHandle, Point2D, float, int))
 {
 	bool onFire = false;
 	if (GetFireEffect() != NULL && creature != NULL)
@@ -1428,11 +1428,11 @@ void Object::SimpleAddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t
 	Point2D pos(point.x, point.z);
 	if (add_function != NULL)
 	{
-		add_function((int)this, pos, radius, update);
+		add_function((RPHandle)this, pos, radius, update);
 	}
 	else
 	{
-		holder->AddObject((int)this, pos, radius, update);
+		holder->AddObject((RPHandle)this, pos, radius, update);
 	}
 }
 
