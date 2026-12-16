@@ -11,6 +11,9 @@
 #include "LH_BankSample.h"
 #include "LH_MusicPlayOptions.h"
 #include "MPGAudioDecoder.h"
+#if !defined(BW1_NATIVE)
+#define DWORD_PTR DWORD /* The MSVC 6.0 SDK has no pointer-width DWORD */
+#endif
 
 #define LH_MUSIC_MARKER_START            '!'
 #define LH_MUSIC_MARKER_NAME_LENGTH      0x20
