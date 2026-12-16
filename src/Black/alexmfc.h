@@ -6,6 +6,8 @@
 #include <string.h> /* For memcpy */
 #include <uchar.h>  /* For char16_t */
 
+#include <re_common.h> /* For PtrData */
+
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 #include <Lionhead/LH3DLib/development/LH3DText.h>  /* For enum TEXTJUSTIFY */
 #include <Lionhead/LH3DLib/development/LHCoord.h>   /* For struct LHCoord */
@@ -658,7 +660,7 @@ struct SetupList : public SetupControl
 #endif
 	int*             ItemHeights;
 	void**           TagData;
-	uint32_t*        ItemData;
+	PtrData*         ItemData;
 	LH3DColor*       color;
 	ListBoxDrawFunc* ListBoxDraw;
 	int              ScrollDistance; /* 0x270 */
@@ -725,14 +727,14 @@ struct SetupList : public SetupControl
 		SetCol(NumItems - 1, (red << 16) + (green << 8) + blue);
 	}
 	// BW1W120 inlined BW1M119 inlined
-	uint32_t GetItemData(int index)
+	PtrData GetItemData(int index)
 	{
 		if (index >= 0 && index < NumItems)
 			return ItemData[index];
 		return 0;
 	}
 	// BW1W120 inlined BW1M119 inlined
-	void SetItemData(int index, uint32_t data)
+	void SetItemData(int index, PtrData data)
 	{
 		if (index >= 0 && index < NumItems)
 			ItemData[index] = data;

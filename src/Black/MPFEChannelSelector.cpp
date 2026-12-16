@@ -794,20 +794,20 @@ void MPFEChannelSelector::RefreshChannelList()
 				ChannelList->AddString(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_PAUSE_STATS_138), 0, 0,
 				                       0);
 				node->GetData()->GetDisplayString(ChannelList->item_labels[ChannelList->NumItems - 1]);
-				ChannelList->SetItemData(ChannelList->NumItems - 1, (uint32_t)node->data);
+				ChannelList->SetItemData(ChannelList->NumItems - 1, (PtrData)node->data);
 			}
 		}
 		else
 		{
 			ChannelList->AddString(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_PAUSE_STATS_138), 0, 0, 0);
 			node->GetData()->GetDisplayString(ChannelList->item_labels[ChannelList->NumItems - 1]);
-			ChannelList->SetItemData(ChannelList->NumItems - 1, (uint32_t)node->data);
+			ChannelList->SetItemData(ChannelList->NumItems - 1, (PtrData)node->data);
 		}
 	}
 	ChannelList->UpdateHeights();
 	for (int k = 0; k < ChannelList->NumItems; k++)
 	{
-		if (ChannelList->ItemData[k] == (uint32_t)selected)
+		if (ChannelList->ItemData[k] == (PtrData)selected)
 		{
 			ChannelList->SelectedIndex = k;
 			ChannelList->AutoScroll(false);
@@ -893,7 +893,7 @@ void MPFEChannelSelector::SelectChannel(wchar_t* name)
 	MPFEChannelDetails* channel = GetChannelDetailsForName(name);
 	for (int i = 0; i < ChannelList->NumItems; i++)
 	{
-		if (ChannelList->ItemData[i] == (uint32_t)channel)
+		if (ChannelList->ItemData[i] == (PtrData)channel)
 		{
 			ChannelList->SelectedIndex = i;
 			if (!ChannelSelected)

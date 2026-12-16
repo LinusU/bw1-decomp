@@ -89,7 +89,7 @@ void MPFECondtionUpdateMessage::ProcessIncoming(wchar_t* message, MPFEPlayerDeta
 			WinCondition* condition = &MPFEData::Data.Conditions[type];
 			for (int i = 0; i < MPFEData::Data.ActiveDialog->ConditionList->NumItems; i++)
 			{
-				if (MPFEData::Data.ActiveDialog->ConditionList->ItemData[i] == (uint32_t)condition)
+				if (MPFEData::Data.ActiveDialog->ConditionList->ItemData[i] == (PtrData)condition)
 				{
 					MPFEData::Data.ActiveDialog->ConditionList->DeleteString(i);
 				}
@@ -101,7 +101,7 @@ void MPFECondtionUpdateMessage::ProcessIncoming(wchar_t* message, MPFEPlayerDeta
 				wchar_t text[0x80];
 				swprintf(text, L"%s (%d)", HelpTextDataBase::MultiplayerTextDatabase.GetHelpText(type + 1), target);
 				MPFEData::Data.ActiveDialog->ConditionList->InsertString(0, text);
-				MPFEData::Data.ActiveDialog->ConditionList->ItemData[0] = (uint32_t)condition;
+				MPFEData::Data.ActiveDialog->ConditionList->ItemData[0] = (PtrData)condition;
 			}
 			else
 			{
@@ -174,7 +174,7 @@ void MPFEAllConditions::ProcessIncoming(wchar_t* message, MPFEPlayerDetails* fro
 				wchar_t text[0x80];
 				swprintf(text, L"%s (%d)", HelpTextDataBase::MultiplayerTextDatabase.GetHelpText(type + 1), target);
 				MPFEData::Data.ActiveDialog->ConditionList->InsertString(0, text);
-				MPFEData::Data.ActiveDialog->ConditionList->ItemData[0] = (uint32_t)&MPFEData::Data.Conditions[type];
+				MPFEData::Data.ActiveDialog->ConditionList->ItemData[0] = (PtrData)&MPFEData::Data.Conditions[type];
 			}
 			if (*message == L'\0')
 			{
