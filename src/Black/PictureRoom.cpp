@@ -21,18 +21,24 @@ int GetScrollTextSize()
 #define PICTURE_ROOM_FLOOR_ALPHA_REFLECTIVE  0xd0
 #define PICTURE_ROOM_FLOOR_ALPHA_OPAQUE      0xff
 
-// BW1W120 0078f110
-PictureRoomBase::PictureRoomBase(const char* name) : TempleRoom(name)
+// BW1W120 0078f660
+static void ResetPictures()
 {
 	for (int i = 0; i < PICTURE_ROOM_PICTURE_TEXTURE_COUNT; i++)
 	{
-		PictureTextures[i] = NULL;
-		PictureMaterials[i] = NULL;
+		PictureRoomBase::PictureTextures[i] = NULL;
+		PictureRoomBase::PictureMaterials[i] = NULL;
 	}
-	HiResPictureTexture = NULL;
-	HiResPictureMaterial = NULL;
-	HiResPictureIndex = PICTURE_ROOM_NO_HI_RES_PICTURE;
-	HiResPictureShown = false;
+	PictureRoomBase::HiResPictureTexture = NULL;
+	PictureRoomBase::HiResPictureMaterial = NULL;
+	PictureRoomBase::HiResPictureIndex = PICTURE_ROOM_NO_HI_RES_PICTURE;
+	PictureRoomBase::HiResPictureShown = false;
+}
+
+// BW1W120 0078f110
+PictureRoomBase::PictureRoomBase(const char* name) : TempleRoom(name)
+{
+	ResetPictures();
 
 	DomeMesh = NULL;
 	DomeObject = NULL;
