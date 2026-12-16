@@ -850,5 +850,13 @@ LH_RETURN LHNetEvent::DecodeDataPacket(LHNetEvent* net_event, unsigned long* dat
 	fail:
 		return LH_ERROR;
 	}
+#if defined(BW1_NATIVE)
+	// The 'D' decoder stores an unsigned long, which is eight bytes natively but the caller's int is four.
+	unsigned long length;
+	LH_RETURN     result = net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_CLIENT_DATA_PACKET, data_type, &length, data);
+	*data_length = (int)length;
+	return result;
+#else
 	return net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_CLIENT_DATA_PACKET, data_type, data_length, data);
+#endif
 }
