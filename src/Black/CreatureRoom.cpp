@@ -190,7 +190,7 @@ CreatureRoom::CreatureRoom() : TempleRoom("Creature Room")
 {
 	Clear();
 	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_ENGINE_PATH "creaturelo.l3d"
-	                                                          : CREATURE_ROOM_ENGINE_PATH "creature.l3d"),
+	                                                                  : CREATURE_ROOM_ENGINE_PATH "creature.l3d"),
 	               CREATURE_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	for (int i = 0; i < CREATURE_ROOM_NUM_SCREEN_SHOTS; i++)
 	{
@@ -642,7 +642,7 @@ LH3DMesh* CreatureRoom::GetIconMesh(int index)
 {
 	if (IconsTexture == NULL)
 	{
-		IconsTexture = LH3DTexture::Create(CREATURE_ROOM_ICONS_TEXTURE,
+		IconsTexture = LH3DTexture::Create((void*)CREATURE_ROOM_ICONS_TEXTURE,
 		                                   LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, (unsigned long)-1, NULL);
 	}
 	if (index < 0 || index >= CREATURE_ROOM_NUM_ICON_MESHES)
@@ -779,9 +779,10 @@ void CreatureRoom::InitEngine()
 	{
 		return;
 	}
-	TempleRoom::InitEngine(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_INIT_PATH "creaturelo.l3d"
-	                                                                  : CREATURE_ROOM_INIT_PATH "creature.l3d",
-	                       NULL, CREATURE_ROOM_INIT_PATH "creature.glw", CREATURE_ROOM_INIT_PATH "creature.cam");
+	TempleRoom::InitEngine((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_INIT_PATH "creaturelo.l3d"
+	                                                                          : CREATURE_ROOM_INIT_PATH "creature.l3d"),
+	                       NULL, (char*)CREATURE_ROOM_INIT_PATH "creature.glw",
+	                       (char*)CREATURE_ROOM_INIT_PATH "creature.cam");
 	inner_room->Position = LHPoint(CREATURE_ROOM_INNER_ROOM_X, 0.0f, CREATURE_ROOM_INNER_ROOM_Z);
 	inner_room->Radius = CREATURE_ROOM_INNER_ROOM_RADIUS;
 
@@ -802,9 +803,9 @@ void CreatureRoom::InitEngine()
 		Sparkles[sparkle].FramesPerRow = LH3D_SPRITE_DEFAULT_FRAMES_PER_ROW;
 	}
 
-	WaterMesh = LH3DMesh::CreateFromHD(!LH3DLevelOfDetail::g_citadellod.Lightmaps
-	                                       ? CREATURE_ROOM_INIT_PATH "creaturewaterlo.l3d"
-	                                       : CREATURE_ROOM_INIT_PATH "creaturewater.l3d",
+	WaterMesh = LH3DMesh::CreateFromHD((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps
+	                                               ? CREATURE_ROOM_INIT_PATH "creaturewaterlo.l3d"
+	                                               : CREATURE_ROOM_INIT_PATH "creaturewater.l3d"),
 	                                   false);
 	WaterObject = LH3DObject::Create(LH3DObject::STATIC);
 	WaterObject->SetMesh(WaterMesh, NULL, NULL);
@@ -930,19 +931,19 @@ void CreatureRoom::InitEngine()
 	camera->Init(CREATURE_ROOM_INIT_PATH "creature.cam");
 	inner_room->HasFloor = false;
 
-	CreatureScrollTexture = LH3DTexture::Create(CREATURE_ROOM_SCROLL_TEXTURE_PATH,
+	CreatureScrollTexture = LH3DTexture::Create((void*)CREATURE_ROOM_SCROLL_TEXTURE_PATH,
 	                                            LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	CreatureScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, CreatureScrollTexture);
-	FightScrollTexture = LH3DTexture::Create(CREATURE_ROOM_SCROLL_TEXTURE_PATH,
+	FightScrollTexture = LH3DTexture::Create((void*)CREATURE_ROOM_SCROLL_TEXTURE_PATH,
 	                                         LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	FightScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, FightScrollTexture);
-	LikesScrollTexture = LH3DTexture::Create(CREATURE_ROOM_SCROLL_TEXTURE_PATH,
+	LikesScrollTexture = LH3DTexture::Create((void*)CREATURE_ROOM_SCROLL_TEXTURE_PATH,
 	                                         LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	LikesScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, LikesScrollTexture);
-	MagicScrollTexture = LH3DTexture::Create(CREATURE_ROOM_SCROLL_TEXTURE_PATH,
+	MagicScrollTexture = LH3DTexture::Create((void*)CREATURE_ROOM_SCROLL_TEXTURE_PATH,
 	                                         LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	MagicScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, MagicScrollTexture);
