@@ -69,7 +69,11 @@ void* LH3DMem::AllocAligned(long size, int alignment)
 	{
 		return NULL;
 	}
+#if defined(BW1_NATIVE)
+	void** aligned = (void**)((uintptr_t)(data + sizeof(void*) + alignment - 1) & ~(uintptr_t)(alignment - 1));
+#else
 	void** aligned = (void**)((uint32_t)(data + sizeof(void*) + alignment - 1) & ~(alignment - 1));
+#endif
 	aligned[-1] = data;
 	return aligned;
 }
