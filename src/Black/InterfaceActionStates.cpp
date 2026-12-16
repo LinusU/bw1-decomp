@@ -54,3 +54,25 @@ bool32_t GInterface::InterfaceActionStateNormal()
 	}
 	return true;
 }
+
+// BW1W120 005d4a40 BW1M119 01001ca0
+bool32_t GInterface::InterfaceActionStateLandscape()
+{
+	if (flags.SelectLockOff)
+	{
+		flags.SelectLockOff = 0;
+		flags.Select = 0;
+	}
+	if (flags.ApplyLockOff)
+	{
+		flags.ApplyLockOff = 0;
+		flags.Apply = 0;
+	}
+	if (flags.Select == 1 || flags.Apply == 1)
+	{
+		return 20;
+	}
+	flags.Flags = 0;
+	ResetActionState();
+	return true;
+}
