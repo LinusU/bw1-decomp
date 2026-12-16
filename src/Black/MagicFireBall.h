@@ -108,6 +108,8 @@ public:
 	static MagicFireBall* Create(const MapCoords& coords, const GMagicFireBallInfo* info, AtomCore* atom);
 	// BW1W120 00682950 BW1M119 01017bf0
 	static void DrawCollisions();
+	// BW1W120 00682f30 BW1M119 null
+	void DrawCollision();
 };
 
 #endif /* BW1_DECOMP_MAGIC_FIRE_BALL_INCLUDED_H */

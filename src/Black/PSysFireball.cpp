@@ -93,6 +93,16 @@ MagicFireBall::~MagicFireBall() {}
 // BW1W120 00682910 BW1M119 014066a0
 GMagicFireBallInfo::~GMagicFireBallInfo() {}
 
+// BW1W120 00682950 BW1M119 01017bf0
+void MagicFireBall::DrawCollisions()
+{
+	for (MagicFireBall* fire_ball = GGame::g_game->GameLists.MagicFireBalls.head; fire_ball != NULL;
+	     fire_ball = fire_ball->next.Get())
+	{
+		fire_ball->DrawCollision();
+	}
+}
+
 // BW1W120 00682c30 BW1M119 01406ff0
 void MagicFireBall::ToBeDeleted(int delete_now)
 {
