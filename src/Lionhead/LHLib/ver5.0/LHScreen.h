@@ -33,9 +33,15 @@ struct LHScreen
 	uint8_t              depth;           /* 0x14 bits per pixel */
 	uint8_t              _pad0x15[0x3];
 	int                  isLocked;        /* 0x18 Lock() sets 1, Unlock() clears */
+#if defined(BW1_NATIVE)
+	uintptr_t            FrontAddress;    /* 0x1c front lpSurface, swapped on flip */
+	uintptr_t            DrawAddress;     /* 0x20 FrontAddress + windowed client offset */
+	uintptr_t            backAddress;     /* 0x24 back lpSurface, swapped on flip */
+#else
 	uint32_t             FrontAddress;    /* 0x1c front lpSurface, swapped on flip */
 	uint32_t             DrawAddress;     /* 0x20 FrontAddress + windowed client offset */
 	uint32_t             backAddress;     /* 0x24 back lpSurface, swapped on flip */
+#endif
 	HWND                 MsWindowHandle;  /* 0x28 windowed-mode HWND */
 	IDirectDraw7*        PDirectDraw;     /* 0x2c */
 	IDirectDrawSurface7* PPrimarySurface; /* 0x30 */
