@@ -45,8 +45,29 @@
 #define CHALLENGE_ROOM_PROGRESS_FORMAT            L"%s %.2d:%.2d:%.2d  %s %i%%"
 #define CHALLENGE_ROOM_PROGRESS_TEXT_LENGTH       0x80
 
+// BW1W120 00dccbd4
+int ChallengeRoom::ScrollLineCount;
+// BW1W120 00dccbd8
+wchar_t ChallengeRoom::ScrollText[CHALLENGE_ROOM_SCROLL_TEXT_LENGTH];
+
 // BW1W120 00dd0bd8
 LHLinkedList<TempleChallenge*> ChallengeRoom::Challenges;
+// BW1W120 00dd0bec
+bool32_t ChallengeRoom::StartPending;
+// BW1W120 00dd0bf0
+TempleChallenge* ChallengeRoom::PendingChallenge;
+// BW1W120 00dd0bf4
+LH3DTexture* ChallengeRoom::ScrollTexture;
+// BW1W120 00dd0bf8
+LH3DMaterial* ChallengeRoom::ScrollMaterial;
+// BW1W120 00dd0bfc
+int ChallengeRoom::ScrollOffset;
+// BW1W120 00dd0c00
+bool32_t ChallengeRoom::ButtonHighlighted;
+// BW1W120 00dd0c04
+SubmeshName* ChallengeRoom::ScrollSubMesh;
+// BW1W120 00dd0c08
+bool32_t ChallengeRoom::ScrollSubMeshShown;
 
 // BW1W120 00784ea0
 void ChallengeRoom::Clear()
