@@ -1269,7 +1269,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/InterfaceStatus.cpp"),
             GameCodeObject(Equivalent, "Black/IpSpecialDialog.cpp"),
             GameCodeObject(Equivalent, "Black/JCGameBlock.cpp"),
-            GameCodeObject(NonMatching, "Black/JCMisc.cpp"),
+            GameCodeObject(Equivalent, "Black/JCMisc.cpp"),
             GameCodeObject(NonMatching, "Black/JobInfo.cpp"),
             GameCodeObject(Matching, "Black/KeyBuffer.cpp"),
             GameCodeObject(NonMatching, "Black/LandAlignement.cpp"),
