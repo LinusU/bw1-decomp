@@ -4,6 +4,12 @@
 #include "FootballPositionInfo.h"
 #include "Villager.h"
 
+// BW1W120 00d46ae8
+GPFootballInfo GPFootballInfo::Infos[FOOTBALL_INFO_LAST];
+
+// BW1W120 00d46c10
+GPFootballPositionInfo GPFootballPositionInfo::Infos[PFOOTBALL_POSITION_INFO_LAST];
+
 MESH_LIST GPFootballInfo::GetMesh() const
 {
 	return Mesh;
