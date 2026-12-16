@@ -120,7 +120,12 @@ inline void t_spline<LHPoint>(GJArray<KPSI_Element<LHPoint> >& elements, long co
 	{
 		GJArray<KPSI_Element<float> > axis_elements;
 		axis_elements.SetSize(count);
+#if defined(BW1_NATIVE)
+		long i;
+		for (i = 0; i < count; i++)
+#else
 		for (long i = 0; i < count; i++)
+#endif
 		{
 			axis_elements[i].T = elements.Entry(i).T;
 			axis_elements[i].Value = elements.Entry(i).Value.*axes[axis];
