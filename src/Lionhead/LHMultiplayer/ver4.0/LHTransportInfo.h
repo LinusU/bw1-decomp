@@ -37,8 +37,12 @@ struct LHIAddress
 class LH_MULTIPLAYER_API LHTransportInfo : public LHPacketisableObject
 {
 public:
-	LH_TRANSPORT_TYPE type;     /* 0x4 */
-	unsigned long     data_len; /* 0x8 */
+	LH_TRANSPORT_TYPE type; /* 0x4 */
+#if defined(BW1_NATIVE)
+	uint32_t data_len; /* 0x8 */ // Sent in packets, so it stays four bytes.
+#else
+	unsigned long data_len; /* 0x8 */
+#endif
 	union {
 		unsigned char data[0x66]; /* 0xc */
 		struct
@@ -48,8 +52,13 @@ public:
 		} address;
 		struct
 		{
+#if defined(BW1_NATIVE)
+			uint32_t First;
+			uint32_t Second;
+#else
 			unsigned long First;
 			unsigned long Second;
+#endif
 		} Pair;
 	};
 
@@ -163,5 +172,10 @@ inline void LHTransportInfo::UpdateLength()
 }
 
 static_assert(sizeof(LHTransportInfo) == 0x74, "LHTransportInfo size is incorrect");
+#if defined(BW1_NATIVE)
+// The encoded form holds type and data_len as four bytes each, then the data.
+_Static_assert(sizeof(LH_TRANSPORT_TYPE) == 4 && sizeof(decltype(LHTransportInfo::data_len)) == 4,
+               "LHTransportInfo encoded fields are four bytes");
+#endif
 
 #endif /* BW1_DECOMP_LH_TRANSPORT_INFO_INCLUDED_H */
