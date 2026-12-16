@@ -108,9 +108,17 @@ template<> char* LHScriptX<char>::NamesToCondition[] = {"=", "==", "<>", "!=", "
 template<> wchar_t* LHScriptX<wchar_t>::NamesToCondition[] = {L"=", L"==", L"<>", L"!=", L"<", L">", L"<=", L">=", NULL};
 
 // BW1W120 00fadce0
+#if defined(BW1_NATIVE)
+template<> LHScriptPramX<wchar_t> LHScriptX<wchar_t>::Pram{};
+#else
 template<> LHScriptPramX<wchar_t> LHScriptX<wchar_t>::Pram;
+#endif
 // BW1W120 00fb9d40
+#if defined(BW1_NATIVE)
+template<> LHScriptPramX<char> LHScriptX<char>::Pram{};
+#else
 template<> LHScriptPramX<char> LHScriptX<char>::Pram;
+#endif
 
 // BW1W120 007e7380 BW1M119 011531f0 (LHCombined Release)
 template <class T> LH_RETURN LHScriptX<T>::Load(char* file_name, long* param_2)
