@@ -243,7 +243,11 @@ void LHTerminate();
 #define FPU_PRECISION_CONTROL_CLEAR_MASK  0xfcff
 #define FPU_DEFAULT_EXCEPTION_MASK        0x8001e
 
+#if defined(BW1_NATIVE)
+extern int LHAssertIgnoreAllAsserts;
+#else
 __declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
+#endif
 int                       dword_C3132C = 1;         // 0xC3132C one-time DDraw-init guard
 
 // Device enumeration state.
