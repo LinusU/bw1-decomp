@@ -1453,7 +1453,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Spell.cpp"),
             GameCodeObject(NonMatching, "Black/SpellCreature.cpp"),
             GameCodeObject(Equivalent, "Black/SpellDispenser.cpp"),
-            GameCodeObject(NonMatching, "Black/SpellFlock.cpp"),
+            GameCodeObject(Equivalent, "Black/SpellFlock.cpp"),
             GameCodeObject(NonMatching, "Black/SpellFood.cpp"),
             GameCodeObject(NonMatching, "Black/SpellForest.cpp"),
             GameCodeObject(Equivalent, "Black/SpellIcon.cpp"),
