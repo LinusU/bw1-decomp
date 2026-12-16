@@ -24,11 +24,6 @@ struct LH3DTexture;
 class GTattoo
 {
 public:
-	// Static data
-
-	// BW1W120 00d19b28 BW1M119 null
-	static unsigned char* Data[GTATTOO_PLAYER_COUNT][GTATTOO_SLOT_COUNT];
-
 	// Static methods
 
 	// BW1W120 005df570 BW1M119 01379b20
