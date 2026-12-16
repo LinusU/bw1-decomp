@@ -190,7 +190,11 @@ public:
 	}
 
 	LHFastPointer<LHLinkedNode<T> > Head;
+#if defined(BW1_NATIVE)
+	uint32_t Count; /* 0x4 */
+#else
 	unsigned long                   Count; /* 0x4 */
+#endif
 };
 
 template <class T> class LHLinkedListIterator
