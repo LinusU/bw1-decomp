@@ -207,7 +207,7 @@ uint32_t MobileObject::SaveObject(LHOSFile& file, const MapCoords* origin)
 }
 
 void MobileObject::AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-                                  void(__cdecl* add_function)(int object_id, Point2D position, float radius,
+                                  void(__cdecl* add_function)(RPHandle object_id, Point2D position, float radius,
                                                               int update))
 {
 	SimpleAddToRoutePlan(holder, creature, update, add_function);
