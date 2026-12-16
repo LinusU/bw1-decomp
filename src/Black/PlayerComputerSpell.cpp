@@ -1,3 +1,5 @@
+#include "GameTimeConstants.h"
+#include "ColourConstants.h"
 #include "PlayerComputer.h"
 #include "GameOSFile.h"
 #include "MapCoords.h"
