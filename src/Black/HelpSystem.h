@@ -364,7 +364,7 @@ public:
 	// BW1W120 00d16180
 	static bool32_t TextTopToBottom;
 	// BW1W120 005c78f0 BW1M119 01094c50
-	static bool32_t  ConvertActionToKMIcon(BINDABLE_ACTIONS action, CH_ANIMTYPE* anim_type, int* key, int* mouse_type);
+	static bool32_t  ConvertActionToKMIcon(BINDABLE_ACTIONS action, CH_ANIMTYPE* anim_type, int* key, RPHandle* mouse_type);
 	HelpSpirit*      EvilSpirit;
 	HelpSpirit*      GoodSpirit;
 	HelpDudeControl* DudeControl;
@@ -459,7 +459,7 @@ public:
 	// BW1W120 005c9d00 BW1M119 010881e0
 	void ProcessToolTips();
 	// BW1W120 005c9fc0 BW1M119 01087270
-	bool32_t GetToolTipTextAndAnim(wchar_t* text, unsigned long size, CH_ANIMTYPE* anim_type, int* key, int* mouse_type,
+	bool32_t GetToolTipTextAndAnim(wchar_t* text, unsigned long size, CH_ANIMTYPE* anim_type, int* key, RPHandle* mouse_type,
 	                               KEYALIGN* align, HELP_EVENT_TYPE* event);
 	// BW1W120 005c8ec0 BW1M119 null
 	bool32_t HasTimeElapsedSinceCategoryTriggered(HELP_SET_CATEGORY category, float seconds) const;
