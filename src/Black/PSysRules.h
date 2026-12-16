@@ -9,6 +9,7 @@
 
 #include <Lionhead/LH3DLib/development/LHPoint.h>   /* For LHPoint */
 #include <Lionhead/LH3DLib/development/LHRegionF.h> /* For LHRegionF */
+#include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
 #include "GTPointer.h"            /* For GTPointer */
 #include "KPSplineInterpolator.h" /* For KPSplineInterpolator */
@@ -38,6 +39,7 @@ class TownCentre;
 class UR_Lightning_CollectionData;
 struct LH3DMesh;
 struct LightSheet;
+struct RecognisedGesture;
 
 class RemoveSoundFromAtom : public AppearanceUpdateRule
 {
@@ -2444,10 +2446,22 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		AtomData*   Previous; /* 0x20 */
-		AtomData*   Next;
-		uint32_t    field_0x28;
-		LightSheet* Sheet;
+		AtomData*          Previous; /* 0x20 */
+		AtomData*          Next;
+		bool               SheetInitialised;
+		LightSheet         Sheet; /* 0x2c */
+		RecognisedGesture* Gesture; /* 0x94 */
+		long*              Order;
+		long               OrderCount;
+		float              StartAge; /* 0xa0 */
+		float              Scale;
+		LHPoint            Min; /* 0xa8 */
+		LHPoint            Max;
+		uint32_t           Colour; /* 0xc0 */
+		bool               Initialised;
+
+		// BW1W120 00688140 BW1M119 inlined
+		AtomData(const AtomCollectionModifier* modifier);
 
 		// BW1W120 006883c0 BW1M119 inlined
 		static void DrawAllLightSheets();
