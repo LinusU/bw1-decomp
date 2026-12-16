@@ -555,10 +555,10 @@ void ChannelBox::SetTab(int tab)
 			text = HelpTextData::GetTextL(HELP_TEXT_PAUSE_STATS_127);
 			break;
 		case CHANNEL_BOX_TAB_PLAYERS:
-			text = lan ? L"" : HelpTextData::GetTextL(HELP_TEXT_DIALOG_ADDITION_110);
+			text = (wchar_t*)(lan ? L"" : HelpTextData::GetTextL(HELP_TEXT_DIALOG_ADDITION_110));
 			break;
 		case CHANNEL_BOX_TAB_CLANS:
-			text = lan ? L"" : HelpTextData::GetTextL(HELP_TEXT_PAUSE_STATS_128);
+			text = (wchar_t*)(lan ? L"" : HelpTextData::GetTextL(HELP_TEXT_PAUSE_STATS_128));
 			break;
 		}
 		wcscpy(Tabs[label]->label, text);

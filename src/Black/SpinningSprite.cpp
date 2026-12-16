@@ -113,7 +113,7 @@ void SpinningSprite::Init()
 	if (Initialised)
 		Release();
 	Texture =
-		LH3DTexture::Create(SPINNING_SPRITE_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+		LH3DTexture::Create((void*)SPINNING_SPRITE_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	Material =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, Texture);
 	Material->texture = Texture;
@@ -233,7 +233,7 @@ void SpinningSprite::Init()
 	if (Initialised)
 		Release();
 	Texture =
-		LH3DTexture::Create(SPINNING_SPRITE_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
+		LH3DTexture::Create((void*)SPINNING_SPRITE_TEXTURE_PATH, LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	Material =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ, Texture);
 	Material->texture = Texture;
