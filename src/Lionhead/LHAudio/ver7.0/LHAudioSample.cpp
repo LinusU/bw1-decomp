@@ -13,6 +13,9 @@
 #include "LH_BankSample.h"
 #include "LH_SamplePlayOptions.h"
 #include "MPGAudioDecoder.h"
+#if !defined(BW1_NATIVE)
+#define DWORD_PTR DWORD /* The MSVC 6.0 SDK has no pointer-width DWORD */
+#endif
 
 #define LH_SAMPLE_NO_FILE_NAME            "NONE"
 #define LH_SAMPLE_NAME_LENGTH             0x80
