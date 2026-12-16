@@ -89,9 +89,9 @@ struct RPlan
 	Route*      OldRoute;
 
 	// BW1W120 00fa51c4 BW1M119 012d1f64 (LHCombined Release)
-	static int BlockingObjectsOwnerID;
+	static RPHandle BlockingObjectsOwnerID;
 	// BW1W120 00fa51d0 BW1M119 012d1f68 (LHCombined Release)
-	static void(__cdecl* BlockingObjectsFunction)(int owner_id, int object_id);
+	static void(__cdecl* BlockingObjectsFunction)(RPHandle owner_id, RPHandle object_id);
 
 	// BW1W120 0086e0d0 BW1M119 010ad3c0 (LHCombined Release)
 	RPlan();
