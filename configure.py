@@ -1503,7 +1503,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/VillagerFireman.cpp"),
             GameCodeObject(Equivalent, "Black/VillagerFisherman.cpp"),
             GameCodeObject(Equivalent, "Black/VillagerFood.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerFootball.cpp"),
+            GameCodeObject(Equivalent, "Black/VillagerFootball.cpp"),
             GameCodeObject(Equivalent, "Black/VillagerForester.cpp"),
             GameCodeObject(Matching, "Black/VillagerHome.cpp", extra_cflags=["/vmg"], pch=False),
             GameCodeObject(Equivalent, "Black/VillagerHousewife.cpp"),
