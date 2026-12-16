@@ -3,7 +3,8 @@
 
 #include <stdint.h> /* For uint8_t */
 
-#include "PSysBase.h" /* For class PSysBase */
+#include "GJBaseUtils.h" /* For class GJDoubleLinkList */
+#include "PSysBase.h"   /* For class PSysBase */
 
 // Forward Declares
 
@@ -21,9 +22,7 @@ public:
 	uint32_t         field_0x20;
 
 	// BW1W120 00d4ecd0
-	static GJAnimVolFX* List;
-	// BW1W120 00d4ecd4
-	static long ListCount;
+	static GJDoubleLinkList<GJAnimVolFX> List;
 	// BW1W120 00c0436c
 	static long MaterialType;
 	// BW1W120 00d4ed34

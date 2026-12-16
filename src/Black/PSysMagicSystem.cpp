@@ -806,8 +806,7 @@ bool UR_VolFXOnObject::ModifyAtomCollection(AtomCollection* collection) const
 	return true;
 }
 
-GJAnimVolFX* GJAnimVolFX::List;
-long         GJAnimVolFX::ListCount;
+GJDoubleLinkList<GJAnimVolFX> GJAnimVolFX::List;
 long         GJAnimVolFX::MaterialType = 2;
 uint8_t      GJAnimVolFX::Brightness;
 
@@ -826,28 +825,28 @@ GJAnimVolFX::GJAnimVolFX(GameThing* owner, LH3DObject* object)
 		if (VolFX != NULL)
 			SetupVolFX(VolFX);
 	}
-	Next = List;
-	List = this;
-	ListCount++;
+	Next = List.First;
+	List.First = this;
+	List.Count++;
 }
 
 // BW1W120 0069d2d0 BW1M119 inlined
 GJAnimVolFX::~GJAnimVolFX()
 {
-	if (List == this)
+	if (List.First == this)
 	{
-		List = Next;
-		ListCount--;
+		List.First = Next;
+		List.Count--;
 		Next = NULL;
 	}
 	else
 	{
-		for (GJAnimVolFX* previous = List; previous != NULL; previous = previous->Next)
+		for (GJAnimVolFX* previous = List.First; previous != NULL; previous = previous->Next)
 		{
 			if (previous->Next == this)
 			{
 				previous->Next = Next;
-				ListCount--;
+				List.Count--;
 				Next = NULL;
 				break;
 			}
@@ -859,7 +858,7 @@ GJAnimVolFX::~GJAnimVolFX()
 void GJAnimVolFX::ProcessAll()
 {
 	GJAnimVolFX* next;
-	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	for (GJAnimVolFX* node = List.First; node != NULL; node = next)
 	{
 		next = node->Next;
 		node->Process();
@@ -870,7 +869,7 @@ void GJAnimVolFX::ProcessAll()
 void GJAnimVolFX::DrawAll()
 {
 	GJAnimVolFX* next;
-	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	for (GJAnimVolFX* node = List.First; node != NULL; node = next)
 	{
 		next = node->Next;
 		node->Draw();
@@ -881,7 +880,7 @@ void GJAnimVolFX::DrawAll()
 void GJAnimVolFX::Reset()
 {
 	GJAnimVolFX* next;
-	for (GJAnimVolFX* node = List; node != NULL; node = next)
+	for (GJAnimVolFX* node = List.First; node != NULL; node = next)
 	{
 		next = node->Next;
 		delete node;
