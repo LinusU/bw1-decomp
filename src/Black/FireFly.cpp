@@ -16,6 +16,11 @@
 #include <Black/SpriteBank.h>
 #include <Black/Utils.h>
 
+// BW1W120 00ccfb04
+float FireFly::SpellRewardCumulativeProbabilities[MAGIC_TYPE_LAST];
+// BW1W120 00ccfbac
+float FireFly::SpellRewardProbabilities[MAGIC_TYPE_LAST];
+
 #define FIREFLY_SPELL_REWARD_LINE 670
 #define FIREFLY_ALLOCATION_LINE                  89
 #define FIREFLY_SPEED_RANDOM_RANGE               0.8f
