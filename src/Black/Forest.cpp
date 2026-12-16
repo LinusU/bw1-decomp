@@ -9,6 +9,9 @@
 #include <Black/Rand.h>
 #include <Black/Utils.h>
 
+// BW1W120 00bea238
+uint32_t Forest::NextID = 1;
+
 #define FOREST_FOOTPATH_LINK_ALLOCATION_LINE 579
 #define FOREST_PROCESS_RAND_LINE             166
 #define FOREST_PICK_TREE_RAND_LINE           191
