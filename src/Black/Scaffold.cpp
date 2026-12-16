@@ -1,3 +1,5 @@
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "GameTimeConstants.h"
 #include "Scaffold.h"
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_* */
