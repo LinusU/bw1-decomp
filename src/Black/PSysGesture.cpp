@@ -23,6 +23,9 @@
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
 
+// BW1W120 00d4e760
+AnimatedGesture* AnimatedGestures::Gestures[GESTURE_TYPE_LAST];
+
 LHRegionF UR_GesturingRecognised::TransformedRegion;
 
 // How long a chain gesture atom stays after the gesture stops, in seconds.
