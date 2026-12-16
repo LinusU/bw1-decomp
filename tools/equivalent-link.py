@@ -196,6 +196,16 @@ def is_comdat(obj: CoffObject, symbol: Symbol) -> bool:
     return section is not None and bool(section.characteristics & IMAGE_SCN_LNK_COMDAT)
 
 
+def is_shared_variable(obj: CoffObject, symbol: Symbol, image_comdats: Set[str]) -> bool:
+    """A mangled variable (not a vftable, string or constant) the image defines as a COMDAT."""
+    return (
+        symbol.name in image_comdats
+        and symbol.name.startswith("?")
+        and not symbol.name.startswith("??")
+        and not is_code(obj, symbol)
+    )
+
+
 def is_initializer(obj: CoffObject, symbol: Symbol) -> bool:
     return symbol.name.startswith(INITIALIZER_PREFIX) and is_code(obj, symbol)
 
@@ -247,6 +257,10 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
             and symbol.name in image_symbols
             and symbol.index not in paired
         ):
+            if is_shared_variable(compiled, symbol, image_comdats):
+                # A template's static data member (std::_Tree's _Nil): the original code
+                # initializes the image's copy, so the compiled code must use that one.
+                compiled.redirect(symbol, symbol.name)
             compiled.rename_symbol(symbol, symbol.name + local)
 
     lost = sorted(s.name for s in compiled.symbols if is_initializer(compiled, s) and s.index not in paired)
