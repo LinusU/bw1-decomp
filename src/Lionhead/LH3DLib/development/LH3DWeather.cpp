@@ -301,7 +301,7 @@ void RainCell::Draw2(float x, float z, float angle, int count, int alpha)
 	LH3DTech::g_local_to_clipping = matrix;
 	LH3DTech::g_current_matrix = &LH3DTech::g_local_to_clipping;
 	LH3DTech::ClipAndDrawLines(lines, LH3DAtmos::v_pnt[LH3D_ATMOS_BUFFER_RAIN],
-	                           (unsigned long*)LH3DAtmos::v_col[LH3D_ATMOS_BUFFER_RAIN],
+	                           (LH3DColorWord*)LH3DAtmos::v_col[LH3D_ATMOS_BUFFER_RAIN],
 	                           LH3DAtmos::v_uv[LH3D_ATMOS_BUFFER_RAIN], LH3DAtmos::mat0);
 }
 
@@ -1152,11 +1152,11 @@ void LH3DAtmos::UpdateGlow()
 				for (int x = 0; x < LH3D_ATMOS_GLOW_SIZE; x++)
 				{
 					long blue =
-						(shiftB > 0 ? *(unsigned long*)src << shiftB : *(unsigned long*)src >> -shiftB) & channelMask;
+						(shiftB > 0 ? *(LH3DColorWord*)src << shiftB : *(LH3DColorWord*)src >> -shiftB) & channelMask;
 					long green =
-						(shiftG > 0 ? *(unsigned long*)src << shiftG : *(unsigned long*)src >> -shiftG) & channelMask;
-					long red = shiftR > 0 ? ((*(unsigned long*)src << shiftR) & channelMask)
-					                      : ((*(unsigned long*)src >> -shiftR) & channelMask);
+						(shiftG > 0 ? *(LH3DColorWord*)src << shiftG : *(LH3DColorWord*)src >> -shiftG) & channelMask;
+					long red = shiftR > 0 ? ((*(LH3DColorWord*)src << shiftR) & channelMask)
+					                      : ((*(LH3DColorWord*)src >> -shiftR) & channelMask);
 					glow[GLOW_CHANNEL_BLUE] += (blue - glow[GLOW_CHANNEL_BLUE]) / 8;
 					glow[GLOW_CHANNEL_GREEN] += (green - glow[GLOW_CHANNEL_GREEN]) / 8;
 					glow[GLOW_CHANNEL_RED] += (red - glow[GLOW_CHANNEL_RED]) / 8;

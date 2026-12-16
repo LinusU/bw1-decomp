@@ -283,8 +283,14 @@ void WorldRoom::DrawCitadel(bool glow)
 void MiniMap::DrawMarker(const LH3DColor& colour, LHPoint pos, LH3DObject* object, float angle, float scale)
 {
 	object->SetPosition(pos, angle, scale);
+#if defined(BW1_NATIVE)
+	uint32_t colourBits;
+	memcpy(&colourBits, &colour, sizeof(colourBits));
+	unsigned long packedColour = colourBits;
+#else
 	unsigned long packedColour;
 	memcpy(&packedColour, &colour, sizeof(packedColour));
+#endif
 	packedColour |= LH3D_COLOR_ALPHA_MASK;
 	unsigned long packedSpecular = 0;
 	ApplyCitadelColoring(packedColour, packedSpecular);
