@@ -774,7 +774,12 @@ LRESULT CALLBACK GameWindowProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPara
 		break;
 	case WM_USER + 1:
 		// TODO: identify the WM_USER+1 receiver type; binary dispatches vtable slot 20 here.
+#if defined(BW1_NATIVE)
+		// Vtable slot 20 of the IDirectDraw object that sub_7DECE0/sub_7DED10 pass in wParam.
+		((IDirectDraw7*)wParam)->SetCooperativeLevel(hWnd, (DWORD)lParam);
+#else
 		(*(WindowMessageHandler*)(*(int*)wParam + 80))(wParam, hWnd, lParam);
+#endif
 		break;
 	case WM_APP + 6:
 		KillTimer(hWnd, 1);
