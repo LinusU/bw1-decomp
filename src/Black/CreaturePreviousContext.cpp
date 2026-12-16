@@ -31,7 +31,11 @@ void PreviousContextStack::Push(const CreatureContext& context)
 {
 	if (Size > 0)
 	{
+#if defined(BW1_NATIVE)
+		int top = NextSlot - 1;
+#else
 		long top = NextSlot - 1;
+#endif
 		if (top < 0)
 		{
 			top += NUM_PREVIOUS_CONTEXTS;
@@ -70,7 +74,11 @@ CreatureContext* PreviousContextStack::GetTop()
 
 CreatureContext* PreviousContextStack::GetNth(unsigned long n)
 {
+#if defined(BW1_NATIVE)
+	int index = NextSlot - 1 - n;
+#else
 	long index = NextSlot - 1 - n;
+#endif
 	if (index < 0)
 	{
 		index += NUM_PREVIOUS_CONTEXTS;
