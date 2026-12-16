@@ -1278,7 +1278,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/KeyBuffer.cpp"),
             GameCodeObject(NonMatching, "Black/LandAlignement.cpp"),
             GameCodeObject(Matching, "Black/LandBalance.cpp"),
-            GameCodeObject(NonMatching, "Black/LandFeature.cpp"),
+            GameCodeObject(Equivalent, "Black/LandFeature.cpp"),
             GameCodeObject(Equivalent, "Black/Landscape.cpp"),
             GameCodeObject(Equivalent, "Black/Language.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/LeashStatus.cpp"),
