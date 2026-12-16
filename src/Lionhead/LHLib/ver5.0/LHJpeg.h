@@ -3,7 +3,7 @@
 
 #include <stdio.h> /* For FILE */
 
-#ifdef _BASETSD_H_
+#if defined(_BASETSD_H_) || defined(BW1_NATIVE)
 #define XMD_H
 #endif
 
