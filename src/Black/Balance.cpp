@@ -789,18 +789,32 @@ void GBalance::AddToLists(GBaseInfo* info, unsigned long version)
 
 void GBalance::WriteInfoIDs(LHReleasedFile& file)
 {
+#if defined(BW1_NATIVE)
+	// Info ids are stored as 32 bits on disk.
+	uint32_t* ids = NEW(748) uint32_t[AllInfos.count];
+	unsigned long i = 0;
+	for (LHLinkedNode<GBaseInfo*>* node = AllInfos.GetStart(); node != NULL; node = node->next.Get())
+		ids[i++] = node->payload->GetInfoID();
+	file.WriteSegmentData(ids, AllInfos.count * sizeof(uint32_t));
+#else
 	unsigned long* ids = NEW(748) unsigned long[AllInfos.count];
 	unsigned long  i = 0;
 	for (LHLinkedNode<GBaseInfo*>* node = AllInfos.GetStart(); node != NULL; node = node->next.Get())
 		ids[i++] = node->payload->GetInfoID();
 	file.WriteSegmentData(ids, AllInfos.count * sizeof(unsigned long));
+#endif
 	delete ids;
 }
 
 void GBalance::ReadInfoIDs(LHReleasedFile& file, LHListHeadTail<GBaseInfo>& list)
 {
+#if defined(BW1_NATIVE)
+	uint32_t* ids = NEW(762) uint32_t[list.count];
+	file.GetSegmentData(ids, list.count * sizeof(uint32_t), -1);
+#else
 	unsigned long* ids = NEW(762) unsigned long[list.count];
 	file.GetSegmentData(ids, list.count * sizeof(unsigned long), -1);
+#endif
 	unsigned long i = 0;
 	for (GBaseInfo* info = list.Get(); info != NULL; info = info->next.Get())
 	{
