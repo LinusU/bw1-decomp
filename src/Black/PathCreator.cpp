@@ -229,6 +229,12 @@ bool PathCreator::CheckAndRecreateSaveGamePaths()
 #define PATH_CREATOR_FILE_PATH_FORMAT    "%s\\%s"
 #define PATH_CREATOR_PARENT_DIRECTORY    ".."
 
+// BW1W120 0078ebf0 BW1M119 null
+bool32_t PathCreator::CreateDir(char* path)
+{
+	return CreateDirectoryA(path, NULL);
+}
+
 // BW1W120 0078ec00 BW1M119 01138020
 bool32_t PathCreator::DeleteDir(char* path)
 {
