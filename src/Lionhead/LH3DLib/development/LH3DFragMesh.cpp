@@ -418,8 +418,8 @@ void FragPrimitive::Draw(LHMatrix* matrix, LHPoint& pos, bool snow)
 	long          numTriangles = 0;
 	LHPoint       diff = LH3DTech::GetSun() - pos;
 	LHPoint       light = diff * InverseSquareRoot(diff.GetSquareNorm());
-	unsigned long color;
-	unsigned long specular;
+	LH3DColorWord color;
+	LH3DColorWord specular;
 	LH3DIsland::GetColorAndSpecular(&pos, &color, &specular);
 	if (useGlobalColor)
 	{
