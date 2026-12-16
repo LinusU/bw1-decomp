@@ -53,6 +53,7 @@
 #include "MobileObjectInfo.h"
 #include "Setup.h"
 #include "SpellSeedGraphic.h"
+#include "MapCoordsMeters.h" /* For MapCoords::MetersX */
 
 void SpellSeed::ReplaceMeshGivenSeedType(SPELL_SEED_TYPE type, Game3DObject* object, GPlayer* player)
 {
