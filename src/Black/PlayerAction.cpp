@@ -328,6 +328,13 @@ bool32_t PlayerSubAction::Load(GameOSFile& file)
 	return true;
 }
 
+// BW1W120 00651240 BW1M119 014a1320
+void PlayerSubActionArgument::SetToZero()
+{
+	Thing = NULL;
+	field_0x60 = NULL;
+}
+
 // BW1W120 00651f80 BW1M119 0149f8b0
 bool32_t PlayerSubActionArgument::Save(GameOSFile& file)
 {
