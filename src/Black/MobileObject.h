@@ -135,7 +135,7 @@ public:
 	virtual bool32_t CanBecomeAPhysicsObject();
 	// BW1W120 00607410 BW1M119 013c4d30
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* add_function)(int object_id, Point2D position, float radius, int update));
+	                            void(__cdecl* add_function)(RPHandle object_id, Point2D position, float radius, int update));
 	// BW1W120 00607270 BW1M119 013c4db0
 	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* origin);
 

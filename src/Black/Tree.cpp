@@ -194,7 +194,7 @@ float Tree::GetRoutePlanRadius(Creature* creature)
 }
 
 void Tree::AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-                          void(__cdecl* callback)(int, Point2D, float, int))
+                          void(__cdecl* callback)(RPHandle, Point2D, float, int))
 {
 	SimpleAddToRoutePlan(holder, creature, update, callback);
 }

@@ -663,7 +663,7 @@ public:
 	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 00638790 BW1M119 013dc390
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-	                            void(__cdecl* add_function)(int, Point2D, float, int));
+	                            void(__cdecl* add_function)(RPHandle, Point2D, float, int));
 	// BW1W120 006384c0 BW1M119 013dcf30
 	virtual float GetRoutePlanRadius(Creature* creature);
 	// BW1W120 00638be0 BW1M119 013dc1c0
@@ -719,7 +719,7 @@ public:
 	// BW1W120 00639b10 BW1M119 013d9e80
 	virtual uint32_t ProcessInInteract(GInterfaceStatus* status);
 	// BW1W120 00402ad0 BW1M119 010a3430
-	virtual uint32_t GetObjectCollide() { return 0; }
+	virtual PtrData GetObjectCollide() { return 0; }
 	// BW1W120 00639620 BW1M119 013db230
 	virtual float CalculateForceAppliedBy(Living* living);
 	// BW1W120 00402ae0 BW1M119 010a3470
@@ -818,7 +818,7 @@ public:
 	EffectNumbers GetDefenseMultiplier();
 	// BW1W120 00638b00 BW1M119 013dc200
 	void SimpleAddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-	                          void(__cdecl* add_function)(int, Point2D, float, int));
+	                          void(__cdecl* add_function)(RPHandle, Point2D, float, int));
 	// BW1W120 00639410 BW1M119 013db630
 	bool32_t IsActuallyInTheAir();
 	// BW1W120 00636e70 BW1M119 013dfe00
