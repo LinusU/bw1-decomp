@@ -170,6 +170,18 @@ inline uint8_t FontCache::IsInCache(uint8_t font, uint16_t code)
 
 inline int FontCache::HASH(wchar_t code, uint8_t font)
 {
+#if defined(BW1_NATIVE)
+	// 16-bit arithmetic throughout, as the ax/bx/cl sequence below.
+	uint16_t w = (uint16_t)code;
+	uint16_t rot = (uint16_t)((w << 5) | (w >> 11)); // rol ax, 5
+	uint16_t a = (uint16_t)(w ^ rot);                // xor bx, ax
+	a = (uint16_t)((a & 0xff00) | ((a ^ font) & 0xff)); // xor bl, cl
+	uint16_t b = (uint16_t)(~rot ^ (uint16_t)((a << 3) | (a >> 13))); // not ax; rol bx, 3; xor ax, bx
+	uint16_t h = (uint16_t)((b >> 11) ^ (uint16_t)~b);               // shr ax, 11; not bx; xor ax, bx
+	h &= FONT_CACHE_ENTRIES - 1;
+	// The result is eax: the high byte of ax is kept, the low byte is replaced by the table entry.
+	return (int)(((uint32_t)h & 0xff00) | HASHTABLE[h & 0xff]);
+#else
 	__asm
 	{
 		xor eax, eax
@@ -192,6 +204,7 @@ inline int FontCache::HASH(wchar_t code, uint8_t font)
 		movzx ebx, al
 		mov al, HASHTABLE[ebx]
 	}
+#endif
 }
 
 wchar_t* CHAR2WCHAR(const char* string)
