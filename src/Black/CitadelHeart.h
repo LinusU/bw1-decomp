@@ -225,7 +225,7 @@ public:
 	virtual float GetRoutePlanRadius(Creature* creature);
 	// BW1W120 004680d0 BW1M119 011c4d00
 	virtual void AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-	                            void(__cdecl* callback)(int, Point2D, float, int));
+	                            void(__cdecl* callback)(RPHandle, Point2D, float, int));
 	// BW1W120 00468c30 BW1M119 011c4330
 	virtual void* GetActualObjectToEffect(GPlayer* player, bool show_effect);
 	// BW1W120 00468da0 BW1M119 011c42c0
