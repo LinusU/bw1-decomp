@@ -116,7 +116,7 @@ float LH3DCreature::GetFightMul()
 	return FightSpeed * 0.6f;
 }
 
-void LH3DCreature::FollowerCallbackFunction(int creature, int event)
+void LH3DCreature::FollowerCallbackFunction(RPHandle creature, int event)
 {
 	if (creature)
 	{
@@ -132,7 +132,7 @@ void LH3DCreature::FollowerCallbackFunction(int creature, int event)
 	}
 }
 
-void LH3DCreature::FollowerCallbackObjectEncountered(int creature, int object)
+void LH3DCreature::FollowerCallbackObjectEncountered(RPHandle creature, RPHandle object)
 {
 	if (NumObjectsEncountered < 16)
 	{
@@ -150,7 +150,7 @@ void LH3DCreature::FollowerCallbackObjectEncountered(int creature, int object)
 	}
 }
 
-void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, float param_3)
+void LH3DCreature::FollowerCallbackPrepareAnims(RPHandle creature, float param_2, float param_3)
 {
 	if (creature)
 	{
@@ -158,7 +158,7 @@ void LH3DCreature::FollowerCallbackPrepareAnims(int creature, float param_2, flo
 	}
 }
 
-float LH3DCreature::FollowerCallbackGetStopDist(int creature)
+float LH3DCreature::FollowerCallbackGetStopDist(RPHandle creature)
 {
 	if (creature)
 	{
@@ -275,7 +275,7 @@ LH3DCreature::LH3DCreature(Creature* creature, const LHPoint& pos, void* param_3
 	this->creature = creature;
 	RpFollow = NEW(502) RPFollow;
 	field_0x571c = 0x10;
-	RpFollow->Init((int)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
+	RpFollow->Init((RPHandle)creature, FollowerCallbackFunction, FollowerCallbackPrepareAnims, FollowerCallbackGetStopDist,
 	               field_0x571c);
 	Init((LHPoint&)pos, param_3);
 	DynamicShadow->CreateDynamicShadow();
