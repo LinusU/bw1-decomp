@@ -6,6 +6,7 @@
 #include "HelpSpiritInfo.h" /* For class HelpSpiritInfo */
 #include "HelpSystem.h"
 #include "Landscape.h" /* For GLandscape */
+#include "Rand.h"      /* For struct GRand */
 
 #include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For LHSys */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>    /* For NEW */
@@ -107,6 +108,26 @@ void HelpSpirit::InterruptTalking(bool32_t disappear)
 {
 	HelpDudeControl* dudeControl = GGame::g_game->help_system->DudeControl;
 	dudeControl->InterruptTalking(GetDudeType(), disappear);
+}
+
+// BW1W120 005c5290 BW1M119 01353c00
+uint32_t HelpSpirit::GetInterruptCough(HELP_SPIRIT_TYPE type)
+{
+	if (type == HELP_SPIRIT_TYPE_GOOD)
+	{
+		return 0xe44 + GRand::LocalRand(8);
+	}
+	return 0xe51 + GRand::LocalRand(8);
+}
+
+// BW1W120 005c52c0 BW1M119 01353c90
+uint32_t HelpSpirit::GetBitterInterruptComment(HELP_SPIRIT_TYPE type)
+{
+	if (type == HELP_SPIRIT_TYPE_GOOD)
+	{
+		return 0xe3f + GRand::LocalRand(5);
+	}
+	return 0xe4c + GRand::LocalRand(5);
 }
 
 void HelpSpirit::Cling(float x, float y)
