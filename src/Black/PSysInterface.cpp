@@ -379,11 +379,14 @@ void PSysGlobal::ResetTimer()
 	TimerCount = 0;
 }
 
+// Read from memory, as the original does, so that the division is not folded into the time scale.
+static float TimerSecondsPerTick = PSYS_TIMER_SECONDS_PER_TICK;
+
 // BW1W120 0068f680 BW1M119 inlined
 void PSysGlobal::UpdateTimer()
 {
-	unsigned long elapsed = GGame::g_game->Paused ? 0 : LH3DTech::g_game_time_inc;
-	TimerFraction += elapsed * PSYS_TIMER_TIME_SCALE / PSYS_TIMER_SECONDS_PER_TICK;
+	long elapsed = GGame::g_game->Paused ? 0 : LH3DTech::g_game_time_inc;
+	TimerFraction += elapsed * PSYS_TIMER_TIME_SCALE / TimerSecondsPerTick;
 	if (TimerFraction > 1.0f)
 	{
 		do
