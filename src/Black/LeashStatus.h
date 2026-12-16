@@ -35,7 +35,7 @@ public:
 	// Override methods
 
 	// BW1W120 005db940 BW1M119 01382a70
-	virtual ~GLeashStatus();
+	virtual ~GLeashStatus() {}
 	// BW1W120 005e7630 BW1M119 01382c20
 	virtual GPlayer* GetPlayer();
 	// BW1W120 005e7430 BW1M119 01382c80
