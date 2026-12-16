@@ -1187,7 +1187,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/ExtraFeaturesData.cpp"),
             GameCodeObject(Equivalent, "Black/fallingspell.cpp"),
             GameCodeObject(Equivalent, "Black/Feature.cpp"),
-            GameCodeObject(NonMatching, "Black/Field.cpp"),
+            GameCodeObject(Equivalent, "Black/Field.cpp"),
             GameCodeObject(NonMatching, "Black/FireFly.cpp"),
             GameCodeObject(Equivalent, "Black/FishFarm.cpp"),
             # EndPhysics passes a 16-byte member-function pointer to MapCoords::FindObject.
