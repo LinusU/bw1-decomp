@@ -28,6 +28,9 @@ GMapShieldInfo GMapShieldInfo::Infos[MAP_SHIELD_INFO_LAST];
 
 LHListHead<SpellShield> SpellShield::Shields;
 
+// BW1W120 00da07f8
+LHListHead<SpellStormAndTornado> SpellStormAndTornado::Storms;
+
 uint32_t MagicShield::GetSaveType()
 {
 	return GAME_THING_TYPE_MAGIC_SHIELD;
