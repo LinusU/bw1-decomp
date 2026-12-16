@@ -65,11 +65,11 @@ static uint32_t PickupSample(bool wood)
 
 #define PSYS_FILE_DATA_PATH ".\\Data\\Spells\\ZSpellFiles\\"
 
-static const char* FileNames[PARTICLE_TYPE_LAST];
-static bool        FileNamesInitialised;
-
 // BW1W120 00d4ebc0
-static PSysFileData* FileData[PARTICLE_TYPE_LAST];
+static GJArray<PSysFileData*> FileData;
+// BW1W120 00d4ebb0
+static GJArray<const char*> FileNames;
+static bool                 FileNamesInitialised;
 // Set while the particle files are being edited, so that every particle system reads its file again.
 
 // BW1W120 00d4ebec
@@ -102,8 +102,12 @@ void GJPSysInterface::InitFileNames()
 {
 	if (FileNamesInitialised)
 		return;
-	for (int i = 0; i < PARTICLE_TYPE_LAST; i++)
-		FileNames[i] = "";
+	PSysFileData* no_data = NULL;
+	FileData.SetSize(PARTICLE_TYPE_LAST);
+	FileData.FillWith(FileData.GetSize(), no_data);
+	const char* no_name = "";
+	FileNames.SetSize(PARTICLE_TYPE_LAST);
+	FileNames.FillWith(FileNames.GetSize(), no_name);
 	FileNames[PARTICLE_TYPE_LEAVES] = PSYS_FILE_DATA_PATH "SF_Forest.txt";
 	FileNames[PARTICLE_TYPE_LIGHTNING] = PSYS_FILE_DATA_PATH "SF_LightningStormPush.txt";
 	FileNames[PARTICLE_TYPE_LIGHTNING_BOLT] = PSYS_FILE_DATA_PATH "SF_LightningBolt.txt";
