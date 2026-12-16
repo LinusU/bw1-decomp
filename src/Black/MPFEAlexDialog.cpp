@@ -195,7 +195,7 @@ void TeamControls::InitControls(int x, int y, int width, int height, int column)
 		List->AddString(node->data->Name, 0, 0, 0);
 #endif
 		List->SetListBoxDraw(List->NumItems - 1, pingdraw);
-		List->SetItemData(List->NumItems - 1, (uint32_t)node->data);
+		List->SetItemData(List->NumItems - 1, (PtrData)node->data);
 		if (node->data == local)
 		{
 			List->SetCol(List->NumItems - 1, 0xffff00);
@@ -925,7 +925,7 @@ void ChannelBox::UpdateClans()
 		for (MPFEClanDetails* clan = player->Clans.FindNext(NULL); clan != NULL; clan = player->Clans.FindNext(clan))
 		{
 			ClanList->AddString(clan->Name, 0, 0, 0);
-			ClanList->SetItemData(ClanList->NumItems - 1, (uint32_t)clan);
+			ClanList->SetItemData(ClanList->NumItems - 1, (PtrData)clan);
 			if (clan == SelectedClan)
 			{
 				ClanList->SetSelected(ClanList->NumItems - 1);
