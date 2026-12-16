@@ -1,3 +1,4 @@
+#include "ParticleConstants.h"
 #include "GameTimeConstants.h"
 #include "SpellFlock.h"
 #include "SpellFlockGround.h"
