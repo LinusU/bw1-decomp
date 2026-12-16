@@ -74,8 +74,8 @@ ControlDescriptionData CreditsRoom::Controls[CREDITS_ROOM_CONTROL_COUNT] = {
 CreditsRoom::CreditsRoom() : PictureRoomBase("Credits Room")
 {
 	this->Clear();
-	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\creditslo.l3d"
-	                                                          : "Data\\Citadel\\engine\\credits.l3d",
+	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\creditslo.l3d"
+	                                                          : "Data\\Citadel\\engine\\credits.l3d"),
 	               CREDITS_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	RoomPosition = LHPoint(-123.0f, 0.0f, 0.0f);
 	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\creditslo.l3d"
