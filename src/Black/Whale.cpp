@@ -1,7 +1,6 @@
 #include "GameTimeConstants.h"
 #include "Whale.h"
 
-#include "ColourConstants.h" /* For White */
 #include "Game.h"
 #include "Game3DObject.h"
 #include "GlobalGameLists.h"
