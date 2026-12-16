@@ -95,7 +95,12 @@ void GLightSheet::Init()
 	for (uint32_t i = 0; i < NumSamples; i++)
 	{
 		float    angle = i * TWO_PI / ((float)NumSamples - 1);
+#if defined(BW1_NATIVE)
+		LHPoint  point_value(cos(angle), 0.0f, sin(angle));
+		LHPoint& point = point_value;
+#else
 		LHPoint& point = LHPoint(cos(angle), 0.0f, sin(angle));
+#endif
 		point *= Radius;
 		point += Origin;
 		point.y = LH3DIsland::GetAltitude(point);

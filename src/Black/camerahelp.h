@@ -233,7 +233,11 @@ public:
 	// BW1W120 004490a0 BW1M119 null
 	static char* GetInputNames(unsigned long input_mask);
 	// BW1W120 00449140 BW1M119 010018f0
+#if defined(BW1_NATIVE)
+	static void CameraHelpCallback(CameraHelpReason reason, const LHPoint& point, unsigned long input_mask);
+#else
 	static void CameraHelpCallback(CameraHelpReason reason, LHPoint& point, unsigned long input_mask);
+#endif
 	// BW1W120 004491e0 BW1M119 011a59b0
 	static void ResetStats(bool);
 	// BW1W120 00449240 BW1M119 01095160
