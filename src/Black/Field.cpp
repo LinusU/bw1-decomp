@@ -322,7 +322,7 @@ void Field::DeleteDependancys()
 		farmer->TargetThing = NULL;
 		farmer = following;
 	}
-	if (town.Get() != NULL)
+	if (town.Get() != NULL && town.Get()->FieldList.Find(this) != NULL)
 	{
 		town.Get()->FieldList.Remove(this);
 		town.Get()->SetTownArea();
