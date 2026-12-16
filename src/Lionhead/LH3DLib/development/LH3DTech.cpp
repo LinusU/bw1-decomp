@@ -1261,7 +1261,7 @@ void __fastcall LH3DTech::ClipLine(uint16_t a, uint16_t b)
 }
 #endif
 
-void __fastcall LH3DTech::ClipAndDrawLines(int num_lines, LHPoint* positions, unsigned long* colors, float* uvs,
+void __fastcall LH3DTech::ClipAndDrawLines(int num_lines, LHPoint* positions, LH3DColorWord* colors, float* uvs,
                                            LH3DMaterial* material)
 {
 	float max_x = g_max_screen[0];
