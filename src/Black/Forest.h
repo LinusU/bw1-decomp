@@ -36,13 +36,15 @@ public:
 	bool operator<(SortTreesOnDistanceFromForest& other) { return DistanceToForest() < other.DistanceToForest(); }
 };
 
+class GForestInfo;
+
 class Forest : public Container
 {
 public:
 	// BW1W120 00bea238
 	static uint32_t NextID;
 	// BW1W120 00cd04a8
-	static GContainerInfo ContainerInfo;
+	static GForestInfo ContainerInfo;
 
 	// BW1W120 0053b2f0 BW1M119 010f8ba0
 	static void OnClearMap();

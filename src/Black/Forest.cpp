@@ -1,9 +1,9 @@
 #include "GameTimeConstants.h"
 #include "Forest.h"
+#include "ForestInfo.h"
 
 #include "FootpathLink.h"       /* For FootpathLink */
 #include "Game.h"               /* For GGame */
-#include "LandscapeConstants.h" /* For LandscapeExtent */
 #include "Town.h"               /* For Town */
 #include <Black/GameOSFile.h>
 #include <Black/Rand.h>
@@ -171,6 +171,12 @@ bool32_t Forest::IsFunctional()
 {
 	return IsAvailable() == 1 && Trees1.GetSize() + Trees0.GetSize() != 0;
 }
+
+// BW1W120 00cd04a8
+GForestInfo Forest::ContainerInfo;
+
+// BW1W120 005399c0 BW1M119 010fbc00
+GForestInfo::~GForestInfo() {}
 
 // BW1W120 00539af0 BW1M119 010f8ae0
 GFootpathLink* Forest::GetFootpathLink()
