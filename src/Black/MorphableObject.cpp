@@ -1349,7 +1349,11 @@ uint32_t LH3DAnimSet::ReadBinaryNew(LHFile* file, AnimInfo* info_1, AnimInfo* in
 
 void LH3DAnimSet::WriteBinary(LHFile* file, long count, CAnim* stand)
 {
+#if defined(BW1_NATIVE) // The offset table in the file holds 32-bit longs
+	long animOffset = file->GetSegmentPosition() + sizeof(int32_t) + count * sizeof(int32_t);
+#else
 	long animOffset = file->GetSegmentPosition() + sizeof(long) + count * sizeof(long);
+#endif
 	for (int anim = 0; anim < count; anim++)
 	{
 		if (loaded[anim] != LH3D_ANIM_LOAD_STATE_NONE)
