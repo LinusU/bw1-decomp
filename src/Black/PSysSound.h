@@ -13,6 +13,7 @@ class AtomCore;
 class Base;
 class GameOSFile;
 class GameThing;
+class PSysSoundAction;
 struct LHPoint;
 
 class PSysSound : public PSysBase
@@ -25,7 +26,8 @@ public:
 	long       FadeStep;
 	uint8_t    field_0x30 : 5;
 	uint8_t    UseGroundHeight : 1;
-	uint8_t    field_0x31[7];
+	uint8_t    field_0x31[3];
+	float      SoundDelay;
 	AtomCore*  Core;
 	uint8_t    field_0x3c[4];
 
@@ -46,6 +48,8 @@ public:
 
 	// BW1W120 006d0ee0 BW1M119 0148f690
 	PSysSound();
+	// BW1W120 006d0f70 BW1M119 inlined
+	PSysSound(AtomCore* core, const PSysSoundAction& action);
 
 	// Whether the sound is still being heard.
 	// BW1W120 006d1090 BW1M119 inlined
