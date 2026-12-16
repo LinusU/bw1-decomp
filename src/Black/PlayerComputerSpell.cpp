@@ -34,6 +34,23 @@ bool32_t GComputerSpellCast::Load(GameOSFile& file)
 	return true;
 }
 
+// BW1W120 00665c70 BW1M119 null
+void GComputerPlayer::RemoveFinishedSpellCasts()
+{
+	LHLinkedNode<GComputerSpellCast*>* node = SpellCasts.GetStart();
+	while (node != NULL)
+	{
+		GComputerSpellCast*                cast = node->payload;
+		LHLinkedNode<GComputerSpellCast*>* next = node->next.Get();
+		if ((cast->field_0x14->Flags & GAME_THING_FLAG_UNAVAILABLE) == GAME_THING_FLAG_UNAVAILABLE)
+		{
+			SpellCasts.Remove(cast);
+			delete cast;
+		}
+		node = next;
+	}
+}
+
 // BW1W120 00666820 BW1M119 014c7870
 float GComputerPlayer::FindSpellIconAndReturnDesireToCast(CPDesireNode& node, MAGIC_TYPE type, const MapCoords& pos)
 {
