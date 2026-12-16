@@ -14,6 +14,9 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>    /* For g_b_any_voodoo */
 #include <Lionhead/LH3DLib/development/LH3DTexture.h> /* For g_b_banshee, g_b_voodoo2 */
 #include <Lionhead/LH3DLib/development/LHColor.h>     /* For struct LHColor */
+#include <Lionhead/LH3DLib/development/LH3DVRAMTex.h> /* For LH3DVRAMTex */
+#include <Lionhead/LH3DLib/development/LH3DMem.h>     /* For LH3DMem */
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>          /* For LHSPrintf */
 #include <Lionhead/LHLib/ver5.0/LHTimer.h>            /* For struct LHTimer */
 #include <Lionhead/LHLib/ver5.0/LHMouse.h>            /* For LHMouse::Draw */
 #include <Lionhead/LHLib/ver5.0/LHSurface.h>          /* For LHSurface::InvalidateAll */
@@ -209,11 +212,6 @@ long LHSinTable[2560] = {
 	65491,  65498,  65505,  65511,  65516,  65520,  65524,  65528,  65531,  65533,  65534,  65535,
 };
 
-// -----------------------------------------------------------------------------
-// External symbols this translation unit depends on that have not been
-// decompiled yet.
-// -----------------------------------------------------------------------------
-
 // BW1W120 0081bbd0 BW1M119 010bd5b0 (LHCombined Release)
 void Report3D(const char* fmt, ...);
 
@@ -221,14 +219,6 @@ void Report3D(const char* fmt, ...);
 // shift = bitpos - popcount, returns max = 2^popcount - 1.
 // BW1W120 007ddba0 BW1M119 0114df70 (LHCombined Release)
 int LHGetBits(unsigned long mask, unsigned char* scale, unsigned char* shift);
-
-// Peer LH subsystems (not yet decompiled).
-void LH3DVRAMTexReleaseAll();
-void LH3DVRAMTexAllocAllVRAM();
-void LHMouseInitDirectInput();
-void LHSurfaceRestoreAll(int restore);
-void LHSPrintfSetString(void* self, const char* fmt, ...);
-void LHPixel16Set(uint16_t value);
 
 // BW1W120 007db8f0
 int TurnOnMenu();
@@ -253,14 +243,6 @@ void LHTerminate();
 #define FPU_PRECISION_CONTROL_CLEAR_MASK  0xfcff
 #define FPU_DEFAULT_EXCEPTION_MASK        0x8001e
 
-// BW1W120 00e8c0ac
-static int g_pending_window_message = 0;
-// BW1W120 00e8c0b4
-static void (*g_window_message_listener)(void* context, int message) = NULL;
-// BW1W120 00e8c0b8
-static void* g_window_message_context = NULL;
-
-// Fixed-address globals (MEMORY[...] in the dump).
 __declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
 int                       dword_C3132C = 1;         // 0xC3132C one-time DDraw-init guard
 
@@ -274,19 +256,10 @@ void (*WindowedNotifyAltTabCallbackFunction)(int active) = NULL;
 // BW1W120 00e8c5d4
 GUID* PreferredDDrawGUID = NULL;
 
-// Lock/Unlock bookkeeping and the mouse/render back-buffer publish target.
-int        unk_E8C5D8 = 0;                   // Lock() double-lock marker
-int        unk_E8C5DC = 0;                   // Unlock() not-locked marker
-void       sub_FC1285(uint32_t backAddress); // notify mouse/render of new back address
+int unk_E8C5D8 = 0; // Lock() double-lock marker
+int unk_E8C5DC = 0; // Unlock() not-locked marker
 
-// Clear() statics.
-uint8_t        unk_E8C1AB = 0; // "atexit registered" bit
-LHColor        unk_E8C1A8;     // default clear colour
-DDBLTFX        unk_E8C130;     // clear DDBLTFX (dwFillColor at +0x50 == unk_E8C180)
-RECT           unk_E8C198;     // clear rect
-void           nullsub_93();
-
-// ChangeMode clip-window globals + 256-colour marker.
+// ChangeMode clip-window globals
 int unk_E8C5B8 = 0; // clip left
 int unk_E8C5BC = 0; // clip top
 int unk_E8C5C0 = 0; // clip right  (width - 1)
@@ -296,24 +269,15 @@ void sub_7DECE0();
 // BW1W120 007ded10
 void sub_7DED10();
 
-// Flip() overlay + present pump.
-uint8_t        unk_E8C5B1 = 0;  // Flip atexit-registered bit
-char           byte_E8C1B0[64]; // FPS overlay text buffer (LHSPrintf)
-void           nullsub_92();
-void           sub_7E45F0(int x, int y, int text, int colour, int flags); // draw text
-
 // RunInMSWindow().
 char unk_E8C5E4 = 0; // re-entrancy guard (accessed as a byte)
 
 // AltTab().
-// Defined here: it sits in this TU's screen-state .data cluster.
 // BW1W120 00e8c5e0
 int LHScreen::AltTabbedAway;
 
-// SaveBitmap().
-void sub_8A5440(char* scopeGuard);
-int  sub_8A5590(const char* fileName, uint32_t backAddress);
-void nullsub_203(char* scopeGuard);
+// BW1W120 00fc1285
+static void(__cdecl* const SelfModSetBackAddress)(uint32_t address) = (void(__cdecl*)(uint32_t))0x00fc1285;
 
 // BW1W120 007dce20 BW1M119 0114f160 (LHCombined Release)
 LHScreen::LHScreen()
@@ -382,18 +346,15 @@ LHScreen::LHScreen()
 LHScreen::~LHScreen()
 {
 	// LH3DMem leak check on teardown.
-	extern int unk_EF6550; // LH3DMem open flag
-	extern int unk_EF6548; // live-allocation count
-	extern int unk_EF654C; // live-allocation byte total
-	if (!unk_EF6550)
+	if (!LH3DMem::g_open)
 	{
 		Report3D("Not Open!\n");
 	}
-	else if (unk_EF6548 || unk_EF654C)
+	else if (LH3DMem::g_current_count || LH3DMem::g_current_amount)
 	{
-		Report3D("LH3DMem: Bad release: %d allocations, %d mem!\n", unk_EF6548, unk_EF654C);
+		Report3D("LH3DMem: Bad release: %d allocations, %d mem!\n", LH3DMem::g_current_count, LH3DMem::g_current_amount);
 	}
-	LH3DRender::Close();
+	LHIlib::LH3DRenderClose();
 	if (PClipper)
 	{
 		PClipper->Release();
@@ -564,8 +525,8 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 	else
 	{
 		Report3D("  Not accelerated.\n");
-		dd->Release();
 	}
+	dd->Release();
 	Report3D("DDEnumCallback done.\n");
 	return 1;
 }
@@ -694,7 +655,7 @@ int LHScreen::Lock(unsigned long flags)
 	{
 		backAddress = newBackAddr;
 		backPixelPitch = 8 * desc.lPitch / depth;
-		sub_FC1285(newBackAddr);
+		SelfModSetBackAddress(newBackAddr);
 	}
 	uint32_t addr = backAddress;
 	int      pitch = backPixelPitch;
@@ -801,15 +762,15 @@ int LHScreen::Open(uint16_t width, uint16_t height, uint8_t depth)
 		if (result)
 			return result;
 		SetMSWindowHandle((OpaqueWindowPtr*)LHSys::GetWindow());
-		LHMouseInitDirectInput();
+		LHSys::GetMouse().InitDirectInput();
 	}
-	LH3DRender::Close();
+	LHIlib::LH3DRenderClose();
 	int result = ChangeMode(width, height, depth);
 	int v6 = result;
 	if (result != 3)
 	{
 		opened = 1;
-		LH3DRender::Open();
+		LHIlib::LH3DRenderOpen();
 		return v6;
 	}
 	return result;
@@ -820,7 +781,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 {
 	if (LH3DRender::b_open)
 	{
-		LH3DVRAMTexReleaseAll();
+		LH3DVRAMTex::ReleaseAll();
 		LH3DRender::CloseD3D();
 	}
 	if (PDirectDraw)
@@ -879,7 +840,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 		{
 			LHSys::TheSystem.field_0x70b8 = 1;
 			MessageBoxA(0, "In Screen Settings, please increase the number of colours to more than 256",
-			            "Screen Depth Problem", MB_ICONHAND);
+			            "Screen Depth Problem", MB_SYSTEMMODAL);
 			return 3;
 		}
 		PPrimarySurface->SetClipper(PClipper);
@@ -927,7 +888,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 	if (LH3DRender::b_open)
 	{
 		LH3DRender::OpenD3D();
-		LH3DVRAMTexAllocAllVRAM();
+		LH3DVRAMTex::AllocAllVRAM();
 	}
 
 	LHFlip(true);
@@ -965,22 +926,16 @@ int LHScreen::Flip(bool32_t clear)
 	++flipCount;
 	if (ShowTimingStats)
 	{
-		if ((unk_E8C5B1 & 1) == 0)
-		{
-			byte_E8C1B0[0] = 0;
-			unk_E8C5B1 |= 1u;
-			atexit(nullsub_92);
-		}
+		static LHSPrintf fps;
 		if (SetTimingStats())
 		{
 			if (TargetPercent != 0.0f)
-				LHSPrintfSetString(byte_E8C1B0, "%5.1f<%d%%> fps", MeasuredFPS, (int)TargetPercent);
+				fps.SetString("%5.1f<%d%%> fps", MeasuredFPS, (int)TargetPercent);
 			else
-				LHSPrintfSetString(byte_E8C1B0, "%5.1f fps", MeasuredFPS);
+				fps.SetString("%5.1f fps", MeasuredFPS);
 		}
-		short v7 = -1; // {0xFFFF, 0xFF} passed by address
-		char  v8 = -1;
-		sub_7E45F0(width - 7 * strlen(byte_E8C1B0), 0, (int)byte_E8C1B0, (int)&v7, 0);
+		LHColor white(255, 255, 255);
+		LHSys::TheSystem.text.DrawSimple(width - 7 * strlen(fps.Text), 0, fps.Text, &white, 0);
 	}
 
 	EnterCriticalSection(&LHScreen::CriticalSection);
@@ -1005,32 +960,30 @@ int LHScreen::Clear(LHColor* colour, LHRegion* region)
 		return 0;
 	}
 
-	if ((unk_E8C1AB & 1) == 0)
-	{
-		unk_E8C1AB |= 1u;
-		atexit(nullsub_93);
-	}
+	static LHColor black;
+	static DDBLTFX fx;
+	static RECT    rect;
 
-	RECT*    rect = region ? &unk_E8C198 : NULL;
+	RECT*    rectPtr = region ? &rect : NULL;
 	LHColor* c = colour;
 	if (!colour)
-		c = &unk_E8C1A8;
-	unk_E8C130.dwSize = 100;
+		c = &black;
+	fx.dwSize = sizeof(fx);
 	if (region)
-		region->GetRect(&unk_E8C198);
+		region->GetRect(&rect);
 
 	if (depth == 16)
 	{
-		LHPixel16Set(*(uint16_t*)&c->b);
-		unk_E8C130.dwFillColor = (uint16_t)(uintptr_t)region; // NOTE: decompiler artifact; verify against a 16bpp build
+		LHPixel16 pixel;
+		pixel.Set(*c);
+		fx.dwFillColor = pixel.value;
 	}
 	else
 	{
-		// Pack B,G,R into a 0x00RRGGBB colour-fill value.
-		unk_E8C130.dwFillColor = c->b | (*(uint16_t*)&c->g << 8);
+		fx.dwFillColor = c->b | (c->g << 8) | (c->r << 16);
 	}
 
-	PBackSurface->Blt(rect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &unk_E8C130);
+	PBackSurface->Blt(rectPtr, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &fx);
 	return 0;
 }
 
@@ -1122,7 +1075,7 @@ int LHScreen::LHFlip(bool32_t clear)
 			backAddress = oldFront;
 			FrontPixelPitch = oldBackPixelPitch;
 			backPixelPitch = oldFrontPixelPitch;
-			sub_FC1285(oldFront);
+			SelfModSetBackAddress(oldFront);
 		}
 		Clear(NULL, NULL);
 	}
@@ -1156,7 +1109,7 @@ void LHScreen::AltTabDeactivate()
 {
 	if (WindowedNotifyAltTabCallbackFunction)
 		WindowedNotifyAltTabCallbackFunction(0);
-	LH3DVRAMTexReleaseAll();
+	LH3DVRAMTex::ReleaseAll();
 	AltTabbedAway = 1;
 }
 
@@ -1166,7 +1119,7 @@ void LHScreen::AltTabReactivate()
 	PPrimarySurface->Restore();
 	PBackSurface->Restore();
 	LH3DRender::ZBufferSurface->Restore();
-	LH3DVRAMTexAllocAllVRAM();
+	LH3DVRAMTex::AllocAllVRAM();
 	if (WindowedNotifyAltTabCallbackFunction)
 		WindowedNotifyAltTabCallbackFunction(1);
 	AltTabbedAway = 0;
@@ -1192,7 +1145,7 @@ int LHScreen::RunInMSWindow(int in_window)
 		if (wasOpened == 1)
 			result = ChangeMode(width, height, depth);
 		EnterCriticalSection(&LHScreen::CriticalSection);
-		LHSurfaceRestoreAll(1);
+		LHSurface::RestoreAll(1);
 		LeaveCriticalSection(&LHScreen::CriticalSection);
 		SetMSOffset();
 		if (WindowedNotifyCallBackFunction)
@@ -1228,15 +1181,23 @@ int LHScreen::SetMSOffset()
 // BW1W120 007de8d0
 void sub_7DE8D0()
 {
-	int message = g_pending_window_message;
-	if (message == WINDOW_MESSAGE_ALT_TAB_DEACTIVATE)
+	struct CommandHandler
+	{
+		void (*Function)(void* context, int command);
+		void* Context;
+	};
+	CommandHandler& handler = *(CommandHandler*)&LHSys::TheSystem.field_0x7074;
+
+	int command = LHSys::TheSystem.LastCommand;
+	if (command == WINDOW_MESSAGE_ALT_TAB_DEACTIVATE)
 		LHSys::GetScreen().AltTabDeactivate();
-	g_pending_window_message = message;
-	if (g_window_message_listener && message)
-		g_window_message_listener(g_window_message_context, message);
-	g_pending_window_message = 0;
+	LHSys::TheSystem.LastCommand = command;
+	if (handler.Function && command)
+		handler.Function(handler.Context, command);
+	LHSys::TheSystem.LastCommand = 0;
 }
 
+#if 0 // EQUIVALENT: BitmapInfo has no header yet; SaveBitmap is not run by the recording
 // BW1W120 007de930 BW1M119 0114cc60 (LHCombined Release)
 int LHScreen::SaveBitmap()
 {
@@ -1288,6 +1249,7 @@ int LHScreen::SaveBitmap()
 	nullsub_203(fileName);
 	return result;
 }
+#endif
 
 int LHRegion::CoordInRegion(const LHCoord& coord) const
 {
