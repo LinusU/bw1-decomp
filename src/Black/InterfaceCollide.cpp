@@ -9,6 +9,9 @@
 #include <Black/InterfaceStatus.h>
 #include <Black/HelpProfile.h>
 #include <Black/LeashStatus.h>
+#include <Black/Bubble.h>
+#include <Black/Game3DObject.h>
+#include <Lionhead/LH3DLib/development/Leash.h>
 #include <Black/CreatureMental.h>
 #include <Black/Camera.h>
 #include <Black/Creature.h>
@@ -271,6 +274,106 @@ bool32_t GInterface::SendBubbleCollision(Bubble* bubble, float distance)
 		Collide.BubbleDistance = distance;
 	}
 	return true;
+}
+
+// Picks what the cursor is over from the nearest of the object, the bubble, the land and the leash.
+// BW1W120 005d5a70 BW1M119 010768d0
+void GInterface::UpdateInterfaceCollide()
+{
+	bool leash_attached = status->LeashStatus->ObjectAttachedTo != NULL;
+	if (!(flags.Flags & LOCK_FLAGS_MASK))
+	{
+		if (Collide.BubbleDistance < Collide.ObjectDistance)
+		{
+			Collide.ClearObject();
+		}
+		else if (Collide.PosDistance > Collide.ObjectDistance)
+		{
+			Collide.ClearBubble();
+		}
+		else
+		{
+			// The object is behind the land under the cursor: it only counts if the cursor is over its footprint.
+			Game3DObject* object3d = Collide.object != NULL ? Collide.object->Game3dObject : NULL;
+			if (object3d != NULL && object3d->GetMesh() != NULL)
+			{
+				LHPoint point;
+				GLandscape::ConvertMapCoordToLandscapePoint(Collide.pos, point);
+				float dx = point.x - object3d->matrix._41;
+				float dz = point.z - object3d->matrix._43;
+				LH3DBoundingBox& box = object3d->GetMesh()->BoundingBox;
+				if (box.size.x * box.size.x + box.size.z * box.size.z > dx * dx + dz * dz)
+				{
+					Collide.ClearBubble();
+				}
+				else
+				{
+					Collide.ClearObject();
+				}
+			}
+			else
+			{
+				Collide.ClearObject();
+			}
+		}
+
+		float leash_distance;
+		if (Collide.object != NULL)
+		{
+			if (leash_attached &&
+			    LocalLeash->CheckCollide(LocalScreenCursorXY.x, LocalScreenCursorXY.y, 2.0f, NULL,
+			                             &leash_distance) &&
+			    Collide.ObjectDistance > leash_distance && Collide.object != NULL && !Collide.object->IsCreature())
+			{
+				Collide.ClearObject();
+				Collide.leash = (Leash*)1;
+				Collide.LeashDistance = leash_distance;
+			}
+		}
+		else
+		{
+			bool bubble_nearer = Collide.PosDistance < Collide.BubbleDistance;
+			if (bubble_nearer)
+			{
+				Collide.ClearBubble();
+			}
+			if (leash_attached &&
+			    LocalLeash->CheckCollide(LocalScreenCursorXY.x, LocalScreenCursorXY.y, 2.0f, NULL,
+			                             &leash_distance) &&
+			    (bubble_nearer ? Collide.PosDistance : Collide.BubbleDistance) > leash_distance)
+			{
+				if (!bubble_nearer)
+				{
+					Collide.ClearBubble();
+				}
+				Collide.leash = (Leash*)1;
+				Collide.LeashDistance = leash_distance;
+			}
+		}
+	}
+
+	if (Collide.object != NULL)
+	{
+		Collide.pos = Collide.object->Pos;
+		Collide.PosDistance = Collide.ObjectDistance;
+	}
+	else if (Collide.bubble != NULL)
+	{
+		LHPoint bubble_pos = Collide.bubble->Pos;
+		float   bubble_distance = Collide.BubbleDistance;
+		Collide.pos = MapCoords(bubble_pos);
+		Collide.PosDistance = bubble_distance;
+	}
+
+	if (Collide.object == HoverObject)
+	{
+		HoverTime += (int)LH3DTech::g_game_time_inc * 0.001f;
+	}
+	else
+	{
+		HoverTime = 0.0f;
+		HoverObject = Collide.object;
+	}
 }
 
 // Forgets the object under the cursor if the player can no longer interact with it.
