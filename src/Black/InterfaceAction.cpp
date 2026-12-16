@@ -46,13 +46,16 @@ const uint32_t PACKET_SEND_TIME_COUNT_MASK = 0x1f;
 const int      INTERFACE_STATUS_COUNT_PER_PLAYER = MAX_PLAYER_INTERFACES;
 
 // What was last sent to the other players, so that only changes are sent again.
-MapCoords LastSentCollidePos;
+// The original keeps these without a constructor to run, so they are raw storage here.
+char      LastSentCollidePosStorage[sizeof(MapCoords)];
+#define LastSentCollidePos (*(MapCoords*)LastSentCollidePosStorage)
 
 LHPoint   LastSentHandPos;
 
 LHPoint   LastSentCameraFocus;
 
-LHPoint   LastSentCameraPos;
+char      LastSentCameraPosStorage[sizeof(LHPoint)];
+#define LastSentCameraPos (*(LHPoint*)LastSentCameraPosStorage)
 
 uint8_t   InterfaceUpdateCountdown;
 
