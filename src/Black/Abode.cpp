@@ -39,7 +39,7 @@
 #include "ScriptHighlightInfo.h"
 #include "ScriptHighlight.h"
 #include "SoundGuidance.h"
-#ifndef VERSION_BW1W100
+#if !defined(VERSION_BW1W100) && !defined(BW1_NATIVE)
 #pragma data_seg(".CRT$XCU")
 // BW1W120 009c6004 BW1M119 null
 static void* CrtPad[15] = {0};
