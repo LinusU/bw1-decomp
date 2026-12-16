@@ -20,7 +20,11 @@ class DesireFunctions;
 class GTownDesireInfo : public GBaseInfo
 {
 public:
+#if defined(BW1_NATIVE)
+	uint32_t            AssociatedPrayerSite; /* 0x10 */
+#else
 	GPrayerIconInfo*    AssociatedPrayerSite; /* 0x10 */
+#endif
 	float               ShowsAfterPercent;
 	float               DesireTriggersVillagerAction;
 	float               DesireTriggersVillagerEmergencyAction;
