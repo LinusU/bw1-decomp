@@ -227,7 +227,12 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		switch (format[i])
 		{
 		case 'I':
+#if defined(BW1_NATIVE)
+			// LH_USER_ID has a constructor, so clang rejects it as a va_arg type; skip its 4-byte slot.
+			va_arg(sizeArgs, uint32_t);
+#else
 			va_arg(sizeArgs, LH_USER_ID);
+#endif
 			length += sizeof(LH_USER_ID);
 			break;
 		case 'U':
@@ -296,7 +301,12 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'X': {
 			char* fileName = va_arg(sizeArgs, char*);
+#if defined(BW1_NATIVE)
+			// LH_USER_ID has a constructor, so clang rejects it as a va_arg type; skip its 4-byte slot.
+			va_arg(sizeArgs, uint32_t);
+#else
 			va_arg(sizeArgs, LH_USER_ID);
+#endif
 			length += LHNetGetEncodedFileLength(fileName);
 			break;
 		}
@@ -323,7 +333,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		switch (format[i])
 		{
 		case 'I':
+#if defined(BW1_NATIVE)
+			buffer = LHNetEncodeULONG(buffer, va_arg(args, uint32_t));
+#else
 			buffer = LHNetEncodeULONG(buffer, va_arg(args, LH_USER_ID));
+#endif
 			break;
 		case 'U': {
 			unsigned long value = va_arg(args, unsigned long);
@@ -441,7 +455,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'X': {
 			char*      fileName = va_arg(args, char*);
+#if defined(BW1_NATIVE)
+			LH_USER_ID fileUser = va_arg(args, uint32_t);
+#else
 			LH_USER_ID fileUser = va_arg(args, LH_USER_ID);
+#endif
 			buffer = LHNetEncodeFile(buffer, fileUser, fileName);
 			break;
 		}

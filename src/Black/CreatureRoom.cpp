@@ -187,8 +187,8 @@ float CreatureCitadel::GetAltitude(const LHPoint& pos)
 CreatureRoom::CreatureRoom() : TempleRoom("Creature Room")
 {
 	Clear();
-	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_ENGINE_PATH "creaturelo.l3d"
-	                                                          : CREATURE_ROOM_ENGINE_PATH "creature.l3d",
+	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREATURE_ROOM_ENGINE_PATH "creaturelo.l3d"
+	                                                          : CREATURE_ROOM_ENGINE_PATH "creature.l3d"),
 	               CREATURE_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	for (int i = 0; i < CREATURE_ROOM_NUM_SCREEN_SHOTS; i++)
 	{

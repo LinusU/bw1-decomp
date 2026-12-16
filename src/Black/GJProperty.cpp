@@ -295,8 +295,15 @@ bool32_t SoundActionProperty::ReadProperty(std::istream* stream, PersistenceStre
 	bool32_t    looping = Value->Looping;
 	bool32_t    softRelease = Value->SoftRelease;
 	bool32_t    useSurface = Value->UseSurface;
+#if defined(BW1_NATIVE)
+	// libc++ has no istream::operator>>(char*); the MSVC keyword literals are only skipped, so
+	// read each keyword into a scratch string instead.
+	std::string keyword;
+	*stream >> name >> keyword >> looping >> keyword >> onlyOne >> keyword >> softRelease >> keyword >> useSurface;
+#else
 	*stream >> name >> "LOOPING" >> looping >> "ONLYONE" >> onlyOne >> "SOFTRELEASE" >> softRelease >> "USESURFACE" >>
 		useSurface;
+#endif
 	Value->Looping = looping;
 	Value->SoftRelease = softRelease;
 	Value->UseSurface = useSurface;
