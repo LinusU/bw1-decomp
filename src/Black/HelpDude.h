@@ -283,7 +283,11 @@ static_assert(sizeof(Smoke3) == 0x20, "Data type is of wrong size");
 
 struct HelpDudeSound
 {
+#if defined(BW1_NATIVE)
+	int32_t Sample; // Read from the help dude file as 32 bits.
+#else
 	long  Sample;
+#endif
 	int   Optional;
 	float Time;
 };
