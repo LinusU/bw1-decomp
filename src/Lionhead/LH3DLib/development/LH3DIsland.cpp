@@ -3218,7 +3218,12 @@ bool32_t LH3DIsland::Create()
 	}
 	uint8_t* heightMap = (uint8_t*)LH3DMem::AllocClear(LAND_MAP_POINTS);
 	memcpy(heightMap, segment.Data, LAND_MAP_SIZE * LAND_MAP_SIZE);
+#if defined(BW1_NATIVE)
+	int i;
+	for (i = 0; i < LAND_BLOCKS_SIDE; i++)
+#else
 	for (int i = 0; i < LAND_BLOCKS_SIDE; i++)
+#endif
 	{
 		for (int j = 0; j < LAND_BLOCKS_SIDE; j++)
 		{
