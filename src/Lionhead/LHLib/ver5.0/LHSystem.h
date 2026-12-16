@@ -352,8 +352,13 @@ inline void LHPixel16::Glass(LHPixel16 color)
 	value = ((value & LHSystem::GetScreen().ColorLSBMask) + (color.value & LHSystem::GetScreen().ColorLSBMask)) >> 1;
 }
 
+#if defined(BW1_NATIVE)
+inline LH_RETURN LHDraw::Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode,
+                              uintptr_t drawBuffer, unsigned long pixelPitch)
+#else
 inline LH_RETURN LHDraw::Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode,
                               uint32_t drawBuffer, unsigned long pixelPitch)
+#endif
 {
 	if (LHSystem::GetScreen().depth == 16)
 	{
@@ -421,8 +426,13 @@ inline int LHDraw::Sprite(long x, long y, LHSprite* sprite)
 	return Sprite24(x, y, sprite);
 }
 
+#if defined(BW1_NATIVE)
+inline LH_RETURN LHDraw::Sprite(long x, long y, LHSprite* sprite, unsigned long flags, uintptr_t drawBuffer,
+                                unsigned long pixelPitch)
+#else
 inline LH_RETURN LHDraw::Sprite(long x, long y, LHSprite* sprite, unsigned long flags, uint32_t drawBuffer,
                                 unsigned long pixelPitch)
+#endif
 {
 	if (LHSystem::GetScreen().depth == 16)
 		return Sprite16(x, y, sprite, flags, 0, (LHPixel16*)drawBuffer, pixelPitch);
