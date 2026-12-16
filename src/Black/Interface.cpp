@@ -406,7 +406,7 @@ void GInterface::Process()
 	UpdateInterfaceCollide();
 	UpdateLocalLeashesFromInterfaceStatus();
 	ProcessMessageBuffer();
-	interface_collide.ValidateObject();
+	interface_collide.Validate();
 	SetTurnOffMouseMove(IsPlayBack(0));
 }
 
@@ -885,9 +885,9 @@ void GInterface::UpdateHandRenderCollide()
 	interface_collide.ObjectDistance = Collide.ObjectDistance;
 	interface_collide.bubble = Collide.bubble;
 	interface_collide.BubbleDistance = Collide.BubbleDistance;
-	interface_collide.leash = Collide.leash;
+	interface_collide.LeashHit = Collide.LeashHit;
 	interface_collide.LeashDistance = Collide.LeashDistance;
-	interface_collide.ValidateObject();
+	interface_collide.Validate();
 }
 
 // The interface of the player who owns the game, as opposed to the other members of a team.
