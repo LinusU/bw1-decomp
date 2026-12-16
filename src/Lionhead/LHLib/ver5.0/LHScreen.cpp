@@ -223,7 +223,11 @@ void Report3D(const char* fmt, ...);
 // BW1W120 007ddba0 BW1M119 0114df70 (LHCombined Release)
 int LHGetBits(unsigned long mask, unsigned char* scale, unsigned char* shift);
 
+#if defined(BW1_NATIVE)
+extern int LHAssertIgnoreAllAsserts;
+#else
 __declspec(dllimport) int LHAssertIgnoreAllAsserts;
+#endif
 static void(__cdecl* const SelfModSetBackAddress)(uint32_t address) = (void(__cdecl*)(uint32_t))0x00fc1285;
 
 uint32_t LHDDEnum::g_count = 0;
