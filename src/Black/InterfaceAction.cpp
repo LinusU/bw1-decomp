@@ -330,11 +330,11 @@ void GInterface::InterfaceActionProcess()
 		return;
 	}
 
-	if (InterfaceActionStateTableEntry::StateTable[ActionState].AllowsLandscapeMovement && flags.field_0x10_0 &&
+	if (InterfaceActionStateTableEntry::StateTable[ActionState].AllowsLandscapeMovement && flags.Zoom &&
 	    flags.field_0x10_1)
 	{
 		InterfaceActionForceToNormal();
-		flags.field_0x10_0 = 1;
+		flags.Zoom = 1;
 		flags.field_0x10_1 = 1;
 		InterfaceActionSetLandscapeMovement();
 	}

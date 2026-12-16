@@ -554,7 +554,7 @@ bool32_t GInterface::IsPowerUpSystem()
 // BW1W120 005cf200
 static bool SpellSeedInHandApplying(GInterface* iface)
 {
-	return iface->GetSpellSeedInHand() != NULL && (iface->flags.field_0xc & INTERFACE_FLAGS_SPELL_SEED_APPLY);
+	return iface->GetSpellSeedInHand() != NULL && (iface->flags.LockGameTurn & INTERFACE_FLAGS_SPELL_SEED_APPLY);
 }
 
 // BW1W120 005cf220 BW1M119 inlined
