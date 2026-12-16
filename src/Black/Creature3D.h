@@ -494,13 +494,13 @@ public:
 	// Static methods
 
 	// BW1W120 0047f1f0 BW1M119 012037d0
-	static void FollowerCallbackFunction(int creature, int event);
+	static void FollowerCallbackFunction(RPHandle creature, int event);
 	// BW1W120 0047f210 BW1M119 012036f0
-	static void FollowerCallbackObjectEncountered(int creature, int object);
+	static void FollowerCallbackObjectEncountered(RPHandle creature, RPHandle object);
 	// BW1W120 0047f260 BW1M119 01203660
-	static void FollowerCallbackPrepareAnims(int creature, float param_2, float param_3);
+	static void FollowerCallbackPrepareAnims(RPHandle creature, float param_2, float param_3);
 	// BW1W120 0047f280 BW1M119 012035e0
-	static float FollowerCallbackGetStopDist(int creature);
+	static float FollowerCallbackGetStopDist(RPHandle creature);
 	// BW1W120 00483850 BW1M119 011fd140
 	static bool32_t IsDestinationValid(const LHPoint* pos);
 	// BW1W120 00483890 BW1M119 011fcf80
