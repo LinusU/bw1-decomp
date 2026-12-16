@@ -1383,7 +1383,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PSysDraw.cpp"),
             GameCodeObject(Matching, "Black/PSysEditor.cpp"),
             GameCodeObject(Matching, "Black/PSysEvents.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysExplosion.cpp"),
+            GameCodeObject(Equivalent, "Black/PSysExplosion.cpp"),
             GameCodeObject(NonMatching, "Black/PSysFireball.cpp"),
             GameCodeObject(NonMatching, "Black/PSysFlock.cpp"),
             GameCodeObject(Equivalent, "Black/PSysFlying.cpp"),
