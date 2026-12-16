@@ -113,7 +113,11 @@ void PropertyList::AddMeshEnumProperty(const char* name, MESH_LIST* value)
 {
 	MeshEnumProperty* property = NEW(133) MeshEnumProperty;
 	property->Name = name;
+#if defined(BW1_NATIVE)
+	property->Value = (int32_t*)value;
+#else
 	property->Value = (long*)value;
+#endif
 	Properties[name] = property;
 }
 
@@ -121,7 +125,11 @@ void PropertyList::AddAnimEnumProperty(const char* name, ANIM_LIST* value)
 {
 	AnimEnumProperty* property = NEW(142) AnimEnumProperty;
 	property->Name = name;
+#if defined(BW1_NATIVE)
+	property->Value = (int32_t*)value;
+#else
 	property->Value = (long*)value;
+#endif
 	Properties[name] = property;
 }
 
@@ -336,14 +344,22 @@ void EnumProperty::MakeEnumFile()
 	}
 }
 
+#if defined(BW1_NATIVE)
+long EnumProperty::GetEnumProperty()
+#else
 const long& EnumProperty::GetEnumProperty()
+#endif
 {
 	return *Value;
 }
 
 void EnumProperty::SetEnumProperty(const long& value)
 {
+#if defined(BW1_NATIVE)
+	*Value = (int32_t)value;
+#else
 	*Value = value;
+#endif
 }
 
 std::string EnumProperty::GetAsString()
@@ -354,7 +370,11 @@ std::string EnumProperty::GetAsString()
 	}
 	std::stringstream stream;
 	std::string       name;
+#if defined(BW1_NATIVE)
+	if (Value < (int32_t*)0)
+#else
 	if (Value < 0)
+#endif
 	{
 		name = GetNullEnumName();
 	}
@@ -389,10 +409,18 @@ bool32_t EnumProperty::ReadProperty(std::istream* stream, PersistenceStreamer* s
 	{
 		*Value = -1;
 	}
+#if defined(BW1_NATIVE)
+	else
+	{
+		long value;
+		*Value = GetEnumFile()->FindEnumVal((char*)name.c_str(), &value) ? (int32_t)value : -1;
+	}
+#else
 	else if (!GetEnumFile()->FindEnumVal((char*)name.c_str(), Value))
 	{
 		*Value = -1;
 	}
+#endif
 	return !failed;
 }
 
