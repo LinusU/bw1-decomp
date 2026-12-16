@@ -15,6 +15,9 @@
 #include <windows.h> /* For GetTickCount, GlobalAlloc */
 
 #include <mmsystem.h> /* For waveIn* */
+#if !defined(BW1_NATIVE)
+#define DWORD_PTR DWORD /* The MSVC 6.0 SDK has no pointer-width DWORD */
+#endif
 
 // BW1W120 00437980 BW1M119 null
 #if defined(BW1_NATIVE)

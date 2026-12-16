@@ -2,6 +2,9 @@
 #include <string.h>
 #include <windows.h>
 #include <mmsystem.h>
+#if !defined(BW1_NATIVE)
+#define DWORD_PTR DWORD /* The MSVC 6.0 SDK has no pointer-width DWORD */
+#endif
 #include <time.h>
 #ifdef VERSION_BW1W100
 #include "MusicMoodController.h"
