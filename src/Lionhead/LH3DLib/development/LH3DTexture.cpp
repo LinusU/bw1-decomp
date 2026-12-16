@@ -89,14 +89,22 @@ static_assert(sizeof(PackedTextureInfo) == 0x8, "Data type is of wrong size");
 
 struct PackedTextureInfos
 {
+#if defined(BW1_NATIVE)
+	int32_t           Count;                                 /* 0x0 */
+#else
 	long              Count;                                 /* 0x0 */
+#endif
 	PackedTextureInfo Infos[LH3D_TEXTURE_PACK_MAX_TEXTURES]; /* 0x4 */
 };
 static_assert(sizeof(PackedTextureInfos) == 0x1004, "Data type is of wrong size");
 
 struct PackedTextureHeader
 {
+#if defined(BW1_NATIVE)
+	int32_t           Size; /* 0x0 */
+#else
 	long              Size; /* 0x0 */
+#endif
 	PackedTextureInfo Info; /* 0x4 */
 };
 static_assert(sizeof(PackedTextureHeader) == 0xc, "Data type is of wrong size");
