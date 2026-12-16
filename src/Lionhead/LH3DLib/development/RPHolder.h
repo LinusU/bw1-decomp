@@ -60,9 +60,9 @@ struct RPHolder
 	// BW1W120 0083b380 BW1M119 010aac90 (LHCombined Release)
 	void SearchRPSquare(int x, int z);
 	// BW1W120 0083b3e0 BW1M119 010aabb0 (LHCombined Release)
-	bool32_t SquareDoesNotContain(int object_id, int x, int z);
+	bool32_t SquareDoesNotContain(RPHandle object_id, int x, int z);
 	// BW1W120 0083b450 BW1M119 010aa7b0 (LHCombined Release)
-	void AddObject(int object_id, const Point2D& point, float radius, int update);
+	void AddObject(RPHandle object_id, const Point2D& point, float radius, int update);
 	// BW1W120 0083b770 BW1M119 010aa630 (LHCombined Release)
 	void RegisterOnMapSquares(RPAvoid* avoid, int index);
 	// BW1W120 0083b860 BW1M119 010aa3f0 (LHCombined Release)

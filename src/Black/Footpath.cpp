@@ -98,7 +98,7 @@ public:
 	}
 
 	// BW1W120 00535bd0 BW1M119 010f27f0
-	static void CallbackFunction(int object_id, Point2D pos, float radius, int update)
+	static void CallbackFunction(RPHandle object_id, Point2D pos, float radius, int update)
 	{
 		Point2D exit;
 		if (FindCircleExit(ObjectCentre, *Point, pos, radius + MOVE_OUT_OF_OBJECT_EXTRA_RADIUS, exit))

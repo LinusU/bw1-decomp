@@ -53,10 +53,10 @@ public:
 	RPFOLLOW_STATE FollowState;
 	bool32_t       HasDest;
 	int            UpdatesPerTurn;
-	int            Context;
-	void(__cdecl* StatusCallback)(int, int);
-	void(__cdecl* MovementCallback)(int, float, float);
-	float(__cdecl* GetRange)(int);
+	RPHandle            Context;
+	void(__cdecl* StatusCallback)(RPHandle, int);
+	void(__cdecl* MovementCallback)(RPHandle, float, float);
+	float(__cdecl* GetRange)(RPHandle);
 	RouteNode* CurrentNode;
 	Point2D    Dest;
 	float      EndClearance;
@@ -74,8 +74,8 @@ public:
 	// BW1W120 00863a70 BW1M119 010a8fc0 (LHCombined Release)
 	~RPFollow();
 	// BW1W120 00863ac0 BW1M119 010a8ea0 (LHCombined Release)
-	void Init(int context, void(__cdecl* status)(int, int), void(__cdecl* movement)(int, float, float),
-	          float(__cdecl* range)(int), int updates_per_turn);
+	void Init(RPHandle context, void(__cdecl* status)(RPHandle, int), void(__cdecl* movement)(RPHandle, float, float),
+	          float(__cdecl* range)(RPHandle), int updates_per_turn);
 	// BW1W120 00863b00 BW1M119 010a8dd0 (LHCombined Release)
 	void SetPos(const Point2D& pos, float radius);
 	// BW1W120 00863b70 BW1M119 010a89e0 (LHCombined Release)
@@ -85,7 +85,7 @@ public:
 	// BW1W120 00863a80 BW1M119 010a8f00 (LHCombined Release)
 	void FreeAll();
 	// BW1W120 00864040 BW1M119 010a85d0 (LHCombined Release)
-	void GameTurnUpdate(void(__cdecl* object_encountered)(int, int), int max_updates);
+	void GameTurnUpdate(void(__cdecl* object_encountered)(RPHandle, RPHandle), int max_updates);
 	// BW1W120 00864190 BW1M119 010a8530 (LHCombined Release)
 	void RemoveSpecials();
 	// BW1W120 008641f0 BW1M119 010a83c0 (LHCombined Release)

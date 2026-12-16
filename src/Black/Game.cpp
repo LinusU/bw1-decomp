@@ -802,7 +802,7 @@ void CheckSquareFunction(int x, int z, RPHolder* holder)
 			MapCellIterator iter = cell->GetFirstIterator();
 			while (iter.object != NULL)
 			{
-				if (iter.object->CreatureMustAvoid(creature) && holder->SquareDoesNotContain((int)iter.object, x, z))
+				if (iter.object->CreatureMustAvoid(creature) && holder->SquareDoesNotContain((RPHandle)iter.object, x, z))
 				{
 					iter.object->AddToRoutePlan(holder, creature, 0, NULL);
 				}

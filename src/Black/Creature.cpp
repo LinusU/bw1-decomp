@@ -4411,18 +4411,18 @@ bool32_t Creature::CreatureMustAvoid(Creature* creature)
 }
 
 void Creature::AddToRoutePlan(RPHolder* holder, Creature* creature, int update,
-                              void(__cdecl* add_function)(int object_id, Point2D position, float radius, int update))
+                              void(__cdecl* add_function)(RPHandle object_id, Point2D position, float radius, int update))
 {
 	float         radius = (Get2DRadius() + holder->ObjectMargin) * 1.15f;
 	LH3DCreature* creature3d = GetCreature3D();
 	Point2D       pos(creature3d->position.x, creature3d->position.z);
 	if (add_function != NULL)
 	{
-		add_function((int)this, pos, radius, update);
+		add_function((RPHandle)this, pos, radius, update);
 	}
 	else
 	{
-		holder->AddObject((int)this, pos, radius, update);
+		holder->AddObject((RPHandle)this, pos, radius, update);
 	}
 }
 
