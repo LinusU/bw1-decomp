@@ -270,7 +270,7 @@ uint64_t GetInfoFileChecksum2()
 	FILE*    file = fopen(MPFE_CONNECTION_STATUS_INFO_FILE, "rb");
 	if (file != NULL)
 	{
-		unsigned long length = filelength(fileno(file));
+		unsigned long length = _filelength(fileno(file));
 		for (unsigned long i = 0; i < length; i++)
 		{
 			unsigned char c;
@@ -297,7 +297,7 @@ uint64_t GetInfoFileChecksum()
 	FILE*    file = fopen(MPFE_CONNECTION_STATUS_INFO_FILE, "rb");
 	if (file != NULL)
 	{
-		unsigned long  length = filelength(fileno(file));
+		unsigned long  length = _filelength(fileno(file));
 		unsigned char* buffer = new unsigned char[length];
 		fread(buffer, length, 1, file);
 		fclose(file);
@@ -332,7 +332,7 @@ extern "C" unsigned __int64 GetCreatureFileChecksum()
 		{
 			abort();
 		}
-		unsigned long  length = filelength(fileno(file));
+		unsigned long  length = _filelength(fileno(file));
 		unsigned char* buffer = new unsigned char[length];
 		fread(buffer, length, 1, file);
 		fclose(file);
