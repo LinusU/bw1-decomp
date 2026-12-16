@@ -824,10 +824,58 @@ public:
 		}
 	}
 
+#if defined(BW1_NATIVE)
+	// An object derived from Base is saved as its x86 bytes: a four byte vtable pointer, then the fields from
+	// destroyed on. Natively the vtable pointer is eight bytes, so the fields are saved from there and the
+	// vtable pointer of the object is left alone when loading.
+	template <typename T> void ReadBaseObject(T& out)
+	{
+		if (ReadEnabled)
+		{
+			const uint32_t body = __datasizeof(T) - sizeof(void*);
+			uint32_t       vtable;
+			LH_FILE_RESULT result = Read(&vtable, sizeof(vtable), NULL);
+			if (result != LH_FILE_RESULT_ERROR)
+			{
+				result = Read((uint8_t*)&out + sizeof(void*), body, NULL);
+			}
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				ReadEnabled = false;
+			}
+			Checksum += (uint8_t)vtable + ((sizeof(vtable) + body + 3) & ~3u);
+		}
+	}
+	template <typename T> void WriteBaseObject(T& value)
+	{
+		if (WriteEnabled)
+		{
+			const uint32_t body = __datasizeof(T) - sizeof(void*);
+			uint32_t       vtable = 0;
+			LH_FILE_RESULT result = Write(&vtable, sizeof(vtable), NULL);
+			if (result != LH_FILE_RESULT_ERROR)
+			{
+				result = Write((uint8_t*)&value + sizeof(void*), body, NULL);
+			}
+			if (result == LH_FILE_RESULT_ERROR)
+			{
+				WriteEnabled = false;
+			}
+			Checksum += (uint8_t)vtable + ((sizeof(vtable) + body + 3) & ~3u);
+		}
+	}
+#endif
 	// Inliner IL size: 83
 	// BW1W120 00407750 BW1M119 010bd770
 	template <typename T> void ReadIt(T& out)
 	{
+#if defined(BW1_NATIVE)
+		if constexpr (__is_base_of(Base, T))
+		{
+			ReadBaseObject(out);
+			return;
+		}
+#endif
 		if (ReadEnabled)
 		{
 			LH_FILE_RESULT result = Read(&out, sizeof(out), NULL);
@@ -844,6 +892,13 @@ public:
 	// BW1W120 00407700 BW1M119 010a9e00
 	template <typename T> void WriteIt(T& value)
 	{
+#if defined(BW1_NATIVE)
+		if constexpr (__is_base_of(Base, T))
+		{
+			WriteBaseObject(value);
+			return;
+		}
+#endif
 		if (WriteEnabled)
 		{
 			T*             data = &value;
