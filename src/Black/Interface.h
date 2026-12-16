@@ -96,7 +96,7 @@ public:
 	uint32_t               PlayBackFirstTurn;  /* 0x164 */
 	uint32_t               PlayBackStartTime;  /* 0x168 */
 	uint32_t               PowerUpGestures[POWER_UP_TYPE_LAST];
-	uint32_t               SpellSelectionGesture; /* 0x178 */
+	GESTURE_TYPE           Gesture; /* 0x178 */
 	bool                   SpellGestureReady; /* 0x17c */
 	uint8_t                field_0x17d[3];
 	LHPoint                SpellGesturePos;

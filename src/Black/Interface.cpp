@@ -140,7 +140,7 @@ GInterface::GInterface()
 	PlayBackFirstTurn = 0;
 	PlayBackStartTime = 0;
 	memset(PowerUpGestures, 0, sizeof(PowerUpGestures));
-	SpellSelectionGesture = 0;
+	Gesture = GESTURE_TYPE_NONE;
 	SpellGestureReady = false;
 	SpellGesturePos = LHPoint(0.0f, 0.0f, 0.0f);
 	SpellGestureSize = 0.0f;
@@ -478,7 +478,7 @@ void GInterface::StartPowerUpSystem()
 	SpellSeed* seed = status->GetSpellSeedInMagicHand();
 	if (seed != NULL)
 	{
-		SpellSelectionGesture = seed->GetMagicInfo()->GestureType;
+		Gesture = seed->GetMagicInfo()->GestureType;
 	}
 }
 
@@ -568,7 +568,7 @@ bool32_t GInterface::IsGestureRecognised(long gesture)
 // BW1W120 005cf270 BW1M119 01361c50
 uint32_t GInterface::GetPowerUpResult()
 {
-	return IsSpellSelectionSystem() ? SpellSelectionGesture : 0;
+	return IsSpellSelectionSystem() ? Gesture : GESTURE_TYPE_NONE;
 }
 
 // BW1W120 005cf2d0 BW1M119 01081940
