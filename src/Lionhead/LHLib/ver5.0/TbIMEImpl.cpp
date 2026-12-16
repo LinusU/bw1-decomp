@@ -434,7 +434,11 @@ HKL TbIMEImpl::FindImeKeyboardLayout(HKL current)
 	{
 		std::vector<HKL> layouts(count);
 		layouts.resize(count);
+#if defined(BW1_NATIVE)
+		GetKeyboardLayoutList(count, &*layouts.begin());
+#else
 		GetKeyboardLayoutList(count, layouts.begin());
+#endif
 		std::vector<HKL>::iterator it = std::find(layouts.begin(), layouts.end(), current);
 		if (it != layouts.end())
 		{
