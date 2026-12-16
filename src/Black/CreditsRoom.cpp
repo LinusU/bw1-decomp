@@ -157,17 +157,17 @@ static char* signNames[] = {
 CreditsRoom::CreditsRoom() : PictureRoomBase("Credits Room")
 {
 	Clear();
-	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_ENGINE_PATH "creditslo.l3d"
-	                                                          : CREDITS_ROOM_ENGINE_PATH "credits.l3d",
+	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_ENGINE_PATH "creditslo.l3d"
+	                                                                  : CREDITS_ROOM_ENGINE_PATH "credits.l3d"),
 	               CREDITS_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	RoomPosition = LHPoint(-123.0f, 0.0f, 0.0f);
-	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_INIT_PATH "creditslo.l3d"
-	                                                      : CREDITS_ROOM_INIT_PATH "credits.l3d";
+	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_INIT_PATH "creditslo.l3d"
+	                                                              : CREDITS_ROOM_INIT_PATH "credits.l3d");
 	LightsName = CREDITS_ROOM_INIT_PATH "credits.glw";
 	CameraName = CREDITS_ROOM_INIT_PATH "credits.cam";
 	DomeMeshName = CREDITS_ROOM_INIT_PATH "creditsdome.l3d";
-	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_INIT_PATH "creditsfloorlo.l3d"
-	                                                           : CREDITS_ROOM_INIT_PATH "creditsfloor.l3d";
+	FloorMeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? CREDITS_ROOM_INIT_PATH "creditsfloorlo.l3d"
+	                                                                   : CREDITS_ROOM_INIT_PATH "creditsfloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = WORLD_ROOM_DOOR_CREDITS;
 	CameraZoomMax = 30.0f;

@@ -62,17 +62,17 @@ static void FindTextureFilenameLoRes(char* path, unsigned long index);
 ChallengeRoom::ChallengeRoom() : PictureRoomBase("Challenge Room")
 {
 	Clear();
-	LoadOptionData(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\challengelo.l3d"
-	                                                          : "Data\\Citadel\\engine\\challenge.l3d",
+	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\challengelo.l3d"
+	                                                          : "Data\\Citadel\\engine\\challenge.l3d"),
 	               CHALLENGE_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	RoomPosition = LHPoint(87.0f, 0.0f, -87.0f);
-	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengelo.l3d"
-	                                                      : "data\\citadel\\engine\\challenge.l3d";
+	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengelo.l3d"
+	                                                      : "data\\citadel\\engine\\challenge.l3d");
 	LightsName = "data\\citadel\\engine\\challenge.glw";
 	CameraName = "data\\citadel\\engine\\challenge.cam";
 	DomeMeshName = "data\\citadel\\engine\\challengedome.l3d";
-	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengefloorlo.l3d"
-	                                                           : "data\\citadel\\engine\\challengefloor.l3d";
+	FloorMeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengefloorlo.l3d"
+	                                                           : "data\\citadel\\engine\\challengefloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = WORLD_ROOM_DOOR_CHALLENGE;
 	strcpy(HelpScriptName, "CitadelChallengeRoomHelp");
