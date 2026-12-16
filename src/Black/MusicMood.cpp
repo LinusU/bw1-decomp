@@ -64,7 +64,7 @@ bool redbook_status(unsigned int device_id)
 	{
 		MCI_STATUS_PARMS status;
 		status.dwItem = MCI_STATUS_MODE;
-		mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD)&status);
+		mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD_PTR)&status);
 		switch (status.dwReturn)
 		{
 		case MCI_MODE_STOP:
@@ -80,7 +80,7 @@ unsigned int redbook_gettrack(unsigned int device_id)
 {
 	MCI_STATUS_PARMS status;
 	status.dwItem = MCI_STATUS_CURRENT_TRACK;
-	mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD)&status);
+	mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD_PTR)&status);
 	return status.dwReturn;
 }
 
@@ -91,11 +91,11 @@ bool redbook_play(unsigned int device_id, int track)
 		MCI_STATUS_PARMS status;
 		status.dwItem = MCI_STATUS_POSITION;
 		status.dwTrack = track;
-		mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT, (DWORD)&status);
+		mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_TRACK | MCI_WAIT, (DWORD_PTR)&status);
 		MCI_PLAY_PARMS play;
 		play.dwFrom = status.dwReturn;
 		play.dwTo = MUSIC_MOOD_CD_PLAY_TO_POSITION;
-		mciSendCommand(device_id, MCI_PLAY, MCI_FROM, (DWORD)&play);
+		mciSendCommand(device_id, MCI_PLAY, MCI_FROM, (DWORD_PTR)&play);
 		return true;
 	}
 	return false;
@@ -112,7 +112,7 @@ unsigned int redbook_numtracks(unsigned int device_id)
 {
 	MCI_STATUS_PARMS status;
 	status.dwItem = MCI_STATUS_NUMBER_OF_TRACKS;
-	mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD)&status);
+	mciSendCommand(device_id, MCI_STATUS, MCI_STATUS_ITEM | MCI_WAIT, (DWORD_PTR)&status);
 	return status.dwReturn;
 }
 
