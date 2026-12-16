@@ -90,7 +90,11 @@ public:
 	bool NextFrameReady()
 	{
 		NextFrame();
+#if defined(BW1_NATIVE)
+		return Bink ? BinkWait(Bink) == 0 : true;
+#else
 		return Bink ? BinkWait(Bink) == 0 : false;
+#endif
 	}
 	// BW1W120 008450b0 BW1M119 010cc330 (LHCombined Release)
 	void UnpackNextFrame();

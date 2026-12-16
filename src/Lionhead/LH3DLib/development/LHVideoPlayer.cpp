@@ -389,6 +389,12 @@ void LHVideoPlayer::UnpackNextFrame()
 		}
 		CurrentFrame++;
 	}
+#if defined(BW1_NATIVE)
+	else
+	{
+		CurrentFrame++;
+	}
+#endif
 #endif
 }
 
