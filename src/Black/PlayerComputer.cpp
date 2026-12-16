@@ -109,6 +109,14 @@ static void InitialiseComputerPlayer(GComputerPlayer* computer)
 	computer->CreatureSizeMode = -1;
 }
 
+// BW1W120 00656e60 BW1M119 014b09b0
+void GComputerPlayer::Init()
+{
+	// The original also builds the decision tree here (CPDecisionPlayer), as DecisionPlayer, when it is NULL. That tree
+	// is not reconstructed: only an active computer player consults it.
+	InitialiseComputerPlayer(this);
+}
+
 // BW1W120 00657fe0 BW1M119 010572a0
 MapCoords GComputerPlayer::GetHandPos()
 {
