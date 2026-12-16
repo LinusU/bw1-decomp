@@ -424,7 +424,7 @@ LH3DObject* WormHole;
 // BW1W120 00d1a2f0
 LH3DObject* Worm;
 // BW1W120 00d1a2e0
-LHPoint WormPosition;
+LHPoint WormPosition(0.0f, 0.0f, 0.0f);
 
 const float WORM_HOLE_SCALE = 1.0f;
 const float WORM_ANGLE = 0.0f;
