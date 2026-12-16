@@ -40,6 +40,10 @@ static uint32_t              SoundTurn = 0;
 
 static LH_SamplePlayOptions* Options = NULL;
 
+// The original keeps its state in this object; the source keeps it in the statics above.
+// BW1W120 00d99ba0
+static GConfirmation Confirmation;
+
 static void PlaySample(uint32_t sample)
 {
 	Options->SampleNumber = sample;
