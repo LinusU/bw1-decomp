@@ -42,6 +42,9 @@
 #include "EffectValues.h"
 #include "WorshipSite.h"
 
+// BW1W120 00980188 BW1M119 01699580
+extern const float DestroyBuildingGuidanceFraction = 0.4f;
+
 // BW1W120 00d99bd8
 GHelpSpritesGuidance GHelpSpritesGuidance::Infos[HELP_SPRITES_GUIDANCE_LAST];
 
