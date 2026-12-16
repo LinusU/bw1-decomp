@@ -83,7 +83,12 @@ struct TShadowInfo;
 #define LOW_RES_TEXTURE_FIXED_ONE         0x10000
 // The room a low resolution texture takes on disk once compressed, at most a byte per texel.
 #define LOW_RES_TEXTURE_SAVED_SIZE  (LOW_RES_TEXTURE_SIZE * LOW_RES_TEXTURE_SIZE)
+#if defined(BW1_NATIVE)
+// The saved LowResTexture record: two pointers (written as zero, they mean nothing on disk), Count and Index, all 32-bit.
+#define LOW_RES_TEXTURE_RECORD_SIZE 0x10
+#else
 #define LOW_RES_TEXTURE_RECORD_SIZE sizeof(LowResTexture)
+#endif
 
 enum LAND_CELL_SOUND
 {
