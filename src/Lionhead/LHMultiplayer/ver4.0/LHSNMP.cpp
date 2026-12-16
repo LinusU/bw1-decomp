@@ -3,6 +3,13 @@
 
 #include <string.h>
 
+// An IPv4 address stored in an SNMP varbind: 32 bits, while natively `long` is 64 bits.
+#if defined(BW1_NATIVE)
+typedef int32_t LHSNMPAddress;
+#else
+typedef long LHSNMPAddress;
+#endif
+
 // BW1W120 1001f460 BW1M119 011118c0 (LHCombined Release)
 SNMPAPI SNMP_FUNC_TYPE SnmpUtilOidCpy(AsnObjectIdentifier* pOidDst, AsnObjectIdentifier* pOidSrc)
 {
@@ -201,8 +208,8 @@ LH_RETURN LHSNMPNetworkUtils::GetIPAddress(long* addresses, long* masks, long* c
 		SnmpUtilOidNCmp(&varBindNetMask.name, &MIB_ipAdEntNetMask, MIB_ipAdEntNetMask.idLength);
 		if (ret == 0)
 		{
-			addresses[entries] = *(long*)varBindAddr.value.asnValue.address.stream;
-			masks[entries] = *(long*)varBindNetMask.value.asnValue.address.stream;
+			addresses[entries] = *(LHSNMPAddress*)varBindAddr.value.asnValue.address.stream;
+			masks[entries] = *(LHSNMPAddress*)varBindNetMask.value.asnValue.address.stream;
 			entries++;
 		}
 		if (entries >= *count || ret != 0)
@@ -276,8 +283,8 @@ LH_RETURN LHSNMPNetworkUtils::GetRouteEntry(long* destinations, long* next_hops,
 	{
 		if (SnmpUtilOidNCmp(&varBind[0].name, &MIB_ipRouteDest, MIB_ipRouteDest.idLength) == 0)
 		{
-			long nextHop = *(long*)varBind[1].value.asnValue.address.stream;
-			destinations[entries] = *(long*)varBind[0].value.asnValue.address.stream;
+			long nextHop = *(LHSNMPAddress*)varBind[1].value.asnValue.address.stream;
+			destinations[entries] = *(LHSNMPAddress*)varBind[0].value.asnValue.address.stream;
 			next_hops[entries] = nextHop;
 			entries++;
 		}
