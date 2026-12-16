@@ -10,6 +10,11 @@
 #include "PSysManager.h"
 #include "ParticleCreator.h"
 
+// BW1W120 00d4ec84
+long UR_ObjectArcer::AtomData::NumInstances;
+// BW1W120 00d4ec88
+long UR_LightningStrike::AtomData::NumInstances;
+
 GJDoubleLinkList<UR_Lightning_CollectionData> UR_Lightning_CollectionData::List;
 
 UR_Lightning_CollectionData::UR_Lightning_CollectionData(const AtomCollectionModifier* modifier)
