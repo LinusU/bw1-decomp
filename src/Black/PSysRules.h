@@ -2694,7 +2694,7 @@ public:
 		GameThing*                   Beam;
 
 		// BW1W120 0067e1b0 BW1M119 inlined
-		virtual ~CollectionData();
+		virtual ~CollectionData() {}
 		// BW1W120 0067e1a0 BW1M119 inlined
 		virtual char* GetDebugText();
 		// BW1W120 006984d0 BW1M119 inlined
