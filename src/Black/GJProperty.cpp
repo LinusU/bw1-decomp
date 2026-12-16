@@ -319,10 +319,18 @@ bool32_t SoundActionProperty::ReadProperty(std::istream* stream, PersistenceStre
 	{
 		Value->Action = -1;
 	}
+#if defined(BW1_NATIVE)
+	else
+	{
+		long action;
+		Value->Action = ActionFile->FindEnumVal((char*)name.c_str(), &action) ? (int32_t)action : -1;
+	}
+#else
 	else if (!ActionFile->FindEnumVal((char*)name.c_str(), &Value->Action))
 	{
 		Value->Action = -1;
 	}
+#endif
 	return !failed;
 }
 
