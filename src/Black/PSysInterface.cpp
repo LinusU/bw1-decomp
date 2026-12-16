@@ -10,6 +10,7 @@
 #include "PSysUtilityPSys.h"
 #include "SpellPointInf.h"
 #include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
+#include <Lionhead/LH3DLib/development/LH3DStorm.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LHVideoPlayer.h>
 #include "Creature.h"
@@ -22,6 +23,7 @@
 #include "PSysRules.h"
 #include "PSysSound.h"
 #include "SpriteBank.h"
+#include "GJVnoise.h"
 #include "JPSysInterface.h"
 #include "PSysFileData.h"
 
@@ -419,6 +421,28 @@ float PSysGlobal::GetSecondsSinceTimerFraction(float fraction)
 {
 	float elapsed = TimerFraction <= fraction ? TimerFraction + 1.0f : TimerFraction;
 	return (elapsed - fraction) * PSYS_TIMER_SECONDS_PER_TICK;
+}
+
+// BW1W120 0068e8f0 BW1M119 014191c0
+static void __stdcall GJLightningForkCallback(LH3DStorm* storm, LHPoint& pos, float radius)
+{
+	PSysGlobal::AddLightningStrike(pos, radius);
+}
+
+// BW1W120 0068f750 BW1M119 01418710
+void PSysGlobal::InitializeOneTimeOnly()
+{
+	if (!Noise::Initialised)
+	{
+		Noise::ValueTabInit();
+	}
+	GJPSysInterface::InitFileNames();
+	LH3DStorm::g_forkcallback = GJLightningForkCallback;
+	if (PSysUtilityPSys::Instance == NULL)
+	{
+		PSysUtilityPSys::Instance = NEW(244) PSysUtilityPSys();
+	}
+	PSysUtilityPSys::Instance->InitialiseOneTimeOnly();
 }
 
 // BW1W120 0068f7e0 BW1M119 01418680
