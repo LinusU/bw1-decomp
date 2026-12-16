@@ -973,11 +973,19 @@ int CAnim::GetWriteSize()
 	int i;
 	for (i = 0; i < AngleCount; i++)
 	{
+#if defined(BW1_NATIVE)
+		size += sizeof(int32_t);
+#else
 		size += sizeof(long);
+#endif
 	}
 	for (i = 0; i < PositionCount; i++)
 	{
+#if defined(BW1_NATIVE)
+		size += sizeof(int32_t);
+#else
 		size += sizeof(long);
+#endif
 	}
 	for (i = 0; i < FrameCount; i++)
 	{
