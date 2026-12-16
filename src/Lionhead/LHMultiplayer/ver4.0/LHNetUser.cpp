@@ -77,7 +77,7 @@ LH_RETURN LHNetUser::Login(char* name, char* password)
 	id = 0;
 	SetUserDetails(LIBCHAR2WCHAR(name), password);
 	if (password != NULL && password[0] != '\0' && LHNetGetCurrentUsedProfile() != NULL &&
-	    wcslen(LHNetGetCurrentUsedProfile()) != 0 && LHNetGetCurrentProfileUlong("ID", (unsigned long*)&id) == LH_OK &&
+	    wcslen(LHNetGetCurrentUsedProfile()) != 0 && LHNetGetCurrentProfileUlong("ID", (LHNetUlong32*)&id) == LH_OK &&
 	    id != 0)
 	{
 		unsigned long size = LH_MAX_NAME_LENGTH * sizeof(wchar_t);
