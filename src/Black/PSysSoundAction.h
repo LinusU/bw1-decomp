@@ -20,7 +20,11 @@ public:
 		Flag5 = 0;
 	}
 
-	long     Action;
+#if defined(BW1_NATIVE)
+	int32_t Action; // Saved in games as four bytes
+#else
+	long Action;
+#endif
 	uint32_t field_0x4;
 	uint32_t Level;
 	uint32_t field_0xc;
@@ -34,5 +38,8 @@ public:
 };
 
 static_assert(sizeof(PSysSoundAction) == 0x18, "PSysSoundAction size is incorrect");
+#if defined(BW1_NATIVE)
+_Static_assert(sizeof(PSysSoundAction) == 0x18, "PSysSoundAction size is incorrect");
+#endif
 
 #endif /* BW1_DECOMP_P_SYS_SOUND_ACTION_INCLUDED_H */
