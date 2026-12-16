@@ -107,11 +107,23 @@ inline unsigned char* LHNetEncodeUCHAR(unsigned char* buffer, unsigned char valu
 	return buffer + 1;
 }
 
+#if defined(BW1_NATIVE)
+// Encoded as 32 bits on the wire, as on x86.
+inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
+{
+	uint32_t encoded = (uint32_t)value;
+	memcpy(buffer, &encoded, sizeof(encoded));
+	return buffer + sizeof(encoded);
+}
+
+#else
 inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
 {
 	memcpy(buffer, &value, sizeof(value));
 	return buffer + sizeof(value);
 }
+
+#endif
 
 inline unsigned char* LHNetEncodeDouble(unsigned char* buffer, double value)
 {
@@ -157,8 +169,12 @@ inline unsigned char* LHNetEncodeWideString(unsigned char* buffer, wchar_t* stri
 
 inline unsigned char* LHNetEncodeData(unsigned char* buffer, unsigned long length, void* data)
 {
+#if defined(BW1_NATIVE)
+	buffer = LHNetEncodeULONG(buffer, length);
+#else
 	memcpy(buffer, &length, sizeof(length));
 	buffer += sizeof(length);
+#endif
 	if (length != 0)
 	{
 		if (data == NULL)
@@ -189,11 +205,27 @@ inline unsigned char* LHNetDecodeUCHAR(unsigned char* buffer, unsigned char* val
 	return buffer + 1;
 }
 
+#if defined(BW1_NATIVE)
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, uint32_t* value)
+{
+	memcpy(value, buffer, sizeof(*value));
+	return buffer + sizeof(*value);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
+{
+	uint32_t decoded;
+	buffer = LHNetDecodeULONG(buffer, &decoded);
+	*value = decoded;
+	return buffer;
+}
+#else
 inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
 {
 	memcpy(value, buffer, sizeof(*value));
 	return buffer + sizeof(*value);
 }
+#endif
 
 inline unsigned char* LHNetDecodeDouble(unsigned char* buffer, double* value)
 {
@@ -245,8 +277,12 @@ inline unsigned char* LHNetDecodeWideString(unsigned char* buffer, wchar_t** str
 
 inline unsigned char* LHNetDecodeData(unsigned char* buffer, unsigned long* length, void** data)
 {
+#if defined(BW1_NATIVE)
+	buffer = LHNetDecodeULONG(buffer, length);
+#else
 	memcpy(length, buffer, sizeof(*length));
 	buffer += sizeof(*length);
+#endif
 	if (*length != 0)
 	{
 		*data = buffer;
@@ -404,7 +440,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 			break;
 		case 'U':
 			va_arg(args, unsigned long);
+#if defined(BW1_NATIVE)
+			length += sizeof(uint32_t); // Encoded as 32 bits.
+#else
 			length += sizeof(unsigned long);
+#endif
 			break;
 		case 'S':
 			length += LHNetGetEncodedStringLength(va_arg(args, char*));
@@ -419,7 +459,11 @@ LHNetEvent* LHNetEvent::RawCreate(LH_USER_ID user_id, LH_NETEVENT_TYPE type, cha
 		case 'D': {
 			unsigned long dataLength = va_arg(args, unsigned long);
 			va_arg(args, void*);
+#if defined(BW1_NATIVE)
+			length += dataLength + sizeof(uint32_t);
+#else
 			length += dataLength + sizeof(unsigned long);
+#endif
 			break;
 		}
 		case 'E': {

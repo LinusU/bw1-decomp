@@ -327,12 +327,16 @@ void LHNetBase::SendToOtherList(wchar_t* text, LHTransportInfo* transport_info)
 	}
 }
 
+#if defined(BW1_NATIVE)
+void LHNetBase::RequestOnlineStatus(unsigned long count, uint32_t* user_ids, LHTransportInfo* transport_info)
+#else
 void LHNetBase::RequestOnlineStatus(unsigned long count, unsigned long* user_ids, LHTransportInfo* transport_info)
+#endif
 {
 	if (Transport && Transport->IsConnected())
 	{
 		LHNetEvent*     event = LHNetEvent::CreateSimple(LH_NETEVENT_TYPE_LOBBY_BROADCAST_REQUEST_ONLINE_STATUS,
-		                                                 User->GetID(), count * sizeof(unsigned long), user_ids);
+		                                                 User->GetID(), count * sizeof(*user_ids), user_ids);
 		LHTransportInfo info(transport_info->GetIP(), LH_TRANSPORT_DEFAULT_PORT);
 		event->SetUDPinfo(&info);
 		UDPSend(event);

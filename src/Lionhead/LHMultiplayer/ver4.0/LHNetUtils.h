@@ -104,8 +104,16 @@ LH_MULTIPLAYER_API bool32_t LHNetCheckPostfixProfileExists(wchar_t* profile);
 #endif
 // BW1W120 10018c60 BW1M119 01104cb0 (LHCombined Release)
 // A 32-bit profile or wire value accessed through a pointer; natively `unsigned long` is 64 bits.
-typedef unsigned long        LHNetUlong32;
+#if defined(BW1_NATIVE)
+typedef uint32_t LHNetUlong32;
+#else
+typedef unsigned long LHNetUlong32;
+#endif
 LH_MULTIPLAYER_API LH_RETURN LHNetGetCurrentProfileUlong(char* name, unsigned long* value);
+#if defined(BW1_NATIVE)
+// For 32-bit fields, which `unsigned long*` would overrun natively.
+LH_MULTIPLAYER_API LH_RETURN LHNetGetCurrentProfileUlong(char* name, uint32_t* value);
+#endif
 // BW1W120 10018cd0 BW1M119 01104bd0 (LHCombined Release)
 LH_MULTIPLAYER_API LH_RETURN LHNetGetCurrentProfileString(char* name, char* value, unsigned long* size);
 // BW1W120 10018d40 BW1M119 01104af0 (LHCombined Release)

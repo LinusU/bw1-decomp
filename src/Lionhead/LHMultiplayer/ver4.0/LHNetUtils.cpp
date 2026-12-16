@@ -64,6 +64,29 @@ static char    CurrentProfileKey[LH_MAX_NAME_LENGTH * 4 + 1];
 // BW1W120 10019340 BW1M119 01103e00 (LHCombined Release)
 int HEX2INT(char c);
 
+#if defined(BW1_NATIVE)
+// Encoded as 32 bits on the wire, as on x86.
+inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
+{
+	uint32_t encoded = (uint32_t)value;
+	memcpy(buffer, &encoded, sizeof(encoded));
+	return buffer + sizeof(encoded);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, uint32_t* value)
+{
+	memcpy(value, buffer, sizeof(*value));
+	return buffer + sizeof(*value);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
+{
+	uint32_t decoded;
+	buffer = LHNetDecodeULONG(buffer, &decoded);
+	*value = decoded;
+	return buffer;
+}
+#else
 inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
 {
 	memcpy(buffer, &value, sizeof(value));
@@ -75,6 +98,7 @@ inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* val
 	memcpy(value, buffer, sizeof(*value));
 	return buffer + sizeof(*value);
 }
+#endif
 
 inline unsigned char* LHNetEncodeString(unsigned char* buffer, char* string)
 {
@@ -93,8 +117,14 @@ inline unsigned char* LHNetEncodeString(unsigned char* buffer, char* string)
 
 inline unsigned char* LHNetEncodeData(unsigned char* buffer, unsigned long length, void* data)
 {
+#if defined(BW1_NATIVE)
+	uint32_t encodedLength = (uint32_t)length;
+	memcpy(buffer, &encodedLength, sizeof(encodedLength));
+	buffer += sizeof(encodedLength);
+#else
 	memcpy(buffer, &length, sizeof(length));
 	buffer += sizeof(length);
+#endif
 	if (length != 0)
 	{
 		if (data == NULL)
@@ -123,8 +153,15 @@ inline unsigned char* LHNetDecodeString(unsigned char* buffer, char** string)
 
 inline unsigned char* LHNetDecodeData(unsigned char* buffer, unsigned long* length, void** data)
 {
+#if defined(BW1_NATIVE)
+	uint32_t encodedLength;
+	memcpy(&encodedLength, buffer, sizeof(encodedLength));
+	*length = encodedLength;
+	buffer += sizeof(encodedLength);
+#else
 	memcpy(length, buffer, sizeof(*length));
 	buffer += sizeof(*length);
+#endif
 	if (*length != 0)
 	{
 		*data = buffer;
@@ -167,7 +204,11 @@ bool32_t LHNetIsDisconnectionStatus(LH_NET_LOG_ERROR_LIST status)
 
 unsigned long LHNetGetEncodedStringListLength(LHLinkedList<char*>* list)
 {
+#if defined(BW1_NATIVE)
+	unsigned long length = sizeof(uint32_t);
+#else
 	unsigned long length = sizeof(unsigned long);
+#endif
 	if (list == NULL)
 		return length;
 	for (LHLinkedNode<char*>* node = list->GetStart(); node != NULL; node = node->next.Get())
@@ -177,7 +218,11 @@ unsigned long LHNetGetEncodedStringListLength(LHLinkedList<char*>* list)
 
 unsigned char* LHNetEncodeStringList(unsigned char* buffer, LHLinkedList<char*>* list)
 {
+#if defined(BW1_NATIVE)
+	uint32_t count = list != NULL ? list->count : 0;
+#else
 	unsigned long count = list != NULL ? list->count : 0;
+#endif
 	memcpy(buffer, &count, sizeof(count));
 	buffer += sizeof(count);
 	if (list == NULL)
@@ -195,7 +240,11 @@ unsigned char* LHNetDecodeStringList(unsigned char* buffer, LHLinkedList<char*>*
 		free(node->payload);
 	list->RemoveAll();
 
+#if defined(BW1_NATIVE)
+	uint32_t count;
+#else
 	unsigned long count;
+#endif
 	memcpy(&count, buffer, sizeof(count));
 	buffer += sizeof(count);
 	for (unsigned short i = 0; i < count; i++)
@@ -237,7 +286,11 @@ unsigned long LHNetGetEncodedFileLength(char* file_name)
 		HANDLE file = CreateFile(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_ALWAYS, 0, NULL);
 		if (file != INVALID_HANDLE_VALUE)
 		{
+			#if defined(BW1_NATIVE)
+			length += GetFileSize(file, NULL) + sizeof(uint32_t);
+#else
 			length += GetFileSize(file, NULL) + sizeof(unsigned long);
+#endif
 			CloseHandle(file);
 		}
 	}
@@ -303,7 +356,7 @@ unsigned char* LHNetDecodeFile(unsigned char* buffer, char** file_name, LH_USER_
 	char          path[MAX_PATH];
 	unsigned long bytesWritten;
 
-	buffer = LHNetDecodeULONG(buffer, (unsigned long*)user_id);
+	buffer = LHNetDecodeULONG(buffer, (LHNetUlong32*)user_id);
 	char* name;
 	buffer = LHNetDecodeString(buffer, &name);
 	*file_name = name;
@@ -533,6 +586,17 @@ LH_RETURN LHNetGetCurrentProfileUlong(char* name, unsigned long* value)
 	LHRegistrySetCurrentKey(key);
 	return result;
 }
+
+#if defined(BW1_NATIVE)
+LH_RETURN LHNetGetCurrentProfileUlong(char* name, uint32_t* value)
+{
+	unsigned long wide;
+	LH_RETURN     result = LHNetGetCurrentProfileUlong(name, &wide);
+	if (result == LH_OK)
+		*value = (uint32_t)wide;
+	return result;
+}
+#endif
 
 LH_RETURN LHNetGetCurrentProfileString(char* name, char* value, unsigned long* size)
 {

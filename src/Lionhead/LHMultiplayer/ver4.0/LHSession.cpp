@@ -605,7 +605,11 @@ LH_RETURN LHSession::ProcessMServeGameFile(LHNetEvent* net_event)
 
 LH_RETURN LHSession::ProcessMServeChallengeKey(LHNetEvent* net_event)
 {
+#if defined(BW1_NATIVE)
+	uint32_t challenge; // Sent as 32 bits.
+#else
 	unsigned long challenge;
+#endif
 	char          response[LH_MSERVE_CHALLENGE_RESPONSE_SIZE];
 
 	memcpy(&challenge, net_event->GetDataPtr(), sizeof(challenge));
