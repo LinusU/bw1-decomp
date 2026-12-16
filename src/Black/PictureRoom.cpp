@@ -7,6 +7,15 @@
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 
+// BW1W120 00e01ec8
+LH3DMaterial* PictureRoomBase::PictureMaterials[PICTURE_ROOM_PICTURE_TEXTURE_COUNT];
+// BW1W120 00e01ed4
+LH3DTexture* PictureRoomBase::PictureTextures[PICTURE_ROOM_PICTURE_TEXTURE_COUNT];
+// BW1W120 00e01ee0
+LH3DTexture* PictureRoomBase::HiResPictureTexture;
+// BW1W120 00e01ee4
+LH3DMaterial* PictureRoomBase::HiResPictureMaterial;
+
 uint32_t PictureRoomBase::HiResPictureIndex = PICTURE_ROOM_NO_HI_RES_PICTURE;
 bool32_t PictureRoomBase::HiResPictureShown;
 
