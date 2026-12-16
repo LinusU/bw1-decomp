@@ -492,7 +492,7 @@ void MeshIntersect::GetTextureRef(LH3DMesh* mesh, TextureRef* ref)
 	ref->Skin = skin;
 }
 
-void MeshIntersect::ObtainPointColour(LH3DMesh* mesh, unsigned long* colour)
+void MeshIntersect::ObtainPointColour(LH3DMesh* mesh, LH3DColorWord* colour)
 {
 	LH3DPrimitive* primitive = mesh->submeshes[0]->primitives_[Primitive];
 	LH3DTexture*   texture = primitive->Material.texture;
@@ -681,8 +681,8 @@ void TextureRef::DrawCutAroundIntersectionPoint(LH3DMesh* mesh, float amount)
 					long x = (large ? i : i >> 1) - size + u;
 					if (x >= 0 && x < desc.Width && y >= 0 && y < desc.Height)
 					{
-						unsigned long to = *(unsigned long*)oldCols;
-						unsigned long from = *(unsigned long*)newCols;
+						unsigned long to = *(LH3DColorWord*)oldCols;
+						unsigned long from = *(LH3DColorWord*)newCols;
 						LH3DColor     colour(LH3D_BLEND_COLOR_AND_ALPHA(from, to, blend));
 						uint16_t*     pixel = &surface[y * width + x];
 						int           alpha = colour.a;
