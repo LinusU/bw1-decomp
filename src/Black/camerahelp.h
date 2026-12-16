@@ -5,6 +5,8 @@
 #include <stdint.h> /* For uint32_t */
 #include <string.h> /* For strcpy */
 
+#include <re_common.h> /* For RPHandle */
+
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 #include <Lionhead/LH3DLib/development/LHPoint.h>   /* For struct LHPoint */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>            /* For NEW */
@@ -182,7 +184,7 @@ struct KMIcon
 	float       Time;
 	CH_ANIMTYPE AnimType;
 	int         Key;
-	int         MouseType;
+	RPHandle         MouseType;
 	wchar_t     Text[0x80];
 	int         X;
 	int         Y;
@@ -257,10 +259,10 @@ public:
 	static void DrawMouseCallback();
 	// BW1W120 004489d0 BW1M119 011a6080
 	static KMIcon* CreateKeyOrMouseIcon(float start_alpha, float end_alpha, float fade_time, CH_ANIMTYPE anim_type,
-	                                    int key, int mouse_type, wchar_t* text, int x, int y, int size, KEYALIGN align,
+	                                    int key, RPHandle mouse_type, wchar_t* text, int x, int y, int size, KEYALIGN align,
 	                                    LH3DColor* colour1, LH3DColor* colour2, int alpha);
 	// BW1W120 00447ea0 BW1M119 01063100
-	static void DrawKeyOrMouse(CH_ANIMTYPE anim_type, int key, int mouse_type, wchar_t* text, int x, int y, int size,
+	static void DrawKeyOrMouse(CH_ANIMTYPE anim_type, int key, RPHandle mouse_type, wchar_t* text, int x, int y, int size,
 	                           KEYALIGN align, LH3DColor* colour1, LH3DColor* colour2, int alpha);
 };
 
