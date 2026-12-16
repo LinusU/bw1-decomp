@@ -266,6 +266,19 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
             compiled.rename_symbol(symbol, name + "$unused" + local)
             compiled.redirect(symbol, name)
 
+    # The image names its import slots with the characters of a mangled name replaced
+    # (__imp_?F@C@@XZ is __imp__F_C__XZ@4), so the compiled code's imports are renamed to those.
+    for symbol in compiled.symbols:
+        if (
+            symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
+            and symbol.section == 0
+            and symbol.name.startswith("__imp_")
+            and symbol.name not in image_symbols
+        ):
+            slot = re.sub(r"[?@$]", "_", symbol.name) + "@4"
+            if slot in image_symbols:
+                compiled.rename_symbol(symbol, slot)
+
     paired = {in_compiled.index for in_split, in_compiled in pairs if in_split.name not in image_comdats}
     # The image's other objects define the compiled unit's other COMDATs (inline functions,
     # strings, constants) too, some not as COMDATs: the compiled object keeps private copies.
