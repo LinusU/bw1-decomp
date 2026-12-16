@@ -26,9 +26,17 @@ static_assert(sizeof(LH3DMeshFootprint) == 0x18, "Data type is of wrong size");
 
 struct LH3DMeshFootprintData
 {
+#if defined(BW1_NATIVE)
+	// Size stays the third word, where GetSizeFootprintData reads it.
+	uint32_t           Count;
+	uint32_t           field_0x4;
+	uint32_t           Size;
+	LH3DMeshFootprint* First;
+#else
 	uint32_t           Count;
 	LH3DMeshFootprint* First;
 	uint32_t           Size;
+#endif
 };
 
 #endif /* BW1_DECOMP_LH3D_MESH_FOOTPRINT_INCLUDED_H */
