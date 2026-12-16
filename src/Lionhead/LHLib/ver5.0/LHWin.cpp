@@ -81,12 +81,6 @@ __declspec(dllimport) void(__cdecl* LHAssertAfterForceCallback)();
 __declspec(dllimport) unsigned long _lhbeginthread(char* name, void(__cdecl* proc)(void*), unsigned int stack,
                                                    void* arg, long priority);
 
-// The release for a failed placement new; the original's cleanup code calls FreeMemory directly instead.
-void operator delete(void* block, const char* file_name, uint32_t line)
-{
-	FreeMemory(block);
-}
-
 // Functions defined further down / elsewhere in this TU, referenced by WinMain.
 void             LHAssertBeforeForce();                                 // 007dbcf0
 void             LHAssertAfterForce();                                  // 007dbd00
