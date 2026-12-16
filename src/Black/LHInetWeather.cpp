@@ -370,7 +370,7 @@ LH_RETURN LHInetWeather::CheckInternetConnection()
 		RASENUMCONNECTIONS rasEnumConnections = (RASENUMCONNECTIONS)GetProcAddress(rasapi, "RasEnumConnections");
 		if (rasEnumConnections != NULL)
 		{
-			rasEnumConnections(rasConnections, &rasSize, (LPDWORD)&connected);
+			rasEnumConnections(rasConnections, (LPDWORD)&rasSize, (LPDWORD)&connected);
 			if (connected > 0)
 			{
 				printf("[INET]: Connection scanned using RAS (Rasenumconn)\n");

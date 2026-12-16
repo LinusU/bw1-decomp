@@ -896,7 +896,7 @@ static void music_thread(void* param)
 							music_buffer* buffer = new music_buffer;
 							buffer->Last = last;
 							buffer->Data = decompressed.raw_data;
-							playParams.dwUser = (DWORD)buffer;
+							playParams.dwUser = (DWORD_PTR)buffer;
 							if (system->MusicInfos[i].Starting)
 							{
 								system->MusicInfos[i].Starting = false;
