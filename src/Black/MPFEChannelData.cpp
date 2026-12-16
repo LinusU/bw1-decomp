@@ -357,7 +357,7 @@ MPFEPlayerDetails* MPFEData::GetPlayerDetailsFromName(wchar_t* name)
 		{
 			for (OrderedNode<MPFEPlayerDetails>* node = Teams[i].head; node != NULL; node = node->next)
 			{
-				if (wcsnicmp(node->GetData()->Name, name, PLAYER_NAME_SIZE) == 0)
+				if (_wcsnicmp(node->GetData()->Name, name, PLAYER_NAME_SIZE) == 0)
 				{
 					return node->GetData();
 				}
@@ -365,7 +365,7 @@ MPFEPlayerDetails* MPFEData::GetPlayerDetailsFromName(wchar_t* name)
 		}
 		for (LHLinkedListIterator<MPFEPlayerDetails*> it(UnassignedPlayers.GetStart()); it != NULL; it++)
 		{
-			if (wcsnicmp(it.Get()->Name, name, PLAYER_NAME_SIZE) == 0)
+			if (_wcsnicmp(it.Get()->Name, name, PLAYER_NAME_SIZE) == 0)
 			{
 				return it.Get();
 			}
@@ -1874,7 +1874,7 @@ uint64_t MPFEData::GetMapChecksum(unsigned long map_id)
 	}
 	if (file != NULL)
 	{
-		unsigned long  length = filelength(fileno(file));
+		unsigned long  length = _filelength(fileno(file));
 		unsigned char* buffer = NEW(1861) unsigned char[length];
 		fread(buffer, 1, length, file);
 		for (unsigned long i = 0; i < length; i++)
@@ -1897,7 +1897,7 @@ uint64_t MPFEData::GetOOSChecksum()
 	{
 		return 0;
 	}
-	unsigned long length = filelength(fileno(file));
+	unsigned long length = _filelength(fileno(file));
 	char*         buffer = NEW(1883) char[length];
 	fread(buffer, length, 1, file);
 	for (unsigned long i = 0; i < length; i++)

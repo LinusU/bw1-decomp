@@ -1164,7 +1164,7 @@ void __stdcall ProfileEditor::ControlCallback(int message, SetupBox* box, SetupC
 			{
 				for (int i = 0; i < Instance->ProfileList->NumItems; i++)
 				{
-					if (wcsicmp(Instance->ProfileList->item_labels[i], current) == 0)
+					if (_wcsicmp(Instance->ProfileList->item_labels[i], current) == 0)
 					{
 						Instance->ProfileList->SelectedIndex = i;
 						PlayerProfile::SetCurrentProfile(

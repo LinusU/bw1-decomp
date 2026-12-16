@@ -438,7 +438,7 @@ LH_RETURN __cdecl GSetup::MapCommandProcess(long command, LHScriptPramX<char>* p
 		break;
 #endif
 	case SCRIPT_MAP_COMMANDS_KEYCONFIG:
-		strlwr(params->text[0]);
+		_strlwr(params->text[0]);
 		for (int key = 0; key < LH_KEY_TO_ASCII_TABLE_SIZE; key++)
 		{
 			if (LHKeyToAsciiTable[key] == params->text[0][0])
