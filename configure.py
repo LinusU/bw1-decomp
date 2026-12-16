@@ -1473,7 +1473,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/StreetLight.cpp"),
             GameCodeObject(Matching, "Black/SubArgument.cpp"),
             GameCodeObject(Equivalent, "Black/SubOptionEntry.cpp"),
-            GameCodeObject(NonMatching, "Black/Temple.cpp"),
+            GameCodeObject(Equivalent, "Black/Temple.cpp"),
             GameCodeObject(Equivalent, "Black/TempleEngine.cpp"),
             GameCodeObject(Equivalent, "Black/TempleRoom.cpp"),
             GameCodeObject(NonMatching, "Black/TempleRoomAddText.cpp"),
