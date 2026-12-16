@@ -7,9 +7,15 @@
 template <typename T, int SIZE, int PARAM> class EverlastingGraph
 {
 public:
-	T              Data[SIZE];
-	unsigned long  Size;
-	unsigned long  Index;
+	T Data[SIZE];
+#if defined(BW1_NATIVE)
+	// Saved in games, so these stay four bytes.
+	uint32_t Size;
+	uint32_t Index;
+#else
+	unsigned long Size;
+	unsigned long Index;
+#endif
 	unsigned short SamplesPerSlot;
 	unsigned short SamplesInSlot;
 

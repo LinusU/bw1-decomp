@@ -189,6 +189,11 @@ static_assert(sizeof(GameStatsPackage) == 0x8abc, "Data type is of wrong size");
 static_assert(sizeof(GameStatsPackage) == 0x4584, "Data type is of wrong size");
 #endif
 
+#if defined(BW1_NATIVE)
+// The graphs are saved in games as their x86 bytes.
+_Static_assert(sizeof(EverlastingGraph<float, 500, 50>) == 0x7dc, "EverlastingGraph size is incorrect");
+#endif
+
 class GameStats : public GameThing
 {
 public:
