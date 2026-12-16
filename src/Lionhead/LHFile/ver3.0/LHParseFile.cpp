@@ -129,34 +129,29 @@ uint32_t LHParseFile::ParseEnumListInternal()
 	int         v7;
 	int         v19;
 	int         v20;
-	int         v21;
-	int         v22;
-	const char* v23;
+	LHToken     token;
 
 	v1 = 0;
-	v21 = 0;
-	v22 = 0;
-	v23 = 0;
 	FreeEnumList();
-	if (!GetNextTokenIgnoreComments(&v21))
+	if (!GetNextTokenIgnoreComments((int*)&token))
 		return 0;
 	while (1)
 	{
-		if (v21 == 6)
+		if (token.Type == 6)
 		{
-			if (!GetNextTokenIgnoreComments(&v21))
+			if (!GetNextTokenIgnoreComments((int*)&token))
 				return 0;
-			v3 = v21;
-			if (v21 != 9)
+			v3 = token.Type;
+			if (token.Type != 9)
 				break;
-			strcpy(EnumName, v23);
-			if (!GetNextTokenIgnoreComments(&v21))
+			strcpy(EnumName, token.Text);
+			if (!GetNextTokenIgnoreComments((int*)&token))
 				return 0;
-			v3 = v21;
-			if (v21 != 7)
+			v3 = token.Type;
+			if (token.Type != 7)
 				break;
 		}
-		if (!GetNextTokenIgnoreComments(&v21))
+		if (!GetNextTokenIgnoreComments((int*)&token))
 			return 0;
 	}
 	if (v3 != 3)
@@ -166,30 +161,30 @@ uint32_t LHParseFile::ParseEnumListInternal()
 	{
 		if (!(v1 % 200))
 			EnumPairs = realloc(EnumPairs, 1600 * (v1 / 200 + 1));
-		if (!GetNextTokenIgnoreComments(&v21))
+		if (!GetNextTokenIgnoreComments((int*)&token))
 			return 0;
-		if (v21 != 9)
+		if (token.Type != 9)
 			return 0;
 		v6 = v5 + 1;
-		((LHEnumPair*)EnumPairs)[v1].name = (char*)malloc(strlen(v23) + 1);
+		((LHEnumPair*)EnumPairs)[v1].name = (char*)malloc(strlen(token.Text) + 1);
 		((LHEnumPair*)EnumPairs)[v1].value = v6;
 		v19 = v6;
-		strcpy(((LHEnumPair*)EnumPairs)[v1].name, v23);
-		if (!GetNextTokenIgnoreComments(&v21))
+		strcpy(((LHEnumPair*)EnumPairs)[v1].name, token.Text);
+		if (!GetNextTokenIgnoreComments((int*)&token))
 			return 0;
-		v7 = v21;
-		switch (v21)
+		v7 = token.Type;
+		switch (token.Type)
 		{
 		case 2:
 		LABEL_33:
-			if (!GetNextTokenIgnoreComments(&v21))
+			if (!GetNextTokenIgnoreComments((int*)&token))
 				return 0;
-			v7 = v21;
-			if (v21 != 4)
+			v7 = token.Type;
+			if (token.Type != 4)
 			{
-				Pushback.Type = v21;
-				Pushback.Value = v22;
-				Pushback.Text = (char*)v23;
+				Pushback.Type = token.Type;
+				Pushback.Value = token.Value;
+				Pushback.Text = (char*)token.Text;
 			}
 			break;
 		case 4:
@@ -200,36 +195,36 @@ uint32_t LHParseFile::ParseEnumListInternal()
 			((LHEnumPair*)EnumPairs)[v1].value = 0;
 			while (1)
 			{
-				if (!GetNextTokenIgnoreComments(&v21))
+				if (!GetNextTokenIgnoreComments((int*)&token))
 					return 0;
-				if (v21 != 8)
+				if (token.Type != 8)
 					break;
-				((LHEnumPair*)EnumPairs)[v1].value += v22;
+				((LHEnumPair*)EnumPairs)[v1].value += token.Value;
 				v19 = ((LHEnumPair*)EnumPairs)[v1].value;
-				if (v21 == 9)
+				if (token.Type == 9)
 					goto LABEL_26;
 			LABEL_28:
-				if (!GetNextTokenIgnoreComments(&v21))
+				if (!GetNextTokenIgnoreComments((int*)&token))
 					return 0;
-				if (v21 != 10)
+				if (token.Type != 10)
 				{
-					Pushback.Type = v21;
-					Pushback.Value = v22;
-					Pushback.Text = (char*)v23;
-					if (!GetNextTokenIgnoreComments(&v21))
+					Pushback.Type = token.Type;
+					Pushback.Value = token.Value;
+					Pushback.Text = (char*)token.Text;
+					if (!GetNextTokenIgnoreComments((int*)&token))
 						return 0;
-					v7 = v21;
-					if (v21 == 4)
+					v7 = token.Type;
+					if (token.Type == 4)
 						goto LABEL_36;
-					if (v21 != 2)
+					if (token.Type != 2)
 						return 0;
 					goto LABEL_33;
 				}
 			}
-			if (v21 != 9)
+			if (token.Type != 9)
 				return 0;
 		LABEL_26:
-			if (!FindEnumValLinear(v23, (uint32_t*)&v20))
+			if (!FindEnumValLinear(token.Text, (uint32_t*)&v20))
 				return 0;
 			((LHEnumPair*)EnumPairs)[v1].value += v20;
 			v19 = ((LHEnumPair*)EnumPairs)[v1].value;
