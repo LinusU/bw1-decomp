@@ -20,6 +20,23 @@ void operator delete(void* block, const char* file_name, uint32_t line)
 	operator delete(block);
 }
 
+#if defined(BW1_NATIVE)
+// Native free regions hold a 24-byte FreeList (8-byte pointers), and blocks stay pointer-aligned:
+// round every request up to a multiple of 8 that is at least sizeof(FreeList).
+static unsigned int RoundNativeHeapSize(unsigned int size)
+{
+	unsigned int rounded = (size + 7) & ~7u;
+	return rounded < sizeof(FreeList) ? sizeof(FreeList) : rounded;
+}
+
+// Native pool blocks: the free link is a pointer at offset 0 and the refcount int is the
+// FreeHead slot at offset sizeof(void*) (x86: offset 4).
+static int& PoolBlockCount(void* block)
+{
+	return *(int*)((char*)block + sizeof(void*));
+}
+#endif
+
 // =============================================================================
 // Heap
 // =============================================================================
@@ -81,6 +98,9 @@ Heap* Heap::Create(unsigned int size, unsigned int a2)
 
 void* Heap::New(int size)
 {
+#if defined(BW1_NATIVE)
+	size = (int)RoundNativeHeapSize(size);
+#endif
 	FreeList* node = FindFreeInFreeList(size);
 	if (!node)
 	{
@@ -119,6 +139,9 @@ void* Heap::NewArray(unsigned int size)
 int Heap::Delete(void* ptr, unsigned int size)
 {
 	++Deallocates;
+#if defined(BW1_NATIVE)
+	size = RoundNativeHeapSize(size);
+#endif
 	return (int)NewFreeList((unsigned char*)ptr, size);
 }
 
@@ -181,7 +204,11 @@ FreeList* Heap::FindFreeInFreeList(unsigned int size) const
 		{
 			break;
 		}
+#if defined(BW1_NATIVE)
+		if (node->Size >= size + sizeof(FreeList) || node->Size == size)
+#else
 		if (node->Size >= size + 12 || node->Size == size)
+#endif
 		{
 			return node;
 		}
@@ -338,7 +365,16 @@ void* HeapWithPools::New(int size)
 	{
 		return Heap::New(size);
 	}
+#if defined(BW1_NATIVE)
+	int blockSize = 8 * (((unsigned int)size + 7) >> 3);
+	if (blockSize < 16)
+	{
+		blockSize = 16;
+	}
+	return LHPool::AllocateFromPool(Pools[((unsigned int)size - 1) >> 3], blockSize, this);
+#else
 	return LHPool::AllocateFromPool(Pools[((unsigned int)size - 1) >> 3], 8 * (((unsigned int)size + 7) >> 3), this);
+#endif
 }
 
 int HeapWithPools::Delete(void* ptr, unsigned int size)
@@ -347,7 +383,16 @@ int HeapWithPools::Delete(void* ptr, unsigned int size)
 	{
 		return Heap::Delete(ptr, size);
 	}
+#if defined(BW1_NATIVE)
+	int blockSize = 8 * ((size + 7) >> 3);
+	if (blockSize < 16)
+	{
+		blockSize = 16;
+	}
+	return LHPool::ReleaseFromPool(Pools[(size - 1) >> 3], ptr, blockSize, this);
+#else
 	return LHPool::ReleaseFromPool(Pools[(size - 1) >> 3], ptr, 8 * ((size + 7) >> 3), this);
+#endif
 }
 
 // =============================================================================
@@ -386,7 +431,11 @@ void* LHPool::AllocateFromPool(LHPool*& slot, int blockSize, Heap* heap)
 
 grow:
 	int capacity = GetCapacity(blockSize);
+#if defined(BW1_NATIVE)
+	chunk = (LHPool*)heap->New(blockSize * capacity + sizeof(LHPool));
+#else
 	chunk = (LHPool*)heap->New(blockSize * capacity + 8);
+#endif
 	if (chunk)
 	{
 		LHPool* block = chunk + 1;
@@ -418,7 +467,11 @@ int LHPool::ReleaseFromPool(LHPool*& slot, void* ptr, int blockSize, Heap* heap)
 	int result = 0;
 	for (LHPool* chunk = slot; chunk != NULL;)
 	{
+#if defined(BW1_NATIVE)
+		int offset = (unsigned char*)ptr - (unsigned char*)chunk - sizeof(LHPool);
+#else
 		int offset = (unsigned char*)ptr - (unsigned char*)chunk - 8;
+#endif
 		if (offset < 0 || offset >= blockSize * GetCapacity(blockSize))
 		{
 			result = 0;
@@ -428,16 +481,28 @@ int LHPool::ReleaseFromPool(LHPool*& slot, void* ptr, int blockSize, Heap* heap)
 			if (chunk->FreeHead)
 			{
 				*(void**)ptr = chunk->FreeHead;
+#if defined(BW1_NATIVE)
+				PoolBlockCount(ptr) = PoolBlockCount(chunk->FreeHead);
+#else
 				*((int*)ptr + 1) = *((int*)chunk->FreeHead + 1);
+#endif
 				chunk->FreeHead = ptr;
 			}
 			else
 			{
 				chunk->FreeHead = ptr;
 				*(void**)ptr = NULL;
+#if defined(BW1_NATIVE)
+				PoolBlockCount(ptr) = GetCapacity(blockSize);
+#else
 				*((int*)ptr + 1) = GetCapacity(blockSize);
+#endif
 			}
+#if defined(BW1_NATIVE)
+			result = 2 - (--PoolBlockCount(chunk->FreeHead) != 0);
+#else
 			result = 2 - (--*((int*)chunk->FreeHead + 1) != 0);
+#endif
 		}
 		if (result)
 		{
@@ -448,7 +513,11 @@ int LHPool::ReleaseFromPool(LHPool*& slot, void* ptr, int blockSize, Heap* heap)
 			if (!--result)
 			{
 				LHPool* next = chunk->Next;
+#if defined(BW1_NATIVE)
+				result = heap->Delete(chunk, blockSize * GetCapacity(blockSize) + sizeof(LHPool));
+#else
 				result = heap->Delete(chunk, blockSize * GetCapacity(blockSize) + 8);
+#endif
 				slot = next;
 				return result;
 			}
@@ -714,10 +783,17 @@ void HeapStore::Store()
 	field_28 = LiveHeap->field_28;
 	SavedFirstNodeValue = LiveHeap->Head->Size;
 
+#if defined(BW1_NATIVE)
+	for (int i = 0; i < HEAP_POOL_COUNT; ++i)
+	{
+		Pools[i] = LiveHeap->Pools[i];
+	}
+#else
 	for (int i = 60; i < 188; i += 4)
 	{
 		*(void**)((char*)this + i) = *(void**)((char*)LiveHeap + i);
 	}
+#endif
 	PoolMap = LiveHeap->PoolMap; // deep copy
 
 	Head = LiveHeap->Head;
@@ -740,10 +816,17 @@ void* HeapStore::Restore()
 	LiveHeap->Tail = Tail;
 	LiveHeap->FreeListCount = FreeListCount;
 
+#if defined(BW1_NATIVE)
+	for (int i = 0; i < HEAP_POOL_COUNT; ++i)
+	{
+		LiveHeap->Pools[i] = Pools[i];
+	}
+#else
 	for (int i = 60; i < 188; i += 4)
 	{
 		*(void**)((char*)LiveHeap + i) = *(void**)((char*)this + i);
 	}
+#endif
 	LiveHeap->PoolMap = PoolMap; // deep copy
 
 	FreeList* tail = LiveHeap->Tail;
