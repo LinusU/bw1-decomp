@@ -1140,7 +1140,6 @@ static SafeDiscRecord StartSystemMarker = {
 };
 #endif
 
-#if 0 // EQUIVALENT: the compiled copy (code identical to the original's) makes the replay fail to load a citadel mesh, cause not found
 int start_system()
 {
 	static GUID PreferredDDrawGuid;
@@ -1269,8 +1268,6 @@ int start_system()
 	CHECK_PROTECTION_MARKER(StartSystemMarker);
 	return 0;
 }
-
-#endif
 
 int free_system()
 {
