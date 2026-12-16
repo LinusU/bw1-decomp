@@ -1949,6 +1949,28 @@ void Bitmap16B::Release()
 	free(this);
 }
 
+#if defined(BW1_NATIVE)
+#define BITMAP_16B_FILE_HEADER_SIZE 0x10
+
+static Bitmap16B* Bitmap16BFromFileImage(const uint8_t* file, uint32_t size)
+{
+	int32_t type;
+	int32_t width;
+	int32_t height;
+	memcpy(&type, file + 0x0, sizeof(type));
+	memcpy(&width, file + 0x4, sizeof(width));
+	memcpy(&height, file + 0x8, sizeof(height));
+	Bitmap16B* bitmap = Bitmap16B::Create(width, height, type);
+	uint32_t   pixelBytes = (uint32_t)width * height * sizeof(uint16_t);
+	if (size - BITMAP_16B_FILE_HEADER_SIZE < pixelBytes)
+	{
+		pixelBytes = size - BITMAP_16B_FILE_HEADER_SIZE;
+	}
+	memcpy(bitmap->Data, file + BITMAP_16B_FILE_HEADER_SIZE, pixelBytes);
+	return bitmap;
+}
+#endif
+
 Bitmap16B* Bitmap16B::CreateFromHD(char* name, bool32_t keep_format)
 {
 	uint32_t size;
@@ -1958,9 +1980,16 @@ Bitmap16B* Bitmap16B::CreateFromHD(char* name, bool32_t keep_format)
 		sprintf(error, "Can't create %s", name);
 		return NULL;
 	}
+#if defined(BW1_NATIVE)
+	uint8_t* file = (uint8_t*)malloc(size);
+	LHLoadData(name, file, size, NULL);
+	Bitmap16B* bitmap = Bitmap16BFromFileImage(file, size);
+	free(file);
+#else
 	Bitmap16B* bitmap = (Bitmap16B*)malloc(size);
 	LHLoadData(name, bitmap, size, NULL);
 	bitmap->Data = (uint16_t*)(bitmap + 1);
+#endif
 	if (LH3DTexture::g_b_use_low_res)
 	{
 		Bitmap16B* lowRes = Create(BITMAP_16B_LOW_RES_SIZE, BITMAP_16B_LOW_RES_SIZE, 0);
@@ -2059,7 +2088,23 @@ Bitmap16B* Bitmap16B::CreateFromTGAOnHD(char* name)
 
 void Bitmap16B::SaveOnHD(char* name)
 {
+#if defined(BW1_NATIVE)
+	uint32_t pixelBytes = (uint32_t)Width * Height * sizeof(uint16_t);
+	uint8_t* file = (uint8_t*)malloc(BITMAP_16B_FILE_HEADER_SIZE + pixelBytes);
+	int32_t  type = Type;
+	int32_t  width = Width;
+	int32_t  height = Height;
+	uint32_t dataPointer = 0;
+	memcpy(file + 0x0, &type, sizeof(type));
+	memcpy(file + 0x4, &width, sizeof(width));
+	memcpy(file + 0x8, &height, sizeof(height));
+	memcpy(file + 0xc, &dataPointer, sizeof(dataPointer));
+	memcpy(file + BITMAP_16B_FILE_HEADER_SIZE, Data, pixelBytes);
+	LHSaveData(name, file, BITMAP_16B_FILE_HEADER_SIZE + pixelBytes, NULL);
+	free(file);
+#else
 	LHSaveData(name, this, Width * Height * sizeof(uint16_t) + sizeof(Bitmap16B), NULL);
+#endif
 }
 
 void UpdateClippingPlane(LHPlane* plane)
