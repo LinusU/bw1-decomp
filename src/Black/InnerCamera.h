@@ -9,6 +9,10 @@
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint, struct Point2D */
 #include <Lionhead/LH3DLib/development/Zoomer.h>  /* For struct Zoomer3d */
 
+#if defined(BW1_NATIVE)
+#include "TempleRoom.h" /* For enum TempleRoomsEnum */
+#endif
+
 // Forward Declares
 
 struct InnerRoom;

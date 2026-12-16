@@ -242,7 +242,7 @@ void Reaction::ProcessReactions()
 {
 	GGlobal::Global.debug.SetMessage(REACTION_DEBUG_CATEGORY, "NumReactions: %d",
 	                                 GGame::g_game->GameLists.reactions.count);
-	GGlobal::Global.debug.SetMessage(REACTION_DEBUG_CATEGORY, GameInfo.IsVisualNight() ? "Night" : "Day");
+	GGlobal::Global.debug.SetMessage(REACTION_DEBUG_CATEGORY, (char*)(GameInfo.IsVisualNight() ? "Night" : "Day"));
 	const MapCoords& pos = GGame::g_game->MyInterface()->status->Pos;
 	Citadel*         citadel = pos.GetNearestCitadel(MaxFloat);
 	WorshipSite*     nearestSite = NULL;
