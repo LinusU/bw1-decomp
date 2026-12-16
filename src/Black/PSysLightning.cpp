@@ -99,11 +99,6 @@ float UR_Lightning::GetSearchRadius() const
 	return DefaultSearchRadius;
 }
 
-struct ObjectArcerEntry
-{
-	uint8_t field_0x0[0x8];
-};
-
 struct LightningStrikeEntry
 {
 	LHPoint Position;
@@ -111,7 +106,7 @@ struct LightningStrikeEntry
 };
 
 // BW1W120 00d4ec48
-static GJVector<ObjectArcerEntry> ObjectArcers;
+static GJVector<GTPointer<GameThing> > ObjectArcers;
 
 // BW1W120 00d4ec30
 static GJVector<LightningStrikeEntry> LightningStrikes;
@@ -171,6 +166,108 @@ UR_LightningStrike::UR_LightningStrike(PersistentOwner* owner) : AtomCreateRule(
 void PSysGlobal::ClearLightningStrikes()
 {
 	LightningStrikes.SetSize(0);
+}
+
+// BW1W120 00692f60 BW1M119 inlined
+void UR_ObjectArcer::AtomData::ValidateTarget()
+{
+	if (Target.Pointer != NULL)
+	{
+		if (Target.Pointer->IsAvailable() == 1)
+		{
+			Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+		}
+		else
+		{
+			Target.Pointer = NULL;
+		}
+	}
+}
+
+// BW1W120 00692ad0 BW1M119 inlined
+void UR_ObjectArcer::ModifySubCollection(AtomCollection* collection, AtomData* data) const
+{
+	if (collection->Atoms.Count == 0)
+	{
+		CreateArc(collection);
+	}
+	UpdateArc(collection, data);
+}
+
+// BW1W120 00693350 BW1M119 inlined
+void UR_ObjectArcer::PickArcPoints(AtomData* data) const
+{
+	long first = PSysManager::PSysRand(data->Points.Size);
+	long second = PSysManager::PSysRand(data->Points.Size);
+	data->Start = data->Points[first];
+	data->StartTangent = data->Tangents[first];
+	data->End = data->Points[second];
+	data->EndTangent = data->Tangents[second];
+}
+
+// BW1W120 006933e0 BW1M119 010821b0
+bool UR_ObjectArcer::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	while (ObjectArcers.Size != 0)
+	{
+		AtomCore* atom = AtomCore::Create();
+		collection->InitNewAtom(atom, NextGroups);
+		atom->Particle = PCreator->CreateParticle(atom);
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		data->Target = ObjectArcers[ObjectArcers.Size - 1];
+		ObjectArcers.Size--;
+		data->ValidateTarget();
+		SetUpArcPoints(data);
+		if (data->Points.Size == 0)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+	}
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		data->ValidateTarget();
+		data->TicksUntilUpdate--;
+		if (data->Target.Pointer == NULL)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+		else
+		{
+			if (data->TicksUntilUpdate < 0)
+			{
+				data->TicksUntilUpdate = PSysManager::PSysRand(AverageTicksPerUpdate);
+				PickArcPoints(data);
+			}
+			if (atom->SubCollections.First == NULL)
+			{
+				return false;
+			}
+			ModifySubCollection(atom->SubCollections.First, data);
+		}
+	}
+	return true;
+}
+
+// BW1W120 00693590 BW1M119 inlined
+UR_ObjectArcer::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), TicksUntilUpdate(0)
+{
+	NumInstances++;
+}
+
+// BW1W120 006935e0 BW1M119 inlined
+UR_ObjectArcer::AtomData::~AtomData()
+{
+	NumInstances--;
 }
 
 // BW1W120 00693a80 BW1M119 014199f0

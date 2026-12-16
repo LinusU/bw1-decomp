@@ -4177,11 +4177,26 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
+		// BW1W120 00d4ec84
+		static long NumInstances;
+
 		// BW1W120 006935e0 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 00693590 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
+
+		// BW1W120 00692f60 BW1M119 inlined
+		void ValidateTarget();
+
+		GTPointer<GameThing> Target;
+		GJVector<LHPoint>    Points;
+		GJVector<LHPoint>    Tangents;
+		long                 TicksUntilUpdate;
+		LHPoint              Start;
+		LHPoint              End;
+		LHPoint              StartTangent;
+		LHPoint              EndTangent;
 	};
 
 	UR_ObjectArcer(PersistentOwner* owner) : AtomCreateRule(owner)
@@ -4199,6 +4214,17 @@ public:
 	// BW1W120 006933e0 BW1M119 010821b0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 00692ad0 BW1M119 inlined
+	void ModifySubCollection(AtomCollection* collection, AtomData* data) const;
+	// BW1W120 00692b00 BW1M119 0141a610
+	void CreateArc(AtomCollection* collection) const;
+	// BW1W120 00692b80 BW1M119 0141a290
+	void UpdateArc(AtomCollection* collection, AtomData* data) const;
+	// BW1W120 006930a0 BW1M119 01419df0
+	void SetUpArcPoints(AtomData* data) const;
+	// BW1W120 00693350 BW1M119 inlined
+	void PickArcPoints(AtomData* data) const;
+
 	long             AverageTicksPerUpdate;
 	float            RandomFrac;
 	float            ScaleTangents;
@@ -4206,6 +4232,7 @@ public:
 	long             JointsPerArc;
 	ParticleCreator* ChainCreator;
 };
+static_assert(sizeof(UR_ObjectArcer::AtomData) == 0x84, "Data type is of wrong size");
 static_assert(sizeof(UR_ObjectArcer) == 0x44, "Data type is of wrong size");
 
 class UR_BankedTurning : public UpdateRule
