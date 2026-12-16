@@ -277,7 +277,7 @@ void GInterface::Init(uint8_t player_number)
 		group->ParticleCount = 0;
 		liquid_particle_group = group;
 		group->iface = this;
-		group->sparkle_func = sparklecbstub__FP19LiquidParticleGroupUl;
+		group->sparkle_func = sparklecbstub;
 	}
 }
 
