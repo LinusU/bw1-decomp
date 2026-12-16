@@ -142,7 +142,7 @@ const LHPoint IntroHandWithKidPos(1494.379f, -2.5f, 2091.474f);
 const LHPoint IntroHandArrivalPos(1416.337f, -1.5f, 2053.503f);
 #endif
 // BW1W120 00d19a08
-const LHPoint PetitNavireSailingPos(1881.083f, 8.1316f, 3154.109f);
+const LHPoint PetitNavireSailingPos(1881.0833f, 8.1316f, 3154.1094f);
 // BW1W120 00d199f8
 const LHPoint PetitNavireTitanicPos(1456.54f, 0.0f, 3263.06f);
 
