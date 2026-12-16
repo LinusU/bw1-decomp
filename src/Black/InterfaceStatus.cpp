@@ -79,9 +79,6 @@ GInterfaceStatus::GInterfaceStatus()
 	influence = NULL;
 }
 
-// BW1W120 005db940 BW1M119 01382a70
-GLeashStatus::~GLeashStatus() {}
-
 // BW1W120 005db990 BW1M119 01377020
 GInterfaceStatus::~GInterfaceStatus()
 {
