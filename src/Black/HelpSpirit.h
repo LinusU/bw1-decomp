@@ -95,6 +95,8 @@ public:
 	void Home(bool32_t disappear);
 	// BW1W120 005c5250 BW1M119 inlined
 	HELPDUDE_ENUM GetDudeType() const;
+	// BW1W120 005c5260 BW1M119 inlined
+	static HELPDUDE_ENUM GetDudeType(HELP_SPIRIT_TYPE type);
 	// BW1W120 005c50c0 BW1M119 010857a0
 	void ProcessPointAtObject();
 	// BW1W120 005c5170 BW1M119 010855a0
