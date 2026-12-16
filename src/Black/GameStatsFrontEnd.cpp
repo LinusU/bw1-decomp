@@ -205,7 +205,7 @@ void StatsBox::ADDFLOATPLAYER(wchar_t* name, float* value, int decimal_places, f
 {
 	int index = DetailsList->NumItems;
 	DetailsList->AddString(name, 0, 0, 0);
-	DetailsList->SetItemData(index, (uint32_t)&StatsBuffer[index]);
+	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
 	LH3DColor*   colour = &Package->PerPlayer[0].Colour;
@@ -267,7 +267,7 @@ void StatsBox::ADDULONGPLAYER(wchar_t* name, unsigned long* value, float max, SH
 {
 	int index = DetailsList->NumItems;
 	DetailsList->AddString(name, 0, 0, 0);
-	DetailsList->SetItemData(index, (uint32_t)&StatsBuffer[index]);
+	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
 	LH3DColor*     colour = &Package->PerPlayer[0].Colour;
@@ -413,7 +413,7 @@ void StatsBox::ADDFLOATSINGLE(wchar_t* name, float* value, int decimal_places, f
 {
 	int index = DetailsList->NumItems;
 	DetailsList->AddString(name, 0, 0, 0);
-	DetailsList->SetItemData(index, (uint32_t)&StatsBuffer[index]);
+	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
 	LH3DColor*   colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();
@@ -456,7 +456,7 @@ void StatsBox::ADDULONGSINGLE(wchar_t* name, unsigned long* value, float max, SH
 {
 	int index = DetailsList->NumItems;
 	DetailsList->AddString(name, 0, 0, 0);
-	DetailsList->SetItemData(index, (uint32_t)&StatsBuffer[index]);
+	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
 	LH3DColor*     colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();

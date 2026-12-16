@@ -281,7 +281,7 @@ void MPFEChooseConnection::InitControls()
 					: (wchar_t*)LHSPrintfW(L"%d. %s", index, connection->Name),
 				0, 0, 0);
 		}
-		ConnectionList->SetItemData(Instance.ConnectionList->NumItems - 1, (uint32_t)connection);
+		ConnectionList->SetItemData(Instance.ConnectionList->NumItems - 1, (PtrData)connection);
 		index++;
 	}
 
