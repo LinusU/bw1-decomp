@@ -77,6 +77,13 @@ bool32_t          HasSSE2;
 extern "C" long __cdecl _ftol();
 
 // clang-format off
+#if defined(BW1_NATIVE)
+// The x87 calling convention (value on the FPU stack) has no C equivalent, and clang never emits calls to it.
+extern "C" long __cdecl _ftol()
+{
+	BW1_UNIMPLEMENTED("_ftol");
+}
+#else
 extern "C" __declspec(naked) long __cdecl _ftol()
 {
 	__asm mov       eax, HasSSE2
@@ -122,6 +129,7 @@ integer_qnan_or_zero:
 	__asm add       esp, 0x10
 	__asm ret
 }
+#endif
 // clang-format on
 
 #ifndef VERSION_BW1W100
@@ -132,6 +140,20 @@ void LH3DP3::Init()
 }
 #endif
 
+#if defined(BW1_NATIVE)
+// Natively the generic path is always taken: no Pentium, MMX, CMOV, SSE or SSE2 code is reported.
+void LH3DP3::CheckCPU()
+{
+	IsPentium = false;
+	IsPentiumPro = false;
+	IsPentiumIII = false;
+	IsPentium4 = false;
+	HasCMOV = false;
+	HasMMX = false;
+	HasSSE = false;
+	HasSSE2 = false;
+}
+#else
 __declspec(cpu_dispatch(generic, pentium, pentium_pro, pentium_mmx, pentium_ii, pentium_iii,
                         pentium_4)) void LH3DP3::CheckCPU()
 {
@@ -222,6 +244,7 @@ __declspec(cpu_specific(pentium_4)) void LH3DP3::CheckCPU()
 	HasSSE = true;
 	HasSSE2 = true;
 }
+#endif
 
 inline __m128 Negate(__m128 v)
 {
