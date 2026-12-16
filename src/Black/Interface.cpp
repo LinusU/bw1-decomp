@@ -240,7 +240,7 @@ void GInterface::SetToZero()
 	LastRClickedObject.AddressOffset = 0;
 	LastRClickedObject.UniqueId = 0;
 	LastRClickedPos.SetToZero();
-	HoverObject = NULL;
+	LastCollideObject = NULL;
 	MessageBuffers.Count = 0;
 	ActionState = INTERFACE_ACTION_STATE_NORMAL;
 	InterfaceActionForceToNormal();
