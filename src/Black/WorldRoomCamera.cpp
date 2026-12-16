@@ -375,7 +375,7 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 					Temple::UseExitCamera = true;
 					Temple::FadeLevel = 0.0f;
 					Temple::FadeTarget = 1.0f;
-					Temple::FadeColour = LH3DColor(0xffffffffu);
+					Temple::FadeColour = 0xffffffffu;
 					Temple::FadeCount = 0;
 					if (GGame::g_game->MyInterface() != NULL)
 					{

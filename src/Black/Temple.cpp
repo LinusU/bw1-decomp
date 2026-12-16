@@ -3,6 +3,7 @@
 #include "Audio.h"           /* For class GAudio */
 #include "ChallengeRoom.h"   /* For class ChallengeRoom, struct SnapShotData */
 #include "ColourConstants.h" /* For White */
+#include "GameTimeConstants.h"
 #include "Game.h"            /* For class GGame */
 #include "Global.h"          /* For struct GGlobal */
 #include "HelpSystem.h"      /* For class HelpSystem */
@@ -42,7 +43,7 @@ LH3DColor Temple::CitadelSpecular(0);
 LH3DColor Temple::CitadelColour(0xffffffff);
 LHPoint Temple::ExitCameraFocus(0.0f, 0.0f, 0.0f);
 LHPoint Temple::ExitCameraPos(0.0f, 0.0f, 0.0f);
-LH3DColor Temple::FadeColour;
+unsigned long Temple::FadeColour;
 
 int Temple::LeaveCitadel = 0;
 int Temple::FadeCount = 0;
@@ -79,8 +80,6 @@ bool Temple::MultiplayerCitadel = false;
 #define TEMPLE_MAX_CHANNEL            0xff
 #define TEMPLE_THIRD_CYCLE            2.0943952f
 #define TEMPLE_TWO_THIRD_CYCLE        4.1887903f
-
-static const LHPoint TEMPLE_SUN_DIRECTION(-1000.0f, 1000.0f, -500.0f);
 
 float Temple::FadeLevel = 1.0f;
 float Temple::FadeTarget;
@@ -254,7 +253,7 @@ void Temple::Update()
 				{
 					FadeLevel = TEMPLE_FADE_FULL_LEVEL;
 					FadeTarget = 0.0f;
-					FadeColour = LH3DColor(TEMPLE_FADE_WHITE);
+					FadeColour = TEMPLE_FADE_WHITE;
 					FadeCount = 0;
 					LeaveCitadel = 1;
 				}
@@ -265,7 +264,7 @@ void Temple::Update()
 				{
 					FadeLevel = 0.0f;
 					FadeTarget = 1.0f;
-					FadeColour = LH3DColor(TEMPLE_FADE_BLACK);
+					FadeColour = TEMPLE_FADE_BLACK;
 					FadeCount = 0;
 					LeaveCitadel = 1;
 				}
@@ -338,7 +337,7 @@ void Temple::UpdateFade()
 			FadeCount++;
 			if (FadeTarget <= 0.0f)
 			{
-				FadeColour = LH3DColor(0u);
+				FadeColour = 0u;
 			}
 		}
 	}
@@ -358,13 +357,13 @@ void Temple::UpdateFade()
 		alpha = (uint32_t)(FadeLevel * TEMPLE_ALIGNMENT_FULL);
 	}
 	LH3DFade::SetColor(
-		LH3DColor((alpha << TEMPLE_FADE_ALPHA_SHIFT) + (FadeColour.GetColor() & TEMPLE_FADE_COLOUR_MASK)));
+		LH3DColor((alpha << TEMPLE_FADE_ALPHA_SHIFT) + (FadeColour & TEMPLE_FADE_COLOUR_MASK)));
 }
 
 void Temple::Draw()
 {
 	LHPoint saved_sun = LH3DTech::GetSun();
-	LH3DTech::SetSun(TEMPLE_SUN_DIRECTION);
+	LH3DTech::SetSun(LHPoint(-1000.0f, 1000.0f, -500.0f));
 	float alignment = 1.0f - GLandAlignement::TargetAlignement;
 	float angle = ((GetTickCount() >> TEMPLE_LIGHT_FLASH_SHIFT) & TEMPLE_LIGHT_FLASH_MASK) * PI_F /
 	              (TEMPLE_LIGHT_FLASH_STEPS / 2);
@@ -624,7 +623,7 @@ void Temple::CloseEngine()
 	GGlobal::Global.audio->StopPlayingSoundEffect(LH_SAMPLE_G_WATERFLOW, 0, AUDIO_SFX_BANK_TYPE_IN_GAME);
 	FadeLevel = 1.0f;
 	FadeTarget = 0.0f;
-	FadeColour = LH3DColor(0xffffffff);
+	FadeColour = 0xffffffff;
 	FadeCount = 0;
 }
 
