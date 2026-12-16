@@ -9,8 +9,13 @@
 #include <Lionhead/LHLib/ver5.0/LHSpriteBank.h>
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 
+#if defined(BW1_NATIVE)
+inline LH_RETURN Sprite24Col(long x, long y, LHSprite* sprite, unsigned long flags, uintptr_t drawBuffer,
+                             unsigned long pixelPitch)
+#else
 inline LH_RETURN Sprite24Col(long x, long y, LHSprite* sprite, unsigned long flags, uint32_t drawBuffer,
                              unsigned long pixelPitch)
+#endif
 {
 	if (LHSystem::GetScreen().depth == LH_SCREEN_DEPTH_16)
 		return LHSystem::GetDraw().Sprite24To16(x, y, sprite, flags, (LHPixel16*)drawBuffer, pixelPitch);

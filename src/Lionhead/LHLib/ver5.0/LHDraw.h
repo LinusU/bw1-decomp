@@ -94,7 +94,11 @@ public:
 class LHDraw
 {
 public:
+#if defined(BW1_NATIVE)
+	uintptr_t drawAddress;
+#else
 	uint32_t drawAddress;
+#endif
 	int      pixelPitch;
 
 	// BW1W120 007deef0 BW1M119 01141af0 (LHCombined Release)
@@ -116,8 +120,13 @@ public:
 	                 unsigned long pixelPitch);
 
 	// BW1W120 inlined BW1M119 inlined
+#if defined(BW1_NATIVE)
+	LH_RETURN Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode, uintptr_t drawBuffer,
+	               unsigned long pixelPitch);
+#else
 	LH_RETURN Line(long x0, long y0, long x1, long y1, LHColor color, unsigned long mode, uint32_t drawBuffer,
 	               unsigned long pixelPitch);
+#endif
 
 	// BW1W120 0057af50 BW1M119 null
 	LH_RETURN Box(long left, long top, long right, long bottom, LHColor color);
@@ -164,8 +173,13 @@ public:
 	int Sprite24To16(long x, long y, LHSprite* sprite);
 
 	// BW1W120 inlined BW1M119 inlined
+#if defined(BW1_NATIVE)
+	LH_RETURN Sprite(long x, long y, LHSprite* sprite, unsigned long flags, uintptr_t drawBuffer,
+	                 unsigned long pixelPitch);
+#else
 	LH_RETURN Sprite(long x, long y, LHSprite* sprite, unsigned long flags, uint32_t drawBuffer,
 	                 unsigned long pixelPitch);
+#endif
 	// BW1W120 007eadb0 BW1M119 011590a0 (LHCombined Release)
 	LH_RETURN Sprite24(long x, long y, LHSprite* sprite, unsigned long flags, LHColor* drawBuffer,
 	                   unsigned long pixelPitch);
