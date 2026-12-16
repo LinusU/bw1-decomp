@@ -435,8 +435,15 @@ LH_RETURN LHSession::ProcessMServePlayerList(LHNetEvent* net_event)
 	LHPlayer*               player;
 
 	playerName = NULL;
+#if defined(BW1_NATIVE)
+	unsigned long playerEventWire; // 'U' stores an unsigned long, wider than the enum
+	net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_PLAYER_LIST, &channelName, &playerName, &user, &playerEventWire,
+	                   LHPlayer::Create, &playerList);
+	playerEvent = (LH_PLAYER_EVENT)playerEventWire;
+#else
 	net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_PLAYER_LIST, &channelName, &playerName, &user, &playerEvent,
 	                   LHPlayer::Create, &playerList);
+#endif
 	if (LHPlayer::GetPlayer(user, &Players) != NULL && playerEvent == LH_PLAYER_EVENT_JOINED)
 	{
 		SetLastEventReadToBeIgnored();
@@ -1097,8 +1104,15 @@ LH_RETURN LHSession::HostSession(LHDynamicQueue<LHNetEvent*>* player_lists)
 		LH_PLAYER_EVENT         playerEvent;
 		LHLinkedList<LHPlayer*> playerList;
 
+#if defined(BW1_NATIVE)
+		unsigned long playerEventWire; // 'U' stores an unsigned long, wider than the enum
+		event->VDecode(LH_NETEVENT_TYPE_MSERVE_PLAYER_LIST, &channelName, &playerName, &user, &playerEventWire,
+		               LHPlayer::Create, &playerList);
+		playerEvent = (LH_PLAYER_EVENT)playerEventWire;
+#else
 		event->VDecode(LH_NETEVENT_TYPE_MSERVE_PLAYER_LIST, &channelName, &playerName, &user, &playerEvent,
 		               LHPlayer::Create, &playerList);
+#endif
 		for (int i = 0; i < count; i++)
 		{
 			if (playerIDs[i] == user)

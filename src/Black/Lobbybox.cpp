@@ -818,8 +818,17 @@ void LobbyBox::ProcessNetEvents(int internet, int keep_connection, SetupBox* box
 		break;
 	}
 	case LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE: {
+#if defined(BW1_NATIVE)
+		unsigned long mserveUserWire;
+		unsigned long mgjWire;
+		event->VDecode(LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE, &channelName, &mserveUserWire, &mserveInfo,
+		               &mserveName, &mgjWire, &gameDataLength, &data);
+		mserveUser = mserveUserWire;
+		mgj = (bool32_t)mgjWire;
+#else
 		event->VDecode(LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE, &channelName, &mserveUser, &mserveInfo, &mserveName,
 		               &mgj, &gameDataLength, &data);
+#endif
 		channel = connection->FindChannel(event->GetChannelName());
 		switch (mserveInfo.type)
 		{

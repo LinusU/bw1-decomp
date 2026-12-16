@@ -389,8 +389,15 @@ LH_RETURN LHLobby::ProcessLobbyPlayerList(LHNetEvent* net_event)
 	unsigned char           mserveStarted;
 
 	LHLobbyChannel* channel = FindOrCreateChannel(net_event->GetChannelName(), this);
+#if defined(BW1_NATIVE)
+	unsigned long eventWire; // 'U' stores an unsigned long, wider than the enum
+	net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_PLAYER_LIST, &channelName, &userID, &eventWire, LHPlayer::Create,
+	                   &players, &mserveStarted);
+	event = (LH_PLAYER_EVENT)eventWire;
+#else
 	net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_PLAYER_LIST, &channelName, &userID, &event, LHPlayer::Create, &players,
 	                   &mserveStarted);
+#endif
 	LastJoinUserID = userID;
 
 	LHPlayer* player;
@@ -416,8 +423,15 @@ LH_RETURN LHLobby::ProcessLobbyStartMServe(LHNetEvent* net_event)
 	unsigned long     idleTime;
 	LH_OPERATING_MODE mode;
 
+#if defined(BW1_NATIVE)
+	unsigned long modeWire; // 'U' stores an unsigned long, wider than the enum
+	if (net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_START_MSERVE, &channelName, &idleTime, &modeWire) != LH_OK)
+		return LH_ERROR;
+	mode = (LH_OPERATING_MODE)modeWire;
+#else
 	if (net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_START_MSERVE, &channelName, &idleTime, &mode) != LH_OK)
 		return LH_ERROR;
+#endif
 
 	LHLobbyChannel* channel = FindChannel(channelName);
 	if (channel != NULL && channel->GetPlayer(GetUserID()) != NULL)
@@ -526,9 +540,17 @@ LH_RETURN LHLobby::ProcessLobbyConnectToMServe(LHNetEvent* net_event)
 	unsigned long   gameDataLength;
 	void*           gameData;
 
+#if defined(BW1_NATIVE)
+	unsigned long mgjWire; // 'U' stores an unsigned long, wider than bool32_t
+	if (net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE, &channelName, &mserveUserNumber, &transportInfo,
+	                       &mserveName, &mgjWire, &gameDataLength, &gameData) != LH_OK)
+		return LH_FAIL;
+	mgj = (bool32_t)mgjWire;
+#else
 	if (net_event->VDecode(LH_NETEVENT_TYPE_LOBBY_CONNECT_TO_MSERVE, &channelName, &mserveUserNumber, &transportInfo,
 	                       &mserveName, &mgj, &gameDataLength, &gameData) != LH_OK)
 		return LH_FAIL;
+#endif
 
 	LHLobbyChannel* channel = FindChannel(channelName);
 	if (channel == NULL)
