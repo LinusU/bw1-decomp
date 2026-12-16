@@ -158,9 +158,22 @@ struct DisplayGestureLeash
 {
 	LH3DObject* Object;
 	LHMatrix    Spin;
+
+	DisplayGestureLeash() : Object(NULL) { Spin.SetIdentity(); }
+	~DisplayGestureLeash()
+	{
+		if (Object != NULL)
+		{
+			Object->Release();
+			Object = NULL;
+		}
+	}
 };
 
 typedef LookingForEntry DisplayGestureSlot;
+
+// BW1W120 00d4eac8
+GJVector<DisplayGesture*> DisplayGestures::Gestures;
 
 // BW1W120 00d4eb28
 static GJDoubleLinkList<UR_GesturingRecognised::AtomData> GesturingRecognisedList;
