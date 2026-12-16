@@ -37,7 +37,13 @@ public:
 	static PSysUtilityPSys* Instance;
 
 	// BW1W120 inlined BW1M119 inlined
-	PSysUtilityPSys();
+	PSysUtilityPSys()
+	    : LocalGesturePSys(NULL), LocalGestureActive(false), GesturePSys(NULL), FirePSys(NULL),
+	      ExplodeObjectPSys(NULL), LightningStrikePSys(NULL), SpellPointPSys(NULL), BeliefSpritePSys(NULL),
+	      SpellSelectionPSys(NULL), SpellSelectionActive(false), PickupPSys(NULL), PutdownPSys(NULL),
+	      PutdownLifetime(0.0f), PutdownPosition(0.0f, 0.0f, 0.0f)
+	{
+	}
 
 	// BW1W120 006722a0 BW1M119 013e69f0
 	void InitialiseOneTimeOnly();

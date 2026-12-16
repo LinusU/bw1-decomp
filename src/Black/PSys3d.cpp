@@ -812,12 +812,6 @@ static bool ProcessPSys(PSysInterface* psys, unsigned long milliseconds)
 	return psys->Process(info, milliseconds) == PSYS_MANAGER_FINISHED;
 }
 
-// BW1W120 inlined BW1M119 inlined
-PSysUtilityPSys::PSysUtilityPSys()
-{
-	memset(this, 0, sizeof(*this));
-}
-
 // BW1W120 00671110
 PSysInterface* PSysUtilityPSys::GetOrCreateLocalGesturePSys()
 {
