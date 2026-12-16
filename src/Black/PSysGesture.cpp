@@ -259,6 +259,9 @@ void UR_GesturingRecognised::AtomData::DrawAllLightSheets()
 		data->DrawLightSheets();
 }
 
+// BW1W120 inlined BW1M119 01413180
+UR_GesturingRecognised::~UR_GesturingRecognised() {}
+
 // BW1W120 006883e0 BW1M119 014127e0
 UR_GesturingRecognised::UR_GesturingRecognised(PersistentOwner* owner) : AtomCreateRule(owner)
 {
