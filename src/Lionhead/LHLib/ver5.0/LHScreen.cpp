@@ -1307,6 +1307,9 @@ void LHClearFPUExceptions(unsigned int mask)
 
 void LHResetFPU()
 {
+#if defined(BW1_NATIVE)
+	// The x87 control word does not exist natively; there is no FPU state to reset.
+#else
 	unsigned short control_word;
 	__asm
 		{
@@ -1318,6 +1321,7 @@ void LHResetFPU()
 	{
 		fldcw control_word
 	}
+#endif
 }
 
 void LHSetFPUExceptions(unsigned int mask)
