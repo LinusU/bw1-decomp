@@ -31,7 +31,11 @@ public:
 	int32_t     BreedingThreshold;
 	float       FlockDistance;
 	uint32_t    TurnAngle; /* 0x220 */
+#if defined(BW1_NATIVE)
+	int32_t     FieldOfView;
+#else
 	long        FieldOfView;
+#endif
 	bool32_t    CanBePlacedInHand;
 	uint32_t    field_0x22c;
 	FOOD_TYPE   FoodTypeEaten; /* 0x230 */
@@ -45,7 +49,11 @@ public:
 	uint32_t    MaxHuntTurns; /* 0x250 */
 	bool32_t    SeeksEnvironment;
 	uint32_t    WanderMinDistance;
+#if defined(BW1_NATIVE)
+	int32_t     FlockSearchRadius;
+#else
 	long        FlockSearchRadius;
+#endif
 	uint32_t    MaxFlockSize; /* 0x260 */
 	uint32_t    LeaderReturnTurns;
 	float       MinFlyingAltitudeOffset;
