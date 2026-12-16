@@ -40,6 +40,9 @@
 #define CHALLENGE_ROOM_PROGRESS_FORMAT            L"%s %.2d:%.2d:%.2d  %s %i%%"
 #define CHALLENGE_ROOM_PROGRESS_TEXT_LENGTH       0x80
 
+// BW1W120 00dd0bd8
+LHLinkedList<TempleChallenge*> ChallengeRoom::Challenges;
+
 static InnerCamera* GetActiveCamera()
 {
 	return GGame::g_game->temple->ActiveRoom->camera;
