@@ -42,7 +42,11 @@ CreatureActionContext* PreviousActionContextStack::GetTop(CREATURE_ACTION action
 
 CreatureActionContext* PreviousActionContextStack::GetNth(CREATURE_ACTION action, unsigned long n)
 {
+#if defined(BW1_NATIVE)
+	int index = NextSlot[action] - 1 - n;
+#else
 	long index = NextSlot[action] - 1 - n;
+#endif
 	if (index < 0)
 	{
 		index += NUM_PREVIOUS_ACTION_CONTEXTS;
