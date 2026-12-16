@@ -723,6 +723,11 @@ void load_variables(void)
 #endif
 #undef LOAD_INFO_ARRAY
 
+#if defined(BW1_NATIVE)
+	if (use_binary && file.CurrentFileOffset - file.SegmentOffset != file.SegmentSize)
+		BW1_UNIMPLEMENTED("info.dat slices no longer match the native info layouts");
+#endif
+
 	if (loader->ErrorCount)
 		had_errors = true;
 	delete loader;
