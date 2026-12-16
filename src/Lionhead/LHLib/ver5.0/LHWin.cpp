@@ -30,7 +30,11 @@ static_assert(offsetof(LHSys, mouse) == 0x1c4, "LHSys mouse offset changed");
 // This TU's own file-scope state, outside the LHSys aggregate.
 // Imported from LHLogR (IAT 008a9338): nonzero while the assert dialog is up.
 // BW1W120 10022db0
+#if defined(BW1_NATIVE)
+extern __declspec(dllimport) bool InAssertDialog;
+#else
 __declspec(dllimport) bool InAssertDialog;
+#endif
 // Guards the key-event ring; the first object after TheSystem.
 // BW1W120 00e8c118
 CRITICAL_SECTION LHKeyboard::CriticalSection;
@@ -84,9 +88,17 @@ LHSys LHSys::TheSystem;
 // Assert force-callbacks, provided by LHLogR (imported).
 // IAT 008a9358 / 008a93d0.
 // BW1W120 10022da8
+#if defined(BW1_NATIVE)
+extern __declspec(dllimport) void(__cdecl* LHAssertBeforeForceCallback)();
+#else
 __declspec(dllimport) void(__cdecl* LHAssertBeforeForceCallback)();
+#endif
 // BW1W120 10022da4
+#if defined(BW1_NATIVE)
+extern __declspec(dllimport) void(__cdecl* LHAssertAfterForceCallback)();
+#else
 __declspec(dllimport) void(__cdecl* LHAssertAfterForceCallback)();
+#endif
 
 // Imported from LHLogR: spawn a named worker thread.
 // BW1W120 10003b00
