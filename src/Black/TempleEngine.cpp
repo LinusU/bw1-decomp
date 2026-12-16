@@ -129,7 +129,18 @@ void InnerRoom::CloseLights()
 		{
 			for (int i = VolLights->NumLights - 1; i >= 0; i--)
 			{
-				VolLights->Lights[i].~VolLight();
+				// The original inlines the destructor here and has no out-of-line copy to link against.
+				VolLight& light = VolLights->Lights[i];
+				operator delete(light.Colours);
+				operator delete(light.Points);
+				operator delete(light.Indices);
+				operator delete(light.UVs);
+				if (light.Material != NULL)
+				{
+					LH3DMaterial::g_count--;
+					light.Material->texture = NULL;
+					operator delete(light.Material);
+				}
 			}
 			operator delete(VolLights->Lights);
 		}
