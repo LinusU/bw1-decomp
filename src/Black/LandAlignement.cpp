@@ -1,5 +1,8 @@
 #include "MapCellConstants.h"
 #include "CreatureAttitudeConstants.h"
+#include "GameTimeConstants.h"
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "LandAlignement.h"
 #include <math.h>
 #include <stdint.h>
@@ -26,8 +29,6 @@ float GLandAlignement::NightSpeed = 0.05f;
 
 float GLandAlignement::Overcast;
 
-namespace
-{
 enum
 {
 	SKY_COLOUR_COUNT = 3,
@@ -52,7 +53,7 @@ const float TIME_TRANSITION_DAY_WINDOW_START = 3.0f;
 const float CLOUD_DRIFT_PER_GAME_TIME = 70.0f * 0.001f;
 const float CLOUD_WRAP_LIMIT = 8000.0f;
 const float CLOUD_FADE_LIMIT = 6000.0f;
-const float CLOUD_FADE_SCALE = 255.0f / (CLOUD_WRAP_LIMIT - CLOUD_FADE_LIMIT);
+const float CLOUD_FADE_SCALE = 0.1275f;
 const float CLOUD_WIND_ANGLE = 3.0f * 3.14159265f / 4.0f;
 const float CLOUD_ORIGIN = 1280.0f;
 const float CLOUD_MIN_HEIGHT = 300.0f;
@@ -72,44 +73,44 @@ struct Cloud
 };
 
 // BW1W120 00bf3378
-float CurrentAlignment = 1.0f;
+static float CurrentAlignment = 1.0f;
 // BW1W120 00bf3384
-float TargetTime = 12.0f;
+static float TargetTime = 12.0f;
 // BW1W120 00bf3388
-float TimeSpeed = 2.5f;
+static float TimeSpeed = 2.5f;
 // BW1W120 00bf3394
-float AlignmentSpeed = ALIGNMENT_STEP_SCALE;
+static float AlignmentSpeed = 0.1f;
 // BW1W120 00bf3398
-uint32_t SkyColour = 0xffffffff;
+static uint32_t SkyColour = 0xffffffff;
 // BW1W120 00bf339c
-const uint32_t SkyColours[SKY_COLOUR_COUNT] = {0x00ffffff, 0xc8ffffff, 0xffaaa066};
+static uint32_t SkyColours[SKY_COLOUR_COUNT] = {0x00ffffff, 0xc8ffffff, 0xffaaa066};
 // BW1W120 00bf33a8
-uint32_t CloudCount = 70;
+static uint32_t CloudCount = 70;
 // BW1W120 00bf33ac
-float CloudWindCos = 1.0f;
+static float CloudWindCos = 1.0f;
 // BW1W120 00d1a27c
-float CloudWindSin;
+static float CloudWindSin;
 // BW1W120 00d1a25c
-uint8_t* CloudShadowMap;
+static uint8_t* CloudShadowMap;
 // BW1W120 00d1a264
-bool32_t Opened;
+static bool32_t Opened;
 // BW1W120 00d1a268
-float TransitionTimeLeft;
+static float TransitionTimeLeft;
 // BW1W120 00d1a270
-Cloud* Clouds;
+static Cloud* Clouds;
 // BW1W120 00d1a274
-uint32_t CloudAllocatedCount;
+static uint32_t CloudAllocatedCount;
 // BW1W120 00d1a278
-uint32_t CloudDrawnCount;
+static uint32_t CloudDrawnCount;
 
 // BW1W120 005e1ce0
-float __stdcall RandomBetween(float min, float max)
+static float __stdcall RandomBetween(float min, float max)
 {
 	return GAME_FLOAT_RAND(50, max - min) + min;
 }
 
 // BW1W120 005e1de0
-void UpdateSkyColour()
+static void UpdateSkyColour()
 {
 	int      index = (int)CurrentAlignment;
 	uint32_t fraction = (uint32_t)(int)((CurrentAlignment - (float)index) * 256.0f);
@@ -140,7 +141,7 @@ void UpdateSkyColour()
 }
 
 // BW1W120 005e23f0
-void OpenClouds()
+static void OpenClouds()
 {
 	if (CloudCount > CLOUD_MAX_COUNT)
 	{
@@ -171,7 +172,7 @@ void OpenClouds()
 }
 
 // BW1W120 005e2550
-void CloseClouds()
+static void CloseClouds()
 {
 	if (Clouds != NULL)
 	{
@@ -188,7 +189,6 @@ void CloseClouds()
 		CloudShadowMap = NULL;
 	}
 }
-} // namespace
 
 // BW1W120 00bf337c
 float GLandAlignement::TargetAlignement = 1.0f;
