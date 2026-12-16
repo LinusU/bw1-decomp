@@ -85,6 +85,15 @@ void Morphable::SetActive()
 	}
 }
 
+// BW1W120 00617110 BW1M119 inlined
+LH3DAnimSet::~LH3DAnimSet()
+{
+	for (int i = 0; i < LH3D_ANIM_SET_ANIM_COUNT; i++)
+	{
+		delete anims[i];
+	}
+}
+
 // BW1W120 006170e0 BW1M119 01112980
 LH3DAnimSet::LH3DAnimSet()
 {
@@ -1154,12 +1163,5 @@ Morphable::~Morphable()
 			ReleaseHairGroup(HairGroups[i]);
 		}
 		HairGroups[i] = NULL;
-	}
-	for (int set = MORPHABLE_ANIM_SET_COUNT - 1; set >= 0; set--)
-	{
-		for (int i = 0; i < LH3D_ANIM_SET_ANIM_COUNT; i++)
-		{
-			delete AnimSets[set].anims[i];
-		}
 	}
 }
