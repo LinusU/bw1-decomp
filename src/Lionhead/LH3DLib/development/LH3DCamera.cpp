@@ -25,9 +25,27 @@ struct LH3DMatrixCamera
 
 LH3DCamera* LH3DCamera::Create(void* data)
 {
+#if defined(BW1_NATIVE)
+	// The file header is three 32-bit longs (0xc bytes); natively they are 64-bit, so the
+	// header is read field by field and the key data copied after it.
+	const uint8_t* file = (const uint8_t*)data;
+	int32_t        size;
+	uint32_t       duration;
+	uint32_t       numKeys;
+	memcpy(&size, file + 0x0, sizeof(size));
+	memcpy(&duration, file + 0x4, sizeof(duration));
+	memcpy(&numKeys, file + 0x8, sizeof(numKeys));
+	LH3DCamera* camera = (LH3DCamera*)LH3DMem::Alloc(size - 0xc + sizeof(LH3DCamera));
+	camera->Size = size;
+	camera->Duration = duration;
+	camera->NumKeys = numKeys;
+	memcpy(camera->Keys, file + 0xc, size - 0xc);
+	return camera;
+#else
 	LH3DCamera* camera = (LH3DCamera*)LH3DMem::Alloc(((LH3DCamera*)data)->Size);
 	memcpy(camera, data, ((LH3DCamera*)data)->Size);
 	return camera;
+#endif
 }
 
 void LH3DCamera::Release()
