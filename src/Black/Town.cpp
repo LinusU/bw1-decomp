@@ -3033,6 +3033,65 @@ Forest* Town::FindNearestForestToPos(const MapCoords& pos)
 	return best != NULL ? best : bestScenic;
 }
 
+#if defined(BW1_NATIVE)
+// Games hold a PlayerTownInteract as laid out on x86: its EffectValues starts with a four byte vtable pointer and
+// has four byte pointers.
+struct PlayerTownInteractFile
+{
+	uint32_t      field_0x0;
+	float         Aggression;
+	uint32_t      LastDamageTurn;
+	uint32_t      field_0xc;
+	float         Trust;
+	float         DamageDone[DEATH_REASON_LAST];
+	uint32_t      EffectVtable;
+	bool32_t      EffectDestroyed;
+	EffectNumbers EffectNumbers;
+	float         EffectRadius;
+	uint32_t      EffectAppliedBy;
+	MapCoords     EffectCoords;
+	uint32_t      EffectInfo;
+	uint32_t      EffectPlayer;
+	uint32_t      LastArtifactBeliefGiftTurn;
+};
+_Static_assert(sizeof(PlayerTownInteractFile) == 0x80, "PlayerTownInteractFile size is incorrect");
+
+static void PlayerTownInteractToFile(PlayerTownInteractFile& out, const PlayerTownInteract& in)
+{
+	memset(&out, 0, sizeof(out));
+	out.field_0x0 = in.field_0x0;
+	out.Aggression = in.Aggression;
+	out.LastDamageTurn = in.LastDamageTurn;
+	out.field_0xc = in.field_0xc;
+	out.Trust = in.Trust;
+	memcpy(out.DamageDone, in.DamageDone, sizeof(out.DamageDone));
+	out.EffectDestroyed = in.effect_values.destroyed;
+	out.EffectNumbers = in.effect_values.numbers;
+	out.EffectRadius = in.effect_values.Radius;
+	out.EffectCoords = in.effect_values.coords;
+	out.LastArtifactBeliefGiftTurn = in.LastArtifactBeliefGiftTurn;
+}
+
+static void PlayerTownInteractFromFile(PlayerTownInteract& out, const PlayerTownInteractFile& in)
+{
+	out.field_0x0 = in.field_0x0;
+	out.Aggression = in.Aggression;
+	out.LastDamageTurn = in.LastDamageTurn;
+	out.field_0xc = in.field_0xc;
+	out.Trust = in.Trust;
+	memcpy(out.DamageDone, in.DamageDone, sizeof(out.DamageDone));
+	out.effect_values.destroyed = in.EffectDestroyed;
+	out.effect_values.numbers = in.EffectNumbers;
+	out.effect_values.Radius = in.EffectRadius;
+	out.effect_values.coords = in.EffectCoords;
+	// The saved pointers are not valid in this run.
+	out.effect_values.AppliedBy = NULL;
+	out.effect_values.Info = NULL;
+	out.effect_values.player = NULL;
+	out.LastArtifactBeliefGiftTurn = in.LastArtifactBeliefGiftTurn;
+}
+#endif
+
 bool32_t Town::Save(GameOSFile& file)
 {
 	if (Container::Save(file))
@@ -3080,7 +3139,16 @@ bool32_t Town::Save(GameOSFile& file)
 		file.WritePtr(worship_site.Get());
 		file.WritePtr(town_centre);
 		file.WriteSafe(PlannedList);
+#if defined(BW1_NATIVE)
+		{
+			PlayerTownInteractFile image[ARRAY_SIZE(PlayerInteract)];
+			for (int i = 0; i < ARRAY_SIZE(PlayerInteract); i++)
+				PlayerTownInteractToFile(image[i], PlayerInteract[i]);
+			file.WriteIt(image);
+		}
+#else
 		file.WriteIt(PlayerInteract);
+#endif
 		file.WriteSafe(VillagersOnWayToWorshipSite);
 		file.WriteIt(MagicTypesHeld);
 		file.WritePtr(FootballPitch);
@@ -3154,7 +3222,16 @@ bool32_t Town::Load(GameOSFile& file)
 		playtime = NULL;
 		file.ReadPtr((GameThing**)&town_centre);
 		file.ReadSafe(PlannedList);
+#if defined(BW1_NATIVE)
+		{
+			PlayerTownInteractFile image[ARRAY_SIZE(PlayerInteract)];
+			file.ReadIt(image);
+			for (int i = 0; i < ARRAY_SIZE(PlayerInteract); i++)
+				PlayerTownInteractFromFile(PlayerInteract[i], image[i]);
+		}
+#else
 		file.ReadIt(PlayerInteract);
+#endif
 		file.ReadSafe(VillagersOnWayToWorshipSite);
 		file.ReadIt(MagicTypesHeld);
 		file.ReadPtr(&FootballPitch);
