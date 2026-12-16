@@ -827,5 +827,13 @@ LH_RETURN LHNetEvent::DecodeDataPacket(LHNetEvent* net_event, unsigned long* dat
 	bool32_t isDataPacket = net_event != NULL && net_event->GetType() == LH_NETEVENT_TYPE_MSERVE_CLIENT_DATA_PACKET;
 	if (!isDataPacket)
 		return LH_ERROR;
+#if defined(BW1_NATIVE)
+	unsigned long length = 0;
+	LH_RETURN     result = net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_CLIENT_DATA_PACKET, data_type, &length, data);
+	if (result == LH_OK)
+		*data_length = (int)length;
+	return result;
+#else
 	return net_event->VDecode(LH_NETEVENT_TYPE_MSERVE_CLIENT_DATA_PACKET, data_type, data_length, data);
+#endif
 }
