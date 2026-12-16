@@ -40,7 +40,7 @@ public:
 	long             Segments;
 	bool32_t*        Hidden;
 	LHPoint*         Points;
-	unsigned long*   Colours;
+	LH3DColorWord*   Colours;
 	long*            Indices;
 	float*           UVs;
 	long             Player;

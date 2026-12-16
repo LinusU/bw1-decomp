@@ -681,8 +681,8 @@ void SpellSeed::DrawFromSpell()
 		Game3DObject* object = Game3dObject;
 		LHPoint       point;
 		GLandscape::ConvertAbsoluteMapCoordToLandscapePoint(pos, point);
-		point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(pos, (unsigned long*)&object->color,
-		                                                      (unsigned long*)&object->specular);
+		point.y += LH3DIsland::GetAltitudeAndSetColorSpecular(pos, (LH3DColorWord*)&object->color,
+		                                                      (LH3DColorWord*)&object->specular);
 		object->LH3DObject::SetPosition(point, 0.0f, 1.0f);
 		object->AddForDrawing(this);
 	}

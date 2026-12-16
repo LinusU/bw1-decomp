@@ -938,8 +938,8 @@ void Scaffold::Draw()
 		Game3dObject->SetPosition(Pos, GetXAngle(), GetYAngle(), GetZAngle(), scale);
 		HandObject->SetDrawWithGlobalAlpha(true);
 		BuildingSite* site = building_site;
-		unsigned long color = 0;
-		unsigned long specular = 0;
+		LH3DColorWord color = 0;
+		LH3DColorWord specular = 0;
 		LH3DIsland::GetColorAndSpecular(site->GetBuilding()->Pos, &color, &specular);
 		uint32_t alpha = color >> 24;
 		alpha = alpha / (building_site->GetBuilding()->GetPercentBuilt() * SCAFFOLD_PHANTOM_FADE_RATE +
