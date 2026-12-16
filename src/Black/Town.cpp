@@ -153,6 +153,12 @@ void Town::DeleteDependancys()
 		playtime->ToBeDeleted(0);
 	}
 	RemoveTownFromPlayer();
+#if defined(BW1_NATIVE)
+	for (LHLinkedNode<Field*>* node = FieldList.GetStart(); node != NULL; node = node->next.Get())
+	{
+		node->payload->town = NULL;
+	}
+#endif
 	FieldList.RemoveAll();
 	while (HomelessList.head != NULL)
 	{
