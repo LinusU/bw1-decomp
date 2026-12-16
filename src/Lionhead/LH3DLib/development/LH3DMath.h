@@ -85,6 +85,12 @@ float __cdecl angle_correct(float angle);
 // BW1W120 inlined BW1M119 inlined
 inline int FloatToInt(float value)
 {
+#if defined(BW1_NATIVE)
+	// fistp rounds to nearest-even under the default x87 control word and stores 0x80000000 when out of range.
+	if (!(value >= -2147483648.0f && value < 2147483648.0f))
+		return (int)0x80000000u;
+	return (int)lrintf(value);
+#else
 	int  result;
 	int* resultPtr = &result;
 	__asm
@@ -94,6 +100,7 @@ inline int FloatToInt(float value)
 		fistp dword ptr [edx]
 	}
 	return result;
+#endif
 }
 
 // Inliner IL size: 156
