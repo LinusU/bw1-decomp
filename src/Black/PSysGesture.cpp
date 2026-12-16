@@ -1324,7 +1324,12 @@ void DisplayGesture::DrawBackground()
 void DisplayGestures::OnClearMap()
 {
 	ClearGestures();
+#if defined(BW1_NATIVE)
+	long i;
+	for (i = 0; i < DISPLAY_GESTURE_SLOT_COUNT; i++)
+#else
 	for (long i = 0; i < DISPLAY_GESTURE_SLOT_COUNT; i++)
+#endif
 	{
 		DisplayGestureSlots[i].Order = GESTURE_DISPLAY_ORDER_NONE;
 		DisplayGestureSlots[i].SpellSeedType = SPELL_SEED_TYPE_NONE;
@@ -1755,7 +1760,12 @@ void AnimatedGesture::LoadFromFile(GESTURE_TYPE type)
 	MaxZ = -ANIMATED_GESTURE_BOUNDS_LIMIT;
 	MinZ = ANIMATED_GESTURE_BOUNDS_LIMIT;
 	DistanceIndexedPointArray path_points;
+#if defined(BW1_NATIVE)
+	unsigned long i;
+	for (i = 0; i < camera->NumKeys; i++)
+#else
 	for (unsigned long i = 0; i < camera->NumKeys; i++)
+#endif
 	{
 		const LHPoint& position = camera->Keys[i].Position;
 		LHPoint        point((position.x + ANIMATED_GESTURE_PATH_CENTRE) * ANIMATED_GESTURE_PATH_SCALE, position.y,

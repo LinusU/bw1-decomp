@@ -909,7 +909,12 @@ bool32_t Living::MoveByTeleport(const MapCoords& coords)
 void Living::ProcessLiving()
 {
 	int32_t planning = 0;
+#if defined(BW1_NATIVE)
+	LHLinkedNode<Creature*>* node;
+	for (node = Creature::CreatureList.head.Get(); node != NULL; node = node->next.Get())
+#else
 	for (LHLinkedNode<Creature*>* node = Creature::CreatureList.head.Get(); node != NULL; node = node->next.Get())
+#endif
 	{
 		RPFOLLOW_STATE state = node->payload->GetCreature3D()->RpFollow->FollowState;
 		if (state == RPFOLLOW_STATE_PLANNING || state == RPFOLLOW_STATE_REPLANNING)
@@ -961,7 +966,12 @@ bool32_t Living::Save(GameOSFile& file)
 	file.WritePtr((GameThing*)dance_group.Get());
 	file.WriteIt(DanceIndex);
 	uint32_t count = 0;
+#if defined(BW1_NATIVE)
+	LHLinkedNode<ReactionDoneWhen*>* node;
+	for (node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+#else
 	for (LHLinkedNode<ReactionDoneWhen*>* node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
+#endif
 		count++;
 	file.WriteIt(count);
 	for (node = reaction_done_when.Head.Get(); node != NULL; node = node->next.Get())
