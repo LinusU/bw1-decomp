@@ -60,4 +60,9 @@ public:
 	bool any_one_shot_spell_in_list(SPELL_SEED_TYPE* types, int count);
 };
 
+#if defined(BW1_NATIVE)
+// The whole object is sent to the other players when a game starts.
+_Static_assert(sizeof(setupgamedata) == 0x42c, "setupgamedata size is incorrect");
+#endif
+
 #endif /* BW1_DECOMP_SETUP_GAME_DATA_INCLUDED_H */
