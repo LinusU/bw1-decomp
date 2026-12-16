@@ -313,16 +313,14 @@ bool32_t Field::CreatureMustAvoid(Creature* creature)
 // BW1W120 00528100 BW1M119 010d9e30
 void Field::DeleteDependancys()
 {
-	for (LHLinkedNode<Villager*>* node = Farmers.GetStart(); node != NULL;)
+	// Leaving the farm state may unlink further farmers, so the next one is looked up by its villager.
+	Villager* farmer = Farmers.FindNext(NULL);
+	while (farmer != NULL)
 	{
-		Villager*                farmer = node->payload;
-		LHLinkedNode<Villager*>* following = node->next.Get();
-		if (farmer != NULL)
-		{
-			farmer->SetTopState(VILLAGER_STATE_DECIDE_WHAT_TO_DO);
-			farmer->TargetThing = NULL;
-		}
-		node = following;
+		Villager* following = Farmers.FindNext(farmer);
+		farmer->SetTopState(VILLAGER_STATE_DECIDE_WHAT_TO_DO);
+		farmer->TargetThing = NULL;
+		farmer = following;
 	}
 	if (town.Get() != NULL)
 	{
