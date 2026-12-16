@@ -209,7 +209,17 @@ public:
 	Archive& operator>>(short& value);
 	// BW1W120 00712330 BW1M119 0150e850
 	Archive& operator>>(unsigned long& value);
+#if defined(BW1_NATIVE)
+	Archive& operator>>(uint32_t& value)
+	{
+		unsigned long wide;
+		*this >> wide;
+		value = (uint32_t)wide;
+		return *this;
+	}
+#else
 	Archive& operator>>(uint32_t& value) { return *this >> (unsigned long&)value; }
+#endif
 	// BW1W120 00712370 BW1M119 0150e720
 	Archive& operator>>(long& value);
 	// BW1W120 007123b0 BW1M119 0150e5f0
