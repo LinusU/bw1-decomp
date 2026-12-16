@@ -10,7 +10,7 @@ class __declspec(dllimport) LHLogger
 {
 public:
 	void            ClearError();
-	static uint32_t GetCode();
+	static unsigned long GetCode();
 };
 extern __declspec(dllimport) LHLogger LHSyslog;
 
