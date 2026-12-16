@@ -776,8 +776,7 @@ LH_ASSERT_RETURN FullScreenAssertFunction(char* text, char* file, uint16_t line,
 
 		while (true)
 		{
-			if (AnyWindowMessages() == true)
-				ProcessWindowMessages();
+			ProcessWindowMessages();
 			LH_KEY key = AssertionKey;
 			if (key)
 				AssertionKey = KB_NONE;
