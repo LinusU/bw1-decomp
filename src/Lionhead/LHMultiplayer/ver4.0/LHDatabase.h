@@ -11,6 +11,13 @@
 #include "LHHttp.h" /* For struct LHHttpHeaderStatus */
 #include "LHMultiplayerExport.h"
 
+#if defined(BW1_NATIVE)
+// The TEA cipher works on 32-bit words; unsigned long is 64-bit natively.
+typedef uint32_t crypt_word;
+#else
+typedef unsigned long crypt_word;
+#endif
+
 #define LH_DATABASE_SERVER_OVERRIDE_PATH   "dburl"
 #define LH_DATABASE_DEFAULT_LANGUAGE       "en"
 #define LH_DATABASE_LANGUAGE_LENGTH        12
@@ -88,9 +95,9 @@ static_assert(sizeof(DBInfo) == 0x4c, "DBInfo size is incorrect");
 // BW1W120 10007230 BW1M119 inlined
 void ResetCryptKey();
 // BW1W120 10007260 BW1M119 010e45b0 (LHCombined Release)
-void encipher(unsigned long* v, unsigned long* w, const unsigned long* k);
+void encipher(crypt_word* v, crypt_word* w, const crypt_word* k);
 // BW1W120 100072f0 BW1M119 010e4460 (LHCombined Release)
-void decipher(unsigned long* v, unsigned long* w, const unsigned long* k);
+void decipher(crypt_word* v, crypt_word* w, const crypt_word* k);
 // BW1W120 10007390 BW1M119 010e4320 (LHCombined Release)
 int MyCrypt(char* source, char* destination, int length, char decrypt);
 
