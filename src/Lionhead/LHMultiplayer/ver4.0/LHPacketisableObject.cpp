@@ -8,6 +8,29 @@
 #include "LHNetLog.h"
 #include "LHUserID.h"
 
+#if defined(BW1_NATIVE)
+// Encoded as 32 bits on the wire, as on x86.
+inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
+{
+	uint32_t encoded = (uint32_t)value;
+	memcpy(buffer, &encoded, sizeof(encoded));
+	return buffer + sizeof(encoded);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, uint32_t* value)
+{
+	memcpy(value, buffer, sizeof(*value));
+	return buffer + sizeof(*value);
+}
+
+inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* value)
+{
+	uint32_t decoded;
+	buffer = LHNetDecodeULONG(buffer, &decoded);
+	*value = decoded;
+	return buffer;
+}
+#else
 inline unsigned char* LHNetEncodeULONG(unsigned char* buffer, unsigned long value)
 {
 	memcpy(buffer, &value, sizeof(value));
@@ -19,13 +42,20 @@ inline unsigned char* LHNetDecodeULONG(unsigned char* buffer, unsigned long* val
 	memcpy(value, buffer, sizeof(*value));
 	return buffer + sizeof(*value);
 }
+#endif
 
 unsigned long LHPacketisableObject::GetEncodedListLength(LHLinkedList<LHPacketisableObject*>* list,
                                                          unsigned long options, void* context)
 {
+#if defined(BW1_NATIVE)
+	unsigned long length = sizeof(uint32_t);
+	if (list == NULL || list->count == 0)
+		return sizeof(uint32_t);
+#else
 	unsigned long length = sizeof(unsigned long);
 	if (list == NULL || list->count == 0)
 		return sizeof(unsigned long);
+#endif
 	for (LHLinkedNode<LHPacketisableObject*>* node = list->GetStart(); node != NULL; node = node->next.Get())
 	{
 		if (node->payload != NULL)
