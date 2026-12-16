@@ -227,6 +227,12 @@ bool UR_LightningStrike::ModifyAtomCollection(AtomCollection* collection) const
 	return true;
 }
 
+// BW1W120 00693a00 BW1M119 inlined
+UR_LightningStrike::AtomData::AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier)
+{
+	NumInstances++;
+}
+
 // BW1W120 00693a40 BW1M119 inlined
 UR_LightningStrike::AtomData::~AtomData()
 {
