@@ -65,4 +65,45 @@ struct LH_BankSample
 };
 static_assert(sizeof(LH_BankSample) == 0x280, "Data type is of wrong size");
 
+#if defined(BW1_NATIVE)
+/*
+ * A sample table record as stored in the bank files: the 32-bit x86 layout of LH_BankSample (0x280 bytes). Natively
+ * unsigned long and the data pointer are 64 bits wide, so records are converted field by field.
+ */
+struct LH_BankSampleDisk
+{
+	char     FileName[MAX_PATH];                    /* 0x0 */
+	uint32_t SampleNumber;                          /* 0x104 */
+	uint32_t WaveNumber;                            /* 0x108 */
+	uint32_t Size;                                  /* 0x10c */
+	uint32_t Offset;                                /* 0x110 */
+	uint32_t field_0x114;                           /* 0x114 */
+	uint32_t Group;                                 /* 0x118 */
+	uint32_t Data;                                  /* 0x11c, a pointer at run time; never meaningful on disk */
+	uint32_t Loaded;                                /* 0x120 */
+	uint8_t  Format[18];                            /* 0x124, packed WAVEFORMATEX */
+	uint8_t  padding_0x136[2];                      /* 0x136 */
+	int32_t  LoopStart;                             /* 0x138 */
+	int32_t  LoopEnd;                               /* 0x13c */
+	char     Markers[LH_BANK_SAMPLE_MARKERS_LENGTH]; /* 0x140 */
+	uint32_t Priority;                              /* 0x240 */
+	uint32_t OverrideFlags;                         /* 0x244 */
+	int32_t  LoopCount;                             /* 0x248 */
+	uint32_t Pan;                                   /* 0x24c */
+	float    XPos;                                  /* 0x250 */
+	float    YPos;                                  /* 0x254 */
+	float    ZPos;                                  /* 0x258 */
+	uint32_t Volume;                                /* 0x25c */
+	uint32_t Pitch;                                 /* 0x260 */
+	uint32_t PitchVariance;                         /* 0x264 */
+	float    MinDistance;                           /* 0x268 */
+	float    MaxDistance;                           /* 0x26c */
+	float    DistanceScale;                         /* 0x270 */
+	uint32_t PlayType;                              /* 0x274 */
+	uint32_t Enabled;                               /* 0x278 */
+	int32_t  AtmosInterval;                         /* 0x27c */
+};
+_Static_assert(sizeof(LH_BankSampleDisk) == 0x280, "Bank sample records are 0x280 bytes on disk");
+#endif
+
 #endif /* BW1_DECOMP_LH_BANK_SAMPLE_INCLUDED_H */
