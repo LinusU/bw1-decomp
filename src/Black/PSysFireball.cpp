@@ -1,3 +1,5 @@
+#include "ParticleConstants.h"
+#include "HalfLifeConstants.h"
 #include "MagicFireBall.h"
 #include "MagicFireBallInfo.h"
 #include "Game.h"
