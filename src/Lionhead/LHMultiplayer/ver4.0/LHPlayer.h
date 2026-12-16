@@ -24,7 +24,11 @@ public:
 	void*           UserData;                     /* 0x108 */
 	unsigned long   UserDataLen;                  /* 0x10c */
 	wchar_t         Name[LH_MAX_NAME_LENGTH + 1]; /* 0x110 */
-	long            PlayerId;                     /* 0x174 */
+#if defined(BW1_NATIVE)
+	int32_t PlayerId; /* 0x174 */ // Sent in packets, so it stays four bytes.
+#else
+	long PlayerId; /* 0x174 */
+#endif
 	LH_USER_ID      UserId;                       /* 0x178 */
 	void*           SystemData;                   /* 0x17c */
 	LHTransportInfo TransportInfo;                /* 0x180 */
