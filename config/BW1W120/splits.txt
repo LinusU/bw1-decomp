@@ -1143,7 +1143,7 @@ Black/Field.cpp:
 	.rdata$r    start:0x009AC178 end:0x009AC28C
 	.CRT$XCU    start:0x009C683C end:0x009C6860 align:4
 	.data       start:0x00BE9D28 end:0x00BE9DA4
-	.bss        start:0x00CCF050 end:0x00CCFC58
+	.bss        start:0x00CCF050 end:0x00CCF868
 
 Black/FireFly.cpp:
 	.text       start:0x0052A140 end:0x0052C250
@@ -1151,7 +1151,7 @@ Black/FireFly.cpp:
 	.rdata$r    start:0x009AC290 end:0x009AC2E4
 	.CRT$XCU    start:0x009C6860 end:0x009C686C align:4
 	.data       start:0x00BE9DA4 end:0x00BE9E30
-	.bss        start:0x00CCFC58 end:0x00CCFC70
+	.bss        start:0x00CCF868 end:0x00CCFC70
 
 Black/FishFarm.cpp:
 	.text       start:0x0052C250 end:0x0052DB40
