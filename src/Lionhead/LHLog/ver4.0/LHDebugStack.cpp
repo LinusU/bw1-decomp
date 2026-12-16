@@ -229,12 +229,16 @@ int LHDebugStack::GetFunctionNameThatCalledThisFunction(HINSTANCE__* instance, c
 	}
 
 	void* address;
+#if defined(BW1_NATIVE)
+	address = __builtin_return_address(1);
+#else
 	__asm
 	{
 		mov eax, [ebp]
 		mov ebx, [eax + 4]
 		mov address, ebx
 	}
+#endif
 	return GetFunctionName(instance, address, name);
 }
 #endif

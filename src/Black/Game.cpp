@@ -1,6 +1,10 @@
 #include "Game.h"
 #include <Lionhead/LHLib/ver5.0/LHTimer.inl>
 
+#if defined(BW1_NATIVE)
+#include <pthread.h> /* For pthread_self, pthread_get_stackaddr_np, pthread_get_stacksize_np */
+#endif
+
 char* const GGame::NetworkApplication = "Lionhead";
 char* const GGame::NetworkChannel = "Channel";
 char* const GGame::NetworkPassword = "Password";
@@ -357,6 +361,12 @@ int           GGame::PacketTimeHistory[PACKET_TIME_HISTORY_COUNT];
 // BW1W120 00bec284
 extern TempleRoomsEnum CurrentRoom;
 
+#if defined(BW1_NATIVE)
+void* GetFramePointer()
+{
+	return __builtin_frame_address(0);
+}
+#else
 __declspec(naked) void* GetFramePointer()
 {
 	__asm
@@ -365,9 +375,16 @@ __declspec(naked) void* GetFramePointer()
 		ret
 	}
 }
+#endif
 
 void GetStackLimits(void** limit, void** base)
 {
+#if defined(BW1_NATIVE)
+	// The stack grows down from its base (the highest address) to base - size.
+	pthread_t self = pthread_self();
+	*base = pthread_get_stackaddr_np(self);
+	*limit = (char*)*base - pthread_get_stacksize_np(self);
+#else
 	NT_TIB* tib;
 	__asm
 		{
@@ -376,6 +393,7 @@ void GetStackLimits(void** limit, void** base)
 	    }
 	*limit = tib->StackLimit;
 	*base = tib->StackBase;
+#endif
 }
 
 GGlobal GGlobal::Global;

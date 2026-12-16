@@ -608,11 +608,15 @@ void ScanParameters()
 
 int pc_main(int argc, char* argv[])
 {
+#if defined(BW1_NATIVE)
+	// The x87 unit does not exist natively; there is no FPU state to initialise.
+#else
 	__asm {
 		fwait
 		finit
 		fwait
 	}
+#endif
 	LHClearFPUExceptions(_EM_ZERODIVIDE | _EM_OVERFLOW);
 #if !defined(VERSION_BW1W100) && !defined(VERSION_BW1W110)
 	LoadConditionTemplate("Online Maps\\ConditionTemplate.txt");
