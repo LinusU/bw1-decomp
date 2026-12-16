@@ -1,4 +1,6 @@
+#include "ParticleConstants.h"
 #include "GameTimeConstants.h"
+#include "HalfLifeConstants.h"
 #include "SpellSeed.h"
 
 #include <stdio.h>
