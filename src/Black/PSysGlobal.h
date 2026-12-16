@@ -60,6 +60,8 @@ public:
 	static bool32_t InterpolateAtoms;
 	// BW1W120 00c029d0
 	static bool32_t SendSpellEvents;
+	// BW1W120 00c029d4
+	static bool32_t ManaPathNoise;
 	// BW1W120 00c029d8
 	static bool32_t UpdateParticles;
 	// BW1W120 00c029dc

@@ -1,7 +1,12 @@
+#include <math.h>   /* For atan2, sqrtf */
+#include <string.h> /* For memcpy */
+
 #include "GameTimeConstants.h"
 #include "PSysModifiers.h"
 #include "PSysRules.h"
 #include <Lionhead/LH3DLib/development/LH3DGJAnimVolFX.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DMapCoords.h>
 #include <Lionhead/LH3DLib/development/InfluenceCircle.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
@@ -197,6 +202,213 @@ void PSysGlobal::CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& poin
 void PSysGlobal::ClearBeliefSprites()
 {
 	BeliefSprites.SetSize(0);
+}
+
+#define MANA_PATH_MAX_ATOMS           100
+#define MANA_PATH_NOISE_RAND_RANGE    0.8f
+#define MANA_PATH_NOISE_RAND_BASE     0.6f
+#define MANA_PATH_NOISE_PHASE_SCALE   256.0f
+#define MANA_PATH_MIN_LENGTH          0.01f
+#define MANA_PATH_FADE_FRACTION       0.2f
+#define MANA_PATH_FADE_OUT_START      0.8f
+#define MANA_PATH_FADE_SCALE          5.0f
+#define MANA_PATH_MAP_UNITS_PER_METRE (65536.0f * 0.1f)
+
+// The progress along the path is kept in the word the original calls PathIndex.
+static float GetManaPathProgress(const UR_ManaPathNew::AtomData* data)
+{
+	float progress;
+	memcpy(&progress, &data->PathIndex, sizeof(progress));
+	return progress;
+}
+
+static void SetManaPathProgress(UR_ManaPathNew::AtomData* data, float progress)
+{
+	memcpy(&data->PathIndex, &progress, sizeof(progress));
+}
+
+// BW1W120 0069ac70 BW1M119 inlined
+static void InitManaPathAtomData(UR_ManaPathNew::AtomData* data, const UR_ManaPathNew* rule)
+{
+	data->field_0x7c =
+		(PSysManager::PSysFloatRand(MANA_PATH_NOISE_RAND_RANGE) + MANA_PATH_NOISE_RAND_BASE) * rule->NoiseFrequency;
+	data->field_0x78 =
+		(PSysManager::PSysFloatRand(MANA_PATH_NOISE_RAND_RANGE) + MANA_PATH_NOISE_RAND_BASE) * rule->NoiseAmplitude;
+	data->field_0x80 = PSysManager::PSysFloatRand(1.0f) * MANA_PATH_NOISE_PHASE_SCALE;
+}
+
+// BW1W120 0069b2a0 BW1M119 inlined
+void UR_ManaPathNew::UpdateAtom(AtomCore* atom, AtomData* data) const
+{
+	float age = atom->GetAtomAge();
+	float progress;
+	if (UseConstantSpeed)
+	{
+		progress = age * GlowPosSpeed / data->field_0x74;
+	}
+	else
+	{
+		progress = age / TimeToTravel;
+	}
+	SetManaPathProgress(data, progress);
+
+	float t;
+	if (progress <= 0.0f)
+	{
+		t = 0.0f;
+	}
+	else if (progress < 1.0f)
+	{
+		t = progress;
+	}
+	else
+	{
+		t = 1.0f;
+	}
+
+	LHPoint position;
+	if (UseConstantSpeed)
+	{
+		position = data->field_0x2c + LHPoint(data->field_0x20.x - data->field_0x2c.x,
+		                                      data->field_0x20.y - data->field_0x2c.y,
+		                                      data->field_0x20.z - data->field_0x2c.z) *
+		                                  t;
+	}
+	else
+	{
+		t = GetManaPathProgress(data);
+		float t2 = t * t;
+		float t3 = t2 * t;
+		position = data->Path.Coefficients[0] * t3 + data->Path.Coefficients[1] * t2 +
+		           data->Path.Coefficients[2] * t + data->Path.Coefficients[3];
+	}
+
+	if (PSysGlobal::ManaPathNoise)
+	{
+		float wiggle = Noise::VSNoise1To1(data->field_0x7c * data->field_0x74 * t + data->field_0x80);
+		float fade;
+		if (t < MANA_PATH_FADE_FRACTION)
+		{
+			fade = t < 0.0f ? 0.0f : t * MANA_PATH_FADE_SCALE;
+		}
+		else if (t <= MANA_PATH_FADE_OUT_START)
+		{
+			fade = 1.0f;
+		}
+		else if (t > 1.0f)
+		{
+			fade = 0.0f;
+		}
+		else
+		{
+			fade = 1.0f - (t - MANA_PATH_FADE_OUT_START) * MANA_PATH_FADE_SCALE;
+		}
+		float offset = wiggle * fade * data->field_0x78;
+		position.x += offset * data->field_0x38.x;
+		position.z += offset * data->field_0x38.z;
+		LH3DMapCoords coords;
+		coords.x = (LH3DMapCoordsFull)(position.x * MANA_PATH_MAP_UNITS_PER_METRE);
+		coords.z = (LH3DMapCoordsFull)(position.z * MANA_PATH_MAP_UNITS_PER_METRE);
+		coords.altitude = 0.0f;
+		position.y = LH3DIsland::GetAltitude(coords) + Height;
+	}
+	atom->LocalPos = position;
+}
+
+// BW1W120 0069acd0 BW1M119 01081bc0
+bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+
+	SpellTargets& targets = collection->Manager->Targets;
+	while (targets.GetNumObjects() > 0)
+	{
+		GameThing* object = NULL;
+		if (targets.Objects.GetSize() > 0)
+		{
+			object = targets.Objects[targets.Objects.GetSize() - 1].Pointer;
+			targets.Objects.Size--;
+		}
+		SpellPointInf* point = dynamic_cast<SpellPointInf*>(object);
+		if (point != NULL)
+		{
+			if (collection->Atoms.Count < MANA_PATH_MAX_ATOMS)
+			{
+				AtomCore* atom = AtomCore::Create();
+				collection->InitNewAtom(atom, NextGroups);
+				atom->Particle = PCreator->CreateParticle(atom);
+				AtomData* data;
+				atom->GetModifierData(this, data);
+				InitManaPathAtomData(data, this);
+				data->field_0x2c = point->To;
+				data->field_0x20 = point->From;
+				atom->Colour = LH3DColor((atom->Colour.GetColor() & 0xff000000) | (point->Colour & 0x00ffffff));
+
+				float directionX = data->field_0x20.x - data->field_0x2c.x;
+				float directionZ = data->field_0x20.z - data->field_0x2c.z;
+				float length;
+				if (directionX == 0.0f && directionZ == 0.0f)
+				{
+					length = 0.0f;
+				}
+				else
+				{
+					length = sqrtf(directionZ * directionZ + directionX * directionX);
+					float inverse = 1.0f / length;
+					directionX *= inverse;
+					directionZ *= inverse;
+				}
+				data->field_0x74 = length;
+				data->field_0x38 = LHPoint(directionZ, 0.0f, -directionX);
+
+				// A cubic Hermite curve from the end of the point to its start, with the tangent as long as the
+				// path travelled in the time it takes.
+				LHPoint tangent(data->field_0x20.x - data->field_0x2c.x, data->field_0x20.y - data->field_0x2c.y,
+				                data->field_0x20.z - data->field_0x2c.z);
+				float   tangentLength = TimeToTravel * GlowPosSpeed;
+				if (tangent.x != 0.0f || tangent.y != 0.0f || tangent.z != 0.0f)
+				{
+					float scale = tangentLength / sqrtf(tangent.z * tangent.z + tangent.y * tangent.y + tangent.x * tangent.x);
+					tangent.x *= scale;
+					tangent.y *= scale;
+					tangent.z *= scale;
+				}
+				LHPoint& start = data->field_0x2c;
+				LHPoint& end = data->field_0x20;
+				data->Path.Coefficients[0] = start * 2.0f + end * -2.0f + tangent * 1.0f + tangent * 1.0f;
+				data->Path.Coefficients[1] = start * -3.0f + end * 3.0f + tangent * -2.0f + tangent * -1.0f;
+				data->Path.Coefficients[2] = start * 0.0f + end * 0.0f + tangent * 1.0f + tangent * 0.0f;
+				data->Path.Coefficients[3] = start * 1.0f + end * 0.0f + tangent * 0.0f + tangent * 0.0f;
+
+				atom->SetAngleY((float)atan2(directionZ, directionX) + HALF_PI_F);
+				if (fabsf(data->field_0x74) < MANA_PATH_MIN_LENGTH)
+				{
+					collection->DeleteFromAtomList(atom);
+				}
+			}
+			delete point;
+		}
+	}
+
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (GetManaPathProgress(data) <= 1.0f)
+		{
+			UpdateAtom(atom, data);
+		}
+		else
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+	}
+	return true;
 }
 
 // BW1W120 0069b750 BW1M119 01082650

@@ -3777,6 +3777,9 @@ public:
 	// BW1W120 0069acd0 BW1M119 01081bc0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 0069b2a0 BW1M119 inlined
+	void UpdateAtom(AtomCore* atom, AtomData* data) const;
+
 	float   GlowPosSpeed;
 	float   GlowLength;
 	float   NoiseFrequency;
