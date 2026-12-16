@@ -257,6 +257,13 @@ void GJPSysInterface::LoadFileData(PARTICLE_TYPE type)
 		FileData[type]->PreLoadData();
 }
 
+// BW1W120 0068e910 BW1M119 010052d0
+PSysInterface* PSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
+                                     const LHPoint& velocity, float strength, NET_GAME_TYPE game_type)
+{
+	return GJPSysInterface::Create(spell, particle_type, position, velocity, strength, game_type);
+}
+
 // BW1W120 0068f2f0 BW1M119 0109a710
 GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_type, const LHPoint& position,
                                          const LHPoint& velocity, float strength,
