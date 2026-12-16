@@ -80,6 +80,8 @@
 #define CREATURE_ROOM_SEED_SIZE                1.0f
 #define CREATURE_ROOM_NO_SPELL_SEED            (-1)
 #define CREATURE_ROOM_NO_POWER_UP              (-1)
+#define CREATURE_ROOM_SCROLL_TEXT_SIZE         0x4000
+#define CREATURE_ROOM_SCROLL_TEXT_COUNT        4
 
 // BW1W120 00de0d28 and 00de0d38: the spell seeds on the plinths, from the most learnt spell down, and how much of
 // each is learnt.
@@ -94,6 +96,15 @@ static uint8_t* ScreenShotBuffer;
 
 // BW1W120 00dd0c10
 static char ScreenShotPath[CREATURE_ROOM_SCREEN_SHOT_PATH_LENGTH];
+
+// BW1W120 00dd0d14: the four scroll texts the original's Make*ScrollText functions fill in, each with the length
+// of the text before it.
+struct CreatureRoomScrollText
+{
+	int  Length;
+	char Text[CREATURE_ROOM_SCROLL_TEXT_SIZE];
+};
+CreatureRoomScrollText CreatureRoomScrollTexts[CREATURE_ROOM_SCROLL_TEXT_COUNT];
 
 LHPoint CreatureRoom::CameraPosition;
 LHPoint CreatureRoom::CameraFocus;
@@ -125,6 +136,27 @@ CreatureRoom::CreatureRoom() : TempleRoom("Creature Room")
 }
 
 CreatureRoom::~CreatureRoom() {}
+
+// BW1W120 00789c10 BW1M119 01286720
+void CreatureRoom::Clear()
+{
+	for (int i = 0; i < CREATURE_ROOM_SCROLL_TEXT_COUNT; i++)
+	{
+		memset(CreatureRoomScrollTexts[i].Text, 0, sizeof(CreatureRoomScrollTexts[i].Text));
+		CreatureRoomScrollTexts[i].Length = 0;
+	}
+	memset(ScreenShotPath, 0, sizeof(ScreenShotPath));
+	for (int seed = 0; seed < CREATURE_ROOM_NUM_SPELL_SEEDS; seed++)
+	{
+		SpellSeedTypes[seed] = 0;
+		SpellSeedProgress[seed] = 0.0f;
+	}
+	ScreenShotBuffer = NULL;
+	MagicLearnt = 0.0f;
+	ScrollToolTipSet = false;
+	SelectedScroll = CREATURE_ROOM_SCROLL_NONE;
+	ScrollZoomedIn = false;
+}
 
 void CreatureRoom::PreToolTipProcess()
 {
