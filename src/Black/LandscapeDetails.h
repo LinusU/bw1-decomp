@@ -13,8 +13,14 @@ struct LandscapeDetails
 	char          FileName[200];      /* 0xc8 */
 	char          ServerAddress[200]; /* 0x190 */
 	char          ServerPath[200];    /* 0x258 */
+#if defined(BW1_NATIVE)
+	// Sent over the network inside setupgamedata, so these stay four bytes.
+	uint32_t NumTeams; /* 0x320 */
+	uint32_t ID;       /* 0x324 */
+#else
 	unsigned long NumTeams;           /* 0x320 */
 	unsigned long ID;                 /* 0x324 */
+#endif
 	bool          ThumbnailOnDisk;    /* 0x328 */
 	bool          MapOnDisk;
 	bool          FromDatabase;
@@ -36,5 +42,8 @@ struct LandscapeDetails
 };
 
 static_assert(sizeof(LandscapeDetails) == 0x32c, "LandscapeDetails size is incorrect");
+#if defined(BW1_NATIVE)
+_Static_assert(sizeof(LandscapeDetails) == 0x32c, "LandscapeDetails size is incorrect");
+#endif
 
 #endif /* BW1_DECOMP_LANDSCAPE_DETAILS_INCLUDED_H */
