@@ -7,6 +7,230 @@
 #include <Black/Temple.h>
 #include <Black/UniverseRoom.h>
 #include <Lionhead/LH3DLib/development/LH3DCamera.h>
+#include "ChallengeRoom.h"
+
+// The wrappers the original gave each control: constant-index calls into the slot handlers.
+#define CHALLENGE_ROOM_SLOT_CALLBACKS(Slot) \
+	static bool32_t PictureSet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengePicturesSet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t PictureGet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengePicturesGet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t BronzeFrameGet##Slot(CallbackData& data) \
+	{ \
+		BronzeFrameGet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t SilverFrameGet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengeFramesSilverGet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t GoldFrameGet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengeFramesGoldGet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t ButtonSet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengeButtonsSet(data, Slot); \
+		return true; \
+	} \
+	static bool32_t ButtonGet##Slot(CallbackData& data) \
+	{ \
+		ChallengeRoom::ChallengeButtonsGet(data, Slot); \
+		return true; \
+	}
+
+// A bronze frame shows where no challenge picture is.
+static void BronzeFrameGet(CallbackData& data, unsigned long index)
+{
+	data.Visible = index >= ChallengeRoom::Challenges.count;
+}
+
+// The frames have no set handler.
+static bool32_t FrameSet(CallbackData& data)
+{
+	return true;
+}
+
+static bool32_t ScrollSet(CallbackData& data)
+{
+	ChallengeRoom::ChallengeScrollSet(data);
+	return true;
+}
+
+static bool32_t ScrollGet(CallbackData& data)
+{
+	ChallengeRoom::ChallengeScrollGet(data);
+	return true;
+}
+
+CHALLENGE_ROOM_SLOT_CALLBACKS(0)
+CHALLENGE_ROOM_SLOT_CALLBACKS(1)
+CHALLENGE_ROOM_SLOT_CALLBACKS(2)
+CHALLENGE_ROOM_SLOT_CALLBACKS(3)
+CHALLENGE_ROOM_SLOT_CALLBACKS(4)
+CHALLENGE_ROOM_SLOT_CALLBACKS(5)
+CHALLENGE_ROOM_SLOT_CALLBACKS(6)
+CHALLENGE_ROOM_SLOT_CALLBACKS(7)
+CHALLENGE_ROOM_SLOT_CALLBACKS(8)
+CHALLENGE_ROOM_SLOT_CALLBACKS(9)
+CHALLENGE_ROOM_SLOT_CALLBACKS(10)
+CHALLENGE_ROOM_SLOT_CALLBACKS(11)
+CHALLENGE_ROOM_SLOT_CALLBACKS(12)
+CHALLENGE_ROOM_SLOT_CALLBACKS(13)
+CHALLENGE_ROOM_SLOT_CALLBACKS(14)
+CHALLENGE_ROOM_SLOT_CALLBACKS(15)
+CHALLENGE_ROOM_SLOT_CALLBACKS(16)
+CHALLENGE_ROOM_SLOT_CALLBACKS(17)
+CHALLENGE_ROOM_SLOT_CALLBACKS(18)
+CHALLENGE_ROOM_SLOT_CALLBACKS(19)
+CHALLENGE_ROOM_SLOT_CALLBACKS(20)
+
+#define CHALLENGE_ROOM_CALLBACKS(Handler) \
+	Handler##0, Handler##1, Handler##2, Handler##3, Handler##4, Handler##5, Handler##6, Handler##7, Handler##8, \
+		Handler##9, Handler##10, Handler##11, Handler##12, Handler##13, Handler##14, Handler##15, Handler##16, \
+		Handler##17, Handler##18, Handler##19, Handler##20
+
+#define CHALLENGE_ROOM_FRAME_SETS \
+	FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, \
+		FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet, FrameSet
+
+// BW1W120 00c25168
+bool32_t (*ChallengeRoom::ControlSetCallbacks[CHALLENGE_ROOM_CONTROL_COUNT])(CallbackData& data) = {
+	CHALLENGE_ROOM_CALLBACKS(PictureSet), //
+	CHALLENGE_ROOM_FRAME_SETS, //
+	CHALLENGE_ROOM_FRAME_SETS, //
+	CHALLENGE_ROOM_FRAME_SETS, //
+	CHALLENGE_ROOM_CALLBACKS(ButtonSet), //
+	ScrollSet, //
+};
+
+// BW1W120 00c25310
+bool32_t (*ChallengeRoom::ControlGetCallbacks[CHALLENGE_ROOM_CONTROL_COUNT])(CallbackData& data) = {
+	CHALLENGE_ROOM_CALLBACKS(PictureGet), //
+	CHALLENGE_ROOM_CALLBACKS(BronzeFrameGet), //
+	CHALLENGE_ROOM_CALLBACKS(SilverFrameGet), //
+	CHALLENGE_ROOM_CALLBACKS(GoldFrameGet), //
+	CHALLENGE_ROOM_CALLBACKS(ButtonGet), //
+	ScrollGet, //
+};
+
+// BW1W120 00c254b8
+ControlDescriptionData ChallengeRoom::Controls[CHALLENGE_ROOM_CONTROL_COUNT] = {
+	{"LH_Picture_Challenge_01"}, //
+	{"LH_Picture_Challenge_02"}, //
+	{"LH_Picture_Challenge_03"}, //
+	{"LH_Picture_Challenge_04"}, //
+	{"LH_Picture_Challenge_05"}, //
+	{"LH_Picture_Challenge_06"}, //
+	{"LH_Picture_Challenge_07"}, //
+	{"LH_Picture_Challenge_08"}, //
+	{"LH_Picture_Challenge_09"}, //
+	{"LH_Picture_Challenge_10"}, //
+	{"LH_Picture_Challenge_11"}, //
+	{"LH_Picture_Challenge_12"}, //
+	{"LH_Picture_Challenge_13"}, //
+	{"LH_Picture_Challenge_14"}, //
+	{"LH_Picture_Challenge_15"}, //
+	{"LH_Picture_Challenge_16"}, //
+	{"LH_Picture_Challenge_17"}, //
+	{"LH_Picture_Challenge_18"}, //
+	{"LH_Picture_Challenge_19"}, //
+	{"LH_Picture_Challenge_20"}, //
+	{"LH_Picture_Challenge_21"}, //
+	{"LH_FRAME_CHALLENGE_01"}, //
+	{"LH_FRAME_CHALLENGE_02"}, //
+	{"LH_FRAME_CHALLENGE_03"}, //
+	{"LH_FRAME_CHALLENGE_04"}, //
+	{"LH_FRAME_CHALLENGE_05"}, //
+	{"LH_FRAME_CHALLENGE_06"}, //
+	{"LH_FRAME_CHALLENGE_07"}, //
+	{"LH_FRAME_CHALLENGE_08"}, //
+	{"LH_FRAME_CHALLENGE_09"}, //
+	{"LH_FRAME_CHALLENGE_10"}, //
+	{"LH_FRAME_CHALLENGE_11"}, //
+	{"LH_FRAME_CHALLENGE_12"}, //
+	{"LH_FRAME_CHALLENGE_13"}, //
+	{"LH_FRAME_CHALLENGE_14"}, //
+	{"LH_FRAME_CHALLENGE_15"}, //
+	{"LH_FRAME_CHALLENGE_16"}, //
+	{"LH_FRAME_CHALLENGE_17"}, //
+	{"LH_FRAME_CHALLENGE_18"}, //
+	{"LH_FRAME_CHALLENGE_19"}, //
+	{"LH_FRAME_CHALLENGE_20"}, //
+	{"LH_FRAME_CHALLENGE_21"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_01"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_02"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_03"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_04"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_05"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_06"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_07"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_08"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_09"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_10"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_11"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_12"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_13"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_14"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_15"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_16"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_17"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_18"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_19"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_20"}, //
+	{"LH_FRAME_CHALLENGE_SILVER_21"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_01"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_02"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_03"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_04"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_05"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_06"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_07"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_08"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_09"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_10"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_11"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_12"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_13"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_14"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_15"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_16"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_17"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_18"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_19"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_20"}, //
+	{"LH_FRAME_CHALLENGE_GOLD_21"}, //
+	{"LH_Button_Challenge_01"}, //
+	{"LH_Button_Challenge_02"}, //
+	{"LH_Button_Challenge_03"}, //
+	{"LH_Button_Challenge_04"}, //
+	{"LH_Button_Challenge_05"}, //
+	{"LH_Button_Challenge_06"}, //
+	{"LH_Button_Challenge_07"}, //
+	{"LH_Button_Challenge_08"}, //
+	{"LH_Button_Challenge_09"}, //
+	{"LH_Button_Challenge_10"}, //
+	{"LH_Button_Challenge_11"}, //
+	{"LH_Button_Challenge_12"}, //
+	{"LH_Button_Challenge_13"}, //
+	{"LH_Button_Challenge_14"}, //
+	{"LH_Button_Challenge_15"}, //
+	{"LH_Button_Challenge_16"}, //
+	{"LH_Button_Challenge_17"}, //
+	{"LH_Button_Challenge_18"}, //
+	{"LH_Button_Challenge_19"}, //
+	{"LH_Button_Challenge_20"}, //
+	{"LH_Button_Challenge_21"}, //
+	{"LH_Scroll_Challenge"}, //
+};
 
 #define CHALLENGE_ROOM_CAMERA_DEFAULT_PITCH    0.6f
 #define CHALLENGE_ROOM_CAMERA_DEFAULT_DISTANCE 6.0f
