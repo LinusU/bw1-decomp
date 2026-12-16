@@ -692,7 +692,11 @@ LH_RETURN LHInetWeather::LoadWeatherData()
 		return LH_ERROR;
 	}
 	fseek(file, strlen(LH_INETWEATHER_FILE_ID), SEEK_SET);
+#if defined(BW1_NATIVE)
+	uint32_t count; // The file holds a four byte count
+#else
 	unsigned long count;
+#endif
 	fread(&count, sizeof(count), 1, file);
 	fseek(file, -(long)sizeof(LHInetWeatherLocation), SEEK_END);
 	long position = ftell(file);
