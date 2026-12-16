@@ -1390,7 +1390,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/PSysLightning.cpp"),
             GameCodeObject(Matching, "Black/PSysLoad.cpp"),
             GameCodeObject(Equivalent, "Black/PSysLocal.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysMagicSystem.cpp"),
+            GameCodeObject(Equivalent, "Black/PSysMagicSystem.cpp"),
             GameCodeObject(NonMatching, "Black/PSysModifiers.cpp"),
             GameCodeObject(Equivalent, "Black/PSysPCreator.cpp"),
             GameCodeObject(Equivalent, "Black/PSysProperties.cpp", pch=PCH_PENDING),
