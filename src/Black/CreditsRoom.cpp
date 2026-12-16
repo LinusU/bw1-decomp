@@ -9,6 +9,19 @@
 #include "GameTimeConstants.h"
 #include "WorldRoomCamera.h" /* For enum WORLD_ROOM_DOOR */
 
+// BW1W120 00de9a0c
+uint32_t CreditsRoom::MiscSeen[CREDITS_ROOM_DYK_MAX];
+// BW1W120 00dedad0
+uint32_t CreditsRoom::MiraclesSeen[CREDITS_ROOM_DYK_MAX];
+// BW1W120 00df1b94
+uint32_t CreditsRoom::VillageLifeSeen[CREDITS_ROOM_DYK_MAX];
+// BW1W120 00df5c58
+uint32_t CreditsRoom::CreatureSeen[CREDITS_ROOM_DYK_MAX];
+// BW1W120 00df9d1c
+uint32_t CreditsRoom::NavigationSeen[CREDITS_ROOM_DYK_MAX];
+// BW1W120 00e01e6c
+uint32_t CreditsRoom::NumDidYouKnowSeen[DYK_LAST];
+
 bool32_t (*CreditsRoom::ControlSetCallbacks[CREDITS_ROOM_CONTROL_COUNT])(CallbackData& data) = {
     CreditsScrollCreditsSet,      CreditsScrollNavigationSet,   CreditsScrollCreatureSet,
     CreditsScrollVillageLifeSet,  CreditsScrollMiraclesSet,     CreditsScrollMiscalaneusSet,
