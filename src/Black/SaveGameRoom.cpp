@@ -407,16 +407,16 @@ SaveGameRoom::SaveGameRoom() : PictureRoomBase("SaveGame Room")
 {
 	Clear();
 	LoadOptionData((char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "Data\\Citadel\\engine\\savegamelo.l3d"
-	                                                          : "Data\\Citadel\\engine\\savegame.l3d"),
+	                                                                  : "Data\\Citadel\\engine\\savegame.l3d"),
 	               SAVE_GAME_ROOM_CONTROL_COUNT, ControlSetCallbacks, ControlGetCallbacks, Controls);
 	RoomPosition = LHPoint(-87.0f, 0.0f, -87.0f);
 	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamelo.l3d"
-	                                                      : "data\\citadel\\engine\\savegame.l3d");
+	                                                              : "data\\citadel\\engine\\savegame.l3d");
 	LightsName = "data\\citadel\\engine\\savegame.glw";
 	CameraName = "data\\citadel\\engine\\savegame.cam";
 	DomeMeshName = "data\\citadel\\engine\\savegamedome.l3d";
 	FloorMeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\savegamefloorlo.l3d"
-	                                                           : "data\\citadel\\engine\\savegamefloor.l3d");
+	                                                                   : "data\\citadel\\engine\\savegamefloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = TEMPLE_ROOM_SAVE_GAME;
 	strcpy(HelpScriptName, "CitadelSaveGameRoomHelp");
