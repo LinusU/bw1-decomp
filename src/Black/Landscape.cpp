@@ -493,7 +493,7 @@ void DrawHandGlowOnWater(LHPoint pos, unsigned long colour)
 		return;
 	}
 	LHPoint       points[4];
-	unsigned long colours[4] = {colour, colour, colour, colour};
+	LH3DColorWord colours[4] = {colour, colour, colour, colour};
 	pos.y = 0.0f;
 	points[0] = pos + LHPoint(-HAND_GLOW_SIZE, 0.0f, -HAND_GLOW_SIZE);
 	points[1] = pos + LHPoint(HAND_GLOW_SIZE, 0.0f, -HAND_GLOW_SIZE);
