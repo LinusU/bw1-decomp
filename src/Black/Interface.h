@@ -204,6 +204,8 @@ public:
 	void KeyBoardRepeatSpell();
 	// BW1W120 005d03d0 BW1M119 013607c0
 	void KeyBoardStartSpellSelectionSystem();
+	// BW1W120 005d8ea0 BW1M119 0136ffa0
+	void GetLeashStartPoint(LHPoint* point, bool use_safe_buffer);
 	// BW1W120 005d8dd0 BW1M119 0136efb0
 	void SetImmersionGainAndFrequency(IMMERSION_EFFECT_TYPE type, unsigned long gain, unsigned long frequency);
 	// BW1W120 005d8d00 BW1M119 0136f050
