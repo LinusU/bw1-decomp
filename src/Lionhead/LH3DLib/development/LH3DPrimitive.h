@@ -58,6 +58,17 @@ struct TShadowInfo;
 
 // LH3DPrimitive::g_lightmap_remap_uvs points at the draw data of a sub mesh. DrawUnlitWithUVRemap and DrawLightMap map
 // the texture coordinates of its primitives into the rectangle that these floats of the draw data hold.
+#if defined(BW1_NATIVE)
+// The material pointer of the draw data is 8 bytes natively, which moves the floats after it.
+#include "SubMeshDrawData.h" /* For struct SubMeshDrawData */
+enum LH3D_LIGHTMAP_REMAP
+{
+	LH3D_LIGHTMAP_REMAP_MIN_U = offsetof(SubMeshDrawData, RemapMinU) / sizeof(float),
+	LH3D_LIGHTMAP_REMAP_MIN_V = offsetof(SubMeshDrawData, RemapMinV) / sizeof(float),
+	LH3D_LIGHTMAP_REMAP_MAX_U = offsetof(SubMeshDrawData, RemapMaxU) / sizeof(float),
+	LH3D_LIGHTMAP_REMAP_MAX_V = offsetof(SubMeshDrawData, RemapMaxV) / sizeof(float),
+};
+#else
 enum LH3D_LIGHTMAP_REMAP
 {
 	LH3D_LIGHTMAP_REMAP_MIN_U = 17,
@@ -65,6 +76,7 @@ enum LH3D_LIGHTMAP_REMAP
 	LH3D_LIGHTMAP_REMAP_MAX_U = 19,
 	LH3D_LIGHTMAP_REMAP_MAX_V = 20,
 };
+#endif
 
 // The size of l_point and l_bool.
 #define LH3D_MAX_L_POINTS 3000
