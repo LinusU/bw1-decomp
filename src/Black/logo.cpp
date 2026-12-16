@@ -215,7 +215,7 @@ void RunAlexFX(int stage)
 	if (stage == ALEX_FX_STAGE_INIT)
 	{
 		LH3DTech::UpdateCamera(cameraPos, LHPoint(0.0f, 0.0f, 0.0f));
-		texture = LH3DTexture::Create("data\\textures\\gatheringtext.raw",
+		texture = LH3DTexture::Create((void*)"data\\textures\\gatheringtext.raw",
 		                              LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 		material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, texture);
 		brightMaterial = LH3DRender::CreateMaterial(

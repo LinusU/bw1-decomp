@@ -3396,7 +3396,7 @@ void LH3DIsland::CreateSmallBump()
 	if (g_bump_texture == NULL)
 	{
 		g_bump_texture =
-			LH3DTexture::Create(".\\data\\Textures\\smallbump.raw", LH3D_TEXTURE_FLAGS_ALPHA | LH3D_TEXTURE_TYPE_FILE,
+			LH3DTexture::Create((void*)".\\data\\Textures\\smallbump.raw", LH3D_TEXTURE_FLAGS_ALPHA | LH3D_TEXTURE_TYPE_FILE,
 		                        LH3D_TEXTURE_ID_NONE, NULL);
 		g_bump_material = LH3DRender::CreateMaterial(
 			LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_OPAQUE, g_bump_texture);
