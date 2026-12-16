@@ -46,12 +46,6 @@ void GLeashStatus::ResolveLoad() {}
 #define LEASH_FREE_LENGTH_PER_HEIGHT      3.0f
 #define LEASH_TOWN_CENTRE_DESIRE_SECONDS  120.0f
 
-// BW1W120 inlined BW1M119 inlined
-GLeashStatus::GLeashStatus()
-{
-	SetToZero();
-}
-
 // BW1W120 005e6940 BW1M119 01384450
 void GLeashStatus::SetToZero()
 {
