@@ -73,13 +73,17 @@ void LHLobby::CloseLibrary()
 	LHSocket::Shutdown();
 }
 
+#if defined(BW1_NATIVE)
+void LHLobby::RequestOnlineStatus(unsigned long count, int32_t* user_ids, LHTransportInfo* transport_info)
+#else
 void LHLobby::RequestOnlineStatus(unsigned long count, long* user_ids, LHTransportInfo* transport_info)
+#endif
 {
 	if (InternalLobbyServerConnection != NULL && !InternalLobbyServerConnection->IsDisconnected())
 	{
 		LHNetEvent* net_event =
 			LHNetEvent::CreateSimple(LH_NETEVENT_TYPE_LOBBY_BROADCAST_REQUEST_ONLINE_STATUS,
-		                             InternalLobbyServerConnection->GetUserID(), count * sizeof(long), user_ids);
+		                             InternalLobbyServerConnection->GetUserID(), count * sizeof(*user_ids), user_ids);
 		BroadcastEvent(net_event, transport_info);
 	}
 }

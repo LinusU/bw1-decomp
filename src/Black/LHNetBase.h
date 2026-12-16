@@ -73,7 +73,11 @@ public:
 	// BW1W120 005eb430 BW1M119 0137d9d0
 	void BroadcastIAmHere();
 	// BW1W120 005eb020 BW1M119 0137dba0
+#if defined(BW1_NATIVE)
+	void RequestOnlineStatus(unsigned long count, uint32_t* user_ids, LHTransportInfo* transport_info);
+#else
 	void RequestOnlineStatus(unsigned long count, unsigned long* user_ids, LHTransportInfo* transport_info);
+#endif
 	// BW1W120 005ebaf0 BW1M119 0137cd50
 	void StartAGame(LH_PACKET_SOURCE source);
 	// BW1W120 005eb120 BW1M119 0137da90
