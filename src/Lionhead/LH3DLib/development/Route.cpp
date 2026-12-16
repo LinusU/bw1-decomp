@@ -61,7 +61,7 @@ void RPHolder::SearchRPSquare(int x, int z)
 	}
 }
 
-bool32_t RPHolder::SquareDoesNotContain(int object_id, int x, int z)
+bool32_t RPHolder::SquareDoesNotContain(RPHandle object_id, int x, int z)
 {
 	RPGridSquare* square = &Grid[(z >> 3) * RPHOLDER_GRID_SIZE + (x >> 3)];
 	if (square->FirstLink == RPHOLDER_NO_LINK)
@@ -80,7 +80,7 @@ bool32_t RPHolder::SquareDoesNotContain(int object_id, int x, int z)
 	return true;
 }
 
-void RPHolder::AddObject(int object_id, const Point2D& point, float radius, bool32_t update)
+void RPHolder::AddObject(RPHandle object_id, const Point2D& point, float radius, bool32_t update)
 {
 	if (IgnoredDest != NULL)
 	{

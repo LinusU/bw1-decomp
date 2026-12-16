@@ -168,7 +168,7 @@ uint32_t MobileStatic::SaveObject(LHOSFile& file, const MapCoords* coords)
 }
 
 void MobileStatic::AddToRoutePlan(RPHolder* holder, Creature* creature, bool32_t update,
-                                  void(__cdecl* add_function)(int, Point2D, float, int))
+                                  void(__cdecl* add_function)(RPHandle, Point2D, float, int))
 {
 	if (IsFence())
 	{
