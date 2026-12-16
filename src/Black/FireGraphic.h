@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "GJBitmap.h" /* For class GJBitmap */
 #include "PSysBase.h" /* For struct PSysBase */
 
 // Forward Declares
@@ -16,6 +17,11 @@ class GameThing;
 class FireGraphic : public PSysBase
 {
 public:
+	// Static data
+
+	// BW1W120 00da0960
+	static GJBitmap Bitmap;
+
 	// Override methods
 
 	// BW1W120 00731390 BW1M119 01153890

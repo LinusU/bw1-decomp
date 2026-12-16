@@ -115,6 +115,9 @@ static float OneOverCharingLifeThreshold = 1.0f / CharingLifeThreshold;
 
 static EffectValues BurnValues(EFFECT_TYPE_BURN, 100.0f, NULL, 1.0f, NULL);
 
+// BW1W120 00da0960
+GJBitmap FireGraphic::Bitmap;
+
 static uint8_t CurrentProcessSlot;
 static uint8_t NextProcessSlot;
 
