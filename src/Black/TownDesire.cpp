@@ -128,7 +128,12 @@ void TownDesire::LogDesiresForNetworkDebug()
 		{
 			fprintf(GGame::g_game->TownDesireLogFile, "DesireCheat: ");
 		}
+#if defined(BW1_NATIVE)
+		uint32_t i;
+		for (i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+#else
 		for (uint32_t i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+#endif
 		{
 			if (GGlobal::Global.debug.LogTownDesire)
 			{
