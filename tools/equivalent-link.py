@@ -246,6 +246,26 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
                 compiled.rename_symbol(in_compiled, name + "$unused" + local)
             compiled.redirect(in_compiled, target)
 
+    # Data the compiled object defines that the image holds in an object this split does not
+    # cover (a template's static data member the original keeps in unsplit .bss): the compiled
+    # code uses the image's copy.
+    split_externals = defined_symbols(split, IMAGE_SYM_CLASS_EXTERNAL)
+    for symbol in compiled.symbols:
+        if (
+            symbol.storage_class == IMAGE_SYM_CLASS_EXTERNAL
+            and symbol.section > 0
+            and compiled.section_of(symbol) is not None
+            and not is_code(compiled, symbol)
+            and not is_comdat(compiled, symbol)
+            and symbol.name.startswith("?")
+            and not symbol.name.startswith("??")
+            and symbol.name in image_symbols
+            and symbol.name not in split_externals
+        ):
+            name = symbol.name
+            compiled.rename_symbol(symbol, name + "$unused" + local)
+            compiled.redirect(symbol, name)
+
     paired = {in_compiled.index for in_split, in_compiled in pairs if in_split.name not in image_comdats}
     # The image's other objects define the compiled unit's other COMDATs (inline functions,
     # strings, constants) too, some not as COMDATs: the compiled object keeps private copies.
