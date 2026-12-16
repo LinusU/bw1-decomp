@@ -15,10 +15,12 @@ bool DoNotUsePools = true;
 
 // The matching delete of NEW(), which the unwinding of a constructor that throws calls. The binary
 // has no such function: its unwinding frees the block with the plain delete.
+#if !defined(BW1_NATIVE) /* The native prelude defines it inline */
 void operator delete(void* block, const char* file_name, uint32_t line)
 {
 	operator delete(block);
 }
+#endif
 
 #if defined(BW1_NATIVE)
 // Native free regions hold a 24-byte FreeList (8-byte pointers), and blocks stay pointer-aligned:
