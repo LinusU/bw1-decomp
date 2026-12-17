@@ -12,6 +12,7 @@
 class LH3DObject;
 struct LH3DColor;
 struct LH3DOrientSprite;
+struct LH3DSubMesh;
 
 #define GLOW_SPRITE_FRAME        22
 #define GLOW_CORE_SIZE_FACTOR    2.0f
@@ -120,6 +121,8 @@ struct AEChurchLight
 
 	// Non-virtual methods
 
+	// BW1W120 0083ce80 BW1M119 010cf890 (LHCombined Release)
+	void Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long colour, LHPoint position, float radius);
 	// BW1W120 inlined BW1M119 015444d0
 	void Draw() { DrawLight(); }
 	// BW1W120 0083d380 BW1M119 010cf820 (LHCombined Release)
@@ -138,6 +141,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 0083d520 BW1M119 010cf1c0 (LHCombined Release)
+	void Init(LH3DObject* object, float scale);
 	// BW1W120 inlined BW1M119 inlined
 	void Draw()
 	{
