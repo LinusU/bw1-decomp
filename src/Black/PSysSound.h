@@ -46,6 +46,8 @@ public:
 
 	// BW1W120 006d0ec0 BW1M119 inlined
 	void AddToList();
+	// BW1W120 006d0f70 BW1M119 inlined
+	PSysSound(AtomCore* core, const PSysSoundAction& action);
 	// BW1W120 006d1090 BW1M119 0148f2b0
 	bool IsActive() const;
 };
