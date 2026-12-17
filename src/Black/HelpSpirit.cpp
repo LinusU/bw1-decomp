@@ -13,6 +13,11 @@
 #include "Game3DObject.h"
 #include "HelpSpiritInfo.h" /* For class HelpSpiritInfo */
 
+#ifdef BW1_NATIVE // x86 links the original's copy
+// BW1W120 00d15ae8
+HelpSpiritInfo HelpSpiritInfo::Infos[HELP_SPIRIT_TYPE_LAST];
+#endif
+
 // BW1W120 005c4aa0 BW1M119 01354e40
 HelpSpirit::HelpSpirit(const MapCoords& coords, HELP_SPIRIT_TYPE type) : Object(coords, &HelpSpiritInfo::Infos[type])
 {

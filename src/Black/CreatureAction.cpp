@@ -432,6 +432,16 @@ CreatureActionTableEntry CreatureAgenda::ActionTable[NUM_CREATURE_ACTIONS] = {
 };
 // clang-format on
 
+#ifdef BW1_NATIVE // x86 links the original's copy
+// BW1W120 00c82118
+uint32_t CreatureActionIndices::Index[NUM_CREATURE_ACTIONS];
+#endif
+
+#ifdef BW1_NATIVE // x86 links the original's copy
+// BW1W120 00c64154
+uint32_t CreatureImpressiveSpells::DoneWhen[NUM_CREATURE_IMPRESSIVE_SPELLS];
+#endif
+
 // clang-format off
 MAGIC_TYPE CreatureImpressiveSpells::Spells[NUM_CREATURE_IMPRESSIVE_SPELLS] = {
 	MAGIC_TYPE_FOOD,
