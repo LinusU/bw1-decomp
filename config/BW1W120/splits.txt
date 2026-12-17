@@ -2358,7 +2358,7 @@ Black/PlayerComputerFind.cpp:
 Black/PlayerComputerInfo.cpp:
 	.text       start:0x0065DBD0 end:0x00663B60
 	.CRT$XCU    start:0x009C721C end:0x009C7230 align:4
-	.data       start:0x00C00D28 end:0x00C01C18
+	.data       start:0x00C00D28 end:0x00C01C10
 	.bss        start:0x00D48088 end:0x00D4BD04
 
 Black/PlayerComputerInterface.cpp:
