@@ -1492,7 +1492,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/PSysShieldSphere.cpp"),
             GameCodeObject(Equivalent, "Black/PSysSound.cpp"),
             GameCodeObject(NonMatching, "Black/PSysTornado.cpp"),
-            GameCodeObject(NonMatching, "Black/puzzlegame.cpp"),
+            GameCodeObject(Equivalent, "Black/puzzlegame.cpp"),
             GameCodeObject(Matching, "Black/Rand.cpp"),
             GameCodeObject(Matching, "Black/RandomBuildingPlacement.cpp"),
             GameCodeObject(NonMatching, "Black/RandomBuildingPlacementDefence.cpp"),
