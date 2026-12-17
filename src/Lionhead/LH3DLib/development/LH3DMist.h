@@ -13,7 +13,7 @@ class LH3DMist : public LH3DStaticObject
 {
 public:
 	uint32_t  Flags;
-	uint32_t  field_0x84;
+	int       AnimTime;
 	float     Scale;
 	float     Ratio;
 	uint32_t  Alpha;

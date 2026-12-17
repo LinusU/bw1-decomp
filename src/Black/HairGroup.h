@@ -9,6 +9,8 @@
 // Forward Declares
 
 struct LH3DHair;
+struct LH3DMaterial;
+struct LH3DMesh;
 class LHFile;
 
 enum HAIR_GROUP_ALIGNMENT

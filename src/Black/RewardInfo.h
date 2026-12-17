@@ -4,6 +4,9 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include <chlasm/Enum.h> /* For enum MAGIC_TYPE, enum SPELL_SEED_TYPE */
+#include <re_common.h>   /* For bool32_t */
+
 #include "MobileObjectInfo.h" /* For struct GMobileObjectInfo */
 #include "InfoLoaders.h"      /* For INFO_DATA_BLOCK */
 
@@ -15,9 +18,13 @@ class GBaseInfo;
 class GRewardInfo : public GMobileObjectInfo
 {
 public:
-	uint8_t   field_0x114[0xc];
-	HELP_TEXT HelpEnum;
-	uint8_t   field_0x124[0xc];
+	SPELL_SEED_TYPE SpellSeedType;
+	uint32_t        field_0x118;
+	MAGIC_TYPE      MagicType;
+	HELP_TEXT       HelpEnum;
+	float           BeliefValue;
+	int             MobileStaticIndex;
+	bool32_t        IsScaffold;
 
 	// Override methods
 
@@ -37,7 +44,7 @@ public:
 	static GRewardInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in reward.h.
-	INFO_DATA_BLOCK(field_0x114, field_0x124)
+	INFO_DATA_BLOCK(SpellSeedType, IsScaffold)
 	INFO_DERIVED_LOADERS(27, "reward.h", GMobileObjectInfo)
 };
 

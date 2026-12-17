@@ -6,6 +6,8 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 // Forward Declares
 
 class GInterfaceStatus;

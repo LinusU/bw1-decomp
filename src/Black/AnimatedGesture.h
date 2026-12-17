@@ -3,8 +3,13 @@
 
 #include <chlasm/Enum.h> /* For enum GESTURE_TYPE */
 
-struct LHPoint;
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
+#include "GJBaseUtils.h" /* For GJArray */
+
+// The pattern of one gesture, as the path the hand takes through the unit square: x runs along the gesture's width
+// and z along its height. The path comes from a camera path in "data\symbols" and is resampled at equal steps of
+// distance, so a fraction of it maps to an even speed.
 class AnimatedGesture
 {
 public:

@@ -5,12 +5,19 @@
 #include <stddef.h> /* For NULL */
 #include <stdint.h>
 
-#define GJ_BITMAP_GREY_DEPTH 1
-#define GJ_BITMAP_RGB_DEPTH  3
+#define GJ_BITMAP_GREY_DEPTH    1
+#define GJ_BITMAP_RGB_DEPTH     3
+#define GJ_BITMAP_DEFAULT_WIDTH 12
 
 class GJBitmap
 {
 public:
+	GJBitmap()
+		: Depth(GJ_BITMAP_RGB_DEPTH), Data(NULL), OrigData(NULL), Width(GJ_BITMAP_DEFAULT_WIDTH), Frames(1),
+		  PixelCount(0), Colour(0xffffffff), FileFrames(1)
+	{
+	}
+
 	// BW1W120 0057ca40 BW1M119 012c4c50
 	~GJBitmap();
 

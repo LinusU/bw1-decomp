@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "GJBitmap.h" /* For class GJBitmap */
 #include "PSysBase.h" /* For struct PSysBase */
 
 // Forward Declares
