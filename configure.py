@@ -1334,7 +1334,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/InterfaceImmersion.cpp"),
             GameCodeObject(Matching, "Black/InterfaceLeash.cpp"),
             GameCodeObject(Equivalent, "Black/InterfaceMessage.cpp"),
-            GameCodeObject(NonMatching, "Black/InterfaceStatus.cpp"),
+            GameCodeObject(Equivalent, "Black/InterfaceStatus.cpp"),
             GameCodeObject(NonMatching, "Black/IpSpecialDialog.cpp"),
             GameCodeObject(Matching, "Black/JCGameBlock.cpp"),
             GameCodeObject(NonMatching, "Black/JCMisc.cpp"),
