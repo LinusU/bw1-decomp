@@ -53,21 +53,27 @@ public:
 	// BW1W120 00730850 BW1M119 01155130
 	static void DebugDraw();
 
-	float                   Temperature;
-	float                   PreviousTemperature;
-	Object*                 BurningObject;
-	GPlayer*                Player;
-	GameThing*              Source;
-	Reaction*               FireReaction;
-	FireGraphic*            Graphic;
-	uint8_t                 ProcessSlot;
-	float                   Charing;
-	uint8_t                 Ignited : 1;
-	uint8_t                 Exploding : 1;
-	uint8_t                 Steaming : 1;
-	uint8_t                 Smoking : 1;
-	uint8_t                 Deleted : 1;
-	uint8_t                 BurnSoundPlaying : 1;
+	float        Temperature;
+	float        PreviousTemperature;
+	Object*      BurningObject;
+	GPlayer*     Player;
+	GameThing*   Source;
+	Reaction*    FireReaction;
+	FireGraphic* Graphic;
+	uint8_t      ProcessSlot;
+	float        Charing;
+	union {
+		uint8_t Flags;
+		struct
+		{
+			uint8_t Ignited : 1;
+			uint8_t Exploding : 1;
+			uint8_t Steaming : 1;
+			uint8_t Smoking : 1;
+			uint8_t Deleted : 1;
+			uint8_t BurnSoundPlaying : 1;
+		};
+	};
 	LHListNode<FireEffect>  next;
 	FireEffect*             NextCaused;
 	FireEffect*             FirstCaused;

@@ -477,6 +477,8 @@ struct HelpDude : public LocalBase
 
 	// Constructors
 
+	// BW1W120 inlined BW1M119 inlined
+	HelpDude(bool32_t is_evil);
 	// BW1W120 005c1e20 BW1M119 null
 	HelpDude(char* mesh_file, int anim_count, char** anim_files, bool32_t is_evil);
 
