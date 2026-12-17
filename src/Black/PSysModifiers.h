@@ -7,6 +7,7 @@
 
 #include <Lionhead/LHLib/ver5.0/LHListNode.h>
 
+#include "GJAnimVolFX.h" /* For class GJAnimVolFX */
 #include "GJBaseUtils.h" /* For GJDoubleLinkList */
 #include "PSysBase.h"    /* For struct PSysBase */
 
