@@ -16,6 +16,8 @@
 #include "PSysPCreator.h"
 #include "PSysRules.h"
 
+#define ATOMS_AT_EP_TARGET_DEFAULT_ATOMS 5
+
 void UR_FollowLocalHand::ModifyAtomCore(AtomCore* core) const
 {
 	LHPoint pos;
