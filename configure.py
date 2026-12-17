@@ -1542,7 +1542,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/SpotVisualAlex.cpp"),
             GameCodeObject(Equivalent, "Black/SpreadEffect.cpp"),
             GameCodeObject(Matching, "Black/StoragePit.cpp"),
-            GameCodeObject(NonMatching, "Black/Stream.cpp"),
+            GameCodeObject(Equivalent, "Black/Stream.cpp"),
             GameCodeObject(Matching, "Black/StreetLantern.cpp"),
             GameCodeObject(Matching, "Black/StreetLight.cpp"),
             GameCodeObject(Matching, "Black/SubArgument.cpp"),
