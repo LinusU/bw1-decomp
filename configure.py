@@ -1270,7 +1270,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/GameOptionsRoomCamera.cpp"),
             GameCodeObject(Equivalent, "Black/GameOSFile.cpp", objdiff_options=slow_report_options),
             GameCodeObject(Equivalent, "Black/GameStats.cpp"),
-            GameCodeObject(NonMatching, "Black/GameStatsFrontEnd.cpp"),
+            GameCodeObject(Equivalent, "Black/GameStatsFrontEnd.cpp"),
             GameCodeObject(Matching, "Black/GameThing.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/GatheringInterface.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/GatheringText.cpp"),
