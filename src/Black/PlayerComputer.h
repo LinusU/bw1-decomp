@@ -149,11 +149,13 @@ public:
 #ifdef VERSION_BW1WCI
 	uint8_t field_0x1b8[0x8];
 #endif
-	bool32_t Active;
-	bool32_t Paused;
-	uint8_t  field_0x1c0[0x10];
-	int8_t   CreatureSizeMode;
-	uint8_t  field_0x1d1[0x2b];
+	bool32_t                   Active;
+	bool32_t                   Paused;
+	uint8_t                    field_0x1c0[0x10];
+	int8_t                     CreatureSizeMode;
+	uint8_t                    field_0x1d1[0x7];
+	GComputerAttitudeToPlayer* AttitudeToPlayer[8]; /* 0x1d8 */
+	uint8_t                    field_0x1f8[0x4];
 
 	// BW1W120 00656d40 BW1M119 014b0ad0
 	GComputerPlayer(GPlayer* player, float param_2, float param_3, unsigned long param_4);
@@ -173,6 +175,18 @@ public:
 	void ValidateLookAndLearn();
 	// BW1W120 006588d0 BW1M119 014ace40
 	void OnEndOfClearMap();
+	// BW1W120 00657060 BW1M119 014b03b0
+	void InGameInit();
+	// BW1W120 006573d0 BW1M119 null
+	void ProcessDebug();
+	// BW1W120 006573e0 BW1M119 null
+	void ProcessActionState();
+	// BW1W120 00657d90 BW1M119 014ae4b0
+	void ProcessSeen();
+	// BW1W120 006589f0 BW1M119 014acaf0
+	void ProcessLeashes();
+	// BW1W120 00658b70 BW1M119 014ac610
+	bool IsGameInPause();
 
 	// Override methods
 
@@ -233,6 +247,8 @@ public:
 	bool32_t ValidateObject(bool32_t valid, char* failure_text);
 	// BW1W120 00658bc0 BW1M119 014ac450
 	float GetDesireToUseCreature();
+	// BW1W120 00665c70 BW1M119 null
+	void RemoveFinishedSpellCasts();
 	// BW1W120 00664790 BW1M119 014c4dd0
 	bool32_t DirectPerformPickupAndDropObject(CPDesireNode& node);
 	// BW1W120 00664b50 BW1M119 014c6e60
@@ -276,6 +292,12 @@ public:
 	                                         WorshipSpellIcon** icon);
 	// BW1W120 00666820 BW1M119 014c7870
 	float FindSpellIconAndReturnDesireToCast(CPDesireNode& node, MAGIC_TYPE type, const MapCoords& pos);
+	// BW1W120 00664a50 BW1M119 014c7170
+	float GetSpellAvailableTimeDesireAndIcon(MAGIC_TYPE type, WorshipSpellIcon** icon);
+	// BW1W120 00658020 BW1M119 014ae250
+	void SetCastRequested(MAGIC_TYPE type);
+	// BW1W120 00658700 BW1M119 014ad1f0
+	float CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE type);
 
 	// BW1W120 00658ff0 BW1M119 null
 	Creature* GetMyCreature(CPDesireNode& node);
@@ -706,10 +728,17 @@ public:
 	// BW1W120 00561bf0 BW1M119 inlined
 	GComputerPlayerQueue() {}
 
-	// BW1W120 00664470 BW1M119 014c5680
-	void Destroy(GComputerPlayer& player);
+	// Static methods
+
+	// BW1W120 00664480 BW1M119 null
+	static bool ForceNext(GComputerPlayer& player);
 	// BW1W120 006644d0 BW1M119 01070f80
 	static void ValidateAll(GComputerPlayer& player);
+
+	// Non-virtual methods
+
+	// BW1W120 00664470 BW1M119 014c5680
+	void Destroy(GComputerPlayer& player);
 };
 
 class GComputerSeen : public GameThing
@@ -717,6 +746,11 @@ class GComputerSeen : public GameThing
 public:
 	GameThing* Target;
 	uint32_t   field_0x18;
+
+	// Static methods
+
+	// BW1W120 00656a30 BW1M119 01070e10
+	static void ValidateAll(LHLinkedList<GComputerSeen*>& list);
 
 	// Override methods
 
@@ -739,7 +773,8 @@ public:
 class GComputerSpellCast : public GameThing
 {
 public:
-	uint8_t field_0x14[0x8];
+	GameThing* field_0x14;
+	uint32_t   field_0x18;
 
 	// Override methods
 
@@ -753,7 +788,7 @@ public:
 	virtual uint32_t GetSaveType() { return GAME_THING_TYPE_GCOMPUTER_SPELL_CAST; }
 
 	// BW1W120 inlined BW1M119 inlined
-	GComputerSpellCast() {}
+	GComputerSpellCast() : field_0x14(NULL), field_0x18(0) {}
 };
 
 #define PLAYER_ACTION_DEBUG_CATEGORY 4
@@ -1159,7 +1194,9 @@ public:
 	float                       Personality;
 	CPDesireNodeInfo*           Info;   /* 0x8 */
 	CPDesireNode*               Parent; /* 0xc */
-	uint8_t                     field_0x10[0xc];
+	uint32_t                    field_0x10;
+	uint32_t                    field_0x14;
+	uint32_t                    field_0x18;
 	PlayerSubActionArgument     Argument; /* 0x1c */
 	float                       field_0x90;
 	GameThing*                  RelevantObject; /* 0x94 */
@@ -1168,6 +1205,8 @@ public:
 	uint32_t                    field_0xa4;
 	CPDesireNode*               RelevantChild; /* 0xa8 */
 
+	// BW1W120 00655b90 BW1M119 014b2e00
+	CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent);
 	// BW1W120 00655c20 BW1M119 014b2c20
 	~CPDesireNode();
 	// BW1W120 00655cb0 BW1M119 014b2bb0
@@ -1199,6 +1238,55 @@ public:
 
 	// BW1W120 00658290 BW1M119 014ad990
 	bool32_t UpdateAndValidate();
+};
+
+// The four layers below the decision player, each built from its table of CPDesireNodeInfo.
+class CPObject : public CPDesireNode
+{
+public:
+	// BW1W120 00656820 BW1M119 014b1880
+	CPObject(unsigned long action, unsigned long index, CPDesireNode* parent);
+};
+
+class CPAction : public CPDesireNode
+{
+public:
+	// BW1W120 00656720 BW1M119 014b1960
+	CPAction(unsigned long desire, unsigned long index, CPDesireNode* parent);
+};
+
+class CPDesire : public CPDesireNode
+{
+public:
+	// BW1W120 00656640 BW1M119 014b1af0
+	CPDesire(unsigned long top_layer, unsigned long index, CPDesireNode* parent);
+};
+
+class CPDesireTopLayer : public CPDesireNode
+{
+public:
+	// BW1W120 00656580 BW1M119 014b1c90
+	CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent);
+};
+
+// The root of the tree, built at start-up by PlayerComputer.cpp (its children come from PlayerComputerInfo.h).
+extern CPDesireNodeInfo CPDecisionPlayerInfo;
+
+class CPDecisionPlayer : public CPDesireNode
+{
+public:
+	uint8_t field_0xac[8];
+	float   CurrentDesire; /* 0xb4 */
+
+	// BW1W120 00656880 BW1M119 014b15f0
+	CPDecisionPlayer();
+
+	// BW1W120 00656930 BW1M119 014b1400
+	float NewProcessOneGameTurn(GComputerPlayer* player);
+	// BW1W120 00656950 BW1M119 014b1550
+	bool32_t PerformDecidedAction(GComputerPlayer* player);
+	// BW1W120 00656980 BW1M119 null
+	float GetBestDesire(GComputerPlayer* player);
 };
 
 #endif /* BW1_DECOMP_PLAYER_COMPUTER_INCLUDED_H */
