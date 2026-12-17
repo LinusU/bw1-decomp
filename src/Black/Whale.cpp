@@ -5,6 +5,7 @@
 #include "Game.h"         /* For GGame::g_game */
 #include "Game3DObject.h" /* For class Game3DObject */
 #include "Landscape.h"    /* For GLandscape */
+#include "GlobalGameLists.h"
 
 #include <Lionhead/LH3DLib/development/ExtraBone.h>  /* For struct ExtraBone */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>   /* For struct LH3DAnim */
@@ -16,6 +17,53 @@
 #include <Lionhead/LH3DLib/development/LHPlane.h>    /* For struct LHPlane */
 #include <Lionhead/LH3DLib/development/Water.h>      /* For GWater */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>             /* For NEW */
+#include <math.h>                                    /* For sqrt */
+
+#define WHALE_MESH_PACK_INDEX 0x1f
+#define WHALE_ANIM_PACK_INDEX 0x81
+
+#define WHALE_UNDERWATER_COLOUR 0xff303070
+
+#define WHALE_RIPPLE_INTERVAL 50
+
+static const float WHALE_RIPPLE_GROWTH = 10.0f;
+static const float WHALE_RIPPLE_SIZE = 1.0f;
+static const float WHALE_RIPPLE_ASPECT = 0.5f;
+static const float WHALE_RIPPLE_AGE_SPEED = 0.5f;
+static const long  WHALE_RIPPLE_FRAME = 0x31;
+static const long  WHALE_RIPPLE_COLOUR = 0x90ffffff;
+
+// BW1W120 00dcb984
+static int g_whale_ripple_timer;
+
+static void StartWhaleRipple(const Whale* whale, const LHPoint& blowhole)
+{
+	if (g_whale_ripple_timer > WHALE_RIPPLE_INTERVAL)
+	{
+		g_whale_ripple_timer %= WHALE_RIPPLE_INTERVAL;
+		for (int i = 0; i < GWATER_MAX_CIRCLES; i++)
+		{
+			GWater::Circle& circle = GWater::g_circle[i];
+			if (circle.IsValid())
+			{
+				continue;
+			}
+			circle.SetValid(true);
+			circle.Pos = LHPoint(blowhole.x, 0.0f, blowhole.z);
+			circle.Age = 0;
+			circle.Growth = WHALE_RIPPLE_GROWTH;
+			circle.Angle = whale->Heading;
+			circle.Size = WHALE_RIPPLE_SIZE;
+			circle.Aspect = WHALE_RIPPLE_ASPECT;
+			circle.AgeSpeed = WHALE_RIPPLE_AGE_SPEED;
+			circle.Frame = WHALE_RIPPLE_FRAME;
+			circle.Colour = WHALE_RIPPLE_COLOUR;
+			GWater::g_count_activated_circle++;
+			break;
+		}
+	}
+	g_whale_ripple_timer += GGame::g_game->RenderTimeInc;
+}
 
 Whale::Whale(const MapCoords& coords, const GMobileObjectInfo* info, Object* parent, float y_angle, float scale)
 	: MobileObject(coords, info, parent, y_angle, scale)
@@ -24,6 +72,9 @@ Whale::Whale(const MapCoords& coords, const GMobileObjectInfo* info, Object* par
 	Speed = 0.0f;
 	GGame::g_game->GameLists.whales.AddToFirst(this);
 }
+
+static const float WHALE_MAP_UNITS_TO_METRES = 10.0f * (1.0f / 65536.0f);
+static const float WHALE_SCALE_MULTIPLIER = 2.0f;
 
 void Whale::ToBeDeleted(bool32_t delete_now)
 {
