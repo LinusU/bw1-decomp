@@ -1606,7 +1606,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/SpinningSprite.cpp", pch=False),
             GameCodeObject(Matching, "Black/SpookyVoices.cpp"),
             GameCodeObject(Matching, "Black/SpotVisualAlex.cpp"),
-            GameCodeObject(NonMatching, "Black/SpreadEffect.cpp"),
+            GameCodeObject(Equivalent, "Black/SpreadEffect.cpp"),
             GameCodeObject(Matching, "Black/StoragePit.cpp"),
             GameCodeObject(Matching, "Black/Stream.cpp"),
             GameCodeObject(Matching, "Black/StreetLantern.cpp"),
