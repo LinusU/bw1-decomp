@@ -1409,7 +1409,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MPFENumberCodec.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFEPlayerDetails.cpp"),
             GameCodeObject(Equivalent, "Black/MPFEStartGameData.cpp"),
-            GameCodeObject(NonMatching, "Black/MultiplayerDatabase.cpp"),
+            GameCodeObject(Equivalent, "Black/MultiplayerDatabase.cpp"),
             GameCodeObject(Matching, "Black/MusicMood.cpp"),
             GameCodeObject(Matching, "Black/Network.cpp"),
             GameCodeObject(Matching, "Black/Object.cpp"),

@@ -29,6 +29,7 @@
 #include "ZipData.h"           /* For class ZipData */
 
 #include "CreatureAttitudeConstants.h"
+#include "MusicMoodCallbacks.h"
 
 #if defined(VERSION_BW1W100) || defined(VERSION_BW1W110)
 #undef ORIGINAL_LINE
@@ -191,3 +192,4 @@ uint32_t StatsDatabase::Send()
 	Info->Reset();
 	return MULTIPLAYER_DATABASE_RESULT_ERROR;
 }
+
