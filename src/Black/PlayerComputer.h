@@ -654,12 +654,19 @@ public:
 	float                   field_0x4;
 	CPDesireNodeInfo*       Info;   /* 0x8 */
 	CPDesireNode*           Parent; /* 0xc */
-	uint8_t                 field_0x10[0xc];
+	uint32_t                field_0x10;
+	uint32_t                field_0x14;
+	uint32_t                field_0x18;
 	PlayerSubActionArgument Argument; /* 0x1c */
 	float                   field_0x90;
 	GameThing*              RelevantObject; /* 0x94 */
-	uint8_t                 field_0x98[0x10];
-	CPDesireNode*           RelevantChild; /* 0xa8 */
+	uint32_t                field_0x98;
+	LHLinkedList<CPDesireNode*> Children; /* 0x9c */
+	uint32_t                    field_0xa4;
+	CPDesireNode*               RelevantChild; /* 0xa8 */
+
+	// BW1W120 00655b90 BW1M119 014b2e00
+	CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent);
 
 	// BW1W120 00655cb0 BW1M119 014b2bb0
 	GameThing* GetRelevantObject();
@@ -692,11 +699,50 @@ public:
 	bool32_t Update();
 };
 
+// The four layers below the decision player, each built from its table of CPDesireNodeInfo.
+class CPObject : public CPDesireNode
+{
+public:
+	// BW1W120 00656820 BW1M119 014b1880
+	CPObject(unsigned long action, unsigned long index, CPDesireNode* parent);
+};
+
+class CPAction : public CPDesireNode
+{
+public:
+	// BW1W120 00656720 BW1M119 014b1960
+	CPAction(unsigned long desire, unsigned long index, CPDesireNode* parent);
+};
+
+class CPDesire : public CPDesireNode
+{
+public:
+	// BW1W120 00656640 BW1M119 014b1af0
+	CPDesire(unsigned long top_layer, unsigned long index, CPDesireNode* parent);
+};
+
+class CPDesireTopLayer : public CPDesireNode
+{
+public:
+	// BW1W120 00656580 BW1M119 014b1c90
+	CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent);
+};
+
+// Tables built at start-up by PlayerComputerInfo.cpp.
+extern CPDesireNodeInfo CPDecisionPlayerInfo;
+extern CPDesireNodeInfo CPTopLayerInfos[];
+extern CPDesireNodeInfo CPDesireInfos[];
+extern CPDesireNodeInfo CPActionInfos[];
+extern CPDesireNodeInfo CPObjectInfos[];
+
 class CPDecisionPlayer : public CPDesireNode
 {
 public:
 	uint8_t field_0xac[8];
 	float   CurrentDesire; /* 0xb4 */
+
+	// BW1W120 00656880 BW1M119 014b15f0
+	CPDecisionPlayer();
 
 	// BW1W120 00656930 BW1M119 014b1400
 	float NewProcessOneGameTurn(GComputerPlayer* player);

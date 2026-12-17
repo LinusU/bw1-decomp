@@ -67,54 +67,171 @@ bool32_t GComputerSeen::Save(GameOSFile& file)
 #define COMPUTER_PLAYER_SAVED_WORD_COUNT   0x2a
 #define COMPUTER_PLAYER_LAST_WORD_OFFSET   0xb4
 
-static void InitialiseComputerPlayer(GComputerPlayer* computer);
+// The words of a computer player that the header only knows as bytes.
+static uint32_t& ComputerPlayerWord(GComputerPlayer* computer, unsigned long offset)
+{
+	return *(uint32_t*)((uint8_t*)computer + offset);
+}
+
+#define COMPUTER_PLAYER_INITIALISED_OFFSET   0x64
+#define COMPUTER_PLAYER_LAST_THOUGHT_OFFSET  0x1b4
+#define COMPUTER_PLAYER_PAUSED_OFFSET        0x1bc
+#define COMPUTER_PLAYER_THINKING_OFFSET      0x1c0
+#define COMPUTER_PLAYER_BUSY_BEFORE_OFFSET   0x1c8
+#define COMPUTER_PLAYER_THOUGHT_DELAY_TURNS  30
+#define COMPUTER_PLAYER_MIN_DESIRE           0.001f
+#define COMPUTER_PLAYER_SAVED_FILLER         (-1)
+
+// BW1W120 00655b70 BW1M119 014b2f20
+int CPDesireNodeInfo::GetNumChildren()
+{
+	int count = 0;
+	while (field_0x58[count] != -1)
+	{
+		++count;
+		if (count >= 8)
+		{
+			break;
+		}
+	}
+	return count;
+}
+
+// BW1W120 00655b90 BW1M119 014b2e00
+CPDesireNode::CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent)
+{
+	field_0x90 = 0.0f;
+	Children.count = 0;
+	Children.head.Clear();
+	field_0x0 = 1.0f;
+	Info = info;
+	RelevantObject = NULL;
+	RelevantChild = NULL;
+	field_0x10 = 0;
+	field_0x14 = 0;
+	field_0xa4 = 0;
+	if (Info != NULL)
+	{
+		field_0x4 = info->field_0x48;
+	}
+	Parent = parent;
+	field_0x18 = 1;
+}
+
+// BW1W120 00656820 BW1M119 014b1880
+CPObject::CPObject(unsigned long action, unsigned long index, CPDesireNode* parent)
+    : CPDesireNode(&CPObjectInfos[CPActionInfos[action].field_0x58[index]], parent)
+{
+}
+
+// BW1W120 00656720 BW1M119 014b1960
+CPAction::CPAction(unsigned long desire, unsigned long index, CPDesireNode* parent)
+    : CPDesireNode(&CPActionInfos[CPDesireInfos[desire].field_0x58[index]], parent)
+{
+	unsigned long action = CPDesireInfos[desire].field_0x58[index];
+	for (int i = 0; i < CPActionInfos[action].GetNumChildren(); ++i)
+	{
+		CPObject* child = NEW(524) CPObject(action, i, this);
+		if (child != NULL)
+		{
+			Children.AddToEnd(child);
+		}
+	}
+}
+
+// BW1W120 00656640 BW1M119 014b1af0
+CPDesire::CPDesire(unsigned long top_layer, unsigned long index, CPDesireNode* parent)
+    : CPDesireNode(&CPDesireInfos[CPTopLayerInfos[top_layer].field_0x58[index]], parent)
+{
+	unsigned long desire = CPTopLayerInfos[top_layer].field_0x58[index];
+	for (int i = 0; i < CPDesireInfos[desire].GetNumChildren(); ++i)
+	{
+		CPAction* child = NEW(512) CPAction(desire, i, this);
+		if (child != NULL)
+		{
+			Children.AddToEnd(child);
+		}
+	}
+}
+
+// BW1W120 00656580 BW1M119 014b1c90
+CPDesireTopLayer::CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent)
+    : CPDesireNode(&CPTopLayerInfos[top_layer], parent)
+{
+	for (int i = 0; i < CPTopLayerInfos[top_layer].GetNumChildren(); ++i)
+	{
+		CPDesire* child = NEW(500) CPDesire(top_layer, i, this);
+		if (child != NULL)
+		{
+			Children.AddToEnd(child);
+		}
+	}
+}
+
+// BW1W120 00656880 BW1M119 014b15f0
+CPDecisionPlayer::CPDecisionPlayer() : CPDesireNode(&CPDecisionPlayerInfo, NULL)
+{
+	for (int i = 0; i < 6; ++i)
+	{
+		CPDesireTopLayer* child = NEW(558) CPDesireTopLayer(i, this);
+		if (child != NULL)
+		{
+			Children.AddToEnd(child);
+		}
+	}
+	field_0xac[0] = 0;
+	field_0xac[1] = 0;
+	field_0xac[2] = 0;
+	field_0xac[3] = 0;
+	memset(&field_0xac[4], 0, 4);
+	CurrentDesire = 0.0f;
+}
 
 // BW1W120 00656d40 BW1M119 014b0ad0
 GComputerPlayer::GComputerPlayer(GPlayer* player, float param_2, float param_3, unsigned long param_4)
 {
 	Player = player;
-	DecisionPlayer = NULL;
-	ActionState = NULL;
 	HandSpeed = param_2;
-	memset(field_0x5c, 0, sizeof(field_0x5c));
 	memcpy(&field_0x5c[0], &param_3, sizeof(param_3));
 	uint32_t time = (uint32_t)param_4;
 	memcpy(&field_0x5c[4], &time, sizeof(time));
-	ImpressiveMagicNeed = 0;
-	CompassionateMagicNeed = 0;
-	AggressiveMagicNeed = 0;
-	memset(field_0x120, 0, sizeof(field_0x120));
+	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c) = 0;
+	DecisionPlayer = NULL;
+	ActionState = NULL;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
+	ComputerPlayerWord(this, 0x1c4) = 0;
+	ComputerPlayerWord(this, 0x1d4) = 0;
+	Init();
+	ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) = 0;
 	Active = 0;
-	memset(field_0x1d1, 0, sizeof(field_0x1d1));
-	InitialiseComputerPlayer(this);
+	ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET) = 0;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) = 0;
+	memset(&ImpressiveMagicNeed, 0, 0xa0);
+	memset(&field_0x5c[0xc], 0, 0xa8);
 	for (int i = 0; i < 8; i++)
 	{
 		AttitudeToPlayer[i] = NEW(781) GComputerAttitudeToPlayer();
 	}
 }
 
-// BW1W120 00656e60 BW1M119 inlined
-static void InitialiseComputerPlayer(GComputerPlayer* computer)
-{
-	// The decision tree (CPDecisionPlayer) is not built: only an active computer player consults it.
-	if (computer->ActionState == NULL)
-	{
-		computer->ActionState =
-			NEW(804) PlayerActionState(computer, computer->Player->GetPlayerNumber(), computer->HandSpeed);
-	}
-	memset(computer->field_0x1bc, 0, sizeof(computer->field_0x1bc));
-	int one = 1;
-	memcpy(&computer->field_0x1bc[0xc], &one, sizeof(one));
-	computer->field_0x30 = 1;
-	computer->CreatureSizeMode = -1;
-}
-
 // BW1W120 00656e60 BW1M119 014b09b0
 void GComputerPlayer::Init()
 {
-	// The original also builds the decision tree here (CPDecisionPlayer), as DecisionPlayer, when it is NULL. That tree
-	// is not reconstructed: only an active computer player consults it.
-	InitialiseComputerPlayer(this);
+	if (DecisionPlayer == NULL)
+	{
+		DecisionPlayer = NEW(789) CPDecisionPlayer;
+	}
+	if (ActionState == NULL)
+	{
+		ActionState = NEW(804) PlayerActionState(this, Player->GetPlayerNumber(), HandSpeed);
+	}
+	ComputerPlayerWord(this, 0x1c4) = 0;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
+	ComputerPlayerWord(this, 0x1d4) = 0;
+	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+	field_0x30 = 1;
+	CreatureSizeMode = -1;
 }
 
 // BW1W120 00657fe0 BW1M119 010572a0
@@ -136,20 +253,6 @@ float GComputerPlayer::CastEffectivenessAtPos(const MapCoords& pos, MAGIC_TYPE t
 	return ActionEffectivenessAtPos(pos);
 }
 
-// The words of a computer player that the header only knows as bytes.
-static uint32_t& ComputerPlayerWord(GComputerPlayer* computer, unsigned long offset)
-{
-	return *(uint32_t*)((uint8_t*)computer + offset);
-}
-
-#define COMPUTER_PLAYER_INITIALISED_OFFSET   0x64
-#define COMPUTER_PLAYER_LAST_THOUGHT_OFFSET  0x1b4
-#define COMPUTER_PLAYER_PAUSED_OFFSET        0x1bc
-#define COMPUTER_PLAYER_THINKING_OFFSET      0x1c0
-#define COMPUTER_PLAYER_BUSY_BEFORE_OFFSET   0x1c8
-#define COMPUTER_PLAYER_THOUGHT_DELAY_TURNS  30
-#define COMPUTER_PLAYER_MIN_DESIRE           0.001f
-#define COMPUTER_PLAYER_SAVED_FILLER         (-1)
 
 // BW1W120 00656a20 BW1M119 inlined
 bool32_t GComputerSeen::IsTargetAvailable()
