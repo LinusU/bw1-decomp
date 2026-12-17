@@ -1244,7 +1244,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/EditorHug.cpp"),
             GameCodeObject(Matching, "Black/EditorIcon.cpp"),
             GameCodeObject(Matching, "Black/EditorIconBase.cpp", pch=False),
-            GameCodeObject(NonMatching, "Black/EditorIconGraph.cpp"),
+            GameCodeObject(Equivalent, "Black/EditorIconGraph.cpp"),
             GameCodeObject(NonMatching, "Black/EditorIconPDM.cpp"),
             GameCodeObject(Matching, "Black/EditorIconPlace.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/EditorIconStrip.cpp"),
