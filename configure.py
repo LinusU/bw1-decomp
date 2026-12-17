@@ -1548,6 +1548,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/TerrainMaterialInfo.cpp"),
             GameCodeObject(NonMatching, "Black/TOMnavigator.cpp"),
             GameCodeObject(Matching, "Black/Totem.cpp"),
+            GameCodeObject(Equivalent, "Black/SubCollide.cpp"),
             GameCodeObject(NonMatching, "Black/TotemStatue.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Town.cpp", extra_cflags=["/vmg"], pch=False),
             GameCodeObject(Matching, "Black/TownAttitudeToCreature.cpp"),
