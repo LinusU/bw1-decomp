@@ -12,6 +12,25 @@ block_relocations:
 # 0x800000 (a flag, and the float bits of 1.0e-38) and deflate's 0x800020/0x800080 configuration words read as
 # addresses inside ComputeFlags (LH3DIsland).
   - source: 0x004035C4
+# SetupBox's IME candidate list control ID 0x85b680 is an immediate, not a pointer into
+# LH3DPrimitive::DrawInShadowTnL.
+  - source: 0x00408133
+  - source: 0x004087FD
+  - source: 0x0040C26D
+  - source: 0x0040C2FE
+  - source: 0x0040CD4B
+
+  - source: 0x0086BC60
+# SetupColourPicker's grey colour 0x808080 is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
+  - source: 0x00410B14
+# CitadelHeart::DrawCreaturePen's sprite colour 0xc18119 is an immediate, not a pointer into g_scriptFunctionTable.
+  - source: 0x00466A04
+# Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
+# not pointers into GVillagerInfo::InfoList and g_list.
+  - source: 0x0046B343
+  - source: 0x0046B34B
+# MakeShapeNonCentredHorizontalLine's loop bound 0xE00000 is an immediate that falls in CreditsRoomCreditsText.
+  - source: 0x0050FD7D
   - source: 0x0054452D
   - source: 0x0054453B
   - source: 0x00544568
@@ -37,23 +56,6 @@ block_relocations:
   - source: 0x00C3C648
   - source: 0x00C3C64C
   - source: 0x00FC075C
-# SetupBox's IME candidate list control ID 0x85b680 is an immediate, not a pointer into
-# LH3DPrimitive::DrawInShadowTnL.
-  - source: 0x00408133
-  - source: 0x004087FD
-  - source: 0x0040C26D
-  - source: 0x0040C2FE
-  - source: 0x0040CD4B
-
-  - source: 0x0086BC60
-# SetupColourPicker's grey colour 0x808080 is an immediate, not a pointer into LH3DPrimitive::ComputeBoundingBox.
-  - source: 0x00410B14
-# CitadelHeart::DrawCreaturePen's sprite colour 0xc18119 is an immediate, not a pointer into g_scriptFunctionTable.
-  - source: 0x00466A04
-# Config::ProcessOneGameTurn's LH3DMapCoords(2193.0f, 2359.0f) folds to the 16.16 immediates 0xdb4ccc and 0xebe666,
-# not pointers into GVillagerInfo::InfoList and g_list.
-  - source: 0x0046B343
-  - source: 0x0046B34B
 # GGame::Init's RAND_SEED 0x88f89f is an immediate, not a pointer into the GameSpy SDK's code.
   - source: 0x0054F4B0
 # GatheringInterface: player colour 0xafefff and special user IDs 9999998..10000015 are immediates.
@@ -1434,6 +1436,10 @@ add_relocations:
   - source: 0x0062A237
     type: x86_rel32
     target: '_wcsnicmp'
+# MPFEFindGame's atexit registration for its Instance pushes the address of the thunk that runs the destructor.
+  - source: 0x0062F571
+    type: x86_abs32
+    target: '_$E_0062F580'
 # PCMain.cpp's start_system: the cmp against the end of CountryCodes (dtk leaves the immediate unrelocated).
   - source: 0x00643364
     type: x86_abs32
