@@ -2300,7 +2300,7 @@ public:
 		// BW1W120 0068a300 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 
 		uint8_t  field_0x20[0x18];
@@ -2318,6 +2318,9 @@ public:
 	virtual void DefineProperties(PropertyList* list);
 	// BW1W120 0068a080 BW1M119 01075350
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
+
+	// BW1W120 0068a330 BW1M119 inlined
+	void ModifySubCollection(AtomData* data, AtomCollection* collection, const LHPoint& pos) const;
 
 	float          DieAge;
 	float          MinEmitDist;
