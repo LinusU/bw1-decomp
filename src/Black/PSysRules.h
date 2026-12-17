@@ -4506,13 +4506,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint  field_0x20;
-		LHPoint  field_0x2c;
-		LHPoint  field_0x38;
-		LHPoint  field_0x44;
-		uint32_t field_0x50;
-		uint32_t field_0x54;
-		uint8_t  field_0x58;
+		LHPoint Start;
+		LHPoint End;
+		LHPoint StartNormal;
+		LHPoint EndNormal;
+		float   Width;
+		float   Speed;
+		uint8_t Alpha;
 
 		// BW1W120 0055f350 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
