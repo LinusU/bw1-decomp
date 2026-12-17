@@ -1497,7 +1497,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/RandomBuildingPlacement.cpp"),
             GameCodeObject(Equivalent, "Black/RandomBuildingPlacementDefence.cpp"),
             GameCodeObject(Equivalent, "Black/Rank.cpp"),
-            GameCodeObject(NonMatching, "Black/Reaction.cpp"),
+            GameCodeObject(Equivalent, "Black/Reaction.cpp"),
             GameCodeObject(NonMatching, "Black/Reward.cpp"),
             GameCodeObject(Matching, "Black/Rock.cpp"),
             GameCodeObject(Matching, "Black/RoutePlan.cpp"),
