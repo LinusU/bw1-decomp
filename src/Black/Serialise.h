@@ -235,6 +235,9 @@ public:
 };
 static_assert(sizeof(Archive) == 0x638, "Data type is of wrong size");
 
+#define ARCHIVE_ULONG_REF(field) (unsigned long&)(field)
+#define ARCHIVE_LONG_REF(field)  (long&)(field)
+
 // BW1W120 00711fc0 BW1M119 null
 void DeleteGame();
 // BW1W120 00712740 BW1M119 null
