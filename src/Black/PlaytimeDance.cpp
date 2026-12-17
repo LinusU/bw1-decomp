@@ -9,6 +9,7 @@
 #include "Abode.h"
 #include "AbodeInfo.h"
 #include "ObjectInfo.h"
+#include "CreatureInfo.h"
 
 GPlaytimeInfo GPlaytimeInfo::Infos[PLAYTIME_INFO_LAST];
 
