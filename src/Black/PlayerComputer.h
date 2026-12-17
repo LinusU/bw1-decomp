@@ -640,6 +640,10 @@ public:
 	float FindOtherTownToGetResourceFrom(CPDesireNode& node, TOWN_DESIRE_INFO desire_type);
 	// BW1W120 00668510 BW1M119 014ce5a0
 	bool32_t GetVillagersDesireToBePickedUp(Villager* villager, float& distance);
+	// BW1W120 00668790 BW1M119 014ce130
+	float FindFreeBreederInTownAndReturnDesireToPickup(CPDesireNode& node);
+	// BW1W120 00668e20 BW1M119 014cd370
+	float FindBestTownToTakeOver(GPlayer* player, Town** town);
 	// BW1W120 00669580 BW1M119 014cc4f0
 	float FindScaffoldAndDesireToUse(Scaffold** scaffold);
 	// BW1W120 00666c50 BW1M119 014d11f0
