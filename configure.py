@@ -1146,7 +1146,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/CameraModeTwoObjects.cpp"),
             GameCodeObject(Matching, "Black/CarriedObject.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Equivalent, "Black/ChallengeRoom.cpp"),
-            GameCodeObject(NonMatching, "Black/ChallengeRoomCamera.cpp"),
+            GameCodeObject(Equivalent, "Black/ChallengeRoomCamera.cpp"),
             GameCodeObject(Matching, "Black/Citadel.cpp"),
             GameCodeObject(NonMatching, "Black/CitadelHeart.cpp"),
             GameCodeObject(Matching, "Black/CitadelPart.cpp"),
