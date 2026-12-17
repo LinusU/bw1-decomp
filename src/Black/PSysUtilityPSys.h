@@ -78,6 +78,34 @@ public:
 	GJPSysInterface* CreatePutdownPSys(RESOURCE_TYPE type, bool poisoned, float scale);
 	// BW1W120 00671ad0 BW1M119 0101b4a0
 	PSysInterface* GetOrCreateSpellPointPSys();
+
+private:
+	PSysInterface* GetOrCreateLocalGesturePSys();
+	PSysInterface* GetOrCreateGesturePSys();
+	PSysInterface* GetOrCreateFirePSys();
+	PSysInterface* GetOrCreateExplodeObjectPSys();
+	PSysInterface* GetOrCreateLightningStrikePSys();
+	PSysInterface* GetOrCreateBeliefSpritePSys();
+	PSysInterface* GetOrCreateSpellSelectionPSys();
+
+	void ResetLocalGesturePSys();
+	void ResetGesturePSys();
+	void ResetFirePSys();
+	void ResetExplodeObjectPSys();
+	void ResetLightningStrikePSys();
+	void ResetSpellPointPSys();
+	void ResetBeliefSpritePSys();
+	void ResetSpellSelectionPSys();
+	void ResetPutdownPSys();
+
+	void ProcessFirePSys(unsigned long milliseconds);
+	void ProcessExplodeObjectPSys();
+	void ProcessLightningStrikePSys();
+	void ProcessSpellPointPSys();
+	void ProcessBeliefSpritePSys();
+	void ProcessGesturePSys();
+	void ProcessPickupPSys();
+	void ProcessPutdownPSys();
 };
 
 #endif /* BW1_DECOMP_P_SYS_UTILITY_P_SYS_INCLUDED_H */
