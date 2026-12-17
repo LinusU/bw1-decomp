@@ -1420,7 +1420,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/PhysicsObject.cpp"),
             GameCodeObject(Matching, "Black/PictureRoom.cpp"),
             GameCodeObject(Equivalent, "Black/PlaceSupport.cpp"),
-            GameCodeObject(NonMatching, "Black/PlannedMultiMapFixed.cpp"),
+            GameCodeObject(Equivalent, "Black/PlannedMultiMapFixed.cpp"),
             GameCodeObject(NonMatching, "Black/Player.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerAction.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerActions.cpp"),
