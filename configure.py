@@ -1690,7 +1690,7 @@ config.libs = [
             Object(Matching, "Lionhead/LHFile/ver3.0/LHOSFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "zlib/compress.c", progress_category="sdk"),
             Object(Matching, "zlib/uncompr.c", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHFile/ver3.0/LHParseFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
+            Object(Equivalent, "Lionhead/LHFile/ver3.0/LHParseFile.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "Lionhead/LHFile/ver3.0/Version.cpp", progress_category="sdk", extra_cflags=cflags_lhfile_gold),
             Object(Matching, "zlib/deflate.c", progress_category="sdk"),
             Object(Matching, "zlib/inflate.c", progress_category="sdk"),
