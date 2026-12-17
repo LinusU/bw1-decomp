@@ -39,6 +39,8 @@ enum INNER_CAMERA_HIT
 {
 	INNER_CAMERA_HIT_NONE = -1,
 	INNER_CAMERA_HIT_NEAR = 1,
+	INNER_CAMERA_HIT_FLOOR = 2,
+	INNER_CAMERA_HIT_WALL = 3,
 };
 
 struct InnerCamera
@@ -54,12 +56,10 @@ struct InnerCamera
 	uint32_t    PrevMouseMessage;
 	uint32_t    RightButtonDown;
 	uint32_t    ClickHitType;
-	uint32_t    field_0x140;
-	float       field_0x144;
-	uint32_t    field_0x148;
-	uint32_t    field_0x14c;
-	uint32_t    field_0x150;
-	uint32_t    field_0x154;
+	float       ClickHitAngle;
+	float       ClickHitDistance;
+	float       ClickHitHeight;
+	LHPoint     ClickHitPos;
 	int         LastCoordX;
 	int         LastCoordY;
 	char        filename[0x100];
@@ -68,7 +68,7 @@ struct InnerCamera
 	Zoomer3d    IntroStartFocus;
 	Zoomer3d    IntroStartPosition;
 	bool        BlendFromIntroStart;
-	uint8_t     field_0x399;
+	bool        BlendToCameraPosition;
 	uint8_t     field_0x39a;
 	uint8_t     field_0x39b;
 	LHPoint     Pos0x39c;
@@ -79,16 +79,18 @@ struct InnerCamera
 	LHPoint     current_pos;
 	LHPoint     CurrentFoc;
 	Point2D     ZoomScale;
-	uint8_t     field_0x3f4;
+	uint8_t     BlendToCurrent;
 	uint8_t     field_0x3f5[0x3];
 	uint32_t    MouseHitType;
-	float       field_0x3fc;
-	float       field_0x400;
-	uint8_t     field_0x404[0x1c];
-	float       field_0x420;
-	float       field_0x424;
-	uint32_t    field_0x428;
-	LHPoint     field_0x42c;
+	float       MouseOffsetX;
+	float       MouseOffsetY;
+	LHPoint     MouseHitPos;
+	float       MouseHitDistance;
+	float       MouseHitAngle;
+	float       MouseHitHeight;
+	bool        MouseOnFloor;
+	LHPoint     Rotation;
+	LHPoint     Velocity;
 	uint32_t    NextState;
 	LH3DCamera* lh3dcamera;
 	LHPoint     HitNormal;
