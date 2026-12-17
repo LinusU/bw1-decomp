@@ -11,6 +11,7 @@
 #include <Lionhead/LH3DLib/development/LHRegionF.h> /* For LHRegionF */
 #include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
+#include "GJBaseUtils.h"          /* For GJVector */
 #include "GTPointer.h"            /* For GTPointer */
 #include "KPSplineInterpolator.h" /* For KPSplineInterpolator */
 #include "PSysBaseModifiers.h"    /* For the rule base classes */
@@ -2363,12 +2364,13 @@ public:
 		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 
-		uint8_t  field_0x20[0x18];
-		uint32_t field_0x38;
-		uint32_t field_0x3c;
-		float    InactiveSince;
-		uint8_t  Mode;
-		uint8_t  field_0x45;
+		LHPoint LastPosition;
+		LHPoint LinkPosition;
+		float   Progress;
+		float   LinksEmitted;
+		float   InactiveSince;
+		uint8_t Mode;
+		bool    FirstUpdate;
 	};
 
 	// BW1W120 00689ff0 BW1M119 014109f0
