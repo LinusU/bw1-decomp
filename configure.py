@@ -1172,7 +1172,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/ControlMap.cpp"),
             GameCodeObject(Matching, "Black/CPUCheck.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/Creature.cpp"),
-            GameCodeObject(NonMatching, "Black/Creature3D.cpp"),
+            GameCodeObject(Equivalent, "Black/Creature3D.cpp"),
             GameCodeObject(NonMatching, "Black/CreatureAction.cpp"),
             GameCodeObject(Matching, "Black/CreatureActionOpinions.cpp"),
             GameCodeObject(Matching, "Black/CreatureDecideAction.cpp"),
