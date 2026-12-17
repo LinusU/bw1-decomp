@@ -1412,7 +1412,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/OOSDebug.cpp", pch=PCH_PENDING),
             GameCodeObject(Equivalent, "Black/Packet.cpp"),
             GameCodeObject(Equivalent, "Black/ParticleContainer.cpp"),
-            GameCodeObject(NonMatching, "Black/PathCreator.cpp"),
+            GameCodeObject(Equivalent, "Black/PathCreator.cpp"),
             GameCodeObject(NonMatching, "Black/PBall.cpp"),
             GameCodeObject(NonMatching, "Black/PCInput.cpp"),
             GameCodeObject(NonMatching, "Black/PCMain.cpp"),
