@@ -79,6 +79,8 @@ struct WindInfo
 	void Process(float calm_speed, float storm_speed, float rain);
 };
 
+#define CLIMATE_HOURS_PER_DAY     24
+#define CLIMATE_MONTHS_PER_YEAR   12
 #define CLIMATE_METRES_PER_CELL   10
 #define CLIMATE_WIND_ARROW_HEIGHT 300.0f
 

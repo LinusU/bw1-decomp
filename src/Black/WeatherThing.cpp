@@ -10,7 +10,37 @@
 #include "Rand.h"
 #include "Weather.h"
 
-#include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+#include "WeatherInfo.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h> /* For LH3DIsland::GetAltitude */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>             /* For NEW */
+
+const float WEATHER_THING_WIND_STEP = 0.01f;
+const float WEATHER_THING_METRES_PER_MAP_UNIT = MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL;
+
+WeatherThing::WeatherThing(const MapCoords& coords, float inner_radius, float outer_radius, float time,
+                           const GWeatherInfo* info)
+	: Storm(NULL), AffectedByWind(0)
+{
+	LHPoint pos((float)coords.x * WEATHER_THING_METRES_PER_MAP_UNIT, LH3DIsland::GetAltitude(coords) + coords.altitude,
+	            (float)coords.z * WEATHER_THING_METRES_PER_MAP_UNIT);
+	GGame::g_game->GameLists.WeatherThings.AddToFirst(this);
+	Storm = GWeather::CreateWeather(pos, inner_radius, outer_radius, time, info);
+	if (Storm != NULL)
+	{
+		Info = Storm->Info;
+	}
+}
+
+void WeatherThing::ToBeDeleted(int delete_now)
+{
+	GGame::g_game->GameLists.WeatherThings.Remove(this);
+	if (Storm != NULL)
+	{
+		LH3DStorm::KillStorm(Storm);
+		Storm = NULL;
+	}
+	GameThingWithPos::ToBeDeleted(delete_now);
+}
 
 void WeatherThing::ProcessWeatherThings()
 {
@@ -28,6 +58,35 @@ void WeatherThing::ProcessWeatherThings()
 	{
 		LHInetWeather::Weather.SetCommand(anyActive ? LH_INETWEATHER_COMMAND_PAUSE : LH_INETWEATHER_COMMAND_RESUME);
 	}
+}
+
+WeatherThing* WeatherThing::Create(const MapCoords& coords, const GWeatherInfo* info, float inner_radius,
+                                   float outer_radius, float time)
+{
+	return NEW(71) WeatherThing(coords, inner_radius, outer_radius, time, info);
+}
+
+bool32_t WeatherThing::Process()
+{
+	if (Storm != NULL)
+	{
+		Storm = LH3DStorm::ValidateStormPointer(Storm);
+	}
+	if (Storm == NULL)
+	{
+		if (!IsInScript())
+		{
+			ToBeDeleted(0);
+		}
+		return false;
+	}
+	if (AffectedByWind)
+	{
+		GClimate::MoveStormByWind(Storm, WEATHER_THING_WIND_STEP);
+	}
+	GLandscape::ConvertLandscapePointToMapCoord(Storm->Info.Pos, Pos);
+	Info = Storm->Info;
+	return true;
 }
 
 void WeatherThing::SetPos(const MapCoords& coords)
