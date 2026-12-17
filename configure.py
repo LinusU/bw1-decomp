@@ -1323,7 +1323,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/HandStateTotem.cpp"),
             GameCodeObject(Matching, "Black/HandStateTug.cpp"),
             GameCodeObject(Equivalent, "Black/helpdude.cpp", objdiff_options=slow_report_options),
-            GameCodeObject(NonMatching, "Black/HelpDudeControl.cpp", pch=PCH_EXCEPT_NO_STRING),
+            GameCodeObject(Equivalent, "Black/HelpDudeControl.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/HelpDudeLipSync.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/HelpEditor.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/HelpProfile.cpp"),
