@@ -1211,7 +1211,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureMimic.cpp"),
             GameCodeObject(Matching, "Black/CreatureMorph.cpp"),
             GameCodeObject(Matching, "Black/CreaturePen.cpp"),
-            GameCodeObject(NonMatching, "Black/CreaturePhysical.cpp"),
+            GameCodeObject(Equivalent, "Black/CreaturePhysical.cpp"),
             GameCodeObject(Matching, "Black/CreaturePlan.cpp"),
             GameCodeObject(Matching, "Black/CreaturePreviousActionContext.cpp"),
             GameCodeObject(Matching, "Black/CreaturePreviousContext.cpp"),
