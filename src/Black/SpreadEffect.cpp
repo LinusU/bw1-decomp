@@ -4,6 +4,9 @@
 #include <chlasm/LHSample.h>                       /* For LH_SAMPLE_G_FIRE_01 */
 #include <Lionhead/LH3DLib/development/LH3DTech.h> /* For LH3DTech::GetGameTimeInc */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>           /* For NEW */
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 
 #include "Audio.h"
 #include "Camera.h"               /* For class GCamera */
@@ -26,10 +29,43 @@
 #include "Reaction.h"             /* For Reaction::RemoveAllReactionsOfTypeInitiatedByObject */
 #include "SpellStormAndTornado.h" /* For SpellStormAndTornado::CreatePuttingOutFireReactionAtPosIfNecessary */
 #include "Utils.h"                /* For GUtils::GetDistanceInMetres */
+#include "GameOSFile.h"
+
+#ifndef BW1_UNIMPLEMENTED
+#define BW1_UNIMPLEMENTED(what)                                                                                        \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		__asm { int 3}                                                                                                   \
+	} while (0)
+#endif
 
 #define BURN_SOUND_COUNT         2
 #define FIRE_SPREAD_SPIRAL_STEPS 99999
 #define SECONDS_PER_MILLISECOND  0.001f
+
+// The temperature at or above which an object counts as burning, whatever it is made of.
+#define FIRE_ALWAYS_BURNING_TEMPERATURE 100.0f
+
+#define FIRE_SMOULDER_FRACTION        0.8f
+#define FIRE_LIFE_FRACTION_MULTIPLIER 2.0f
+
+// Offset of the translation within an LHMatrix, as a point.
+#define PSYS_FIRE_MATRIX_POS_INDEX 9
+
+// Objects smaller than this get fewer, bigger flames.
+#define PSYS_FIRE_SMALL_OBJECT_SIZE 3.0f
+#define PSYS_FIRE_MAX_FLAMES_SMALL  2
+#define PSYS_FIRE_MAX_FLAMES_LARGE  7
+
+// How much of the height of an object a flame covers.
+#define PSYS_FIRE_FLAME_SCALE_TREE    0.2f
+#define PSYS_FIRE_FLAME_SCALE_COMPLEX 0.3f
+#define PSYS_FIRE_FLAME_SCALE_CITADEL 0.3f
+#define PSYS_FIRE_FLAME_SCALE_SMALL   0.5f
+#define PSYS_FIRE_FLAME_SCALE_LARGE   0.5f
+
+// Trees are burnt on the inside of their surface.
+#define PSYS_FIRE_TREE_SURFACE_SCALE 0.5f
 
 const float HeatValueScale = 100.0f;
 const float TemperatureScale = 1.0f;
@@ -78,6 +114,9 @@ static TBurnSounds BurnSounds;
 static float OneOverCharingLifeThreshold = 1.0f / CharingLifeThreshold;
 
 static EffectValues BurnValues(EFFECT_TYPE_BURN, 100.0f, NULL, 1.0f, NULL);
+
+// BW1W120 00da0960
+GJBitmap FireGraphic::Bitmap;
 
 static uint8_t CurrentProcessSlot;
 static uint8_t NextProcessSlot;
@@ -958,6 +997,22 @@ bool32_t FireEffect::IsLessThanReactionTemperature()
 	return Temperature < MaxReactionTemperature && GetObjectCombustionTemperature() > Temperature;
 }
 
+float FireEffect::GetFireFraction()
+{
+	float smoulder = GetObjectCombustionTemperature() * FIRE_SMOULDER_FRACTION;
+	float fraction = (Temperature - smoulder) / (GetObjectCombustionCeiling() - smoulder);
+	float life_limit = BurningObject->GetLife() * FIRE_LIFE_FRACTION_MULTIPLIER;
+	if (life_limit <= fraction)
+	{
+		fraction = life_limit;
+	}
+	if (fraction <= 0.0f)
+	{
+		return 0.0f;
+	}
+	return fraction < 1.0f ? fraction : 1.0f;
+}
+
 void FireEffect::SetOnFire(Object* object, float temperature)
 {
 	FireEffect* fire = object->GetFireEffect();
@@ -980,6 +1035,49 @@ Object* FireEffect::GetObjectA()
 float FireEffect::GetObjectsTotalHeat()
 {
 	return (GetObjectTemperature() - GetObjectMapTemperature()) * GetObjectHeatCapacity();
+}
+
+void FireEffect::AddHeat(float heat, float max_change)
+{
+	float change = heat / GetObjectHeatCapacity();
+	if (fabsf(max_change) < fabsf(change))
+	{
+		change = max_change;
+	}
+	Temperature += change;
+}
+
+void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues& values)
+{
+	Object* target = (Object*)object->GetActualObjectToEffect(values.GetCausedPlayer(), true);
+	if (target == NULL)
+	{
+		return;
+	}
+	float temperature = ConvertToTemperature(values);
+	if (temperature == 0.0f)
+	{
+		return;
+	}
+	FireEffect* fire = target->GetFireEffect();
+	if (fire == NULL)
+	{
+		if (temperature <= 0.0f)
+		{
+			return;
+		}
+		fire = Create(target, values.GetPlayer(), values.AppliedBy);
+		if (fire == NULL)
+		{
+			return;
+		}
+	}
+	float difference = fire->GetObjectMapTemperature() + temperature - fire->GetObjectTemperature();
+	fire->AddHeat(ConvertTempDiffToHeatValue(difference), difference);
+	if (target->IsVillager(NULL) && ((Villager*)target)->GetFinalState() != VILLAGER_STATE_ON_FIRE)
+	{
+		((Villager*)target)->SetupOnFire(NULL);
+	}
 }
 
 void FireEffect::ProcessList()
@@ -1035,6 +1133,34 @@ void FireEffect::CheckToSeeIfObjectIsNearOnFireObject(Object* object)
 	}
 }
 
+void FireEffect::CopyFromObjectToObject(Object* from, Object* to)
+{
+	if (from == NULL || to == NULL)
+	{
+		return;
+	}
+	FireEffect* fire = from->GetFireEffect();
+	if (fire == NULL)
+	{
+		return;
+	}
+	FireEffect* copy = to->GetFireEffect();
+	if (copy == NULL)
+	{
+		copy = Create(to, fire->GetPlayer(), fire->Source);
+		if (copy == NULL)
+		{
+			return;
+		}
+	}
+	fire->AddToMyFireGroup(copy);
+	if (copy->Temperature < fire->Temperature)
+	{
+		copy->Temperature = fire->Temperature;
+	}
+	copy->PreviousTemperature = copy->Temperature;
+}
+
 void FireEffect::MoveFromObjectToObject(Object* from, Object* to)
 {
 	if (from == NULL || to == NULL)
@@ -1060,6 +1186,71 @@ bool32_t FireEffect::IsHeadOfGroup()
 	return GetFirstCaused() == this;
 }
 
+FireGraphic* FireEffect::CreateSprites()
+{
+	if (Graphic != NULL)
+	{
+		delete Graphic;
+		Graphic = NULL;
+	}
+	BW1_UNIMPLEMENTED("FireGraphic flames");
+	return Graphic;
+}
+
+bool32_t FireEffect::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(Charing);
+	file.WriteSafe(CurrentProcessSlot);
+	file.WriteSafe(ProcessSlot);
+	file.WriteSafe(NextProcessSlot);
+	file.WriteIt(Temperature);
+	file.WriteIt(PreviousTemperature);
+	file.WritePtr(BurningObject);
+	file.WritePtr(Source);
+	file.WritePtr(Player);
+	file.WritePtr(FireReaction);
+	file.WriteSafe(Flags);
+	file.WritePtr(NextCaused);
+	file.WritePtr(FirstCaused);
+	if (file.WriteSafe(Firemen))
+	{
+		file.WriteSafe(CurrentProcessSlot);
+		file.WriteSafe(NextProcessSlot);
+	}
+	return true;
+}
+
+bool32_t FireEffect::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(Charing);
+	file.ReadSafe(CurrentProcessSlot);
+	file.ReadSafe(ProcessSlot);
+	file.ReadSafe(NextProcessSlot);
+	file.ReadIt(Temperature);
+	file.ReadIt(PreviousTemperature);
+	file.ReadPtr((GameThing**)&BurningObject);
+	file.ReadPtr((GameThing**)&Source);
+	file.ReadPtr((GameThing**)&Player);
+	file.ReadPtr((GameThing**)&FireReaction);
+	file.ReadSafe(Flags);
+	file.ReadPtr((GameThing**)&NextCaused);
+	file.ReadPtr((GameThing**)&FirstCaused);
+	if (file.ReadSafe(Firemen))
+	{
+		file.ReadSafe(CurrentProcessSlot);
+		file.ReadSafe(NextProcessSlot);
+	}
+	return true;
+}
+
 void FireEffect::ResolveLoad()
 {
 	CreateSprites();
@@ -1076,6 +1267,137 @@ bool Object::GetPSysFireFlameMatrix(LHMatrix* matrix)
 	}
 	*matrix = Game3dObject->matrix;
 	return true;
+}
+
+bool Object::GetPSysFireWorldFlamePos(const LHPoint& pos, int bone_index, LHPoint* world_pos)
+{
+	if (!Game3dObject)
+	{
+		*world_pos = pos;
+		return false;
+	}
+	if (Game3dObject->IsComplex())
+	{
+		if (!Game3dObject->GetMesh())
+		{
+			return false;
+		}
+		LH3DComplexObject* complex = static_cast<LH3DComplexObject*>(static_cast<LH3DObject*>(Game3dObject));
+		if (!complex->BoneMatrices)
+		{
+			return false;
+		}
+		const LHMatrix& bone = complex->BoneMatrices[bone_index];
+		world_pos->x = bone.m[PSYS_FIRE_MATRIX_POS_INDEX];
+		world_pos->y = bone.m[PSYS_FIRE_MATRIX_POS_INDEX + 1];
+		world_pos->z = bone.m[PSYS_FIRE_MATRIX_POS_INDEX + 2];
+		return true;
+	}
+	LHMATRIX_TRANSFORM_POINT(*world_pos, pos, Game3dObject->matrix);
+	return true;
+}
+
+bool Object::GetPSysFireLocalRndFlamePos(LHPoint* point, int* bone_index)
+{
+	if (!Game3dObject)
+	{
+		*bone_index = 0;
+		return false;
+	}
+	LH3DMesh* mesh = Game3dObject->GetMesh();
+	if (!mesh)
+	{
+		return false;
+	}
+	const LHMatrix* bones = NULL;
+	LHMatrix        animated_bones;
+	if (Game3dObject->IsAnimated())
+	{
+		LHMatrix identity;
+		identity.SetIdentity();
+		LH3DAnim::SetTransform(LH3DMesh::g_current_list_matrix, mesh, identity);
+		bones = LH3DMesh::g_current_list_matrix;
+	}
+	else if (Game3dObject->IsComplex())
+	{
+		bones = static_cast<LH3DComplexObject*>(static_cast<LH3DObject*>(Game3dObject))->BoneMatrices;
+		if (!bones)
+		{
+			return false;
+		}
+	}
+	if (bones)
+	{
+		*bone_index = GRand::LocalRand(mesh->flags & LH3D_MESH_FLAGS_BONE_COUNT_MASK);
+		animated_bones = bones[*bone_index];
+		point->x = animated_bones.m[PSYS_FIRE_MATRIX_POS_INDEX];
+		point->y = animated_bones.m[PSYS_FIRE_MATRIX_POS_INDEX + 1];
+		point->z = animated_bones.m[PSYS_FIRE_MATRIX_POS_INDEX + 2];
+		return true;
+	}
+	GJUtils::GetRandomLocalSurfacePos(mesh, point, NULL);
+	if (IsAnyKindOfTree())
+	{
+		point->x *= PSYS_FIRE_TREE_SURFACE_SCALE;
+		point->y *= PSYS_FIRE_TREE_SURFACE_SCALE;
+		point->z *= PSYS_FIRE_TREE_SURFACE_SCALE;
+	}
+	return true;
+}
+
+float Object::GetPSysFireLocalFlameScale()
+{
+	if (!Game3dObject)
+	{
+		return 0.0f;
+	}
+	float size = Get2DRadius();
+	float height = GetHeight();
+	if (size <= height)
+	{
+		size = height;
+	}
+	float scale;
+	if (IsAnyKindOfTree())
+	{
+		scale = PSYS_FIRE_FLAME_SCALE_TREE;
+	}
+	else if (Game3dObject->IsComplex())
+	{
+		scale = PSYS_FIRE_FLAME_SCALE_COMPLEX;
+	}
+	else if (IsCitadelPart())
+	{
+		scale = PSYS_FIRE_FLAME_SCALE_CITADEL;
+	}
+	else if (size < PSYS_FIRE_SMALL_OBJECT_SIZE)
+	{
+		scale = PSYS_FIRE_FLAME_SCALE_SMALL;
+	}
+	else
+	{
+		scale = PSYS_FIRE_FLAME_SCALE_LARGE;
+	}
+	return GetHeight() * scale;
+}
+
+uint32_t Object::GetPSysFireMaxFlames()
+{
+	if (!Game3dObject)
+	{
+		return 0;
+	}
+	float size = Get2DRadius();
+	float height = GetHeight();
+	if (size <= height)
+	{
+		size = height;
+	}
+	if (IsAnyKindOfTree())
+	{
+		return PSYS_FIRE_MAX_FLAMES_SMALL;
+	}
+	return size < PSYS_FIRE_SMALL_OBJECT_SIZE ? PSYS_FIRE_MAX_FLAMES_SMALL : PSYS_FIRE_MAX_FLAMES_LARGE;
 }
 
 void FireEffect::SetNextCaused(FireEffect* fire)

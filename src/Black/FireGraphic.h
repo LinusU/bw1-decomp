@@ -17,6 +17,11 @@ class GameThing;
 class FireGraphic : public PSysBase
 {
 public:
+	// Static data
+
+	// BW1W120 00da0960
+	static GJBitmap Bitmap;
+
 	// Override methods
 
 	// BW1W120 00731390 BW1M119 01153890
