@@ -119,6 +119,36 @@ CPDesireNode::CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent)
 	field_0x18 = 1;
 }
 
+// BW1W120 00655c20 BW1M119 inlined
+CPDesireNode::~CPDesireNode()
+{
+	Children.DeleteAll();
+}
+
+// BW1W120 00656400 BW1M119 null
+bool32_t CPDesireNode::Save(GameOSFile& file)
+{
+	file.WriteIt(field_0x0);
+	file.WriteIt(field_0x4);
+	for (LHLinkedNode<CPDesireNode*>* node = Children.GetStart(); node != NULL; node = node->next.Get())
+	{
+		node->payload->Save(file);
+	}
+	return true;
+}
+
+// BW1W120 006564b0 BW1M119 null
+bool32_t CPDesireNode::Load(GameOSFile& file)
+{
+	file.ReadIt(field_0x0);
+	file.ReadIt(field_0x4);
+	for (LHLinkedNode<CPDesireNode*>* node = Children.GetStart(); node != NULL; node = node->next.Get())
+	{
+		node->payload->Load(file);
+	}
+	return true;
+}
+
 // BW1W120 00656820 BW1M119 014b1880
 CPObject::CPObject(unsigned long action, unsigned long index, CPDesireNode* parent)
     : CPDesireNode(&CPObjectInfos[CPActionInfos[action].field_0x58[index]], parent)

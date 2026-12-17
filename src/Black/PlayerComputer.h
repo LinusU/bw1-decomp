@@ -676,6 +676,8 @@ public:
 
 	// BW1W120 00655b90 BW1M119 014b2e00
 	CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent);
+	// BW1W120 00655c20 BW1M119 inlined
+	~CPDesireNode();
 
 	// BW1W120 00655cb0 BW1M119 014b2bb0
 	GameThing* GetRelevantObject();
@@ -687,6 +689,8 @@ public:
 	GameThing* GetChildObject();
 	// BW1W120 00656400 BW1M119 null
 	bool32_t Save(GameOSFile& file);
+	// BW1W120 006564b0 BW1M119 null
+	bool32_t Load(GameOSFile& file);
 };
 
 // Something a computer player is watching to learn from. Nothing creates these in the retail game: AddLookAndLearn is
