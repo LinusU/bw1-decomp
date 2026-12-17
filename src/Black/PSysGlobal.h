@@ -8,6 +8,7 @@
 
 #define PSYS_PRELOAD_INTERVAL   20
 #define PSYS_PRELOAD_TYPE_COUNT 7
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 
 // Forward Declares
 

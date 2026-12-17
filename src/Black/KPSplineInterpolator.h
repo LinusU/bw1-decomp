@@ -5,6 +5,8 @@
 
 #include "GJBaseUtils.h" /* For GJArray */
 
+#include <Lionhead/LH3DLib/development/LHPoint.h> /* For LHPoint */
+
 // A key point of a cubic spline: the parameter, the value and the second derivative computed
 // by t_spline.
 template <class ValueType> class KPSI_Element
@@ -106,6 +108,65 @@ template <class E, class T> inline void t_splint(const GJArray<E>& elements, lon
 	         ((a * a * a - a) * elements.Entry(low).SecondDerivative +
 	          (b * b * b - b) * elements.Entry(high).SecondDerivative) *
 	             (h * h * (1.0f / 6.0f));
+}
+
+// A spline through points is one spline per axis.
+template <>
+inline void t_spline<LHPoint>(GJArray<KPSI_Element<LHPoint> >& elements, long count, float first_derivative,
+                              float last_derivative)
+{
+	float LHPoint::* axes[] = {&LHPoint::x, &LHPoint::y, &LHPoint::z};
+	for (long axis = 0; axis < 3; axis++)
+	{
+		GJArray<KPSI_Element<float> > axis_elements;
+		axis_elements.SetSize(count);
+		for (long i = 0; i < count; i++)
+		{
+			axis_elements[i].T = elements.Entry(i).T;
+			axis_elements[i].Value = elements.Entry(i).Value.*axes[axis];
+		}
+		t_spline(axis_elements, count, first_derivative, last_derivative);
+		for (i = 0; i < count; i++)
+		{
+			elements[i].SecondDerivative.*axes[axis] = axis_elements[i].SecondDerivative;
+		}
+	}
+}
+
+template <>
+inline void t_splint<KPSI_Element<LHPoint>, LHPoint>(const GJArray<KPSI_Element<LHPoint> >& elements, long count,
+                                                     float t, LHPoint* value)
+{
+	long low = 0;
+	long high = count - 1;
+	while (high - low > 1)
+	{
+		long middle = (high + low) / 2;
+		if (elements.Entry(middle).T > t)
+		{
+			high = middle;
+		}
+		else
+		{
+			low = middle;
+		}
+	}
+	float h = elements.Entry(high).T - elements.Entry(low).T;
+	if (h == 0.0)
+	{
+		return;
+	}
+	float a = (elements.Entry(high).T - t) / h;
+	float b = (t - elements.Entry(low).T) / h;
+	float LHPoint::* axes[] = {&LHPoint::x, &LHPoint::y, &LHPoint::z};
+	for (long axis = 0; axis < 3; axis++)
+	{
+		value->*axes[axis] = a * (elements.Entry(low).Value.*axes[axis]) +
+		                     b * (elements.Entry(high).Value.*axes[axis]) +
+		                     ((a * a * a - a) * (elements.Entry(low).SecondDerivative.*axes[axis]) +
+		                      (b * b * b - b) * (elements.Entry(high).SecondDerivative.*axes[axis])) *
+		                         (h * h * (1.0f / 6.0f));
+	}
 }
 
 template <class T> class KPSplineInterpolator

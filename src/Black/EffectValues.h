@@ -16,6 +16,7 @@ class GEffectInfo;
 class GPlayer;
 struct LHPoint;
 class GameThing;
+class Object;
 
 class EffectValues : public Base
 {

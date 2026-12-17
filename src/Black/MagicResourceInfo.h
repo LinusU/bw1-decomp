@@ -4,6 +4,8 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
+#include <chlasm/Enum.h> /* For enum RESOURCE_TYPE */
+
 #include "MagicObjectInfo.h" /* For struct GMagicObjectInfo */
 
 // Forward Declares
