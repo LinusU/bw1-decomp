@@ -6,6 +6,7 @@
 #include <stdint.h> /* For uint32_t */
 
 #include "LH3DCamera.h" /* For struct LH3DCameraView */
+#include "LH3DColor.h"  /* For LH3DColorWord */
 #include "LH3DVertex.h" /* For struct Vertex3D, Vertex3DMT */
 #include "LHCoord.h"    /* For struct LHCoord */
 #include "LHPoint.h"    /* For struct Point2D */
@@ -257,7 +258,7 @@ public:
 	static void __fastcall ClipLine(uint16_t a, uint16_t b);
 #endif
 	// BW1W120 0081b9c0 BW1M119 0102f990 (LHCombined Release)
-	static void __fastcall ClipAndDrawLines(int num_lines, LHPoint* positions, unsigned long* colors, float* uvs,
+	static void __fastcall ClipAndDrawLines(int num_lines, LHPoint* positions, LH3DColorWord* colors, float* uvs,
 	                                        LH3DMaterial* material);
 	// BW1W120 0081bc10 BW1M119 010bd280 (LHCombined Release)
 	static void __fastcall Draw3DWorldTriangle_(long num_points, LHPoint* positions, LH3DColor* colors,
