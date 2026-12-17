@@ -13,6 +13,7 @@
 // Forward Declares
 
 class GInterfaceStatus;
+class GameThing;
 class GameThingWithPos;
 struct LH3DColor;
 struct LHPoint;
@@ -95,6 +96,8 @@ public:
 	static bool32_t ProcessManaPath;
 	// BW1W120 00c02a04
 	static bool32_t ProcessGesture;
+	// BW1W120 00d4ec0c
+	static long SpellEventMode;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08
@@ -103,6 +106,8 @@ public:
 	static bool32_t ChainSharpJoints;
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
+
+	// Non-virtual methods
 
 	// Static methods
 
