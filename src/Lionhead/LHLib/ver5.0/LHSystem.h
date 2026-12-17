@@ -440,4 +440,9 @@ inline LH_RETURN LHDraw::OneColorSprite(long x, long y, LHSprite* sprite, LHColo
 	return OneColorSprite24(x, y, sprite, color, flags);
 }
 
+// BW1W120 007db410 BW1M119 01160890 (LHCombined Release)
+void getargs(int* argc, char*** argv);
+// BW1W120 007dbc30 BW1M119 null
+int __stdcall jmp_addr_0x007dbc30(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show);
+
 #endif /* BW1_DECOMP_LH_SYSTEM_INCLUDED_H */
