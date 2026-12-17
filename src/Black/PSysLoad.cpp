@@ -386,8 +386,8 @@ bool32_t UR_BeliefSprite::AtomData::Load(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Load(file))
 	{
-		LoadIt(file, field_0x20);
-		LoadIt(file, field_0x2c);
+		LoadIt(file, Position);
+		LoadIt(file, Alpha);
 		return true;
 	}
 	return false;
@@ -491,8 +491,8 @@ bool32_t UR_SimpleBeam::AtomData::Load(GameOSFile& file)
 	if (BaseAtomModifierData::Load(file))
 	{
 		file.ReadSafe(Target);
-		LoadIt(file, field_0x28);
-		LoadIt(file, field_0x34);
+		LoadIt(file, TargetPos);
+		LoadIt(file, StartPos);
 		return true;
 	}
 	return false;
@@ -726,7 +726,7 @@ bool32_t UR_SimpleBeam::SubCollectionData::Load(GameOSFile& file)
 	{
 		file.ReadSafe(Spline);
 		LoadIt(file, Index);
-		LoadIt(file, Active);
+		LoadIt(file, NumBeams);
 		return true;
 	}
 	return false;
@@ -903,17 +903,17 @@ bool32_t UR_Explosion::CollectionData::Load(GameOSFile& file)
 {
 	if (BaseCollectionModifierData::Load(file))
 	{
-		LoadIt(file, field_0x20);
-		LoadIt(file, field_0x21);
-		LoadIt(file, field_0x24);
-		LoadIt(file, field_0x30);
-		file.ReadSafe(field_0x34);
-		LoadIt(file, field_0x48);
-		LoadIt(file, field_0x4c);
-		LoadIt(file, field_0x50);
-		LoadIt(file, field_0x51);
-		file.ReadSafe(field_0x54);
-		LoadIt(file, field_0x52);
+		LoadIt(file, FirstUpdate);
+		LoadIt(file, ObjectsRemain);
+		LoadIt(file, Origin);
+		LoadIt(file, Radius);
+		file.ReadSafe(Objects);
+		LoadIt(file, NumObjectsExploded);
+		LoadIt(file, NumObjectsDeleted);
+		LoadIt(file, SmokeStarted);
+		LoadIt(file, BeamStarted);
+		file.ReadSafe(Beam);
+		LoadIt(file, Blocked);
 		return true;
 	}
 	return false;
