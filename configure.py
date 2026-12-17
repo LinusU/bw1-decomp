@@ -1432,7 +1432,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PlayerComputerInterface.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerReact.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerSpell.cpp"),
-            GameCodeObject(NonMatching, "Black/PlayerComputerTown.cpp"),
+            GameCodeObject(Equivalent, "Black/PlayerComputerTown.cpp"),
             GameCodeObject(Matching, "Black/PlayerMessage.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/PlayerProfile.cpp"),
             GameCodeObject(Matching, "Black/Playtime.cpp"),
