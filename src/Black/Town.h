@@ -740,6 +740,8 @@ public:
 	void UpdateAttitudeToCreature();
 	// BW1W120 00747380 BW1M119 01058050
 	uint32_t Process();
+	// BW1W120 007489f0 BW1M119 inlined
+	void AssignWorshippers();
 	// BW1W120 007477a0 BW1M119 01069cb0
 	void ProcessTownEmergency();
 	// BW1W120 00747970 BW1M119 0106fb40
@@ -750,6 +752,8 @@ public:
 	int CalculateFoodSpareForWorship();
 	// BW1W120 00747a90 BW1M119 01569270
 	uint32_t CalculateActualAmountOfFood();
+	// BW1W120 00747b00 BW1M119 null
+	uint32_t CalculateActualAmountOfWood();
 	// BW1W120 0077d170 BW1M119 null
 	void ValidateWorshippingVillagers();
 	// BW1W120 00747c60 BW1M119 01569130
