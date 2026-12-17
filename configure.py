@@ -1556,7 +1556,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/TownDesire.cpp"),
             GameCodeObject(Matching, "Black/TownSpellIcon.cpp"),
             GameCodeObject(Equivalent, "Black/TownStats.cpp"),
-            GameCodeObject(NonMatching, "Black/Tree.cpp"),
+            GameCodeObject(Equivalent, "Black/Tree.cpp"),
             GameCodeObject(NonMatching, "Black/TribeInfo.cpp"),
             GameCodeObject(Matching, "Black/UniverseRoom.cpp"),
             GameCodeObject(Matching, "Black/UniverseRoomCamera.cpp"),
