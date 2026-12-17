@@ -216,6 +216,8 @@ public:
 	bool32_t CheckPosForTownBuild(Town* town);
 	// BW1W120 006e8b20 BW1M119 0114b1a0
 	void UpdatePhantomBuildingPointers();
+	// BW1W120 006e9b60 BW1M119 011491d0
+	void Combine(Scaffold* other);
 	// BW1W120 006e9ea0 BW1M119 01148860
 	void ChipOneOff();
 	// BW1W120 006eab90 BW1M119 01146f60
