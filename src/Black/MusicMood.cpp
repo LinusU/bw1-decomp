@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <mmsystem.h>
 #include <time.h>
+#include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 #include "GameTimeConstants.h"
 #include "CreatureAttitudeConstants.h"
 #include "ColourConstants.h"
@@ -271,6 +272,14 @@ void MusicMoodController::Close()
 {
 	CleanMem();
 }
+
+#define MUSIC_MOOD_MAX_MOODS            0x100
+#define MUSIC_MOOD_LRU_START            0x7fffffff
+#define MUSIC_MOOD_RESET_TIME           -0.1f
+#define MUSIC_MOOD_IDLE_UPDATE_TIME     3600.0f
+#define MUSIC_MOOD_ACTIVE_UPDATE_TIME   5.0f
+#define MUSIC_MOOD_NO_MUSIC_UPDATE_TIME 15.0f
+#define MUSIC_MOOD_SINGLE_TRACK         1
 
 MusicMood* MusicMoodController::GetNewMood()
 {

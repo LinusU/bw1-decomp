@@ -1404,7 +1404,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MPFEPlayerDetails.cpp"),
             GameCodeObject(Equivalent, "Black/MPFEStartGameData.cpp"),
             GameCodeObject(Equivalent, "Black/MultiplayerDatabase.cpp"),
-            GameCodeObject(NonMatching, "Black/MusicMood.cpp"),
+            GameCodeObject(Equivalent, "Black/MusicMood.cpp"),
             GameCodeObject(Matching, "Black/Network.cpp"),
             GameCodeObject(Matching, "Black/Object.cpp"),
             GameCodeObject(Matching, "Black/Object3D.cpp", pch=PCH_PENDING),
