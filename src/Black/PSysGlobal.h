@@ -128,6 +128,12 @@ public:
 	static void ClearExplosions();
 	// BW1W120 006880b0 BW1M119 inlined
 	static void ClearGestures();
+	// BW1W120 00692f30 BW1M119 inlined
+	static void ClearObjectArcers();
+	// BW1W120 00693770 BW1M119 inlined
+	static void ClearLightningStrikes();
+	// BW1W120 00693a80 BW1M119 014199f0
+	static void AddLightningStrike(const LHPoint& pos, float radius);
 	// BW1W120 0068f590 BW1M119 01091210
 	static void GameLoopStart();
 	// BW1W120 0068f5b0 BW1M119 01085520
