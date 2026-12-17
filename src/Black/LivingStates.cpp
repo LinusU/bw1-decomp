@@ -1,3 +1,7 @@
+// The target holds no std::ctype<unsigned short>::id guard, so this unit never saw <string>, which
+// GameThingWithPos.h brings in for the units that do.
+#define _STRING_
+
 #include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "LandscapeConstants.h" /* For LandscapeExtent */
