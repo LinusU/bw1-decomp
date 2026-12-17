@@ -135,6 +135,12 @@ struct InnerCamera
 	// BW1W120 007974c0 BW1M119 015420d0
 	virtual ~InnerCamera();
 
+	// Non-virtual methods
+
+	// BW1W120 00795980 BW1M119 015435b0
+	bool RayCast(int x, int y, InnerRoom* room, float* distance, float* angle, float* height, bool* on_floor,
+	             LHPoint* point);
+
 	// Constructors
 
 	// BW1W120 007974f0 BW1M119 01542000
