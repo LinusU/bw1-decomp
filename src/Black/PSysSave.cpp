@@ -828,8 +828,8 @@ bool32_t UR_CreatureSpellGeneric::CollectionData::Save(GameOSFile& file)
 		SaveIt(file, Start);
 		SaveIt(file, End);
 		SaveIt(file, FirstUpdate);
-		SaveIt(file, NumEmitted);
 		SaveIt(file, EmitTime);
+		SaveIt(file, NumEmitted);
 		return true;
 	}
 	return false;
