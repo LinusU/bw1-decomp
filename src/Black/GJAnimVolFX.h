@@ -34,6 +34,8 @@ public:
 	// BW1W120 0069d2f0 BW1M119 null
 	virtual ~GJAnimVolFX();
 
+	// Static methods
+
 	// BW1W120 0069d340 BW1M119 0108f050
 	static void ProcessAll();
 	// BW1W120 0069d360 BW1M119 01017cf0

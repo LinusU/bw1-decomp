@@ -6,9 +6,10 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 #define PSYS_PRELOAD_INTERVAL   20
 #define PSYS_PRELOAD_TYPE_COUNT 7
-#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 
 // Forward Declares
 
@@ -105,8 +106,6 @@ public:
 	static bool32_t ChainSharpJoints;
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
-
-	// Non-virtual methods
 
 	// Static methods
 
