@@ -1209,7 +1209,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureMentalMisc.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalObjectMultipliers.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalObjectTests.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureMentalSaveAndLoad.cpp"),
+            GameCodeObject(Equivalent, "Black/CreatureMentalSaveAndLoad.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalUsefulness.cpp"),
             GameCodeObject(Matching, "Black/CreatureMimic.cpp"),
             GameCodeObject(Matching, "Black/CreatureMorph.cpp"),
