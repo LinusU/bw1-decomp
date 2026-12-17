@@ -22,6 +22,56 @@
 #include "Utils.h"
 #include "Villager.h"
 #include "VillagerStateTableInfo.h"
+#include <Black/CreaturePhysical.h>
+
+#define CREATURE_LOST_TRACKED_OBJECT_FEAR_DIVISOR 1.3f
+
+static bool IsDeleted(const GameThing* thing)
+{
+	return (thing->Flags & GAME_THING_FLAG_UNAVAILABLE) != 0;
+}
+
+// Clears a pointer to a deleted object and reports whether it did so.
+template <typename T> static bool ClearIfDeleted(T*& thing)
+{
+	if (thing != NULL && IsDeleted(thing))
+	{
+		thing = NULL;
+		return true;
+	}
+	return false;
+}
+
+static bool IsBeliefDeleted(const CreatureBelief* belief)
+{
+	return belief != NULL && belief->Pointer != NULL && IsDeleted(belief->Pointer);
+}
+
+static void RemoveDeletedFromList(LHLinkedList<Villager*>& list)
+{
+	LHLinkedNode<Villager*>* next;
+	for (LHLinkedNode<Villager*>* node = list.GetStart(); node != NULL; node = next)
+	{
+		next = node->next.Get();
+		if (IsDeleted(node->payload))
+		{
+			list.Remove(node->payload);
+		}
+	}
+}
+
+static void RemoveDeletedFromList(LHLinkedList<Creature*>& list)
+{
+	LHLinkedNode<Creature*>* next;
+	for (LHLinkedNode<Creature*>* node = list.GetStart(); node != NULL; node = next)
+	{
+		next = node->next.Get();
+		if (IsDeleted(node->payload))
+		{
+			list.Remove(node->payload);
+		}
+	}
+}
 
 CreatureBelief::CreatureBelief()
 {
@@ -747,4 +797,142 @@ void CreatureBeliefs::Initialise()
 	{
 		AllocatedLists[CREATURE_BELIEF_TYPE_TOTEM_STATUE].AddNewBelief(NEW(1189) CreatureBeliefSmall());
 	}
+}
+
+// BW1W120 004d83c0 BW1M119 01256b70
+void CreatureMental::RemoveBeliefsAboutDeletedObjects()
+{
+	bool32_t changed = false;
+	for (unsigned long list_index = 0; list_index < sizeof(beliefs.lists) / sizeof(beliefs.lists[0]); list_index++)
+	{
+		CreatureBeliefList& list = beliefs.lists[list_index];
+		CreatureBelief*     next;
+		for (CreatureBelief* belief = list.Head; belief != NULL; belief = next)
+		{
+			next = belief->Next;
+			if (!IsDeleted(belief->Pointer))
+			{
+				continue;
+			}
+			if (IsBeliefCurrentlyUsedInAgenda(belief))
+			{
+				changed = true;
+			}
+			bool32_t plan_cleared = false;
+			for (unsigned long desire = 0; desire < NUM_CREATURE_DESIRES; desire++)
+			{
+				if (belief->IsUsedInPlan((CREATURE_DESIRES)desire))
+				{
+					agenda.PlanState.plans[desire].Clear();
+					plan_cleared = true;
+				}
+			}
+			if (plan_cleared)
+			{
+				agenda.PlanState.Initialise(this);
+			}
+			list.Remove(belief);
+
+			CreaturePhysical* physical = creature.Get()->physical;
+			if (belief->Pointer == physical->Creature3d->HeldObject || belief->Pointer == physical->ObjectCarried)
+			{
+				physical->ObjectCarried = NULL;
+				physical->Creature3d->HeldObject = NULL;
+				changed = true;
+			}
+			if (agenda.ForcedActionBelief == belief)
+			{
+				agenda.ForcedActionFunction = NULL;
+				agenda.ForcedActionBelief = NULL;
+			}
+			DeleteBelief(belief);
+		}
+	}
+
+	CreatureSubActionAgenda& sub_actions = agenda.SubActionAgenda;
+	for (unsigned long i = sub_actions.GetSubActionIndex(); i < sub_actions.NumSubActions; i++)
+	{
+		CreatureSubAction& sub_action = sub_actions.SubActions[i];
+		if (sub_action.Belief != NULL && sub_action.Belief->Pointer != NULL &&
+		    !sub_action.Belief->Pointer->IsAvailable())
+		{
+			sub_actions.ClearSubActionAgenda();
+			changed = true;
+		}
+		if (sub_action.OrderTarget != NULL && IsDeleted(sub_action.OrderTarget))
+		{
+			sub_actions.ClearSubActionAgenda();
+			changed = true;
+		}
+	}
+
+	Creature* owner = creature.Get();
+	if (changed)
+	{
+		if (agenda.CurrentPlan.CreatureDesire == CREATURE_DESIRE_FEAR)
+		{
+			desires.MakeDesireLeastDominant(CREATURE_DESIRE_FEAR, owner->GetInfo(),
+			                                CREATURE_LOST_TRACKED_OBJECT_FEAR_DIVISOR);
+		}
+		owner->SendCandidateHelpScript(CREATURE_HELP_TYPE_FAILURE_EXPLANATION,
+		                               CREATURE_FAILURE_EXPLANATION_CREATURE_LOST_OBJECT_HE_WAS_TRACKING, NULL, NULL,
+		                               0);
+		ReconsiderDecision();
+	}
+
+	RemoveDeletedFromList(owner->ControlledVillagers);
+
+	if (LookState.ScriptFocus && LookState.ScriptFocusType == CREATURE_LOOK_FOCUS_TYPE_OBJECT &&
+	    LookState.ScriptFocusObject != NULL && IsDeleted(LookState.ScriptFocusObject))
+	{
+		LookState.ScriptFocusObject = NULL;
+		LookState.ScriptFocus = false;
+	}
+	if (agenda.MimicState.Mimicking && ClearIfDeleted(agenda.MimicState.Object))
+	{
+		ReconsiderDecision();
+	}
+	ClearIfDeleted(owner->InteractingObject);
+	ClearIfDeleted(agenda.CreatedObject);
+	ClearIfDeleted(AttitudeToPlayer.ObservedAction.Object);
+	ClearIfDeleted(AttitudeToPlayer.ObservedAction.AssociatedObject);
+	ClearIfDeleted(agenda.ObjectToThrowInPile);
+
+	CreatureBelief* previous_beliefs[] = {agenda.PreviousPlan.ActivityObject, agenda.PreviousPlan.ObjectToActOn,
+	                                      agenda.PreviousPlan.ObjectToUse};
+	for (int previous = 0; previous < sizeof(previous_beliefs) / sizeof(previous_beliefs[0]); previous++)
+	{
+		if (IsBeliefDeleted(previous_beliefs[previous]))
+		{
+			agenda.PreviousPlan.Clear();
+		}
+	}
+
+	ClearIfDeleted(owner->LastTownSeen);
+	ClearIfDeleted(owner->LastCitadelSeen);
+	ClearIfDeleted(owner->LastTownImpressed);
+
+	if (owner->ReactionObject.Get() != NULL && !owner->ReactionObject.Get()->IsAvailable())
+	{
+		owner->StopReacting();
+		owner->FinishActionUnsuccessfully("lost reaction object", true, true);
+	}
+
+	if (IsBeliefDeleted(agenda.belief))
+	{
+		agenda.belief = NULL;
+	}
+	ClearIfDeleted(agenda.SpellSeedTown);
+	if (IsBeliefDeleted(CitadelHeartBelief))
+	{
+		CitadelHeartBelief = NULL;
+	}
+	ClearIfDeleted(VisionState.ThingToLookAt.Thing);
+
+	RemoveDeletedFromList(owner->Friends);
+
+	ClearIfDeleted(owner->arena);
+	ClearIfDeleted(owner->LastDroppedObject);
+	ClearIfDeleted(owner->LastCreatureTargetObject);
+	ClearIfDeleted(agenda.SubActionAgenda.Partner);
 }
