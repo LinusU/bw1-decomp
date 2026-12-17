@@ -2040,7 +2040,7 @@ config.libs = [
         "objects": [
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DFragMesh.cpp", extra_cflags=["/GX"]),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DSmoke.cpp", extra_cflags=["/GX"]),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LHMatrix.cpp"),
+            LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LHMatrix.cpp"),
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/PhysOb.cpp"),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DIsland.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DMesh.cpp", extra_cflags=["/GX"], pch=True),
