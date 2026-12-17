@@ -52,10 +52,10 @@ struct LH3DP3
 	// BW1W120 007a3a50 BW1M119 null
 	static void __fastcall ClipTriangle(uint16_t v0, uint16_t v1, uint16_t v2, uint32_t mask);
 	// BW1W120 007a3ec0 BW1M119 null
-	static void __fastcall GetColorAndSpecular(const LHPoint* pos, unsigned long* color, unsigned long* specular);
+	static void __fastcall GetColorAndSpecular(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular);
 	// BW1W120 007a4170 BW1M119 null
-	static void __fastcall GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long* color,
-	                                           unsigned long* specular);
+	static void __fastcall GetColorAndSpecular(const LH3DMapCoords& coords, LH3DColorWord* color,
+	                                           LH3DColorWord* specular);
 	// BW1W120 007a43f0 BW1M119 null
 	static void __fastcall DrawPrimitive0(LH3DPrimitive* primitive);
 	// BW1W120 007a5260 BW1M119 null
@@ -106,11 +106,11 @@ struct LH3DP3
 	// BW1W120 007acd60 BW1M119 null
 	static void DrawPrimitive0Wrapper(LH3DPrimitive* primitive);
 	// BW1W120 007acd70 BW1M119 null
-	static void __fastcall GetColorAndSpecularWrapper(const LH3DMapCoords& coords, unsigned long* color,
-	                                                  unsigned long* specular);
+	static void __fastcall GetColorAndSpecularWrapper(const LH3DMapCoords& coords, LH3DColorWord* color,
+	                                                  LH3DColorWord* specular);
 	// BW1W120 007acd90 BW1M119 null
-	static void __fastcall GetColorAndSpecularWrapper(const LHPoint* pos, unsigned long* color,
-	                                                  unsigned long* specular);
+	static void __fastcall GetColorAndSpecularWrapper(const LHPoint* pos, LH3DColorWord* color,
+	                                                  LH3DColorWord* specular);
 	// BW1W120 007acdb0 BW1M119 null
 	static void __fastcall ClipTriangleWrapper(uint16_t v0, uint16_t v1, uint16_t v2, uint32_t mask);
 
