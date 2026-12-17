@@ -808,10 +808,10 @@ void Intro::Process()
 				FireBall->AddDrawing();
 			}
 		}
-		static LHPoint pos(1416.337f, -1.5f, 2053.503f);
-		static float   angle = PI_F;
-		static float   scale = HandScale;
-		LHPoint        p = pos;
+		LHPoint      pos(1416.337f, -1.5f, 2053.503f);
+		static float angle = PI_F;
+		static float scale = HandScale;
+		LHPoint      p = pos;
 		if (HandDelay != 0)
 		{
 			long      frame = Hand->GetCurrentCycleTime();
