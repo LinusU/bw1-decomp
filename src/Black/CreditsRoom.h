@@ -1,9 +1,16 @@
 #ifndef BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 #define BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 
-#include "PictureRoom.h"
+#include <stdint.h> /* For uint32_t */
 
-struct CallbackData;
+#include <chlasm/Enum.h> /* For enum DYK_CATEGORY */
+
+#include "PictureRoom.h"
+#include "TempleRoom.h" /* For struct CallbackData, struct ControlDescriptionData */
+
+#define CREDITS_ROOM_CONTROL_COUNT 7
+#define CREDITS_ROOM_DYK_MAX       0x30
+
 class GameOSFile;
 
 class CreditsRoom : public PictureRoomBase
@@ -13,10 +20,45 @@ public:
 	static int HistoryPage;
 	// BW1W120 00e01e6c
 	static uint32_t NumDidYouKnowSeen[DYK_LAST];
+	// BW1W120 00e01eb8
+	static int CurrentScroll;
+	// The script ids of the Did You Know entries seen so far, per category
+	// BW1W120 00df9d1c
+	static uint32_t NavigationSeen[CREDITS_ROOM_DYK_MAX];
+	// BW1W120 00df5c58
+	static uint32_t CreatureSeen[CREDITS_ROOM_DYK_MAX];
+	// BW1W120 00df1b94
+	static uint32_t VillageLifeSeen[CREDITS_ROOM_DYK_MAX];
+	// BW1W120 00dedad0
+	static uint32_t MiraclesSeen[CREDITS_ROOM_DYK_MAX];
+	// BW1W120 00de9a0c
+	static uint32_t MiscSeen[CREDITS_ROOM_DYK_MAX];
+	// BW1W120 00c280c8
+	static bool32_t (*ControlSetCallbacks[CREDITS_ROOM_CONTROL_COUNT])(CallbackData& data);
+	// BW1W120 00c280e4
+	static bool32_t (*ControlGetCallbacks[CREDITS_ROOM_CONTROL_COUNT])(CallbackData& data);
+	// BW1W120 00c28100
+	static ControlDescriptionData Controls[CREDITS_ROOM_CONTROL_COUNT];
+
+	// Override methods
+
+	// BW1W120 0078cbe0 BW1M119 012a80e0
+	virtual bool32_t IsAvailable();
+	// BW1W120 0078b240 BW1M119 012a71d0
+	virtual void TriggerIntroCamera(bool param_1, Zoomer3d* param_2, Zoomer3d* param_3);
+	// BW1W120 0078b280 BW1M119 012aa7a0
+	virtual void PreToolTipProcess();
+	// BW1W120 0078b2d0 BW1M119 012aa510
+	virtual void Draw();
+	// BW1W120 0078c7d0 BW1M119 012a8360
+	virtual void InitEngine();
+	// BW1W120 0078cab0 BW1M119 012a8170
+	virtual void CloseEngine();
+
+	// Constructors
 
 	// BW1W120 0078b0b0 BW1M119 012aa830
 	CreditsRoom();
-
 	// BW1W120 0078ce70 BW1M119 012a79e0
 	static void DYKSave(GameOSFile& file);
 	// BW1W120 0078d150 BW1M119 012a7540
