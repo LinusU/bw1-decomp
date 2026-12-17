@@ -687,7 +687,7 @@ void GroupBehaviour::LoadDance(const char* file_name)
 				archive >> group;
 				action->Groups.Push(group);
 			}
-			archive >> (unsigned long&)action->Type;
+			archive >> ARCHIVE_ULONG_REF(action->Type);
 			for (uint32_t b = 0; b < sizeof(DanceGroupActionArgument); b++)
 			{
 				archive >> ((uint8_t*)&action->Argument)[b];
