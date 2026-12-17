@@ -1140,7 +1140,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/CameraModeNew3.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/CameraModePath.cpp"),
             GameCodeObject(Matching, "Black/CameraModeScript.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraModeTwoObjects.cpp"),
+            GameCodeObject(Equivalent, "Black/CameraModeTwoObjects.cpp"),
             GameCodeObject(Matching, "Black/CarriedObject.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(NonMatching, "Black/ChallengeRoom.cpp"),
             GameCodeObject(NonMatching, "Black/ChallengeRoomCamera.cpp"),
