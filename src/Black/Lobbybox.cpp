@@ -41,7 +41,6 @@ LobbyBox* LobbyBox::Instance;
 static const char LandscapeLoadedTag[] = "lOaDeDLaNdScApE";
 static const char MapsPresentTag[] = "I-_H_A_V_E_-M_A+P-z";
 
-// BW1W120 005f5200 BW1M119 inlined
 char* SkipTag(char* text, const char* tag)
 {
 	int i;
