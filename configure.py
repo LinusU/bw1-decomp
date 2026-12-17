@@ -1582,7 +1582,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Spell.cpp"),
             GameCodeObject(Matching, "Black/SpellCreature.cpp"),
             GameCodeObject(Matching, "Black/SpellDispenser.cpp"),
-            GameCodeObject(NonMatching, "Black/SpellFlock.cpp"),
+            GameCodeObject(Equivalent, "Black/SpellFlock.cpp"),
             GameCodeObject(Matching, "Black/SpellFood.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/SpellForest.cpp"),
             GameCodeObject(Matching, "Black/SpellIcon.cpp"),
