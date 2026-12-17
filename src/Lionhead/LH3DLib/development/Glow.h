@@ -10,6 +10,8 @@
 class LH3DObject;
 struct LH3DColor;
 struct LH3DMaterial;
+struct LH3DSubMesh;
+struct LHMatrix;
 struct LH3DOrientSprite;
 
 #define GLOW_CORE_SIZE_FACTOR 2.0f
@@ -30,6 +32,12 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 0083d750 BW1M119 010cf0d0 (LHCombined Release)
+	GlowManager();
+	// BW1W120 0083d7b0 BW1M119 010cf040 (LHCombined Release)
+	~GlowManager();
+	// BW1W120 0083d7d0 BW1M119 010cedf0 (LHCombined Release)
+	void Load(char* file_name);
 	// BW1W120 0083d8d0 BW1M119 010ce370 (LHCombined Release)
 	void Draw(LH3DObject* object, float scale, bool volumetric);
 	// BW1W120 0083d860 BW1M119 010cec40 (LHCombined Release)
@@ -63,6 +71,10 @@ struct AEChurchLight
 
 	// Non-virtual methods
 
+	// BW1W120 0083ce80 BW1M119 010cf890 (LHCombined Release)
+	void Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long colour, LHPoint position, float radius);
+	// BW1W120 0083d3c0 BW1M119 010cf6c0 (LHCombined Release)
+	void CalcLighting(float radius, LHPoint* position);
 	// BW1W120 inlined BW1M119 015444d0
 	void Draw() { DrawLight(); }
 	// BW1W120 0083d4b0 BW1M119 010cf5d0 (LHCombined Release)
@@ -77,6 +89,8 @@ public:
 
 	// Non-virtual methods
 
+	// BW1W120 0083d520 BW1M119 010cf1c0 (LHCombined Release)
+	void Init(LH3DObject* object, float scale);
 	// BW1W120 inlined BW1M119 inlined
 	void Draw()
 	{
