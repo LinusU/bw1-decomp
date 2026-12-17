@@ -4,6 +4,8 @@
 #include "PSysInterface.h"
 #include "Reaction.h"
 #include "GameOSFile.h"
+#include "GameInfo.h"
+#include "Utils.h"
 
 GSpotVisualInfo GSpotVisualInfo::Infos[SPOT_VISUAL_TYPE_LAST];
 
