@@ -20,6 +20,7 @@
 #include "Utils.h"
 #include "Villager.h"
 #include "GameReturns.h"
+#include "HalfLifeConstants.h"
 
 #if defined(VERSION_BW1WCI)
 #undef ORIGINAL_LINE
@@ -175,6 +176,54 @@ void MagicTeleport::CallVirtualFunctionsForCreation(const MapCoords& coords)
 
 MagicTeleport::~MagicTeleport() {}
 
+// Forgets every pair that was recorded for the living thing.
+static void RemovePairsOfLiving(LHLinkedList<LivingDestPosPair>& pairs, Living* living)
+{
+	LHLinkedNode<LivingDestPosPair>* previous = NULL;
+	LHLinkedNode<LivingDestPosPair>* node = pairs.GetStart();
+	while (node != NULL)
+	{
+		LHLinkedNode<LivingDestPosPair>* next = node->next.Get();
+		if (node->payload.LivingThing == living)
+		{
+			if (previous == NULL)
+			{
+				pairs.head.Set(next);
+			}
+			else
+			{
+				previous->next.Set(next);
+			}
+			pairs.count--;
+			delete node;
+		}
+		else
+		{
+			previous = node;
+		}
+		node = next;
+	}
+}
+
+// Drops the living things that are gone or no longer under this teleport's reaction.
+// BW1W120 005fcba0 BW1M119 null
+static void ForgetStaleLivings(MagicTeleport* teleport)
+{
+	LHLinkedList<LivingDestPosPair>& pairs = teleport->LivingMapCoordsPairs;
+	LHLinkedNode<LivingDestPosPair>* node = pairs.GetStart();
+	while (node != NULL)
+	{
+		Living* living = node->payload.LivingThing;
+		if (living != NULL && living->IsAvailable() == 1 && living->GetReaction() == teleport->TeleportReaction)
+		{
+			node = node->next.Get();
+			continue;
+		}
+		RemovePairsOfLiving(pairs, living);
+		node = pairs.GetStart();
+	}
+}
+
 GMobileStaticInfo* MagicTeleport::GetMobileStaticInfo()
 {
 	return &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_TELEPORT];
@@ -274,6 +323,31 @@ void GPlayer::ProcessTeleports()
 			teleport->ProcessTeleport();
 		}
 	}
+}
+
+// BW1W120 005fc310 BW1M119 013b8630
+void MagicTeleport::ToBeDeleted(int delete_now)
+{
+	Reaction::RemoveAllReactionsInitiatedByObject(this);
+	if (TeleportReaction != NULL)
+	{
+		delete TeleportReaction;
+		TeleportReaction = NULL;
+	}
+	if (!(Flags & GAME_THING_FLAG_UNAVAILABLE))
+	{
+		GPlayer* owner = GetPlayer();
+		if (owner == NULL)
+		{
+			return;
+		}
+		owner->teleports.Remove(this);
+		while (LivingMapCoordsPairs.GetStart() != NULL)
+		{
+			RemovePairsOfLiving(LivingMapCoordsPairs, LivingMapCoordsPairs.GetStart()->payload.LivingThing);
+		}
+	}
+	MobileStatic::ToBeDeleted(delete_now);
 }
 
 float GMagicTeleportInfo::GetRadius() const
