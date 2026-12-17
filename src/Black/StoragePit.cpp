@@ -16,7 +16,54 @@
 #include "Reaction.h"
 #include "Town.h"
 #include "TownDesireFlags.h"
+#include "MapCoords.h"
+#include "Pot.h"
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
+
+#define FOOD_PILE_SPECIAL_POS_FIRST        5
+#define TOWN_DESIRE_FLAG_SPECIAL_POS_FIRST 12
+
+// Pours as much of the remaining resource as the pile accepts, creating the pile if it does not exist yet.
+template <class Pile>
+static void AddToPile(StoragePit* pit, Pile*& pile, RESOURCE_TYPE type, POT_INFO pot_info, uint32_t index,
+                      uint32_t& remaining, uint32_t& added, bool poisoned)
+{
+	if (pile == NULL)
+	{
+		pile = (Pile*)Pot::Create(pit->GetResourcePos(type, index), &GPotInfo::GetInfo()[pot_info], 0, pit, NULL, false,
+		                          pit->GetYAngle(), 1.0f, false);
+		pile->SetPoisoned(poisoned || pile->IsPoisoned());
+	}
+	if (pile != NULL && pile->IsAvailable())
+	{
+		uint32_t pile_added = pile->JustAddResource(type, remaining, poisoned);
+		added += pile_added;
+		remaining -= pile_added;
+	}
+}
+
+static void RemoveFromPile(PotStructure* pile, RESOURCE_TYPE type, uint32_t& remaining, uint32_t& removed)
+{
+	if (pile != NULL)
+	{
+		uint32_t pile_removed = pile->JustRemoveResource(type, remaining, NULL);
+		removed += pile_removed;
+		remaining -= pile_removed;
+	}
+}
+
+static bool IsPilePoisoned(Pot* pile)
+{
+	return pile != NULL && pile->IsAvailable() && pile->IsPoisoned();
+}
+
+static void PoisonPile(Pot* pile, RESOURCE_TYPE type, int poisoned)
+{
+	if (pile != NULL && pile->IsAvailable())
+	{
+		pile->SetPoisonedResource(type, poisoned || pile->IsPoisoned());
+	}
+}
 
 StoragePit::StoragePit(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
                        float food, int wood)
