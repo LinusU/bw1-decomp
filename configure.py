@@ -1266,7 +1266,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Die.cpp"),
             GameCodeObject(Matching, "Black/Dolphin.cpp"),
             GameCodeObject(Equivalent, "Black/DrawingObject.cpp"),
-            GameCodeObject(NonMatching, "Black/EditorAnim.cpp"),
+            GameCodeObject(Equivalent, "Black/EditorAnim.cpp"),
             GameCodeObject(Matching, "Black/EditorHug.cpp"),
             GameCodeObject(Matching, "Black/EditorIcon.cpp"),
             GameCodeObject(Matching, "Black/EditorIconBase.cpp", pch=False),
