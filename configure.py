@@ -1402,7 +1402,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/LevelOfDetail.cpp"),
             GameCodeObject(Matching, "Black/LHInetWeather.cpp"),
             GameCodeObject(Equivalent, "Black/LHNetBase.cpp"),
-            GameCodeObject(NonMatching, "Black/Living.cpp"),
+            GameCodeObject(Equivalent, "Black/Living.cpp"),
             GameCodeObject(NonMatching, "Black/LivingDance.cpp"),
             GameCodeObject(Matching, "Black/LivingProjectile.cpp"),
             GameCodeObject(Matching, "Black/LivingReaction.cpp"),
