@@ -1128,7 +1128,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Camera.cpp"),
             GameCodeObject(Equivalent, "Black/CameraEditor.cpp"),
             GameCodeObject(Equivalent, "Black/camerahelp.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraModeCitadel.cpp"),
+            GameCodeObject(Equivalent, "Black/CameraModeCitadel.cpp"),
             GameCodeObject(Matching, "Black/CameraModeCtrInteract.cpp"),
             GameCodeObject(Matching, "Black/CameraModeDance.cpp"),
             GameCodeObject(Matching, "Black/CameraModeFlyAndClick.cpp"),
