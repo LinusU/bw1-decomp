@@ -1623,7 +1623,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Wallhug.cpp"),
             GameCodeObject(Matching, "Black/Waterfall.cpp"),
             GameCodeObject(Matching, "Black/WayPoint.cpp"),
-            GameCodeObject(NonMatching, "Black/Weather.cpp"),
+            GameCodeObject(Equivalent, "Black/Weather.cpp"),
             GameCodeObject(Matching, "Black/WeatherRain.cpp"),
             GameCodeObject(Matching, "Black/WeatherTemp.cpp"),
             GameCodeObject(Matching, "Black/WeatherThing.cpp"),
