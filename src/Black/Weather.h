@@ -20,6 +20,7 @@ public:
 	uint32_t field_0x3c0;
 	uint32_t field_0x3c4;
 
+	GWeather() {}
 	// BW1W120 00770e50 BW1M119 inlined
 	GWeather(StormInfo& info);
 	// BW1W120 00770f10 BW1M119 015a9f90
