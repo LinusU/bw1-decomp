@@ -13,6 +13,13 @@
 // BW1W120 00c34098 BW1M119 011da730 (LHCombined Release)
 bool DoNotUsePools = true;
 
+// The matching delete of NEW(), which the unwinding of a constructor that throws calls. The binary
+// has no such function: its unwinding frees the block with the plain delete.
+void operator delete(void* block, const char* file_name, uint32_t line)
+{
+	operator delete(block);
+}
+
 // =============================================================================
 // Heap
 // =============================================================================
