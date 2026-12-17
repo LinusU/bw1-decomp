@@ -2156,7 +2156,7 @@ config.libs = [
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DShadow.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/SRTextured.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DCitadel.cpp", extra_cflags=["/GR-"], pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DEye.cpp", pch=True),
+            LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DEye.cpp", pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DVB.cpp", pch=True),
         ],
     },
