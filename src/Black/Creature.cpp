@@ -122,6 +122,56 @@
 #include "CreatureLessonChooser.h"
 #include <Lionhead/LH3DLib/development/LH3DJustFootPrint.h>
 #include "LandFeature.h"
+#include "CreatureFileName.h" /* For CreatureFileName::Table */
+
+// BW1W120 009cf730
+CreatureFileName CreatureFileName::Table[CREATURE_TYPE_LAST] = {
+	{"bape", "Ape"},             //
+	{"bcow", "Cow"},             //
+	{"btiger", "Tiger"},         //
+	{"bleopard", "Leopard"},     //
+	{"bwolf", "Wolf"},           //
+	{"blion", "Lion"},           //
+	{"bhorse", "Horse"},         //
+	{"btort", "Tortoise"},       //
+	{"bzebra", "Zebra"},         //
+	{"bbear", "Bear"},           //
+	{"bpolarbear", "PolarBear"}, //
+	{"bsheep", "Sheep"},         //
+	{"bchimp", "Chimp"},         //
+	{"bgreek", "Ogre"},          //
+	{"bmandrill", "Mandrill"},   //
+	{"brhino", "Rhino"},         //
+	{"bgorilla", "Gorilla"},     //
+};
+
+// BW1W120 008cbf68 BW1M119 016180a0
+const char Creature::CreatureBeliefTypeName[CREATURE_BELIEF_TYPE_LAST][64] = {
+	"Town",         //
+	"Forest",       //
+	"Citadel",      //
+	"Abode",        //
+	"CitadelPart",  //
+	"Tree",         //
+	"Villager",     //
+	"Animal",       //
+	"Creature",     //
+	"MagicLiving",  //
+	"Spell",        //
+	"Field",        //
+	"Rock",         //
+	"LumpOfPoo",    //
+	"Food",         //
+	"Feature",      //
+	"Pot",          //
+	"SpellIcon",    //
+	"SpellSeed",    //
+	"MobileObject", //
+	"Context",      //
+	"SmallObject",  //
+	"Flock",        //
+	"Totem",        //
+};
 
 static Creature* CreatureBeingLogged;
 
@@ -731,6 +781,12 @@ void Creature::SetToZero()
 	ConfinementPlayerNumber = -1;
 #endif
 }
+
+// BW1W120 00472c80 BW1M119 011d9dd0
+CreatureInfo::~CreatureInfo() {}
+
+// BW1W120 00472d50 BW1M119 011d9c40
+DifferentCreatureInfo::~DifferentCreatureInfo() {}
 
 // BW1W120 0047b2d0 BW1M119 011dbe50
 void __stdcall CreatureMusicMoodCallback(MusicMoodPacket packet);
