@@ -8,6 +8,10 @@
 #include "Town.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
+#include "VillagerStateTableInfo.h"
+
+#define VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD 1.0f
+#define VILLAGER_HUNGER_DEATH_LIFE            0.0f
 
 // BW1W120 0075b940 BW1M119 01583810
 // TODO: 46% — blocked on a cross-unit Rule 2 (hidden-retbuf) signature fix I can't make.
@@ -249,4 +253,57 @@ bool32_t Villager::EatFoodAtHome()
 bool32_t Villager::HomelessEatDinner()
 {
 	return true;
+}
+
+bool32_t Villager::CheckHungry()
+{
+	bool32_t changed_state = false;
+	uint32_t turns = GetGameTurnsSinceLastChecked();
+	if (turns == 0)
+		return changed_state;
+	const GVillagerInfo* villager_info = GetInfo();
+	float                consumption = (float)turns * villager_info->GameTurnReducesFoodInBellyBy;
+	float                speed_ratio = (float)speed / (float)villager_info->speed;
+	// The original also divides the consumption by a per-player float (GPlayer + 0x74) when the
+	// villager has a player; treated as 1.
+	if (speed_ratio > VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD && IsMoving())
+		consumption *= speed_ratio;
+	food -= consumption;
+	if (food < 0.0f)
+		food = 0.0f;
+	bool32_t hungry = food < villager_info->HungryForFood;
+	if (hungry || IsPoisoned())
+	{
+		float hunger = 1.0f - food / villager_info->HungryForFood;
+		if (hunger > 1.0f)
+			hunger = 1.0f;
+		ReduceLife(hunger * villager_info->HungerToLifeMultiplier, NULL);
+		if (hungry)
+		{
+			const GVillagerStateTableInfo* state_info = &GVillagerStateTableInfo::GetInfo()[GetFinalState()];
+			if (state_info->field_0xe0 != 0 &&
+			    (!(Flags & VILLAGER_FLAG_DISCIPLE) ||
+			     GVillagerInfo::DiscipleInfos[DiscipleType].UsesNothingToDoState != true))
+			{
+				changed_state = ChangeStateToFindFoodToEat();
+			}
+			if (food < villager_info->StarvingForFood && state_info->field_0xe4 != 0 && !changed_state)
+				changed_state = ChangeStateToFindFoodToEat();
+			if (GetLife() <= VILLAGER_HUNGER_DEATH_LIFE)
+			{
+				uint8_t      final_state = GetFinalState();
+				DEATH_REASON reason = DEATH_REASON_STARVING;
+				if (final_state == VILLAGER_STATE_GO_HOME_FROM_WORSHIP ||
+				    final_state == VILLAGER_STATE_ARRIVES_HOME_FROM_WORSHIP ||
+				    final_state == VILLAGER_STATE_SLEEP_IN_TENT_FROM_WORSHIP || (Flags & VILLAGER_FLAG_AT_WORSHIP_SITE))
+				{
+					reason = DEATH_REASON_CHANT;
+				}
+				VillagerDead(reason, GetPlayer(), GetLife(), true);
+				changed_state = true;
+			}
+		}
+	}
+	SetGameTurnLastChecked();
+	return changed_state;
 }
