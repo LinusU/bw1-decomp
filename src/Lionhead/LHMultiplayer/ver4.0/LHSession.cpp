@@ -886,7 +886,7 @@ LHMessageServer* LHSession::GetMessageServer()
 
 bool32_t LHSession::MessageServerRunningHere()
 {
-	return (bool32_t)LobbyChannel->InternalMessageServer;
+	return LobbyChannel->InternalMessageServer != NULL;
 }
 
 LHLobby* LHSession::GetLobby()
