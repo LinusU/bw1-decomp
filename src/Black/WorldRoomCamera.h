@@ -28,11 +28,20 @@ enum WORLD_ROOM_DOOR
 
 struct WorldRoomCamera : public InnerCamera
 {
-	Zoomer  field_0x46c;
-	Zoomer  field_0x49c;
-	uint8_t field_0x4cc[0xc];
-	int     SelectedDoor;
-	uint8_t field_0x4dc[0x8];
+	uint32_t ExitingToLand;
+	Zoomer   YawZoomer;
+	Zoomer   DistanceZoomer;
+	float    YawTarget;
+	float    DistanceTarget;
+	int      SelectedDoor;
+	float    OrbitYaw;
+	float    OrbitPitch;
+
+	// Static members
+
+	// How long the mouse has rested against the edge of the screen, from 0 to 1.
+	static float EdgeScroll;
+	static float EdgeTurn;
 
 	// Override methods
 
