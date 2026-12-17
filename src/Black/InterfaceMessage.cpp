@@ -1,8 +1,5 @@
-#include "GameTimeConstants.h"
 #include "InterfaceMessageProcess.h"
 #include "InterfaceMessageBuffer.h"
-
-#include "ColourConstants.h" /* For White */
 
 #include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 #include <string.h>                      /* For memcpy */
@@ -39,17 +36,9 @@
 
 LHReleasedOSFile GInterfaceMessageBuffer::RecordFile;
 
-// clang-format off
-GInterfaceMessageProcess GInterfaceMessageProcess::Table[INTERFACE_MESSAGE_TYPES_NO_BUTTON_PRESSED] = {
-	{&GInterface::MessageSetScreenCursorXY, INTERFACE_MESSAGE_PROCESS_TYPE_COORD, &GInterface::LocalMessageSetScreenCursorXY, false},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetSelect, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetSelectLockOff, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetApply, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetApplyLockOff, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetScrollZoomToPos, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetDoubleApply, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
-};
-// clang-format on
+#include "GameTimeConstants.h"
+
+#include "ColourConstants.h" /* For White */
 
 bool32_t GInterface::MessageSetSelect()
 {
