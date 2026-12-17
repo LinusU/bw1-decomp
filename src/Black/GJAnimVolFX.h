@@ -12,6 +12,7 @@
 
 class GameThing;
 class LH3DGJAnimVolFX;
+class LH3DObject;
 
 class GJAnimVolFX : public PSysBase
 {
@@ -23,11 +24,20 @@ public:
 
 	// BW1W120 00d4ecd0 BW1M119 01b429e0
 	static LHListHead<GJAnimVolFX> List;
+	// BW1W120 00c0436c
+	static long MaterialType;
+	// BW1W120 00d4ed34
+	static uint8_t Brightness;
 
 	// Override methods
 
 	// BW1W120 0069d2d0 BW1M119 inlined
 	virtual ~GJAnimVolFX();
+
+	// BW1W120 0069d220 BW1M119 inlined
+	GJAnimVolFX(GameThing* owner, LH3DObject* object);
+
+	// Static methods
 
 	// BW1W120 0069d340 BW1M119 0108f050
 	static void ProcessAll();

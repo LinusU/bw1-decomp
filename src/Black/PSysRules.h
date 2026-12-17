@@ -7,8 +7,8 @@
 
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST, enum ANIM_LIST */
 
-#include <Lionhead/LH3DLib/development/LHPoint.h>   /* For LHPoint */
-#include <Lionhead/LH3DLib/development/LHRegionF.h> /* For LHRegionF */
+#include <Lionhead/LH3DLib/development/LHPoint.h>    /* For LHPoint */
+#include <Lionhead/LH3DLib/development/LHRegionF.h>  /* For LHRegionF */
 #include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
 #include "GTPointer.h"            /* For GTPointer */
@@ -2405,7 +2405,7 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		AtomData*         Previous;
+		AtomData*         Previous; /* 0x20 */
 		AtomData*         Next;
 		LH3DGJAnimVolFX*  VolFX;
 		GTPointer<Object> Target;
@@ -2436,6 +2436,9 @@ public:
 	// BW1W120 0069cee0 BW1M119 0142ebb0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 0069ce90 BW1M119 inlined
+	LH3DGJAnimVolFX* CreateVolFX(Game3DObject* object) const;
+
 	long    MatInd;
 	float   AnimSpeedU;
 	float   AnimSpeedV;
@@ -2457,8 +2460,19 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		AtomData* Previous;
-		AtomData* Next;
+		AtomData*          Previous; /* 0x20 */
+		AtomData*          Next;
+		bool               SheetInitialised;
+		LightSheet         Sheet;   /* 0x2c */
+		RecognisedGesture* Gesture; /* 0x94 */
+		long*              Order;
+		long               OrderCount;
+		float              StartAge; /* 0xa0 */
+		float              Scale;
+		LHPoint            Min; /* 0xa8 */
+		LHPoint            Max;
+		uint32_t           Colour; /* 0xc0 */
+		bool               Initialised;
 
 		// BW1W120 00688140 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
@@ -3388,8 +3402,8 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		bool FirstUpdate;
-		long NumEmitted;
+		bool  FirstUpdate;
+		long  NumEmitted;
 		float EmitTime;
 
 		// BW1W120 00560660 BW1M119 inlined
@@ -3525,8 +3539,8 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		bool FirstUpdate;
-		long NumEmitted;
+		bool  FirstUpdate;
+		long  NumEmitted;
 		float EmitTime;
 
 		// BW1W120 00560820 BW1M119 inlined
@@ -3801,6 +3815,9 @@ public:
 	// BW1W120 0069acd0 BW1M119 01081bc0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// BW1W120 0069b2a0 BW1M119 inlined
+	void UpdateAtom(AtomCore* atom, AtomData* data) const;
+
 	float   GlowPosSpeed;
 	float   GlowLength;
 	float   NoiseFrequency;
@@ -3899,7 +3916,7 @@ public:
 		// BW1W120 0069c6f0 BW1M119 inlined
 		virtual ~CollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c680 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier);
 	};
 
@@ -3917,7 +3934,7 @@ public:
 		// BW1W120 0069c720 BW1M119 inlined
 		virtual ~AtomData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0069c6b0 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 	};
 

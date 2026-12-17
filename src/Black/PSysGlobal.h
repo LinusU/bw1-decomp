@@ -6,9 +6,10 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+
 #define PSYS_PRELOAD_INTERVAL   20
 #define PSYS_PRELOAD_TYPE_COUNT 7
-#include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
 
 // Forward Declares
 
@@ -104,8 +105,6 @@ public:
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
 
-	// Non-virtual methods
-
 	// Static methods
 
 	// BW1W120 0068f5e0 BW1M119 01020a90
@@ -122,18 +121,6 @@ public:
 	static void CloseOneTimeOnly();
 	// BW1W120 0068f540 BW1M119 inlined
 	static void LoadNextFileData();
-	// BW1W120 006811d0 BW1M119 inlined
-	static void ClearSecondaryExplosions();
-	// BW1W120 00681200 BW1M119 inlined
-	static void ClearExplosions();
-	// BW1W120 006880b0 BW1M119 inlined
-	static void ClearGestures();
-	// BW1W120 00692f30 BW1M119 inlined
-	static void ClearObjectArcers();
-	// BW1W120 00693770 BW1M119 inlined
-	static void ClearLightningStrikes();
-	// BW1W120 00693a80 BW1M119 014199f0
-	static void AddLightningStrike(const LHPoint& pos, float radius);
 	// BW1W120 0068f590 BW1M119 01091210
 	static void GameLoopStart();
 	// BW1W120 0068f5b0 BW1M119 01085520
