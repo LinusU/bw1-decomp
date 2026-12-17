@@ -1,5 +1,47 @@
 #include "GameTimeConstants.h"
 #include "Flock.h"
+#include <Black/GameOSFile.h>
+#include <Black/Game.h>
+#include <Black/Animal.h>
+#include <Black/CitadelHeart.h>
+#include <Black/ContainerInfo.h>
+
+#define FLOCK_FIRST_RANK                5
+#define FLOCK_SEPARATED_ALLOCATION_LINE 201
+// Three words that Flock::Save writes ahead of its pointers and that nothing reads.
+#define FLOCK_SAVED_UNUSED_WORD_ZERO 0
+#define FLOCK_SAVED_UNUSED_WORD_NONE (-1)
+
+static void RemoveMemberNode(SLL<Living, &Living::FlockOrder>& members, SLLNode<Living>* node)
+{
+	if (node == members.First)
+	{
+		members.First = node->Next;
+		if (members.First != NULL)
+		{
+			members.First->Prev = NULL;
+		}
+		else
+		{
+			members.Last = NULL;
+		}
+		members.Current = members.First;
+	}
+	else if (node == members.Last)
+	{
+		members.Last = node->Prev;
+		members.Last->Next = NULL;
+		members.Current = members.Last;
+	}
+	else
+	{
+		node->Prev->Next = node->Next;
+		node->Next->Prev = node->Prev;
+		members.Current = node->Prev;
+	}
+	delete node;
+	members.Size--;
+}
 
 #include <stdio.h>  /* For sprintf */
 #include <string.h> /* For strlen */
