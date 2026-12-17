@@ -2485,7 +2485,7 @@ config.libs = [
         "progress_category": "sdk",
         "objects": [
             Object(Matching, "Lionhead/LHLog/ver4.0/ErrorCodes.cpp", pch=lhlog_pch),
-            Object(NonMatching, "Lionhead/LHLog/ver4.0/LHAssert.cpp", pch=lhlog_pch),
+            Object(Equivalent, "Lionhead/LHLog/ver4.0/LHAssert.cpp", pch=lhlog_pch),
             Object(Matching, "Lionhead/LHLog/ver4.0/LHDebugStack.cpp", pch=lhlog_pch),
             Object(NonMatching, "Lionhead/LHLog/ver4.0/LHGenLog.cpp", pch=lhlog_pch),
             Object(Matching, "Lionhead/LHLog/ver4.0/LHLogProps.cpp", pch=lhlog_pch),
