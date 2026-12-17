@@ -152,14 +152,14 @@ float           HandRadius = 1.0f;
 static int      LightHandSize = 12;
 static int      Unused = 0;
 bool32_t        HandHoldingAbove = false;
-static bool32_t HandIsOverLand = false;
+bool32_t        HandIsOverLand = false;
 static uint8_t* LightHand = NULL;
 static float    LightHandAlpha = 0.0f;
 
 Object*  GLandscape::DrawObjects[GLANDSCAPE_MAX_DRAW_OBJECTS];
 uint32_t GLandscape::DrawObjectActive[GLANDSCAPE_MAX_DRAW_OBJECTS];
 
-static LHPoint HandPosOnLand(0.0f, 0.0f, 0.0f);
+LHPoint        HandPosOnLand(0.0f, 0.0f, 0.0f);
 static LHPoint HandPos[4];
 static LHPoint CenterWorld(2560.0f, 0.0f, 2560.0f);
 
