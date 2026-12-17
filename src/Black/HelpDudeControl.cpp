@@ -10,12 +10,58 @@
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>  /* For struct LH3DTexture */
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>            /* For LHSys */
 #include <chlasm/HelpTextEnums.h>                      /* For HELP_TEXT_LAST */
+#include <string.h>                                         /* For memset */
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For class LH3DComplexObject */
+#include <Lionhead/LHFile/ver3.0/LHReleasedFile.h>          /* For class LHReleasedFile */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For NEW */
 
 #include "Game.h"                 /* For GGame */
 #include "GloveHelpTextSamples.h" /* For GloveHelpTextSamples */
 #include "HelpSpirit.h"           /* For HelpSpirit */
 #include "HelpTextSamples.h"      /* For HelpTextSamples */
 #include "Rand.h"                 /* For GRand */
+
+inline HelpDude::HelpDude(bool32_t is_evil)
+{
+	Init(is_evil, NULL);
+}
+
+int HelpDudeControl::Init(const char* good_file, const char* evil_file, LH_AudioSystem* audio_system)
+{
+	memset(this, 0, sizeof(*this));
+	AudioSystem = audio_system;
+	Dudes[HELPDUDE_GOOD] = NEW(35) HelpDude(false);
+	Dudes[HELPDUDE_EVIL] = NEW(36) HelpDude(true);
+
+	LHReleasedFile good(good_file);
+	LHReleasedFile evil(evil_file);
+	if (good.Open(LH_FILE_READ_ONLY) != 0)
+	{
+		return -1;
+	}
+	Dudes[HELPDUDE_GOOD]->Load(&good, audio_system);
+	good.Close();
+	if (evil.Open(LH_FILE_READ_ONLY) != 0)
+	{
+		return -1;
+	}
+	Dudes[HELPDUDE_EVIL]->Load(&evil, audio_system);
+	evil.Close();
+
+	Dudes[HELPDUDE_GOOD]->TalkDepth *= 1.2f;
+	Dudes[HELPDUDE_EVIL]->TalkDepth *= 1.2f;
+	LH3DRender::RegisterFinishFrameCallback(100, false, DrawTrailCallbackStub, this);
+	LH3DRender::RegisterFinishFrameCallback(100, true, DrawCallbackStub, this);
+	for (int i = 0; i < HELPDUDE_LAST; i++)
+	{
+		States[i] = HELPDUDE_CONTROL_STATE_HOME;
+		StateTimes[i] = 0.0f;
+		Dudes[i]->SetPos(GetHomePos((HELPDUDE_ENUM)i));
+		Dudes[i]->Object->EnvMap = LH3DObject::ENV_MAP_TYPE_DEFAULT;
+	}
+	ActiveDude = 0;
+	return 0;
+}
 
 void __stdcall HelpDudeControl::DrawCallbackStub(void* data)
 {
