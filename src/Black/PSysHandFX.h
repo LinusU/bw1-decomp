@@ -147,6 +147,7 @@ public:
 class PHandFX : public PSysHandFX
 {
 public:
+	// A band of power that circles the hand of the player, in the list of the permanent ones or of the temporary ones.
 	class Band : public PSysBase
 	{
 	public:
