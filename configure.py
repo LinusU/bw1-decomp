@@ -1468,7 +1468,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PSysBaseModifiers.cpp"),
             GameCodeObject(Equivalent, "Black/PSysBeam.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Equivalent, "Black/PSysCreature.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysDraw.cpp"),
+            GameCodeObject(Equivalent, "Black/PSysDraw.cpp"),
             GameCodeObject(Matching, "Black/PSysEditor.cpp"),
             GameCodeObject(Matching, "Black/PSysEvents.cpp"),
             GameCodeObject(NonMatching, "Black/PSysExplosion.cpp"),

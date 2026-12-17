@@ -534,11 +534,11 @@ void Particle3DSprite::DrawAt(const DrawData& data)
 		Sprite->pos = pos;
 		if (UseLandscapeColor)
 		{
-			unsigned long landscapeColour;
-			unsigned long landscapeSpecular;
+			LH3DColorWord landscapeColour;
+			LH3DColorWord landscapeSpecular;
 			LH3DIsland::GetColorAndSpecular(&Sprite->pos, &landscapeColour, &landscapeSpecular);
 			colour = LH3DColor(GJUtils::ModulateColor(colour.GetColor(), landscapeColour));
-			unsigned long specular = LH3DIsland::GetFogValue(&Sprite->pos, data.Specular, (unsigned long*)&colour);
+			unsigned long specular = LH3DIsland::GetFogValue(&Sprite->pos, data.Specular, (LH3DColorWord*)&colour);
 			Sprite->colour = colour;
 			Sprite->specular = LH3DColor(specular);
 		}
@@ -807,10 +807,10 @@ bool AreTriangleIndicesInRange(GJVector<SLONGTriangle>* triangles, long num_vert
 
 void RenderParticleGJMesh::DrawAt(const DrawData& data)
 {
-	unsigned long colour = data.Colour.GetColor();
+	LH3DColorWord colour = data.Colour.GetColor();
 	if (UseLandscapeColour)
 	{
-		unsigned long specular;
+		LH3DColorWord specular;
 		LH3DIsland::GetColorAndSpecular(&data.DrawPos->Transform.GetPos(), &colour, &specular);
 		colour = GJUtils::ModulateColor(data.Colour.GetColor(), colour);
 	}
