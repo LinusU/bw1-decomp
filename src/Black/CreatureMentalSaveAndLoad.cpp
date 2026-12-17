@@ -437,7 +437,6 @@ void Creature::ResolveLoad()
 			plan.ObjectToUse = mind->AddBeliefAboutObject(this, SavedObjectToUse);
 		}
 		mind->agenda.CurrentPlan = plan;
-		arena = (GArena*)length;
 		mind->agenda.CommandState.Commanded = true;
 		mind->agenda.SubActionAgenda = SubActionAgenda;
 	}
