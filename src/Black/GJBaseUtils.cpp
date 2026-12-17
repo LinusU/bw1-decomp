@@ -24,6 +24,7 @@
 #include <Lionhead/LH3DLib/development/LHMatrix.h>
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>
 #include <Lionhead/LHLib/ver5.0/LHFastPointer.h>
+#include <Black/GestureSystemPacketData.h>
 
 #include "GestureSystemPacketData.h"
 #include "GJBitmap.h"
