@@ -1159,7 +1159,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/ChallengeRoom.cpp"),
             GameCodeObject(Equivalent, "Black/ChallengeRoomCamera.cpp"),
             GameCodeObject(Matching, "Black/Citadel.cpp"),
-            GameCodeObject(NonMatching, "Black/CitadelHeart.cpp"),
+            GameCodeObject(Equivalent, "Black/CitadelHeart.cpp"),
             GameCodeObject(Matching, "Black/CitadelPart.cpp"),
             GameCodeObject(Matching, "Black/citadelpeople.cpp"),
             GameCodeObject(Matching, "Black/Collide.cpp"),
