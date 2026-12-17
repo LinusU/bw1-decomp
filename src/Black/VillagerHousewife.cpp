@@ -16,6 +16,10 @@
 #include "AbodeInfo.h"
 #include "Utils.h"
 #include "MapCellConstants.h"
+#include "GameStats.h"
+#include "Player.h"
+#include "TribeInfo.h"
+#include "WinCondition.h"
 #include "SafeDisc.h" /* For SafeDiscMarker, SafeDiscRecord */
 
 #if defined(VERSION_BW1W100) || defined(VERSION_BW1W110) || defined(VERSION_BW1WCI)
@@ -335,6 +339,63 @@ bool32_t Villager::HousewifeStartsGivingBirth()
 		(int16_t)(GAME_RAND(288, (uint32_t)GGameInfo::Info.TurnsPerDay) + GGameInfo::Info.TurnsPerDay * 0.25f + 1.0f);
 	SetTopState(VILLAGER_STATE_HOUSEWIFE_GIVING_BIRTH);
 	return HousewifeGivingBirth();
+}
+
+Villager* ChildBorn(Villager& mother)
+{
+	uint32_t             roll = GAME_RAND(305, 100);
+	const GVillagerInfo* childInfo = mother.GetInfo();
+	if ((double)roll <= (double)childInfo->BoyGirlChance)
+	{
+		childInfo = GVillagerInfo::Find(mother.GetTribe()->type, (VILLAGER_NUMBER)(GAME_RAND(311, 6) + 1));
+		if (childInfo == NULL)
+		{
+			childInfo = mother.GetInfo();
+		}
+	}
+	Villager* child = Villager::Create(mother.Pos, childInfo, 1, mother.IsSkeleton());
+	if (child != NULL)
+	{
+		if (GGame::g_game->IsMultiplayerGame() && mother.GetPlayer() != NULL)
+		{
+			std::map<int, WinCondition>::iterator it = mother.GetPlayer()->Conditions.find(WC_VILLAGERS_BORN_IN_TOWN);
+			if (it != mother.GetPlayer()->Conditions.end())
+			{
+				(*it).second.Add(1);
+			}
+		}
+		if (mother.GetAbode() != NULL)
+		{
+			mother.GetAbode()->AddVillagerToAbode(child);
+		}
+		else if (mother.GetTown() != NULL)
+		{
+			mother.GetTown()->AddVillagerToTown(child);
+		}
+		else
+		{
+			Villager* walker;
+			for (walker = GGame::g_game->GameLists.VillagersWithoutTown.head; walker != NULL && walker != child;
+			     walker = walker->next)
+			{
+			}
+			if (walker == NULL)
+			{
+				GGame::g_game->GameLists.VillagersWithoutTown.AddToFirst(child);
+			}
+		}
+		child->mother = &mother;
+		if (mother.GetPlayer() != NULL)
+		{
+			mother.GetPlayer()->GetStats()->TotalBirths++;
+		}
+		if (mother.IsPoisoned())
+		{
+			child->SetPoisoned(1);
+		}
+		child->ChildDecideWhatToDo();
+	}
+	return child;
 }
 
 // BW1W120 00762430 BW1M119 01591410
