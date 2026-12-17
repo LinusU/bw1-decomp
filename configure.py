@@ -1550,7 +1550,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/SubOptionEntry.cpp"),
             GameCodeObject(Equivalent, "Black/Temple.cpp"),
             GameCodeObject(Equivalent, "Black/TempleEngine.cpp"),
-            GameCodeObject(NonMatching, "Black/TempleRoom.cpp"),
+            GameCodeObject(Equivalent, "Black/TempleRoom.cpp"),
             GameCodeObject(NonMatching, "Black/TempleRoomAddText.cpp"),
             GameCodeObject(Matching, "Black/TerrainMapInfo.cpp"),
             GameCodeObject(NonMatching, "Black/TerrainMaterialInfo.cpp"),
