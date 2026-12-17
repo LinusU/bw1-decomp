@@ -18,6 +18,21 @@
 // BW1W120 00632b40 BW1M119 inlined
 static float GetProfileAlignment();
 
+// BW1W120 00632880 BW1M119 013b2e00
+MPFEStartGameData::~MPFEStartGameData()
+{
+	delete CreatureData;
+	CreatureData = NULL;
+	delete MemoryData;
+	MemoryData = NULL;
+	delete ClanBitmapData;
+	ClanBitmapData = NULL;
+	CreatureLength = 0;
+	MemoryLength = 0;
+	ClanBitmapLength = 0;
+	Alignment = 0;
+}
+
 MPFEStartGameData::MPFEStartGameData()
 {
 	MemoryData = NULL;
