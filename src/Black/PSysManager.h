@@ -80,6 +80,8 @@ public:
 
 	// BW1W120 00672c10 BW1M119 013e5670
 	PSysManager();
+	// BW1W120 00672ce0 BW1M119 01008520
+	PSysManager(const PSysFileData& file_data);
 
 	// Static methods
 
@@ -116,10 +118,14 @@ public:
 	void SetState(const unsigned long& state);
 	// BW1W120 00673050 BW1M119 01070800
 	bool IsInState(const unsigned long& state) const;
+	// BW1W120 00672ec0 BW1M119 0109d500
+	void SetInitialVelocity(const LHPoint& velocity);
 	// BW1W120 00673070 BW1M119 0109d650
 	void Start();
 	// BW1W120 00673110 BW1M119 0109b110
 	AtomCollection* CreateCollection(long group, AtomCore* parent_atom);
+	// BW1W120 00673180 BW1M119 013e4df0
+	AtomCollection* FindBaseCollection(long group);
 	// BW1W120 006731b0 BW1M119 013e4d10
 	AtomCore* CreateAtomInBaseGroup(long group, long next_group);
 	// BW1W120 006731f0 BW1M119 013e4c30
