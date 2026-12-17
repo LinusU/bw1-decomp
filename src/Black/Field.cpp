@@ -73,6 +73,8 @@ Field::Field(const MapCoords& coords, const GFieldTypeInfo* type_info, const GAb
 	CollideData = NULL;
 }
 
+Field::~Field() {}
+
 PlannedMultiMapFixed* Field::ConvertToPlanned()
 {
 	return NULL;
@@ -223,8 +225,8 @@ void Field::DeleteDependancys()
 		if (town->FieldList.IsThisInList(this))
 		{
 			town->FieldList.Remove(this);
+			town.Get()->SetTownArea();
 		}
-		town.Get()->SetTownArea();
 	}
 	if (IsObjectInMap())
 	{

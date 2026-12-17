@@ -6691,6 +6691,7 @@ fn_004FFB90 = .text:0x004FFB90; // type:function size:0x40
 ?DestroyedByEffect@Field@@UAEIPAVGPlayer@@M@Z = .text:0x005008E0; // type:function size:0x20
 ?Get@?$LHPTR@VFireEffect@@@@QBEXXZ = .text:0x00500900; // type:function size:0x20
 ?ReduceLifeDueToBurning@Field@@UAEMMPAVGPlayer@@@Z = .text:0x00500920; // type:function size:0x30
+fn_00500950 = .text:0x00500950; // type:function size:0x20
 ?ReduceLife@Field@@UAEMMPAVGPlayer@@@Z = .text:0x00500970; // type:function size:0x10
 ?Built@Field@@UAEHXZ = .text:0x00500980; // type:function size:0x20
 fn_005009A0 = .text:0x005009A0; // type:function size:0x30
