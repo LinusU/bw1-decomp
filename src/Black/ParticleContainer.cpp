@@ -3,6 +3,12 @@
 #include "Game.h"
 #include "PSysInterface.h"
 #include "Reaction.h"
+#include "GameInfo.h"
+#include "GameOSFile.h"
+#include "Utils.h"
+
+// BW1W120 00d44470
+GSpotVisualInfo GSpotVisualInfo::Infos[SPOT_VISUAL_TYPE_LAST];
 
 GBaseInfo* GSpotVisualInfo::GetBaseInfo(uint32_t& info_count)
 {
@@ -17,6 +23,22 @@ void GParticleContainer::DrawParticleContainers()
 	{
 		container->Draw();
 	}
+}
+
+// BW1W120 0063e0f0 BW1M119 0109aa00
+GParticleContainer::GParticleContainer(const MapCoords& coords, GameThingWithPos* thing, const GSpotVisualInfo* info,
+                                       float scale)
+	: GameThingWithPos(coords)
+{
+	SetToZero();
+	this->thing = thing;
+	GGame::g_game->GameLists.ParticleContainers.AddToFirst(this);
+	if (info->Reaction != NUM_REACTION_FUNCTIONS)
+	{
+		GPlayer* player = thing != NULL ? thing->GetPlayer() : NULL;
+		Reaction::CreateReaction(this, (uint8_t)info->Reaction, player, 0);
+	}
+	DeferredDrawing = info->DeferredDrawing == 1;
 }
 
 void GParticleContainer::SetToZero()
@@ -37,6 +59,49 @@ void GParticleContainer::ToBeDeleted(bool32_t delete_now)
 		ParticleSystem = NULL;
 	}
 	GameThingWithPos::ToBeDeleted(delete_now);
+}
+
+// BW1W120 0063e240 BW1M119 01029870
+void GParticleContainer::Draw()
+{
+	if (ParticleSystem == NULL)
+	{
+		return;
+	}
+	if (DeferredDrawing)
+	{
+		ParticleSystem->AddDrawing(GGame::g_game->TurnFraction, *ParticleSystem->GetOrigin());
+	}
+	else
+	{
+		ParticleSystem->Draw(true);
+	}
+}
+
+// BW1W120 0063e280 BW1M119 0105b480
+uint32_t GParticleContainer::Process()
+{
+	if (thing.Get() != NULL && !thing->IsAvailable())
+	{
+		thing = NULL;
+		CloseDown();
+	}
+	if (TurnsRemaining >= 0)
+	{
+		TurnsRemaining--;
+		if (TurnsRemaining <= 0)
+		{
+			CloseDown();
+		}
+	}
+	if (ParticleSystem == NULL)
+	{
+		return GPARTICLE_CONTAINER_PROCESS_FINISHED;
+	}
+	PSysProcessInfo info;
+	info.Strength = ParticleStrength;
+	ParticleSystem->SetOrigin(Pos.GetLHPoint());
+	return ParticleSystem->Process(info, GGameInfo::Info.MillisecondsPerGameTurn);
 }
 
 void GParticleContainer::CloseDown()
@@ -76,12 +141,75 @@ void GParticleContainer::SetParticleStrength(float strength)
 	ParticleStrength = strength;
 }
 
+// BW1W120 0063e070 BW1M119 01119ad0
+GSpotVisualInfo::~GSpotVisualInfo() {}
+
+// BW1W120 0063e090 BW1M119 0106ac90
+void GParticleContainer::ProcessParticleContainers()
+{
+	GParticleContainer* next;
+	for (GParticleContainer* container = GGame::g_game->GameLists.ParticleContainers.head; container != NULL;
+	     container = next)
+	{
+		next = container->next;
+		if (container->IsAvailable() && container->Process() == GPARTICLE_CONTAINER_PROCESS_FINISHED)
+		{
+			container->ToBeDeleted(0);
+		}
+	}
+}
+
 void GParticleContainer::SetScale(float scale)
 {
 	if (ParticleSystem != NULL)
 	{
 		ParticleSystem->SetMagnitude(scale);
 	}
+}
+
+// BW1W120 0063e410 BW1M119 01011210
+bool32_t GParticleContainer::Init(const MapCoords& coords, PARTICLE_TYPE type, float scale, long duration)
+{
+	Pos = coords;
+	LHPoint position(GUtils::ConvertWholeDistanceToMeters(coords.x), LH3DIsland::GetAltitude(coords) + coords.altitude,
+	                 GUtils::ConvertWholeDistanceToMeters(coords.z));
+	LHPoint velocity(0.0f, 0.0f, 0.0f);
+	TurnsRemaining = duration;
+	ParticleSystem = PSysInterface::Create(NULL, type, position, velocity, scale, PSysInterface::NET_GAME_TYPE_GAME);
+	return ParticleSystem != NULL;
+}
+
+// BW1W120 0063e4b0 BW1M119 0109de20
+GParticleContainer* GParticleContainer::Create(const MapCoords& coords, GameThingWithPos* thing,
+                                               const GSpotVisualInfo* info, float scale, long duration)
+{
+	if (info->ParticleType == 0)
+	{
+		return NULL;
+	}
+	GParticleContainer* container = NEW(225) GParticleContainer(coords, thing, info, scale);
+	if (!container->Init(coords, info->ParticleType, scale, duration))
+	{
+		container->ToBeDeleted(0);
+		return NULL;
+	}
+	if (thing != NULL && info->AddsTarget != 0)
+	{
+		container->AddTarget(thing);
+	}
+	return container;
+}
+
+// BW1W120 0063e540 BW1M119 01001ee0
+GParticleContainer* GParticleContainer::CreateSpotVisual(const MapCoords& pos, SPOT_VISUAL_TYPE type, float scale,
+                                                         GameThingWithPos* thing)
+{
+	if (type >= SPOT_VISUAL_TYPE_LAST)
+	{
+		return NULL;
+	}
+	const GSpotVisualInfo* info = &GSpotVisualInfo::Infos[type];
+	return Create(pos, thing, info, scale, info->DefaultDuration);
 }
 
 GParticleContainer* GParticleContainer::CreateSpotVisualWithSpecifiedDuration(const MapCoords& pos,
@@ -93,4 +221,34 @@ GParticleContainer* GParticleContainer::CreateSpotVisualWithSpecifiedDuration(co
 		return NULL;
 	}
 	return Create(pos, thing, &GSpotVisualInfo::Infos[type], scale, duration);
+}
+
+// BW1W120 0063e5d0 BW1M119 01119890
+bool32_t GParticleContainer::Save(GameOSFile& file)
+{
+	if (!GameThingWithPos::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(DeferredDrawing);
+	file.WritePtr(thing.Get());
+	file.WriteSafe((PSysBase* const&)ParticleSystem);
+	file.WriteIt(TurnsRemaining);
+	file.WriteIt(ParticleStrength);
+	return true;
+}
+
+// BW1W120 0063e6d0 BW1M119 011196e0
+bool32_t GParticleContainer::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(DeferredDrawing);
+	file.ReadPtr((GameThing**)&thing);
+	file.ReadSafe((PSysBase*&)ParticleSystem);
+	file.ReadIt(TurnsRemaining);
+	file.ReadIt(ParticleStrength);
+	return true;
 }

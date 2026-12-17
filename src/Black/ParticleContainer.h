@@ -22,6 +22,9 @@ class PSysInterface;
 struct LHPoint;
 struct MapCoords;
 
+// Value Process returns once the particle system has finished.
+#define GPARTICLE_CONTAINER_PROCESS_FINISHED 5
+
 class GParticleContainer : public GameThingWithPos
 {
 public:
@@ -32,7 +35,7 @@ public:
 
 	LHPTR<GameThingWithPos>        thing;
 	PSysInterface*                 ParticleSystem;
-	uint32_t                       field_0x30;
+	int32_t                        TurnsRemaining;
 	float                          ParticleStrength;
 	bool                           DeferredDrawing;
 	LHListNode<GParticleContainer> next;
@@ -88,7 +91,7 @@ public:
 	bool32_t Init(const MapCoords& coords, PARTICLE_TYPE type, float scale, long duration);
 	// BW1W120 0063e4b0 BW1M119 0109de20
 	static GParticleContainer* Create(const MapCoords& coords, GameThingWithPos* thing, const GSpotVisualInfo* info,
-	                                  float, long);
+	                                  float scale, long duration);
 	// BW1W120 0063e370 BW1M119 01119fe0
 	void CloseDown();
 };
