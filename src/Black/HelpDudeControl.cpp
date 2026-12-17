@@ -9,10 +9,16 @@
 #include "Rand.h"            /* For struct GRand */
 
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For class LH3DComplexObject */
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>  /* For LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DRender.h>        /* For LH3DRender */
+#include <Lionhead/LH3DLib/development/LH3DTech.h>    /* For LH3DTech::g_delta_time */
+#include <Lionhead/LH3DLib/development/LH3DTexture.h> /* For LH3DTexture::Create */
 #include <Lionhead/LHFile/ver3.0/LHReleasedFile.h>          /* For class LHReleasedFile */
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>                 /* For LHSys */
 #include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For NEW */
+
+static LH3DTexture* s_TrailTexture;
+static LH3DMaterial* s_TrailMaterial;
 
 int HelpDudeControl::Init(const char* good_file, const char* evil_file, LH_AudioSystem* audio_system)
 {
@@ -66,6 +72,40 @@ void __stdcall HelpDudeControl::DrawTrailCallbackStub(void* control)
 	if (self != NULL)
 	{
 		self->DoDrawTrail();
+	}
+}
+
+void HelpDudeControl::DoDrawTrail()
+{
+	if (s_TrailMaterial == NULL)
+	{
+		s_TrailTexture = LH3DTexture::Create((void*)"data\\textures\\rainbow.raw", 0x41, 0, NULL);
+		s_TrailMaterial = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_TEXTURED_CHROMA_ALPHA,
+		                                             s_TrailTexture);
+		s_TrailMaterial->AlphaReference = 5;
+		s_TrailMaterial->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
+	}
+	for (int i = 0; i < HELPDUDE_LAST; i++)
+	{
+		LHPoint pos(Dudes[i]->HoverX.GetCurrentValue(), Dudes[i]->HoverY.GetCurrentValue(),
+		            Dudes[i]->HoverZ.GetCurrentValue());
+		Dudes[i]->Trail.Update(pos, LH3DTech::g_delta_time * 0.01f);
+		if (Visible[i] && Dudes[i]->PointBlend == 0.0f)
+		{
+			Dudes[i]->Trail.Draw(Dudes[i], s_TrailMaterial);
+		}
+	}
+}
+
+void HelpDudeControl::DoDraw()
+{
+	Updated = false;
+	for (int i = 0; i < HELPDUDE_LAST; i++)
+	{
+		if (Visible[i] && Dudes[i]->PointBlend < HELPDUDE_FRONT_POINT_BLEND)
+		{
+			Dudes[i]->Draw(false);
+		}
 	}
 }
 
