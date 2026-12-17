@@ -160,7 +160,7 @@ static bool32_t UseMaxHeight;
 static bool32_t UseMaxDistance;
 
 // BW1W120 00c5b0ac
-static float Global_00c5b0ac;
+float CameraModeNew3::RotateTriconAngle;
 // BW1W120 00c5b0b0
 static int Global_00c5b0b0;
 // BW1W120 00c5b0b4
@@ -1131,7 +1131,8 @@ void CameraModeNew3::TriconDraw()
 					if (alpha != 0)
 					{
 						TriconSprite->colour = LH3DColor((alpha << 24) + LH3D_COLOR_RGB_MASK);
-						TriconSprite->angle = i == CAMERA_TRICON_INDEX_ROTATE ? Global_00c5b0ac : 0.0f;
+						TriconSprite->angle =
+							i == CAMERA_TRICON_INDEX_ROTATE ? CameraModeNew3::RotateTriconAngle : 0.0f;
 						TriconSprite->Frame = i + CAMERA_TRICON_FIRST_FRAME;
 						TriconSprite->SetSize(size);
 						TriconSprite->Draw();
@@ -1580,7 +1581,7 @@ void CameraModeNew3::Reinitialise(bool keep_fight)
 	RotatePoint = LHPoint(0.0f, 0.0f, 0.0f);
 	ActiveTricons = 0;
 	memset(Global_00c5b0d8, 0, sizeof(Global_00c5b0d8));
-	Global_00c5b0ac = 0.0f;
+	CameraModeNew3::RotateTriconAngle = 0.0f;
 	ElapsedTime = 0.0f;
 	HandStatus = CAMERA_MODE_HAND_STATUS_NORMAL;
 	LHSys::TheSystem.mouse.MouseWheelAccum = 0;
@@ -1788,7 +1789,7 @@ void CameraModeNew3::UpdateTricons()
 		{
 			flags |= CAMERA_TRICON_INPUT_ROTATE | CAMERA_TRICON_INPUT_PITCH;
 			flags &= ~CAMERA_TRICON_INPUT_TRACK_ANGLE;
-			Global_00c5b0ac = 0.0f;
+			CameraModeNew3::RotateTriconAngle = 0.0f;
 		}
 		if (!(ActiveTricons & CAMERA_TRICON_PITCH) && (KeyTriconFlags & CAMERA_TRICON_INPUT_PITCH))
 		{
@@ -1800,7 +1801,7 @@ void CameraModeNew3::UpdateTricons()
 			ActiveTricons = (ActiveTricons & ~CAMERA_TRICON_ROTATE_DIM) | CAMERA_TRICON_ROTATE |
 			                (Global_00c5b0c8 != 0.0f ? 0 : CAMERA_TRICON_ROTATE_DIM);
 			flags &= ~CAMERA_TRICON_INPUT_TRACK_ANGLE;
-			Global_00c5b0ac = 0.0f;
+			CameraModeNew3::RotateTriconAngle = 0.0f;
 		}
 		if (!(ActiveTricons & CAMERA_TRICON_ZOOM) && (KeyTriconFlags & CAMERA_TRICON_INPUT_ZOOM))
 		{
@@ -1830,7 +1831,7 @@ void CameraModeNew3::UpdateTricons()
 	}
 	if (flags & CAMERA_TRICON_INPUT_TRACK_ANGLE)
 	{
-		Global_00c5b0ac = atan360(FromScreenCentre.x, FromScreenCentre.y) - HALF_PI_F;
+		CameraModeNew3::RotateTriconAngle = atan360(FromScreenCentre.x, FromScreenCentre.y) - HALF_PI_F;
 	}
 	if (MouseTriconFlags & CAMERA_TRICON_INPUT_TOO_FAR_AWAY)
 	{
@@ -3970,5 +3971,5 @@ void ResetCameraModeNew3()
 	CameraGrabZoomer.SetPosition(0.0f);
 	CameraModeNew3::ActiveTricons = 0;
 	memset(Global_00c5b0d8, 0, sizeof(Global_00c5b0d8));
-	Global_00c5b0ac = 0.0f;
+	CameraModeNew3::RotateTriconAngle = 0.0f;
 }
