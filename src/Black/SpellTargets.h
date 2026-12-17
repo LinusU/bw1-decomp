@@ -39,6 +39,9 @@ public:
 	void AddTarget(GameThing* target);
 	// BW1W120 00670cf0 BW1M119 013e7cd0
 	void AddTarget(const LHPoint& point);
+	// Forgets the objects that are gone.
+	// BW1W120 00670db0 BW1M119 013e7ae0
+	void Update();
 	// BW1W120 00670e30 BW1M119 013e7b60
 	void GetNext(LHPoint* point);
 	// BW1W120 00670f00 BW1M119 013e7a20
