@@ -16,11 +16,19 @@
 #include "TownSpellIcon.h" /* For TownCentreSpellIcon */
 #include "Villager.h"
 #include "WorshipSite.h"
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
+#include "GJUtils.h"
+#include "PSysGlobal.h"
 
 #ifdef VERSION_BW1W100
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) - 19)
 #endif
+
+#define TOWN_CENTRE_SPECIAL_POS_TOTEM 6
+#define TOWN_CENTRE_DOOR_OFFSET_X     2.0f
+#define TOWN_CENTRE_DOOR_OFFSET_Z     (-12.0f)
 
 TownCentre::TownCentre(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
                        float food, int wood)
@@ -109,6 +117,33 @@ void TownCentre::DeleteDependancys()
 	Abode::DeleteDependancys();
 }
 
+TownCentre* TownCentre::Create(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
+                               float food, int wood)
+{
+	TownCentre* town_centre = NEW(124) TownCentre(coords, info, town, y_angle, scale, food, wood);
+	if (town_centre != NULL)
+	{
+		town_centre->CallVirtualFunctionsForCreation(town_centre->Pos);
+	}
+	return town_centre;
+}
+
+void TownCentre::CallVirtualFunctionsForCreation(const MapCoords&)
+{
+	Abode::CallVirtualFunctionsForCreation(Pos);
+	Game3dObject->UpdateMelting();
+	GameObject = LH3DObject::Create(LH3DObject::STATIC);
+	GameObject->SetMesh(LH3DMesh::GetPackedMesh(PSysGlobal::TownCentreBeamMesh), NULL, NULL);
+	MaterialProperties props;
+	props.Additive = true;
+	props.AlphaBlend = false;
+	props.cull = false;
+	props.ApplyToMesh = true;
+	props.Transparent = true;
+	GJUtils::SetMaterialProperties(GameObject->GetMesh(), props);
+	GameObject->SetDisappear(false);
+}
+
 bool TownCentre::CreateTotemIfNecessary()
 {
 	if (town.Get() != NULL && town.Get()->IsAvailable() && totem_statue.Get() == NULL && IsBuilt())
@@ -172,6 +207,15 @@ void TownCentre::MakeFunctional()
 		worshipSite->AddTownSpells(owner);
 	}
 	CreatePSys();
+}
+
+MapCoords* TownCentre::GetTotemPos(MapCoords* coords)
+{
+	MapCoords pos;
+	pos.Clear();
+	GetSpecialPos(TOWN_CENTRE_SPECIAL_POS_TOTEM, &pos);
+	*coords = pos;
+	return coords;
 }
 
 TownCentreSpellIcon* TownCentre::FindSpellIcon(SPELL_SEED_TYPE type)
