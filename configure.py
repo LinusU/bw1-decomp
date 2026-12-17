@@ -1293,7 +1293,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/GJSpline.cpp"),
             GameCodeObject(Matching, "Black/GJVnoise.cpp"),
             GameCodeObject(Matching, "Black/Global.cpp"),
-            GameCodeObject(NonMatching, "Black/GlobalGameList.cpp"),
+            GameCodeObject(Equivalent, "Black/GlobalGameList.cpp"),
             GameCodeObject(Matching, "Black/GraveYard.cpp"),
             GameCodeObject(NonMatching, "Black/GroupBehaviour.cpp"),
             GameCodeObject(Matching, "Black/GSFunctions.cpp"),
