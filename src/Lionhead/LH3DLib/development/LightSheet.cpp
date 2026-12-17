@@ -1,5 +1,6 @@
 #include "LightSheet.h"
 
+#include <new>      /* For placement new */
 #include <math.h>   /* For cos, exp, sin, sqrt, tan */
 #include <string.h> /* For memmove, memset */
 
@@ -17,12 +18,201 @@
 #include "LH3DMesh.h"         /* For LH3DMesh */
 #include "LH3DObject.h"       /* For LH3DObject */
 #include "LH3DOrientSprite.h" /* For LH3DOrientSprite */
+#include "LH3DPrimitive.h"
+#include "LH3DSubMesh.h"
+#include "LH3DVertex.h"
 #include "LH3DRender.h"       /* For LH3DRender */
 #include "LH3DSprite.h"       /* For LH3DSprite */
 #include "LH3DTech.h"         /* For LH3DTech */
 #include "LH3DTechHelpers.h"  /* For SetClipFlags */
 #include "LH3DZSorter.h"      /* For LH3DZSorter */
 #include "LHMatrix.h"         /* For LHMatrix */
+
+#define VOL_LIGHT_EDGE_TABLE_SIZE       0x4000
+#define VOL_LIGHT_EDGE_HASH_SHIFT_UP    9
+#define VOL_LIGHT_EDGE_HASH_SHIFT_DN    5
+#define VOL_LIGHT_QUADS_PER_BATCH       0x40
+#define VOL_LIGHT_VERTICES_PER_QUAD     4
+#define VOL_LIGHT_INDICES_PER_QUAD      6
+#define VOL_LIGHT_COLOUR_RGB_MASK       0xfefefe
+#define VOL_LIGHT_COLOUR_ALPHA          0xfe000001
+#define VOL_LIGHT_BASE_COLOUR           0x80808080
+#define VOL_LIGHT_RADIUS_SCALE          0.55f
+#define SUB_MESH_NAME_FLAG_VOLUME_LIGHT 1
+
+struct VolLightEdge
+{
+	int First;
+	int Second;
+};
+
+static int AddVolLightEdge(uint8_t* seen, VolLightEdge* edges, int count, int first, int second)
+{
+	if (first == second)
+	{
+		return count;
+	}
+	if (first > second)
+	{
+		int swap = first;
+		first = second;
+		second = swap;
+	}
+	unsigned int difference = second - first;
+	unsigned int hash =
+		(((difference << VOL_LIGHT_EDGE_HASH_SHIFT_UP) | (difference >> VOL_LIGHT_EDGE_HASH_SHIFT_DN)) ^ first) &
+		(VOL_LIGHT_EDGE_TABLE_SIZE - 1);
+	if (seen[hash]++ != 0)
+	{
+		return count;
+	}
+	edges[count].First = first;
+	edges[count].Second = second;
+	return count + 1;
+}
+
+static LHPoint TransformVolLightPoint(const LHMatrix& matrix, const LHPoint& point)
+{
+	LHPoint result;
+	result.x = point.z * matrix._31 + point.y * matrix._21 + point.x * matrix._11 + matrix._41;
+	result.y = point.z * matrix._32 + point.y * matrix._22 + point.x * matrix._12 + matrix._42;
+	result.z = point.z * matrix._33 + point.y * matrix._23 + point.x * matrix._13 + matrix._43;
+	return result;
+}
+
+void AEChurchLight::Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long colour, LHPoint position, float radius)
+{
+	colour = ((colour & VOL_LIGHT_COLOUR_RGB_MASK) | VOL_LIGHT_COLOUR_ALPHA) >> 1;
+
+	uint8_t* seen = static_cast<uint8_t*>(operator new(VOL_LIGHT_EDGE_TABLE_SIZE));
+	memset(seen, 0, VOL_LIGHT_EDGE_TABLE_SIZE);
+
+	int triangle_count = 0;
+	for (int p = 0; p < sub_mesh->NumPrimitives; p++)
+	{
+		triangle_count += sub_mesh->primitives_[p]->NumTriangles;
+	}
+	VolLightEdge* edges = static_cast<VolLightEdge*>(operator new(triangle_count * 3 * sizeof(VolLightEdge)));
+
+	int edge_count = 0;
+	for (int q = 0; q < sub_mesh->NumPrimitives; q++)
+	{
+		LH3DPrimitive* primitive = sub_mesh->primitives_[q];
+		for (int t = 0; t < primitive->NumTriangles; t++)
+		{
+			LH3DTriangle* triangle = &primitive->Triangles[t];
+			edge_count = AddVolLightEdge(seen, edges, edge_count, triangle->GetA(), triangle->GetB());
+			edge_count = AddVolLightEdge(seen, edges, edge_count, triangle->GetA(), triangle->GetC());
+			edge_count = AddVolLightEdge(seen, edges, edge_count, triangle->GetC(), triangle->GetB());
+		}
+	}
+
+	NumQuads = edge_count;
+	NumVertices = edge_count * VOL_LIGHT_VERTICES_PER_QUAD;
+	QuadsPerBatch = VOL_LIGHT_QUADS_PER_BATCH;
+	NumIndices = VOL_LIGHT_QUADS_PER_BATCH * VOL_LIGHT_INDICES_PER_QUAD;
+	Colours = static_cast<LH3DColor*>(operator new(NumVertices * sizeof(LH3DColor)));
+	Points = static_cast<LHPoint*>(operator new(NumVertices * sizeof(LHPoint)));
+	UVs = static_cast<float*>(operator new(NumVertices * 2 * sizeof(float)));
+	Indices = static_cast<long*>(operator new(NumIndices * sizeof(long)));
+	NumVertexPairs = NumVertices / 2;
+	Material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_ADDITIF_NZ,
+	                                      sub_mesh->primitives_[0]->Material.texture);
+	Material->Flags |= LH3DMaterial::FLAG_DOUBLE_SIDED;
+
+	// The edges name vertices of the sub mesh as if all of its primitives were one list.
+	int            primitive_index = 0;
+	LH3DPrimitive* primitive = sub_mesh->primitives_[0];
+	int            base = 0;
+	for (int e = 0; e < edge_count; e++)
+	{
+		int first = edges[e].First - base;
+		int second = edges[e].Second - base;
+		while (first > primitive->NumVertices)
+		{
+			base += primitive->NumVertices;
+			primitive = sub_mesh->primitives_[++primitive_index];
+			first = edges[e].First - base;
+			second = edges[e].Second - base;
+		}
+		LH3DVertex* vertices = primitive->Vertices;
+		LH3DVertex* first_vertex = &vertices[first];
+		LH3DVertex* second_vertex = &vertices[second];
+
+		int quad = e * VOL_LIGHT_VERTICES_PER_QUAD;
+		Colours[quad + 0] = LH3DColor(static_cast<uint32_t>(colour));
+		Colours[quad + 1] = LH3DColor(0u);
+		Colours[quad + 2] = LH3DColor(static_cast<uint32_t>(colour));
+		Colours[quad + 3] = LH3DColor(0u);
+
+		UVs[quad * 2 + 0] = first_vertex->uv.x;
+		UVs[quad * 2 + 1] = first_vertex->uv.y;
+		UVs[quad * 2 + 2] = first_vertex->uv.x;
+		UVs[quad * 2 + 3] = first_vertex->uv.y;
+		UVs[quad * 2 + 4] = second_vertex->uv.x;
+		UVs[quad * 2 + 5] = second_vertex->uv.y;
+		UVs[quad * 2 + 6] = second_vertex->uv.x;
+		UVs[quad * 2 + 7] = second_vertex->uv.y;
+
+		Points[quad + 0] = TransformVolLightPoint(*matrix, first_vertex->position);
+		Points[quad + 2] = TransformVolLightPoint(*matrix, second_vertex->position);
+	}
+
+	for (int quad = 0; quad < QuadsPerBatch; quad++)
+	{
+		long first = quad * VOL_LIGHT_VERTICES_PER_QUAD;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 0] = first;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 1] = first + 1;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 2] = first + 3;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 3] = first + 3;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 4] = first + 2;
+		Indices[quad * VOL_LIGHT_INDICES_PER_QUAD + 5] = first;
+	}
+
+	CalcLighting(radius, &position);
+	operator delete(edges);
+	operator delete(seen);
+}
+
+void VolLightManager::Init(LH3DObject* object, float scale)
+{
+	NumLights = 0;
+	Lights = NULL;
+	if (object == NULL)
+	{
+		return;
+	}
+	LH3DMesh* mesh = object->GetMesh();
+	if (mesh == NULL || !mesh->IsContainsNameData())
+	{
+		return;
+	}
+	SubmeshNameData* names = (SubmeshNameData*)mesh->GetNameData();
+	for (uint32_t count_index = 0; count_index < names->Count; count_index++)
+	{
+		if (names->Names[count_index].Flags & SUB_MESH_NAME_FLAG_VOLUME_LIGHT)
+		{
+			NumLights++;
+		}
+	}
+	Lights = static_cast<AEChurchLight*>(operator new(NumLights * sizeof(AEChurchLight)));
+	for (int light_index = 0; light_index < NumLights; light_index++)
+	{
+		new (&Lights[light_index]) AEChurchLight();
+	}
+	int light = 0;
+	for (uint32_t i = 0; i < names->Count; i++)
+	{
+		SubmeshName& name = names->Names[i];
+		if (name.Flags & SUB_MESH_NAME_FLAG_VOLUME_LIGHT)
+		{
+			LHPoint position = TransformVolLightPoint(object->matrix, name.LightPosition);
+			float   radius = scale * name.LightRadius * VOL_LIGHT_RADIUS_SCALE;
+			Lights[light].Init(&object->matrix, mesh->submeshes[i], VOL_LIGHT_BASE_COLOUR, position, radius);
+			light++;
+		}
+	}
+}
 
 inline void AllocateChurchLight()
 {
