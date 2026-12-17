@@ -1658,7 +1658,7 @@ config.libs = [
         "cflags": cflags_runblack,
         "progress_category": "game",
         "objects": [
-            Object(NonMatching, "Lionhead/LHDLL/ver1.0/LHDLL.cpp", progress_category="sdk", cflags=cflags_lhdll),
+            Object(Equivalent, "Lionhead/LHDLL/ver1.0/LHDLL.cpp", progress_category="sdk", cflags=cflags_lhdll),
         ],
     },
     {
