@@ -201,6 +201,8 @@ struct LH3DAnim
 	uint32_t IsCyclic() const { return Flags & LH3D_ANIM_FLAG_CYCLIC; }
 };
 
+// The anim header as stored in the files, up to LastUsedTime
+#define LH3D_ANIM_DISK_HEADER_SIZE   0x54
 #define LH3D_ANIM_CACHED_HEADER_SIZE offsetof(LH3DAnim, LastUsedTime)
 
 // BW1W120 0083ac70 BW1M119 010c0230 (LHCombined Release)
