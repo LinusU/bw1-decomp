@@ -347,7 +347,7 @@ std::string EnumProperty::GetAsString()
 	}
 	std::stringstream stream;
 	std::string       name;
-	if (Value < 0)
+	if (Value < (long*)0)
 	{
 		name = GetNullEnumName();
 	}
