@@ -1148,7 +1148,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/CitadelHeart.cpp"),
             GameCodeObject(Matching, "Black/CitadelPart.cpp"),
             GameCodeObject(Equivalent, "Black/citadelpeople.cpp"),
-            GameCodeObject(NonMatching, "Black/Collide.cpp"),
+            GameCodeObject(Equivalent, "Black/Collide.cpp"),
             GameCodeObject(Matching, "Black/Config.cpp"),
             GameCodeObject(Matching, "Black/Container.cpp", pch=PCH_PENDING),
             GameCodeObject(NonMatching, "Black/ControlHand.cpp"),
