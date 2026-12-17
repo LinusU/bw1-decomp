@@ -4088,6 +4088,10 @@ public:
 	// BW1W120 006760e0 BW1M119 013f03a0
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 
+	// Fits the spline of a beam to the points between the start and the target of its atom.
+	// BW1W120 00675d00 BW1M119 inlined
+	void UpdateBeamSpline(AtomCollection* beam, AtomData* data) const;
+
 	long     MaxJointsPerFork;
 	uint32_t field_0x30;
 	long     NumSplinePoints;
