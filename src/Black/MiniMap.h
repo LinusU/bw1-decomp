@@ -15,9 +15,10 @@ struct LH3DTexture;
 
 struct MiniMapCell
 {
-	uint32_t field_0x0;
-	int      Player;
-	int      Influence;
+	uint8_t Altitude;
+	uint8_t field_0x1[3];
+	int     Player;
+	int     Influence;
 };
 static_assert(sizeof(MiniMapCell) == 0xc, "Data type is of wrong size");
 
@@ -34,8 +35,8 @@ public:
 	LH3DMaterial* Material;
 	LH3DTexture*  Texture;
 	MiniMapCell   Cells[MINI_MAP_SIZE + 1][MINI_MAP_SIZE + 1];
-	int           field_0xc620;
-	int           field_0xc624;
+	int           PlayerColourFade;
+	int           InfluenceFade;
 
 	// Non-virtual methods
 

@@ -152,6 +152,11 @@ template <class T> inline T& GJVector<T>::operator[](long index)
 	return Data[index];
 }
 
+template <class T> inline const T& GJVector<T>::operator[](long index) const
+{
+	return Data[index];
+}
+
 // GJArray
 
 template <class T> inline GJArray<T>::GJArray() : Data(NULL), Size(0) {}
