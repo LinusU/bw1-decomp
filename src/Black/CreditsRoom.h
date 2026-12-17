@@ -1,7 +1,12 @@
 #ifndef BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 #define BW1_DECOMP_CREDITS_ROOM_INCLUDED_H
 
+#include <stdint.h> /* For uint32_t */
+
+#include <chlasm/Enum.h> /* For enum DYK_CATEGORY */
+
 #include "PictureRoom.h"
+#include "TempleRoom.h" /* For struct CallbackData, struct ControlDescriptionData */
 
 #define CREDITS_ROOM_ENGINE_PATH "Data\\Citadel\\engine\\"
 #define CREDITS_ROOM_INIT_PATH   "data\\citadel\\engine\\"
@@ -50,9 +55,23 @@ public:
 	static bool32_t (*ControlGetCallbacks[CREDITS_ROOM_CONTROL_COUNT])(CallbackData& data);
 	// BW1W120 00c28100
 	static ControlDescriptionData Controls[CREDITS_ROOM_CONTROL_COUNT];
+
+	// Override methods
+
+	// BW1W120 0078cbe0 BW1M119 012a80e0
+	virtual bool32_t IsAvailable();
+	// BW1W120 0078b240 BW1M119 012a71d0
+	virtual void TriggerIntroCamera(bool param_1, Zoomer3d* param_2, Zoomer3d* param_3);
+	// BW1W120 0078b280 BW1M119 012aa7a0
+	virtual void PreToolTipProcess();
+	// BW1W120 0078b2d0 BW1M119 012aa510
+	virtual void Draw();
+	// BW1W120 0078c7d0 BW1M119 012a8360
+	virtual void InitEngine();
+	// BW1W120 0078cab0 BW1M119 012a8170
+	virtual void CloseEngine();
 	// BW1W120 0078b0b0 BW1M119 012aa830
 	CreditsRoom();
-
 	// BW1W120 0078ce70 BW1M119 012a79e0
 	static void DYKSave(GameOSFile& file);
 	// BW1W120 0078d150 BW1M119 012a7540
