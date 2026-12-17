@@ -40,7 +40,7 @@ public:
 	// BW1W120 007bc8e0 BW1M119 01165950 (LHCombined Release)
 	LH_FILE_RESULT Read(void* buffer, size_t size, size_t* out_read);
 	// BW1W120 007bc920 BW1M119 011658c0 (LHCombined Release)
-	LH_FILE_RESULT Write(const void* data, uint32_t len, uint32_t* written);
+	LH_FILE_RESULT Write(const void* data, uint32_t len, size_t* written);
 	// BW1W120 007bc700 BW1M119 01165ee0 (LHCombined Release)
 	LH_FILE_RESULT Position(uint32_t* out_position);
 	// BW1W120 007bcae0 BW1M119 011654a0 (LHCombined Release)
