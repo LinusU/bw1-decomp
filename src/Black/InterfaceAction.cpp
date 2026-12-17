@@ -57,6 +57,19 @@
 #include "SpellSeed.h"
 #include "Villager.h"
 
+#include "FishFarm.h"                          /* For FishFarm */
+#include "Fragment.h"                          /* For Fragment */
+#include "MapCoordsMeters.h"                   /* For MapCoords::MetersX */
+#include <LHALL/Released/Headers/LH3DDivers.h> /* For FishRush */
+
+// Defined in Landscape.cpp.
+extern bool32_t HandIsOverLand;
+extern LHPoint  HandPosOnLand;
+extern float    HandRadius;
+
+// Distance in metres around the hand position in which an object counts as under the hand.
+#define APPLY_OBJECT_SEARCH_RADIUS 5.0f
+
 // clang-format off
 InterfaceActionStateTableEntry InterfaceActionStateTableEntry::StateTable[INTERFACE_ACTION_STATE_LAST] = {
 	{&GInterface::InterfaceActionStateNormal, 0, 0, false, false, false},
