@@ -4,6 +4,8 @@
 #include "PSysInterface.h"
 #include "Reaction.h"
 #include "GameOSFile.h"
+#include "GameInfo.h"
+#include "Utils.h"
 
 GSpotVisualInfo GSpotVisualInfo::Infos[SPOT_VISUAL_TYPE_LAST];
 
@@ -162,6 +164,27 @@ bool32_t GParticleContainer::Init(const MapCoords& coords, PARTICLE_TYPE type, f
 	TurnsRemaining = duration;
 	ParticleSystem = PSysInterface::Create(NULL, type, position, velocity, scale, PSysInterface::NET_GAME_TYPE_GAME);
 	return ParticleSystem != NULL;
+}
+
+// BW1W120 0063e4b0 BW1M119 0109de20
+GParticleContainer* GParticleContainer::Create(const MapCoords& coords, GameThingWithPos* thing,
+                                               const GSpotVisualInfo* info, float scale, long duration)
+{
+	if (info->ParticleType == 0)
+	{
+		return NULL;
+	}
+	GParticleContainer* container = NEW(225) GParticleContainer(coords, thing, info, scale);
+	if (!container->Init(coords, info->ParticleType, scale, duration))
+	{
+		container->ToBeDeleted(0);
+		return NULL;
+	}
+	if (thing != NULL && info->AddsTarget != 0)
+	{
+		container->AddTarget(thing);
+	}
+	return container;
 }
 
 GParticleContainer* GParticleContainer::CreateSpotVisual(const MapCoords& pos, SPOT_VISUAL_TYPE type, float scale,
