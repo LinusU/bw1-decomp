@@ -1,4 +1,9 @@
 #include "GameTimeConstants.h"
+#include "GameOSFile.h"
+#include "Villager.h"
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include "FireEffect.h"
 
 #include <chlasm/LHSample.h>                           /* For LH_SAMPLE_G_FIRE_01 */
@@ -35,9 +40,10 @@
 #include "SpellStormAndTornado.h" /* For SpellStormAndTornado::CreatePuttingOutFireReactionAtPosIfNecessary */
 #include "Utils.h"                /* For GUtils::GetDistanceInMetres */
 
-#define BURN_SOUND_COUNT         2
-#define FIRE_SPREAD_SPIRAL_STEPS 99999
-#define SECONDS_PER_MILLISECOND  0.001f
+#define PSYS_FIRE_TREE_SURFACE_SCALE 0.5f
+#define BURN_SOUND_COUNT             2
+#define FIRE_SPREAD_SPIRAL_STEPS     99999
+#define SECONDS_PER_MILLISECOND      0.001f
 
 #define FIRE_ANIMATION_FRAMES        32
 #define FIRE_CATCH_UP_TURNS          10
@@ -1418,4 +1424,189 @@ FireEffect* FireEffect::GetNextCaused()
 FireEffect* FireEffect::GetFirstCaused()
 {
 	return FirstCaused;
+}
+
+void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues& values)
+{
+	Object* target = (Object*)object->GetActualObjectToEffect(values.GetCausedPlayer(), true);
+	if (target == NULL)
+	{
+		return;
+	}
+	float temperature = ConvertToTemperature(values);
+	if (temperature == 0.0f)
+	{
+		return;
+	}
+	FireEffect* fire = target->GetFireEffect();
+	if (fire == NULL)
+	{
+		if (temperature <= 0.0f)
+		{
+			return;
+		}
+		fire = Create(target, values.GetPlayer(), values.AppliedBy);
+		if (fire == NULL)
+		{
+			return;
+		}
+	}
+	float difference = fire->GetObjectMapTemperature() + temperature - fire->GetObjectTemperature();
+	fire->AddHeat(ConvertTempDiffToHeatValue(difference), difference);
+	if (target->IsVillager(NULL) && ((Villager*)target)->GetFinalState() != VILLAGER_STATE_ON_FIRE)
+	{
+		((Villager*)target)->SetupOnFire(NULL);
+	}
+}
+
+void FireEffect::CopyFromObjectToObject(Object* from, Object* to)
+{
+	if (from == NULL || to == NULL)
+	{
+		return;
+	}
+	FireEffect* fire = from->GetFireEffect();
+	if (fire == NULL)
+	{
+		return;
+	}
+	FireEffect* copy = to->GetFireEffect();
+	if (copy == NULL)
+	{
+		copy = Create(to, fire->GetPlayer(), fire->Source);
+		if (copy == NULL)
+		{
+			return;
+		}
+	}
+	fire->AddToMyFireGroup(copy);
+	if (copy->Temperature < fire->Temperature)
+	{
+		copy->Temperature = fire->Temperature;
+	}
+	copy->PreviousTemperature = copy->Temperature;
+}
+
+bool32_t FireEffect::Save(GameOSFile& file)
+{
+	if (!GameThing::Save(file))
+	{
+		return false;
+	}
+	file.WriteIt(Charing);
+	file.WriteSafe(CurrentProcessSlot);
+	file.WriteSafe(ProcessSlot);
+	file.WriteSafe(NextProcessSlot);
+	file.WriteIt(Temperature);
+	file.WriteIt(PreviousTemperature);
+	file.WritePtr(BurningObject);
+	file.WritePtr(Source);
+	file.WritePtr(Player);
+	file.WritePtr(FireReaction);
+	file.WriteSafe(Flags);
+	file.WritePtr(NextCaused);
+	file.WritePtr(FirstCaused);
+	if (file.WriteSafe(Firemen))
+	{
+		file.WriteSafe(CurrentProcessSlot);
+		file.WriteSafe(NextProcessSlot);
+	}
+	return true;
+}
+
+bool32_t FireEffect::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	file.ReadIt(Charing);
+	file.ReadSafe(CurrentProcessSlot);
+	file.ReadSafe(ProcessSlot);
+	file.ReadSafe(NextProcessSlot);
+	file.ReadIt(Temperature);
+	file.ReadIt(PreviousTemperature);
+	file.ReadPtr((GameThing**)&BurningObject);
+	file.ReadPtr((GameThing**)&Source);
+	file.ReadPtr((GameThing**)&Player);
+	file.ReadPtr((GameThing**)&FireReaction);
+	file.ReadSafe(Flags);
+	file.ReadPtr((GameThing**)&NextCaused);
+	file.ReadPtr((GameThing**)&FirstCaused);
+	if (file.ReadSafe(Firemen))
+	{
+		file.ReadSafe(CurrentProcessSlot);
+		file.ReadSafe(NextProcessSlot);
+	}
+	return true;
+}
+
+bool Object::GetPSysFireWorldFlamePos(const LHPoint& pos, int bone_index, LHPoint* world_pos)
+{
+	if (!Game3dObject)
+	{
+		*world_pos = pos;
+		return false;
+	}
+	if (Game3dObject->IsComplex())
+	{
+		if (!Game3dObject->GetMesh())
+		{
+			return false;
+		}
+		LH3DComplexObject* complex = static_cast<LH3DComplexObject*>(static_cast<LH3DObject*>(Game3dObject));
+		if (!complex->BoneMatrices)
+		{
+			return false;
+		}
+		const LHMatrix& bone = complex->BoneMatrices[bone_index];
+		*world_pos = bone.GetPos();
+		return true;
+	}
+	LHMATRIX_TRANSFORM_POINT(*world_pos, pos, Game3dObject->matrix);
+	return true;
+}
+
+bool Object::GetPSysFireLocalRndFlamePos(LHPoint* point, int* bone_index)
+{
+	if (!Game3dObject)
+	{
+		*bone_index = 0;
+		return false;
+	}
+	LH3DMesh* mesh = Game3dObject->GetMesh();
+	if (!mesh)
+	{
+		return false;
+	}
+	const LHMatrix* bones = NULL;
+	if (Game3dObject->IsAnimated())
+	{
+		LHMatrix identity;
+		identity.SetIdentity();
+		LH3DAnim::SetTransform(LH3DMesh::g_current_list_matrix, mesh, identity);
+		bones = LH3DMesh::g_current_list_matrix;
+	}
+	else if (Game3dObject->IsComplex())
+	{
+		bones = static_cast<LH3DComplexObject*>(static_cast<LH3DObject*>(Game3dObject))->BoneMatrices;
+		if (!bones)
+		{
+			return false;
+		}
+	}
+	if (bones)
+	{
+		*bone_index = GRand::LocalRand(mesh->flags & LH3D_MESH_FLAGS_BONE_COUNT_MASK);
+		*point = bones[*bone_index].GetPos();
+		return true;
+	}
+	GJUtils::GetRandomLocalSurfacePos(mesh, point, NULL);
+	if (IsAnyKindOfTree())
+	{
+		point->x *= PSYS_FIRE_TREE_SURFACE_SCALE;
+		point->y *= PSYS_FIRE_TREE_SURFACE_SCALE;
+		point->z *= PSYS_FIRE_TREE_SURFACE_SCALE;
+	}
+	return true;
 }
