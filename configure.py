@@ -2640,7 +2640,7 @@ config.libs = [
             MultiplayerObject(Equivalent, "Lionhead/LHMultiplayer/ver4.0/LHMessageServer.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHMPPacketSave.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetErrors.cpp"),
-            MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHNetEvent.cpp"),
+            MultiplayerObject(Equivalent, "Lionhead/LHMultiplayer/ver4.0/LHNetEvent.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetTypes.cpp"),
             MultiplayerObject(Matching, "Lionhead/LHMultiplayer/ver4.0/LHNetUser.cpp"),
             MultiplayerObject(NonMatching, "Lionhead/LHMultiplayer/ver4.0/LHNetUtils.cpp"),
