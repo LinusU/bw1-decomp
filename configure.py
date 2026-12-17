@@ -1553,7 +1553,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/RoutePlan.cpp"),
             GameCodeObject(Matching, "Black/SaveGameRoom.cpp"),
             GameCodeObject(Matching, "Black/SaveGameRoomCamera.cpp"),
-            GameCodeObject(NonMatching, "Black/Scaffold.cpp"),
+            GameCodeObject(Equivalent, "Black/Scaffold.cpp"),
             GameCodeObject(Matching, "Black/Script.cpp"),
             GameCodeObject(Matching, "Black/ScriptCamera.cpp"),
             GameCodeObject(Matching, "Black/ScriptComputerPlayer.cpp"),
