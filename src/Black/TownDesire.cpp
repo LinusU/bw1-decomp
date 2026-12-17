@@ -41,6 +41,51 @@
 
 #include <windows.h> /* For max, min */
 
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+#include <Lionhead/LH3DLib/development/Zoomer.h>
+
+#include "AbodeInfo.h"
+#include "Alignment.h"
+#include "BuildingSite.h"
+#include "Football.h"
+#include "Global.h"
+
+#ifndef BW1_UNIMPLEMENTED
+#define BW1_UNIMPLEMENTED(what)                                                                                        \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		__asm { int 3}                                                                                                   \
+	} while (0)
+#endif
+
+#define TOWN_DESIRE_FLAG_SNOW_LEVEL           45
+#define TOWN_DESIRE_FLAG_MAX_DESIRE           1.0f
+#define TOWN_DESIRE_FLAG_ZOOM_TIME            1.0f
+#define TOWN_DESIRE_FLAG_ZOOM_SPEED           0.0f
+#define TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK   0.001f
+#define TOWN_DESIRE_FLAG_RISE_PER_ZOOM_METRES 4.4f
+#define TOWN_DESIRE_FLAG_SHRINK_FRACTION      0.2f
+#define TOWN_DESIRE_FLAG_FACE_CAMERA_ANGLE    1.5707964f
+#define TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT  (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL)
+
+#define TEMPORARY_RESOURCE_STORE_POT_COUNT 2
+#define WORSHIPPER_ASSIGN_TURNS            10
+#define MINIMUM_VILLAGER_DESIRE_TRIGGER    0.001f
+#define TOWN_SHUFFLE_ID_SPREAD             20
+#define DESIRE_RATIO_EPSILON               0.001f
+#define ABODE_RATIO_EPSILON                0.00001f
+#define RESOURCE_RATIO_EPSILON             0.0001f
+#define LOW_RESOURCE_WARNING_DESIRE        0.95f
+#define LOW_RESOURCE_MAXIMUM_STRENGTH      2.0f
+#define LOW_FOOD_STRENGTH_OFFSET           0.9f
+#define LOW_WOOD_STRENGTH_OFFSET           1.0f
+#define BUILDING_WOOD_NEED_MAXIMUM         3.0f
+#define ABODE_OCCUPANCY_MAXIMUM            1.5f
+#define ABODE_BUILD_DESIRE_POWER           4
+#define HOMELESS_SHARE_FOR_CIVIC_BUILDING  0.2f
+#define CIVIC_BUILDING_DESIRE_WEIGHT       0.5f
+
 #if defined(VERSION_BW1W100)
 static SafeDiscRecord Record = {
 	/* Seed */ {{0x17, 0x33, 0x5f, 0x7a, 0x5f, 0x6d, 0x2b, 0x7a, 0x1e, 0x15, 0xca, 0xf4,
@@ -286,6 +331,162 @@ GTownDesireInfo* DesireSort::GetInfo() const
 {
 	return &GTownDesireInfo::GetInfo()[Type];
 }
+
+DesireFunctions DesireFunctions::Infos[TOWN_DESIRE_INFO_LAST] = {
+	{"Food",
+     {0},
+     &Town::CalculateDesireForFood,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyFoodDesire,
+     &Town::FoodGetDesireVillagerModification,
+     false,
+     1},
+	{"Wood",
+     {0},
+     &Town::CalculateDesireForWood,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyWoodDesire,
+     &Town::WoodGetDesireVillagerModification,
+     false,
+     1},
+	{"Playtime",
+     {0},
+     &Town::CalculateDesireForPlaytime,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyPlaytimeDesire,
+     &Town::DefaultGetDesireVillagerModification,
+     true,
+     0},
+	{"Protection",
+     {0},
+     &Town::CalculateDesireForProtection,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     true,
+     0},
+	{"Mercy",
+     {0},
+     &Town::CalculateDesireForMercy,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     true,
+     0},
+	{"Abodes",
+     {0},
+     &Town::CalculateDesireForAbodes,
+     &Town::CalculateActualNumberOfAbodes,
+     &Town::CalculateDesiredNumberOfAbodes,
+     &Villager::CheckSatisfyAbodesDesire,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"Civic_Buildings",
+     {0},
+     &Town::CalculateDesireForCivicBuildings,
+     &Town::CalculateActualNumberOfCivicBuildings,
+     &Town::CalculateDesiredNumberOfCivicBuildings,
+     &Villager::CheckSatisfyCivicBuildings,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"Supply_Worship",
+     {0},
+     &Town::CalculateDesireForSupplyWorship,
+     &Town::CalculateActualAmountForSupplyWorship,
+     &Town::CalculateDesiredAmountForSupplyWorship,
+     &Villager::CheckSatisfySuppyWorship,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"For_Children",
+     {0},
+     &Town::CalculateDesireForChildren,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     1},
+	{"To_Build",
+     {0},
+     &Town::CalculateDesireToBuild,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyToBuild,
+     &Town::BuildGetDesireVillagerModification,
+     false,
+     1},
+	{"For_Rain",
+     {0},
+     &Town::CalculateDesireForRain,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"For_Sun",
+     {0},
+     &Town::CalculateDesireForSun,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"Repair_Town",
+     {0},
+     &Town::CalculateDesireToRepair,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyToRepair,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     1},
+	{"Suppy_Workshop",
+     {0},
+     &Town::CalculateDesireToSupplyWorkshop,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfySupplyWorkshop,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"For_Wonder",
+     {0},
+     &Town::CalculateDesireForWonder,
+     NULL,
+     NULL,
+     NULL,
+     &Town::DefaultGetDesireVillagerModification,
+     false,
+     0},
+	{"Relaxation",
+     {0},
+     &Town::CalculateDesireForRelaxation,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfyRelaxation,
+     &Town::DefaultGetDesireVillagerModification,
+     true,
+     0},
+	{"Sleep",
+     {0},
+     &Town::CalculateDesireForSleep,
+     NULL,
+     NULL,
+     &Villager::CheckSatisfySleep,
+     &Town::DefaultGetDesireVillagerModification,
+     true,
+     0},
+};
 
 DesireFunctions* GTownDesireInfo::GetDesireFunctions() const
 {
@@ -1036,4 +1237,329 @@ float Town::CalculateDesireForSleep()
 	float sleepSignal = skyType + beforeDusk - GetInfo()->SleepDesireThreshold;
 	float sleepDesire = max(sleepSignal, 0.0f);
 	return POWER(sleepDesire, 2);
+}
+
+TownDesire::TownDesire()
+{
+	for (int i = 0; i < TOWN_DESIRE_INFO_LAST; i++)
+	{
+		DesireFunctionMaximum[i] = 0.0f;
+		DesireFunctionMinimum[i] = 0.0f;
+		DesireCheat[i] = 0.0f;
+		DesireBoost[i] = 0.0f;
+		Desire[i] = 0.0f;
+		AlignmentChangeCount[i] = 0;
+	}
+}
+
+void TownDesire::LogDesiresForNetworkDebug()
+{
+	if (!GGlobal::Global.debug.LogTownDesire)
+	{
+		return;
+	}
+	BW1_UNIMPLEMENTED("logging the town desires for network debugging");
+}
+
+bool32_t TownDesire::CheckVillagerNeededForTownDesire(Villager* villager, float trigger)
+{
+	if (trigger == 0.0f)
+	{
+		trigger = MINIMUM_VILLAGER_DESIRE_TRIGGER;
+	}
+	bool32_t is_child = villager->IsChild();
+	for (uint32_t desire = 0; desire < TOWN_DESIRE_INFO_LAST; desire++)
+	{
+		GTownDesireInfo* info = sorts[desire].GetInfo();
+		float            threshold = trigger + info->DesireTriggersVillagerAction;
+		if (threshold >= 1.0f)
+		{
+			threshold = 1.0f;
+		}
+		DesireFunctions* functions = info->GetDesireFunctions();
+		if (is_child && !functions->AllowChildren)
+		{
+			continue;
+		}
+		if (functions->CheckSatisfyDesire == NULL)
+		{
+			continue;
+		}
+		if (GetTemporaryDesireVillagerModification((TOWN_DESIRE_INFO)desire) * sorts[desire].Desire <= threshold)
+		{
+			return false;
+		}
+		if ((villager->*functions->CheckSatisfyDesire)() == 1)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void TownDesireFlags::Draw()
+{
+	if (Game3dObject != NULL)
+	{
+		Game3dObject->MaxSnowLevel = TOWN_DESIRE_FLAG_SNOW_LEVEL;
+		Game3dObject->SnowLevelScale = TOWN_DESIRE_FLAG_SNOW_LEVEL;
+	}
+	bool32_t showing = IsShowing();
+	if (!showing)
+	{
+		HeightZoomer.SetPosition(Desire);
+		return;
+	}
+	if (!(Desire < TOWN_DESIRE_FLAG_MAX_DESIRE))
+	{
+		Desire = TOWN_DESIRE_FLAG_MAX_DESIRE;
+	}
+	HeightZoomer.SetDestinationWithSpeedAndTime(Desire, TOWN_DESIRE_FLAG_ZOOM_SPEED, TOWN_DESIRE_FLAG_ZOOM_TIME);
+	HeightZoomer.Update(LH3DTech::g_game_time_inc * TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK);
+	float height = HeightZoomer.CurrentValue;
+
+	MapCoords raised = Pos;
+	raised.altitude = height * TOWN_DESIRE_FLAG_RISE_PER_ZOOM_METRES + Pos.altitude;
+	LHPoint position((float)raised.WholeX() * TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT,
+	                 LH3DIsland::GetAltitude(raised) + raised.altitude,
+	                 (float)raised.WholeZ() * TOWN_DESIRE_FLAG_METRES_PER_MAP_UNIT);
+	float   to_camera_x = LH3DTech::g_camera.pos.x - position.x;
+	float   to_camera_z = LH3DTech::g_camera.pos.z - position.z;
+	((LH3DObject*)Game3dObject)
+		->SetPosition(position, atan2f(to_camera_z, to_camera_x) + TOWN_DESIRE_FLAG_FACE_CAMERA_ANGLE, 1.0f);
+	LH3DIsland::GetColorAndSpecularWithFog((const LHPoint*)&Game3dObject->matrix._41, &Game3dObject->color,
+	                                       &Game3dObject->specular);
+
+	float shows_after = GetDesireInfo()->ShowsAfterPercent;
+	float shrink_below = (1.0f - shows_after) * TOWN_DESIRE_FLAG_SHRINK_FRACTION;
+	if (height < shrink_below)
+	{
+		float    scale = (height - shows_after) / (shrink_below - shows_after);
+		LHMatrix saved_matrix = Game3dObject->matrix;
+		Game3dObject->matrix.ScaleMatrixOnly(scale);
+		Game3dObject->AddForDrawing(this);
+		Game3dObject->matrix = saved_matrix;
+	}
+	else
+	{
+		Game3dObject->AddForDrawing(this);
+	}
+}
+
+bool32_t TownDesireFlags::IsShowing()
+{
+	StoragePit* storage_pit = ParentTown.Get()->GetStoragePit();
+	if (storage_pit != NULL && storage_pit->IsAvailable() && storage_pit->IsFunctional())
+	{
+		float shown = HeightZoomer.CurrentValue;
+		return !(shown < GetDesireInfo()->ShowsAfterPercent);
+	}
+	return false;
+}
+
+uint32_t Town::Process()
+{
+	BuildingRequested = false;
+	BuildingSite::CheckBuildingSites(BuildingSiteList);
+	influence = GetBaseInfluence();
+	ProcessAbodes();
+	if (GetPlayer())
+	{
+		influence *= GGame::g_game->TownInfluenceMultiplier;
+	}
+	desire.Process();
+	ProcessTownArtifacts();
+	if (GGame::g_game->data.GetGameTurn() % WORSHIPPER_ASSIGN_TURNS == 0)
+	{
+		AssignWorshippers();
+	}
+	ProcessDying();
+	if (FootballPitch != NULL && GGame::FootballEnabled)
+	{
+		static_cast<Football*>(FootballPitch)->Process();
+	}
+	ProcessSpellIcons();
+	ProcessTownNeeds();
+	ProcessPlayerInteract();
+	ProcessTownRepairs();
+	ProcessTownEmergency();
+	UpdateAttitudeToCreature();
+
+	for (int i = 0; i < TEMPORARY_RESOURCE_STORE_POT_COUNT; i++)
+	{
+		Pot* pot = TemporaryResourceStorePots[i];
+		if (pot == NULL)
+		{
+			continue;
+		}
+		if (pot->IsAvailable() == 1)
+		{
+			StoragePit* storage_pit = GetStoragePit();
+			if (pot->ResourceAmount != 0 || storage_pit == NULL || !storage_pit->IsFunctional())
+			{
+				continue;
+			}
+			pot->ToBeDeleted(false);
+		}
+		TemporaryResourceStorePots[i] = NULL;
+	}
+
+	MissionaryControl* next_missionary;
+	for (MissionaryControl* missionary = MissionaryList.head; missionary != NULL; missionary = next_missionary)
+	{
+		next_missionary = missionary->next.Get();
+		missionary->Process();
+		if (missionary->IsAvailable() != 1)
+		{
+			MissionaryList.Remove(missionary);
+		}
+	}
+
+	belief.Update(this);
+	if (GetPlayer())
+	{
+		GetPlayer()->GetAlignment()->Update(*this);
+	}
+	if (DesireDirtyTimer)
+	{
+		DesireDirty = false;
+	}
+	DesireDirtyTimer = DesireDirty;
+	if (EmptyTownTimer)
+	{
+		EmptyTownTimer--;
+		if (EmptyTownTimer == 0)
+		{
+			SetTownEmpty();
+		}
+		else if (GetPopulation() != 0)
+		{
+			EmptyTownTimer = 0;
+		}
+	}
+	if (!GetPlayer()->IsNeutral())
+	{
+		GGame::g_game->CheckNeedUpdateInfluence(influence, LastAddedInfluence);
+	}
+	if ((ID * TOWN_SHUFFLE_ID_SPREAD + GGame::g_game->data.GetGameTurn()) % GetInfo()->field_0x168 == 0)
+	{
+		ShuffleVillagersAroundAbodes();
+	}
+	return true;
+}
+
+uint32_t Town::CalculateActualAmountOfWood()
+{
+	uint32_t    wood = (uint32_t)(stats.TotalBuildingSiteCost + stats.TotalWood);
+	StoragePit* storage_pit = GetStoragePit();
+	if (storage_pit != NULL)
+	{
+		return wood + storage_pit->GetResource(RESOURCE_TYPE_WOOD);
+	}
+	if (TemporaryResourceStorePots[RESOURCE_TYPE_WOOD] != NULL)
+	{
+		wood += TemporaryResourceStorePots[RESOURCE_TYPE_WOOD]->GetResource(RESOURCE_TYPE_WOOD);
+	}
+	return wood;
+}
+
+float Town::CalculateDesireForWood()
+{
+	float building_need =
+		desire.RawDesire[TOWN_DESIRE_INFO_TO_REPAIR] + desire.RawDesire[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.RawDesire[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.RawDesire[TOWN_DESIRE_INFO_FOR_ABODES] +
+		desire.DesireBoost[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireBoost[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.DesireBoost[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireBoost[TOWN_DESIRE_INFO_FOR_ABODES] +
+		desire.DesireCheat[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireCheat[TOWN_DESIRE_INFO_TO_BUILD] +
+		desire.DesireCheat[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireCheat[TOWN_DESIRE_INFO_FOR_ABODES];
+	if (building_need > BUILDING_WOOD_NEED_MAXIMUM)
+	{
+		building_need = BUILDING_WOOD_NEED_MAXIMUM;
+	}
+	float craftsmen = (float)stats.NumDisciples[VILLAGER_DISCIPLE_CRAFTSMAN] + DESIRE_RATIO_EPSILON;
+	float need = craftsmen / ((float)stats.NumAdults + DESIRE_RATIO_EPSILON) + building_need;
+	float actual = (float)CalculateActualAmountOfWood();
+	float minimum_share = min(actual / CalculateMinimumWoodNeededForWholeTown(), 1.0f);
+	float maximum_share = min(actual / CalculateMaximumWoodNeededForWholeTown(), 1.0f);
+	need = (1.0f - maximum_share) * ((1.0f - minimum_share) + need);
+	if (need >= LOW_RESOURCE_WARNING_DESIRE)
+	{
+		GPlayer* player = GetPlayer();
+		if (player != NULL)
+		{
+			GInterfaceStatus* status = GGame::g_game->MyInterfaceStatus();
+			if (player->IsMemberOfThisPlayer(status))
+			{
+				status->guidance->HelpSpritesLowOnWood(*this, min(need, LOW_RESOURCE_MAXIMUM_STRENGTH) -
+				                                                  LOW_WOOD_STRENGTH_OFFSET);
+			}
+		}
+	}
+	if (need < 0.0f)
+	{
+		return 0.0f;
+	}
+	if (need > 1.0f)
+	{
+		return 1.0f;
+	}
+	return need;
+}
+
+float Town::CalculateDesireForAbodes()
+{
+	float adult_occupancy = min((float)stats.NumAdults / ((float)stats.MaxVillagersInAbodes + ABODE_RATIO_EPSILON),
+	                            ABODE_OCCUPANCY_MAXIMUM);
+	float child_occupancy = min((float)stats.NumChildren / ((float)stats.MaxChildrenInAbodes + ABODE_RATIO_EPSILON),
+	                            ABODE_OCCUPANCY_MAXIMUM);
+	float occupancy = max(adult_occupancy, child_occupancy);
+	float need = (1.0f - GetRawDesire(TOWN_DESIRE_INFO_TO_BUILD)) * POWER(occupancy, ABODE_BUILD_DESIRE_POWER);
+	need = (1.0f - GetDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING)) * need;
+	CLAMP(need, 0.0f, 1.0f);
+	return need;
+}
+
+float Town::CalculateDesireForCivicBuildings()
+{
+	uint32_t population = stats.NumChildren + stats.NumAdults;
+	float    need = 0.0f;
+	for (uint32_t number = 0; number < ABODE_NUMBER_LAST; number++)
+	{
+		if (stats.NumAbodesOfNumber[number] != 0)
+		{
+			continue;
+		}
+		int population_when_needed = GAbodeInfo::Find(tribe_type, (ABODE_NUMBER)number)->PopulationWhenNeeded;
+		if (population_when_needed <= -1)
+		{
+			continue;
+		}
+		if (population_when_needed != 0 &&
+		    !((float)HomelessList.count / (float)population < HOMELESS_SHARE_FOR_CIVIC_BUILDING))
+		{
+			continue;
+		}
+		if (population_when_needed > (int)population)
+		{
+			continue;
+		}
+		need = (((float)(int)(population - population_when_needed) + DESIRE_RATIO_EPSILON) /
+		        ((float)population_when_needed + DESIRE_RATIO_EPSILON)) *
+		           CIVIC_BUILDING_DESIRE_WEIGHT +
+		       need + CIVIC_BUILDING_DESIRE_WEIGHT;
+	}
+	if (need < 1.0f)
+	{
+		return need;
+	}
+	return 1.0f;
+}
+
+void Town::AssignWorshippers()
+{
+	int worshippers_needed = GetWorshipersNeeded(true, false, NULL);
+	if (worshippers_needed > 0)
+	{
+		AdjustWorshipersWorshipping(worshippers_needed, true, false);
+	}
 }
