@@ -1621,7 +1621,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Town.cpp", extra_cflags=["/vmg"], pch=False),
             GameCodeObject(Matching, "Black/TownAttitudeToCreature.cpp"),
             GameCodeObject(Matching, "Black/TownCentre.cpp"),
-            GameCodeObject(NonMatching, "Black/TownDesire.cpp", pch=False),
+            GameCodeObject(Equivalent, "Black/TownDesire.cpp", pch=False),
             GameCodeObject(Matching, "Black/TownProcess.cpp"),
             GameCodeObject(Matching, "Black/TownSpellIcon.cpp"),
             GameCodeObject(Matching, "Black/TownStats.cpp"),
