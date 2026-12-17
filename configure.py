@@ -1307,7 +1307,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/GlobalGameList.cpp"),
             GameCodeObject(Matching, "Black/GraveYard.cpp"),
             GameCodeObject(Matching, "Black/Group.cpp"),
-            GameCodeObject(NonMatching, "Black/GroupBehaviour.cpp"),
+            GameCodeObject(Equivalent, "Black/GroupBehaviour.cpp"),
             GameCodeObject(Matching, "Black/GSFunctions.cpp"),
             GameCodeObject(NonMatching, "Black/GSLobbybox.cpp"),
             GameCodeObject(Matching, "Black/GStates.cpp"),
