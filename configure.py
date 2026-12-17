@@ -1342,7 +1342,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/Joypad.cpp"),
             GameCodeObject(Matching, "Black/JustMapXZ.cpp"),
             GameCodeObject(Matching, "Black/KeyBuffer.cpp"),
-            GameCodeObject(NonMatching, "Black/LandAlignement.cpp"),
+            GameCodeObject(Equivalent, "Black/LandAlignement.cpp"),
             GameCodeObject(Matching, "Black/LandBalance.cpp"),
             GameCodeObject(Matching, "Black/LandFeature.cpp"),
             GameCodeObject(NonMatching, "Black/Landscape.cpp"),
