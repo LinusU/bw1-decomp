@@ -1368,7 +1368,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/LeashStatus.cpp"),
             GameCodeObject(Matching, "Black/LevelOfDetail.cpp"),
             GameCodeObject(Equivalent, "Black/LHInetWeather.cpp"),
-            GameCodeObject(NonMatching, "Black/LHNetBase.cpp"),
+            GameCodeObject(Equivalent, "Black/LHNetBase.cpp"),
             GameCodeObject(NonMatching, "Black/Living.cpp"),
             GameCodeObject(NonMatching, "Black/LivingProjectile.cpp"),
             GameCodeObject(Matching, "Black/LivingReaction.cpp"),
