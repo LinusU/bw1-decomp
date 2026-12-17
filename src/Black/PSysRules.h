@@ -7,8 +7,8 @@
 
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST, enum ANIM_LIST */
 
-#include <Lionhead/LH3DLib/development/LHPoint.h>   /* For LHPoint */
-#include <Lionhead/LH3DLib/development/LHRegionF.h> /* For LHRegionF */
+#include <Lionhead/LH3DLib/development/LHPoint.h>    /* For LHPoint */
+#include <Lionhead/LH3DLib/development/LHRegionF.h>  /* For LHRegionF */
 #include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
 #include "GJBaseUtils.h"          /* For GJVector */
@@ -2466,7 +2466,7 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		AtomData*         Previous;
+		AtomData*         Previous; /* 0x20 */
 		AtomData*         Next;
 		LH3DGJAnimVolFX*  VolFX;
 		GTPointer<Object> Target;
@@ -2523,8 +2523,19 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		AtomData* Previous;
-		AtomData* Next;
+		AtomData*          Previous; /* 0x20 */
+		AtomData*          Next;
+		bool               SheetInitialised;
+		LightSheet         Sheet;   /* 0x2c */
+		RecognisedGesture* Gesture; /* 0x94 */
+		long*              Order;
+		long               OrderCount;
+		float              StartAge; /* 0xa0 */
+		float              Scale;
+		LHPoint            Min; /* 0xa8 */
+		LHPoint            Max;
+		uint32_t           Colour; /* 0xc0 */
+		bool               Initialised;
 
 		// BW1W120 00688140 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
@@ -3454,8 +3465,8 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		bool FirstUpdate;
-		long NumEmitted;
+		bool  FirstUpdate;
+		long  NumEmitted;
 		float EmitTime;
 
 		// BW1W120 00560660 BW1M119 inlined
@@ -3591,8 +3602,8 @@ public:
 	class CollectionData : public BaseCollectionModifierData
 	{
 	public:
-		bool FirstUpdate;
-		long NumEmitted;
+		bool  FirstUpdate;
+		long  NumEmitted;
 		float EmitTime;
 
 		// BW1W120 00560820 BW1M119 inlined
