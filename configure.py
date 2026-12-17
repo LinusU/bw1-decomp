@@ -1461,7 +1461,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PlaytimeDance.cpp"),
             GameCodeObject(Matching, "Black/Pot.cpp"),
             GameCodeObject(Equivalent, "Black/PowerSpin.cpp"),
-            GameCodeObject(NonMatching, "Black/PrayerSite.cpp"),
+            GameCodeObject(Equivalent, "Black/PrayerSite.cpp"),
             GameCodeObject(NonMatching, "Black/PSys3d.cpp"),
             GameCodeObject(NonMatching, "Black/PSysAtomCore.cpp"),
             GameCodeObject(Matching, "Black/PSysBase.cpp", pch=PCH_EXCEPT_NO_STRING),
