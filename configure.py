@@ -1147,7 +1147,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/CameraModeFlyAndClick.cpp"),
             GameCodeObject(Equivalent, "Black/CameraModeFollow.cpp"),
             GameCodeObject(Matching, "Black/CameraModeFollowHeading.cpp"),
-            GameCodeObject(NonMatching, "Black/CameraModeFree.cpp"),
+            GameCodeObject(Equivalent, "Black/CameraModeFree.cpp"),
             GameCodeObject(NonMatching, "Black/CameraModeNew1.cpp"),
             GameCodeObject(NonMatching, "Black/CameraModeNew2.cpp"),
             GameCodeObject(NonMatching, "Black/CameraModeNew3.cpp", pch=PCH_PENDING),
