@@ -12,11 +12,14 @@
 #include "ShowNeedsVisuals.h"
 #include "WorshipSite.h"
 #include "WorshipTotem.h"
+#include "CreatureInfo.h"
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMapCoords.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
+
+#define SHOW_NEEDS_VISUALS_COUNT 3
 
 GShowNeedsInfo GShowNeedsInfo::Infos[SHOW_NEEDS_INFO_LAST];
 
