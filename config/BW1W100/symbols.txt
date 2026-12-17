@@ -17380,6 +17380,7 @@ fn_006D2DA0 = .text:0x006D2DA0; // type:function size:0x460
 ?FindAbodeNumber@Town@@QAEPAVAbode@@W4ABODE_NUMBER@@MH@Z = .text:0x006D3490; // type:function size:0x70
 ?IsAllowedToCreateWorshipSite@Town@@QAEHXZ = .text:0x006D3500; // type:function size:0x40
 ?CheckAddWorshipSite@Town@@QAEXXZ = .text:0x006D3540; // type:function size:0x60
+fn_006D35A0 = .text:0x006D35A0; // type:function size:0x110
 ?GetDeathsFromWorshipping@Town@@QAEIXZ = .text:0x006D36B0; // type:function size:0x10 scope:global
 ?GetDeaths@Town@@QAEHW4DEATH_REASON@@@Z = .text:0x006D36C0; // type:function size:0x20
 ?GiveTownAllOtherTownsSpells@Town@@QAEXPAV1@@Z = .text:0x006D36E0; // type:function size:0x80
