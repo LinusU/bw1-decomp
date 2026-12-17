@@ -1483,7 +1483,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Scaffold.cpp"),
             GameCodeObject(Matching, "Black/Script.cpp"),
             GameCodeObject(Matching, "Black/ScriptCamera.cpp"),
-            GameCodeObject(NonMatching, "Black/ScriptComputerPlayer.cpp"),
+            GameCodeObject(Equivalent, "Black/ScriptComputerPlayer.cpp"),
             GameCodeObject(Matching, "Black/ScriptContainer.cpp"),
             GameCodeObject(Matching, "Black/ScriptControl.cpp"),
             GameCodeObject(Matching, "Black/ScriptCreateOrCall.cpp"),
