@@ -1465,7 +1465,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PSysInterface.cpp"),
             GameCodeObject(Equivalent, "Black/PSysLightning.cpp"),
             GameCodeObject(Matching, "Black/PSysLoad.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysLocal.cpp"),
+            GameCodeObject(Equivalent, "Black/PSysLocal.cpp"),
             GameCodeObject(NonMatching, "Black/PSysMagicSystem.cpp"),
             GameCodeObject(NonMatching, "Black/PSysModifiers.cpp"),
             GameCodeObject(NonMatching, "Black/PSysPCreator.cpp"),
