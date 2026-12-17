@@ -74,6 +74,8 @@ public:
 
 	// BW1W120 00674830 BW1M119 013eaf30
 	AtomCollection();
+	// BW1W120 006748b0 BW1M119 0109b230
+	AtomCollection(AtomCore* parent_atom, PSysManager* manager, long group);
 
 	// Static methods
 
@@ -110,18 +112,25 @@ public:
 	void SetParentAtom(AtomCore* parent);
 	// BW1W120 006798b0 BW1M119 01054310
 	void DoDrawLoopDrawing(float interpolation);
+	// Runs the modifiers over the atoms and lets go of the ones that are finished.
+	// BW1W120 006750e0 BW1M119 01054130
+	void ApplyModifiers();
 	// BW1W120 006751a0 BW1M119 010544a0
 	void CalculateDrawPos(const CalculateDrawPosInfo* parent_info);
 	// BW1W120 00674e50 BW1M119 01065520
 	bool IsThereAModifierOfType(long flags);
-	// BW1W120 00674970 BW1M119 inlined
-	void Init();
 	// BW1W120 00674f80 BW1M119 013e9a90
 	void RecursiveMoveAllGlobalAtomsBy(const LHPoint& offset);
+	// BW1W120 00674970 BW1M119 inlined
+	void Init();
+	// BW1W120 00674ab0 BW1M119 inlined
+	void AddModifiersOfGroup(long group);
+	// BW1W120 00674ef0 BW1M119 inlined
+	void AddModifier(const AtomCollectionModifier* modifier);
 	// BW1W120 00675010 BW1M119 inlined
 	void RemoveAllModifiers();
-	// BW1W120 006750e0 BW1M119 01054130
-	void ApplyModifiers();
+	// BW1W120 00674bd0 BW1M119 inlined
+	void AddAtom(AtomCore* core);
 
 	template <class T> void FindModifier(const T*& modifier) const
 	{
@@ -241,6 +250,8 @@ public:
 	long GetIndexInCollection();
 	// BW1W120 00673d20 BW1M119 010899a0
 	void PostMultTransToTop(LHMatrix* matrix) const;
+	// BW1W120 00673c00 BW1M119 inlined
+	void SetCollection(AtomCollection* collection);
 	// BW1W120 00673af0 BW1M119 013ed2e0
 	void SetDrawOffset(DrawOffset* offset);
 	// BW1W120 00673b70 BW1M119 0108aa60
