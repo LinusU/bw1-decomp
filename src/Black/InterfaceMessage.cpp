@@ -36,6 +36,20 @@
 
 LHReleasedOSFile GInterfaceMessageBuffer::RecordFile;
 
+#ifdef BW1_NATIVE // x86 links the original's copy
+// clang-format off
+GInterfaceMessageProcess GInterfaceMessageProcess::Table[INTERFACE_MESSAGE_TYPES_NO_BUTTON_PRESSED] = {
+	{&GInterface::MessageSetScreenCursorXY, INTERFACE_MESSAGE_PROCESS_TYPE_COORD, &GInterface::LocalMessageSetScreenCursorXY, false},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetSelect, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetSelectLockOff, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetApply, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetApplyLockOff, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetScrollZoomToPos, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+	{(GInterfaceMessageCoordFunc)&GInterface::MessageSetDoubleApply, INTERFACE_MESSAGE_PROCESS_TYPE_NO_ARGUMENT, NULL, true},
+};
+// clang-format on
+#endif
+
 #include "GameTimeConstants.h"
 
 #include "ColourConstants.h" /* For White */
