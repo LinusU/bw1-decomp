@@ -143,7 +143,7 @@ long GUtils::GetDistance(const MapCoords* from, const MapCoords* to)
 
 long GetDistance(const MapCoords& from, const JustMapXZ& to)
 {
-	return hypotenuse(CellToWholeCentre(to.x) - from.WholeX(), CellToWholeCentre(to.z) - from.WholeZ());
+	return hypotenuse((int)(CellToWholeCentre(to.x) - from.WholeX()), (int)(CellToWholeCentre(to.z) - from.WholeZ()));
 }
 
 float GUtils::GetDistanceInMetres(const MapCoords* from, const MapCoords* to)
@@ -163,7 +163,7 @@ float GUtils::GetDistanceInMetres(const MapCoords& from, const JustMapXZ& to)
 
 float GUtils::GetCellDistanceInMetres(long cell_dx, long cell_dz)
 {
-	return (unsigned long)hypotenuse(cell_dx, cell_dz) * MetresPerMapCell;
+	return (unsigned long)hypotenuse((int)cell_dx, (int)cell_dz) * MetresPerMapCell;
 }
 
 float GUtils::GetDistance(const LHPoint& a, const LHPoint& b)
@@ -1172,8 +1172,8 @@ bool32_t GUtils::DuplicateFile(char* from, char* to)
 	{
 		if (destination.Open(to, LH_FILE_NEW) == LH_FILE_RESULT_OK)
 		{
-			char         buffer[1000];
-			unsigned int bytes;
+			char   buffer[1000];
+			size_t bytes;
 			result = true;
 			while (source.Read(buffer, sizeof(buffer), &bytes) == LH_FILE_RESULT_OK)
 			{
