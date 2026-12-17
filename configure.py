@@ -2001,7 +2001,7 @@ config.libs = [
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHKey.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHScreen.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHMemoryLeak.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawLine.cpp", progress_category="sdk"),
+            Object(Equivalent, "Lionhead/LHLib/ver5.0/LHDrawLine.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDraw.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawSprite.cpp", progress_category="sdk"),
             Object(NonMatching, "Lionhead/LHLib/ver5.0/LHDrawScaledSprite.cpp", progress_category="sdk"),
