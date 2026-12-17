@@ -40,7 +40,8 @@
 
 // BW1W120 00cc5f10
 static LH3DMesh* MeshOverride = NULL;
-LH3DObject*      DeadTree::RootObject;
+// BW1W120 00cc5f04
+LH3DObject* DeadTree::RootObject;
 
 void DeadTree::Draw()
 {
