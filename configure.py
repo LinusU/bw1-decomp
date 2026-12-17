@@ -1419,7 +1419,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PFootball.cpp"),
             GameCodeObject(Matching, "Black/PhysicsObject.cpp"),
             GameCodeObject(Matching, "Black/PictureRoom.cpp"),
-            GameCodeObject(NonMatching, "Black/PlaceSupport.cpp"),
+            GameCodeObject(Equivalent, "Black/PlaceSupport.cpp"),
             GameCodeObject(NonMatching, "Black/PlannedMultiMapFixed.cpp"),
             GameCodeObject(NonMatching, "Black/Player.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerAction.cpp"),
