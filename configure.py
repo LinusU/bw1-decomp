@@ -1177,7 +1177,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/CreatureMentalAgenda.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalAttribute.cpp"),
             GameCodeObject(Equivalent, "Black/CreatureMentalAttributeTest.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureMentalBelief.cpp"),
+            GameCodeObject(Equivalent, "Black/CreatureMentalBelief.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalBeliefs.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalDesire.cpp"),
             GameCodeObject(Matching, "Black/CreatureMentalDesireSource.cpp"),
