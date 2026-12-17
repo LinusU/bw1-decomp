@@ -79,6 +79,10 @@ public:
 	static void InitializeOneTimeOnly();
 	// BW1W120 0068f7e0 BW1M119 01418680
 	static void CloseOneTimeOnly();
+	// BW1W120 006811d0 BW1M119 inlined
+	static void ClearSecondaryExplosions();
+	// BW1W120 00681200 BW1M119 inlined
+	static void ClearExplosions();
 	// BW1W120 0068f590 BW1M119 01091210
 	static void GameLoopStart();
 	// BW1W120 0068f5b0 BW1M119 01085520
