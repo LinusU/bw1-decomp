@@ -10,7 +10,7 @@
 #include "LH3DPrimitive.h"      /* For LH3DPrimitive, GetLightLevel, ScaleColor */
 #include "LH3DSubMesh.h"        /* For struct LH3DSubMesh */
 #include "LH3DTech.h"           /* For LH3DTech */
-#include "LH3DMath.h"           /* For HALF_PI_F */
+#include "LH3DMath.h"           /* For PI_F */
 #include "LHMatrix.h"           /* For struct LHMatrix */
 #include "LHRandom.h"           /* For Random */
 
@@ -127,8 +127,8 @@ void LH3DEye::Draw()
 	LHPoint sun(DEFAULT_SUN);
 	sun *= InverseSquareRoot(sun.GetSquareNorm());
 
-	float c = cos(HALF_PI_F);
-	float s = sin(HALF_PI_F);
+	float c = cos(PI_F);
+	float s = sin(PI_F);
 	float zero = 0.0f;
 
 	LHMatrix turn;
