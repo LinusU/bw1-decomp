@@ -1265,7 +1265,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/DialogBoxSaveMessage.cpp"),
             GameCodeObject(NonMatching, "Black/Die.cpp"),
             GameCodeObject(Matching, "Black/Dolphin.cpp"),
-            GameCodeObject(NonMatching, "Black/DrawingObject.cpp"),
+            GameCodeObject(Equivalent, "Black/DrawingObject.cpp"),
             GameCodeObject(NonMatching, "Black/EditorAnim.cpp"),
             GameCodeObject(Matching, "Black/EditorHug.cpp"),
             GameCodeObject(Matching, "Black/EditorIcon.cpp"),
