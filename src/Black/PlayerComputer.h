@@ -618,6 +618,8 @@ public:
 	float ActionEffectivenessAtPos(const MapCoords& pos);
 	// BW1W120 00658710 BW1M119 014ad0e0
 	float ThrowEffectivenessAtPos(const MapCoords& target, MapCoords& pos);
+	// BW1W120 00665420 BW1M119 null
+	float DesireToThrowObjectToDamageTown(Object* object);
 	// BW1W120 00665460 BW1M119 015e0f50
 	float DesireToThrowObjectToDamageCreature(Object* object);
 	// BW1W120 006654b0 BW1M119 015e0e60
