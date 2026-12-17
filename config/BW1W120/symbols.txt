@@ -55865,6 +55865,7 @@ _?scrollSoundPlayed@?1??CreatureScrollMagicGet@CreatureRoom@@SAHAAUCallbackData@
 ?SelectedScroll@CreatureRoom@@2W4CREATURE_ROOM_SCROLL@@A = .data:0x00DE1000; // type:object size:0x4 scope:global
 ?ScrollZoomedIn@CreatureRoom@@2HA = .data:0x00DE1004; // type:object size:0x4 scope:global
 ?Names@CreatureRoomScreenShots@@2PAY0PK@GA = .data:0x00DE1008; // type:object size:0x9C4 scope:global
+?CreditsRoomReservedText@@3PAGA = .data:0x00DE1A04; // type:object size:0x4000 scope:global
 _historyScrollTexture = .data:0x00DE5A04; // type:object size:0x4 scope:local
 _historyScrollText = .data:0x00DE5A08; // type:object size:0x4000 scope:local
 _miscScrollTexture = .data:0x00DE9A08; // type:object size:0x4 scope:local
@@ -55909,6 +55910,7 @@ _villageLifeScrollSubMesh = .data:0x00E01E54; // type:object size:0x4 scope:loca
 _miraclesScrollSubMesh = .data:0x00E01E58; // type:object size:0x4 scope:local
 _miscScrollSubMesh = .data:0x00E01E5C; // type:object size:0x4 scope:local
 _historyScrollSubMesh = .data:0x00E01E60; // type:object size:0x4 scope:local
+_reservedScrollFlags = .data:0x00E01E64; // type:object size:0x8 scope:local
 ?NumDidYouKnowSeen@CreditsRoom@@2PAIA = .data:0x00E01E6C; // type:object size:0x14 scope:global
 _creditsScrollOffset = .data:0x00E01E80; // type:object size:0x4 scope:local
 _creditsScrollNumLines = .data:0x00E01E84; // type:object size:0x4 scope:local
