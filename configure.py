@@ -2064,7 +2064,7 @@ config.libs = [
             LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/PhysOb.cpp"),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DIsland.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DMesh.cpp", extra_cflags=["/GX"], pch=True),
-            LH3DLibObject(NonMatching, "Lionhead/LH3DLib/development/LH3DObject.cpp", extra_cflags=["/GX", "/GR-"], pch=True),
+            LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DObject.cpp", extra_cflags=["/GX", "/GR-"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DTech.cpp", pch=True),
             LH3DLibObject(Equivalent, "Lionhead/LH3DLib/development/LH3DDivers.cpp", extra_cflags=["/GX"], pch=True),
             LH3DLibObject(Matching, "Lionhead/LH3DLib/development/LH3DRender.cpp", pch=True),
