@@ -1460,7 +1460,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Playtime.cpp"),
             GameCodeObject(Equivalent, "Black/PlaytimeDance.cpp"),
             GameCodeObject(Matching, "Black/Pot.cpp"),
-            GameCodeObject(NonMatching, "Black/PowerSpin.cpp"),
+            GameCodeObject(Equivalent, "Black/PowerSpin.cpp"),
             GameCodeObject(NonMatching, "Black/PrayerSite.cpp"),
             GameCodeObject(NonMatching, "Black/PSys3d.cpp"),
             GameCodeObject(NonMatching, "Black/PSysAtomCore.cpp"),
