@@ -1272,7 +1272,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/GameStats.cpp"),
             GameCodeObject(Equivalent, "Black/GameStatsFrontEnd.cpp"),
             GameCodeObject(Matching, "Black/GameThing.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "Black/GatheringInterface.cpp", pch=PCH_PENDING),
+            GameCodeObject(Equivalent, "Black/GatheringInterface.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/GatheringText.cpp"),
             GameCodeObject(NonMatching, "Black/GenerateCreatureHTML.cpp"),
             GameCodeObject(Matching, "Black/GestureSystem.cpp", pch=False),
