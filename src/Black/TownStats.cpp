@@ -5,9 +5,12 @@
 #include "Villager.h"     /* For class Villager */
 #include "VillagerInfo.h" /* For class GVillagerInfo */
 
+#include "Abode.h"
+#include "AbodeInfo.h"
 #include "BuildingSite.h"         /* For class BuildingSite */
 #include "MultiMapFixed.h"        /* For class MultiMapFixed */
 #include "PlannedMultiMapFixed.h" /* For class PlannedMultiMapFixed */
+#include "Wonder.h"
 
 void TownStats::SetToZero()
 {
@@ -199,6 +202,53 @@ void TownStats::ProcessBirthday()
 		FoodUsed = 0.0f;
 		WoodUsed = 0.0f;
 	}
+}
+
+void TownStats::Add(Abode* abode)
+{
+	GAbodeInfo* info = abode->GetInfo();
+	VillagerSpaceLeftInAbodes += info->MaxVillagersInAbode;
+	ChildSpaceLeftInAbodes += info->MaxChildrenInAbode;
+	TotalSpaceLeftInAbodes += info->MaxVillagersInAbode + info->MaxChildrenInAbode;
+	NumAbodesAdded++;
+	if (dynamic_cast<Wonder*>(abode) != NULL)
+	{
+		NumWonders++;
+	}
+	if (info->MaxVillagersInAbode + info->MaxChildrenInAbode != 0)
+	{
+		NumAbodes++;
+		MaxVillagersInAbodes += info->MaxVillagersInAbode;
+		MaxChildrenInAbodes += info->MaxChildrenInAbode;
+	}
+	if (abode->IsCivic())
+	{
+		NumCivicBuildings++;
+	}
+	NumAbodesOfNumber[info->AbodeNumber]++;
+}
+
+void TownStats::Remove(Abode* abode)
+{
+	GAbodeInfo* info = abode->GetInfo();
+	TotalSpaceLeftInAbodes -= info->MaxVillagersInAbode + info->MaxChildrenInAbode;
+	VillagerSpaceLeftInAbodes -= info->MaxVillagersInAbode;
+	ChildSpaceLeftInAbodes -= info->MaxChildrenInAbode;
+	if (dynamic_cast<Wonder*>(abode) != NULL)
+	{
+		NumWonders--;
+	}
+	if (info->MaxVillagersInAbode + info->MaxChildrenInAbode != 0)
+	{
+		NumAbodes--;
+		MaxVillagersInAbodes -= info->MaxVillagersInAbode;
+		MaxChildrenInAbodes -= info->MaxChildrenInAbode;
+	}
+	if (abode->IsCivic())
+	{
+		NumCivicBuildings--;
+	}
+	NumAbodesOfNumber[info->AbodeNumber]--;
 }
 
 void TownStats::Add(PlannedMultiMapFixed* planned)
