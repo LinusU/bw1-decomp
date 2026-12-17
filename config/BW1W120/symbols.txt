@@ -55493,6 +55493,7 @@ _?rockTap@?1??InterfaceTap@Rock@@UAEIPAVGInterfaceStatus@@@Z@4KA = .data:0x00D55
 _DirectionIndex = .data:0x00D959B4; // type:object size:0x4 scope:local
 _Unused = .data:0x00D959B8; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00D959BC; // type:object size:0x4 scope:local
+_$S_00D959C0 = .data:0x00D959C0; // type:object size:0x1 scope:local
 _EighthScale = .data:0x00D959C4; // type:object size:0x4 scope:local
 _PI_OVER_2 = .data:0x00D959C8; // type:object size:0x4 scope:local
 ?Infos@GScaffoldInfo@@2PAV1@A = .data:0x00D959D0; // type:object size:0x128 scope:global

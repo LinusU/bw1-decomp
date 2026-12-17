@@ -25,6 +25,21 @@
 #include <chlasm/LHSample.h>
 #include "Reaction.h"
 #include "Utils.h"
+#include "Abode.h"
+#include "Interface.h"
+#include "Script.h"
+#include "Setup.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DRender.h>
+#include <stdio.h>
+#include <string.h>
+
+#define SCAFFOLD_PREVIEW_MIN_SCALE        0.01f
+#define SCAFFOLD_PREVIEW_BUILT_SCALE_RATE 1.5f
+#define SCAFFOLD_PREVIEW_ALPHA_BASE       3.0f
+#define SCAFFOLD_PREVIEW_ALPHA_BUILT_RATE 15.0f
+#define SCAFFOLD_PREVIEW_ALPHA_REF        10
+#define SCAFFOLD_TEXT_SCALE               1000.0f
 
 #define SCAFFOLD_MIN_SCALE               0.5f
 #define SCAFFOLD_SCALE_PER_VALUE         0.2f
@@ -713,4 +728,164 @@ PhysicsInitialisation Scaffold::InitialisePhysics(const LHPoint& velocity, const
 	if (result.Physics != NULL && object.Get() != NULL)
 		object->ScaffoldMoved(this);
 	return result;
+}
+
+static void PlayScaffoldSound(Scaffold* scaffold, GInterfaceStatus* status, uint32_t sample)
+{
+	LH_SamplePlayOptions options;
+	options.Bank = GGlobal::Global.audio->AudioBanks[AUDIO_SFX_BANK_TYPE_IN_GAME];
+	options.SampleNumber = sample;
+	options.AttachedObject = scaffold;
+	options.Positional = true;
+	options.XPos = status->ReportedHandPos.x;
+	options.YPos = status->ReportedHandPos.y;
+	options.ZPos = status->ReportedHandPos.z;
+	options.Follow = false;
+	GGlobal::Global.audio->PlaySoundEffect(&options);
+}
+
+bool32_t Scaffold::InterfaceSetInMagicHand(GInterfaceStatus* status)
+{
+	bool32_t result = Object::InterfaceSetInMagicHand(status);
+	if (result)
+	{
+		MultiMapFixed* root = NULL;
+		HoldingPlayer = status->GetPlayer();
+		PlacedGameTurn = 0;
+		if (building_site != NULL)
+			root = building_site->GetRootBuilding();
+		bool32_t restoreFlag = false;
+		if (root != NULL)
+		{
+			restoreFlag = root->GetShouldNotBeAddedToPlanned() == 0;
+			root->SetShouldNotBeAddedToPlanned(true);
+		}
+		RemoveOldBuildingSite();
+		if (restoreFlag)
+			root->SetShouldNotBeAddedToPlanned(false);
+		if (object.Get() != NULL)
+			object->ScaffoldMoved(this);
+	}
+	return result;
+}
+
+void Scaffold::ActualMoveMapObject(const MapCoords& coords)
+{
+	Object::ActualMoveMapObject(coords);
+	if (Game3dObject != NULL)
+	{
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
+		Game3dObject->matrix.Translation(point);
+		Game3dObject->scale = 1.0f;
+		Game3dObject->y_angle = 0.0f;
+	}
+}
+
+uint32_t Scaffold::ValidToApplyThisToObject(GInterfaceStatus* status, Object* target)
+{
+	if (target->IsScaffold() && !(target->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS))
+	{
+		Scaffold* other = (Scaffold*)target;
+		uint32_t  limit = ((const GScaffoldInfo*)info)->MaxCombinedValue;
+		if (!GGame::FootballEnabled)
+			limit--;
+		if ((uint32_t)(other->GetScaffoldValue() + GetScaffoldValue()) <= limit &&
+		    BuildingType == ABODE_NUMBER_INVALID && other->BuildingType == ABODE_NUMBER_INVALID)
+		{
+			if (other->IsAvailableToBeBuiltWith())
+				return true;
+			if (other->building_site->GetBuilding()->GetPercentBuilt() == 0.0f)
+				return true;
+		}
+		return false;
+	}
+	if (target->IsStoragePit(NULL) && target->IsResourceStore(RESOURCE_TYPE_WOOD))
+		return true;
+	return false;
+}
+
+uint32_t Scaffold::ApplyThisToObject(GInterfaceStatus* status, Object* target, GestureSystemPacketData* data)
+{
+	static int combineSoundVariation;
+	if (target->IsScaffold() && !(target->Flags & (GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE |
+	                                               GAME_THING_WITH_POS_FLAG_IN_CREATURE_HAND)))
+	{
+		Combine((Scaffold*)target);
+		GParticleContainer* visual =
+			GParticleContainer::CreateSpotVisual(target->Pos, SPOT_VISUAL_OBJECT_APPEAR, 1.0f, NULL);
+		if (status != NULL)
+		{
+			uint32_t sample = LH_SAMPLE_G_SCAFFOLDCOMBINE_01 + combineSoundVariation;
+			if (++combineSoundVariation == SCAFFOLD_SOUND_VARIATIONS)
+				combineSoundVariation = 0;
+			PlayScaffoldSound(this, status, sample);
+		}
+		if (visual != NULL)
+			visual->SetPlayer(target->GetPlayer());
+		status->GetInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_COMMAND_SUCCESS, IMM_EFFECT_DONT_CHANGE);
+		return true;
+	}
+	if (target->IsStoragePit(NULL) && target->DeleteObjectAndTakeResource(this, status))
+		return 3;
+	return 0;
+}
+
+void Scaffold::Draw()
+{
+	MobileObject::Draw();
+	if (building_site == NULL || HandObject == NULL || HandObject->GetMesh() == NULL)
+		return;
+	HandObject->SetNeedSorting(true);
+	MultiMapFixed* building = building_site->GetBuilding();
+	float          scale;
+	if ((1.0f - building->GetPercentBuilt() * SCAFFOLD_PREVIEW_BUILT_SCALE_RATE) * HandScale >
+	    SCAFFOLD_PREVIEW_MIN_SCALE)
+		scale =
+			(1.0f - building_site->GetBuilding()->GetPercentBuilt() * SCAFFOLD_PREVIEW_BUILT_SCALE_RATE) * HandScale;
+	else
+		scale = SCAFFOLD_PREVIEW_MIN_SCALE;
+	Game3dObject->SetPosition(Pos, GetXAngle(), GetYAngle(), GetZAngle(), scale);
+	HandObject->SetDrawWithGlobalAlpha(true);
+	LH3DColorWord color = 0;
+	LH3DColorWord specular = 0;
+	LH3DIsland::GetColorAndSpecular(building_site->GetBuilding()->Pos, &color, &specular);
+	float alpha = (float)(uint32_t)(color >> 24);
+	float percent = building_site->GetBuilding()->GetPercentBuilt();
+	color =
+		(color & LH3D_COLOR_RGB_MASK) |
+		((uint32_t)(int)(alpha / (percent * SCAFFOLD_PREVIEW_ALPHA_BUILT_RATE + SCAFFOLD_PREVIEW_ALPHA_BASE)) << 24);
+	HandObject->SetColorSpecular(color, specular);
+	LH3DRender::g_alpha_ref = SCAFFOLD_PREVIEW_ALPHA_REF;
+	LH3DRender::g_b_active_g_alpha_ref = true;
+	HandObject->Flags2 |= LH3D_OBJECT_FLAGS2_NOT_AFFECTED_BY_SNOW;
+	HandObject->AddForDrawing(NULL);
+	LH3DRender::g_b_active_g_alpha_ref = false;
+}
+
+bool32_t Scaffold::IsPlannedValid(PLANNED_TYPE type)
+{
+	PlannedAbode* planned = (type == PLANNED_TYPE_CURRENT) ? Planned : SecondPlanned;
+	return planned != NULL && planned->IsAvailable() && planned->GetInfo() != NULL;
+}
+
+uint32_t Scaffold::SaveObject(LHOSFile& file, const MapCoords* coords)
+{
+	char     text[200];
+	char     coord_text[200];
+	uint32_t saved = CheckAndSetSaved();
+	if (saved)
+	{
+		MapCoords relative = (coords != NULL) ? (Pos - *coords) : Pos;
+		if (object.Get() != NULL)
+			return 0;
+		int townId = GetTown() != NULL ? (int)GetTown()->ID : -1;
+		int scaleText = (int)(GetScale() * SCAFFOLD_TEXT_SCALE);
+		int angleText = (int)(GetYAngle() * SCAFFOLD_TEXT_SCALE);
+		int typeIndex = (int)((const GScaffoldInfo*)info - GScaffoldInfo::GetInfo());
+		sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_SCAFFOLD), townId,
+		        relative.ConvertToText(coord_text), typeIndex, angleText, scaleText);
+		GSetup::WriteToFile(this, file, text, strlen(text));
+	}
+	return saved;
 }
