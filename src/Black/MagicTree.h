@@ -25,7 +25,10 @@ class MagicTree : public Tree
 {
 public:
 	uint32_t PlayerNumber;
-	uint32_t field_0x70;
+	union {
+		uint32_t field_0x70;
+		float    WoodValueMultiplier;
+	};
 
 	// Override methods
 
@@ -49,6 +52,8 @@ public:
 	virtual void StartOnFire();
 	// BW1W120 005fd0e0 BW1M119 013ba590
 	virtual void EndOnFire();
+	// BW1W120 005fd0c0 BW1M119 013ba670
+	virtual float GetWoodValueMultiplier();
 
 	// BW1W120 005fcec0 BW1M119 013baa90
 	MagicTree();
