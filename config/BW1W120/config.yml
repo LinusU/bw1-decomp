@@ -1784,6 +1784,10 @@ add_relocations:
   - source: 0x0062A237
     type: x86_rel32
     target: '_wcsnicmp'
+# MPFEFindGame's atexit registration for its Instance pushes the address of the thunk that runs the destructor.
+  - source: 0x0062F571
+    type: x86_abs32
+    target: '_$E_0062F580'
 # PCMain.cpp's start_system: the cmp against the end of CountryCodes (dtk leaves the immediate unrelocated).
   - source: 0x00643364
     type: x86_abs32
