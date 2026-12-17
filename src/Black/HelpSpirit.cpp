@@ -1,12 +1,26 @@
 #include "HelpSpirit.h"
 
 #include <chlasm/HelpTextEnums.h> /* For HELP_TEXT_INTERRUPTION_01, HELP_TEXT_INTERRUPTION_06, HELP_TEXT_INTERRUPTION_14, HELP_TEXT_INTERRUPTION_19 */
+#include <windows.h>
+#include <Lionhead/LHLib/ver5.0/LHSystem.h> /* For LHSys */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>    /* For NEW */
 
 #include "Game.h"
 #include "HelpDudeControl.h"
 #include "HelpSystem.h"
 #include "Landscape.h"
 #include "Rand.h" /* For struct GRand */
+#include "Game3DObject.h"
+#include "HelpSpiritInfo.h" /* For class HelpSpiritInfo */
+
+// BW1W120 005c4aa0 BW1M119 01354e40
+HelpSpirit::HelpSpirit(const MapCoords& coords, HELP_SPIRIT_TYPE type) : Object(coords, &HelpSpiritInfo::Infos[type])
+{
+	Type = type;
+}
+
+// BW1W120 005c4b10 BW1M119 01353a90
+HelpSpirit::~HelpSpirit() {}
 
 uint32_t HelpSpirit::SaveObject(LHOSFile& param_1, const MapCoords* param_2)
 {
@@ -19,6 +33,25 @@ bool32_t HelpSpirit::ValidForPlaceInHand(GInterfaceStatus* param_1)
 }
 
 void HelpSpirit::Create3DObject() {}
+
+// BW1W120 005c4b90 BW1M119 01354c80
+void HelpSpirit::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	InitialiseIsFixedForMapList();
+	HelpDudeControl* dudeControl = GGame::g_game->help_system->DudeControl;
+	Game3dObject = (Game3DObject*)dudeControl->Dudes[GetDudeType()]->DrawObject;
+}
+
+HelpSpirit* HelpSpirit::Create(const MapCoords& coords, HelpSystem* help_system, HELP_SPIRIT_TYPE type)
+{
+	HelpSpirit* spirit = NEW(26) HelpSpirit(coords, type);
+	if (spirit != NULL)
+	{
+		HelpDudeControl* dudeControl = help_system->DudeControl;
+		spirit->Game3dObject = (Game3DObject*)dudeControl->Dudes[GetDudeType(type)]->DrawObject;
+	}
+	return spirit;
+}
 
 void HelpSpirit::Eject(bool32_t appear)
 {
@@ -200,6 +233,20 @@ uint32_t HelpSpirit::GetBitterInterruptComment(HELP_SPIRIT_TYPE type)
 		return HELP_TEXT_INTERRUPTION_06 + GRand::LocalRand(HELP_SPIRIT_BITTER_INTERRUPT_COMMENT_COUNT);
 	}
 	return HELP_TEXT_INTERRUPTION_19 + GRand::LocalRand(HELP_SPIRIT_BITTER_INTERRUPT_COMMENT_COUNT);
+}
+
+void HelpSpirit::Cling(float x, float y)
+{
+	HELPDUDE_ENUM dude = GetDudeType();
+	GGame::g_game->help_system->DudeControl->ClingDude(dude, x * LHSys::TheSystem.screen.width,
+	                                                   y * LHSys::TheSystem.screen.height);
+}
+
+void HelpSpirit::Fly(float x, float y)
+{
+	HELPDUDE_ENUM dude = GetDudeType();
+	GGame::g_game->help_system->DudeControl->FlyToPos(dude, x * LHSys::TheSystem.screen.width,
+	                                                  y * LHSys::TheSystem.screen.height);
 }
 
 uint32_t HelpSpirit::GetInterruptCough(HELP_SPIRIT_TYPE type)
