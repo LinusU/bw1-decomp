@@ -715,8 +715,9 @@ void __stdcall SetupOnlineLandscapes::ControlCallback(int message, SetupBox* box
 				Instance->LandscapeList->SetCol(Instance->DownloadingIndex,
 				                                SETUP_ONLINE_LANDSCAPES_THUMBNAIL_DOWNLOADED_COLOUR);
 				Instance->State = OLB_STATE_IDLE;
-				Instance->LoadThumbnail(Instance->FileDownload.GetFilename(), box,
-				                        SelectedLandscape != NULL ? CHAR2WCHAR(SelectedLandscape->Name) : L"");
+				Instance->LoadThumbnail(
+					Instance->FileDownload.GetFilename(), box,
+					(wchar_t*)(SelectedLandscape != NULL ? CHAR2WCHAR(SelectedLandscape->Name) : L""));
 				box->SetOffHold();
 			}
 			if (Instance->State == OLB_STATE_DOWNLOADING_MAP)
