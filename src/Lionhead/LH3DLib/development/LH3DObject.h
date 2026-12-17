@@ -42,6 +42,8 @@ struct TShadowInfo;
 
 enum LH3D_OBJECT_FLAGS2
 {
+	LH3D_OBJECT_FLAGS2_SPECIAL_LIGHT = 0x8,
+	LH3D_OBJECT_FLAGS2_DONT_DRAW = 0x10,
 	LH3D_OBJECT_FLAGS2_OUT_OF_MAP = 0x40,
 	LH3D_OBJECT_FLAGS2_NEED_CLIPPING = 0x80,
 	LH3D_OBJECT_FLAGS2_NO_BUILD_OUTLINE = 0x200,
@@ -128,8 +130,8 @@ public:
 	LHMatrix      matrix;
 	float         scale;
 	float         y_angle;
-	unsigned long color;
-	unsigned long specular;
+	LH3DColorWord color;
+	LH3DColorWord specular;
 	LH3DColor     WindowColor;
 	int           SnowLevel;
 	int           MaxSnowLevel;
