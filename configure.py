@@ -1543,7 +1543,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/SoundMap.cpp"),
             GameCodeObject(Equivalent, "Black/SoundTag.cpp"),
             GameCodeObject(NonMatching, "Black/SpecialVillager.cpp", pch=False),
-            GameCodeObject(NonMatching, "Black/Spell.cpp"),
+            GameCodeObject(Equivalent, "Black/Spell.cpp"),
             GameCodeObject(Matching, "Black/SpellCreature.cpp"),
             GameCodeObject(Matching, "Black/SpellDispenser.cpp"),
             GameCodeObject(NonMatching, "Black/SpellFlock.cpp"),
