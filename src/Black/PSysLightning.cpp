@@ -5,7 +5,15 @@
 #include "Game.h"             /* For GGame */
 #include "GameThingWithPos.h" /* For GameThingWithPos::IsSpellSeed */
 #include "PSysAtomCore.h"     /* For class AtomCollection */
-#include "PSysRules.h"        /* For class UR_Lightning */
+#include "PSysManager.h"
+#include "ParticleCreator.h"
+#include "PSysRules.h" /* For class UR_Lightning */
+#include "PSysGlobal.h"
+
+// BW1W120 00d4ec84
+long UR_ObjectArcer::AtomData::NumInstances;
+// BW1W120 00d4ec88
+long UR_LightningStrike::AtomData::NumInstances;
 
 GJDoubleLinkList<UR_Lightning_CollectionData> UR_Lightning_CollectionData::List;
 
@@ -96,9 +104,63 @@ float UR_Lightning::GetSearchRadius() const
 	return DefaultSearchRadius;
 }
 
+struct LightningStrikeEntry
+{
+	LHPoint Position;
+	float   Radius;
+};
+
+// BW1W120 00d4ec48
+static GJVector<GTPointer<GameThing> > ObjectArcers;
+
+// BW1W120 00d4ec30
+static GJVector<LightningStrikeEntry> LightningStrikes;
+
+#define LIGHTNING_STRIKE_MAX_ATOMS     50
+#define LIGHTNING_STRIKE_MIN_DURATION  0.4f
+#define LIGHTNING_STRIKE_MAX_DURATION  0.8f
+#define LIGHTNING_STRIKE_LOUD_CHANCE   0.3f
+#define LIGHTNING_STRIKE_MEDIUM_CHANCE 0.75f
+#define LIGHTNING_STRIKE_LOUD_LEVEL    3
+#define LIGHTNING_STRIKE_MEDIUM_LEVEL  2
+#define LIGHTNING_STRIKE_QUIET_LEVEL   1
+
+// BW1W120 00691430 BW1M119 inlined
+void UR_Lightning_CollectionData::ValidateAllTargets()
+{
+	for (UR_Lightning_CollectionData* data = List.First; data != NULL; data = data->Next)
+	{
+		for (long i = 0; i < data->Targets.Size; i++)
+			data->Targets.Data[i].ValidateTarget();
+	}
+}
+
+// BW1W120 00691470 BW1M119 inlined
+void LightningObjectInfo::ValidateTarget()
+{
+	if (InRange && Valid && Target.Pointer != NULL)
+	{
+		if (Target.Pointer->IsAvailable() == 1)
+		{
+			Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+		}
+		else
+		{
+			Target.Pointer = NULL;
+			InRange = false;
+		}
+	}
+}
+
 bool UR_Lightning::ModifyAtomCollection(AtomCollection* collection) const
 {
 	return ActualModify(collection);
+}
+
+// BW1W120 00692f30 BW1M119 inlined
+void PSysGlobal::ClearObjectArcers()
+{
+	ObjectArcers.SetSize(0);
 }
 
 void UR_ObjectArcer::ModifySubCollection(AtomCollection* collection, AtomData* data) const
@@ -110,4 +172,180 @@ void UR_ObjectArcer::ModifySubCollection(AtomCollection* collection, AtomData* d
 	UpdateArc(collection, data);
 }
 
+// BW1W120 00693350 BW1M119 inlined
+void UR_ObjectArcer::PickArcPoints(AtomData* data) const
+{
+	long first = PSysManager::PSysRand(data->Points.Size);
+	long second = PSysManager::PSysRand(data->Points.Size);
+	data->Start = data->Points[first];
+	data->StartTangent = data->Tangents[first];
+	data->End = data->Points[second];
+	data->EndTangent = data->Tangents[second];
+}
+
+// BW1W120 006933e0 BW1M119 010821b0
+bool UR_ObjectArcer::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	while (ObjectArcers.Size != 0)
+	{
+		AtomCore* atom = AtomCore::Create();
+		collection->InitNewAtom(atom, NextGroups);
+		atom->Particle = PCreator->CreateParticle(atom);
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		data->Target = ObjectArcers[ObjectArcers.Size - 1];
+		ObjectArcers.Size--;
+		data->ValidateTarget();
+		SetUpArcPoints(data);
+		if (data->Points.Size == 0)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+	}
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		data->ValidateTarget();
+		data->TicksUntilUpdate--;
+		if (data->Target.Pointer == NULL)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+		else
+		{
+			if (data->TicksUntilUpdate < 0)
+			{
+				data->TicksUntilUpdate = PSysManager::PSysRand(AverageTicksPerUpdate);
+				PickArcPoints(data);
+			}
+			if (atom->SubCollections.First == NULL)
+			{
+				return false;
+			}
+			ModifySubCollection(atom->SubCollections.First, data);
+		}
+	}
+	return true;
+}
+
+// BW1W120 00693590 BW1M119 inlined
+UR_ObjectArcer::AtomData::AtomData(const AtomCollectionModifier* modifier)
+	: BaseAtomModifierData(modifier), TicksUntilUpdate(0)
+{
+	NumInstances++;
+}
+
+// BW1W120 006935e0 BW1M119 inlined
+UR_ObjectArcer::AtomData::~AtomData()
+{
+	NumInstances--;
+}
+
+// BW1W120 00693a80 BW1M119 014199f0
+void PSysGlobal::AddLightningStrike(const LHPoint& pos, float radius)
+{
+	if (ProcessLightningStrikes == 1)
+	{
+		LightningStrikeEntry strike;
+		strike.Position = pos;
+		strike.Radius = radius;
+		LightningStrikes.PushBack(strike);
+	}
+}
+
+// BW1W120 006937a0 BW1M119 01082da0
+bool UR_LightningStrike::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	while (LightningStrikes.Size != 0)
+	{
+		LightningStrikeEntry strike = LightningStrikes[LightningStrikes.Size - 1];
+		LightningStrikes.SetSize(LightningStrikes.Size - 1);
+		if (AtomData::NumInstances < LIGHTNING_STRIKE_MAX_ATOMS)
+		{
+			AtomCore* atom = AtomCore::Create();
+			collection->InitNewAtom(atom, NextGroups);
+			atom->Particle = PCreator->CreateParticle(atom);
+			AtomData* data;
+			atom->GetModifierData(this, data);
+			data->Position = strike.Position;
+			data->Duration = PSysManager::PSysFloatRand(LIGHTNING_STRIKE_MIN_DURATION, LIGHTNING_STRIKE_MAX_DURATION);
+			atom->LocalPos = strike.Position;
+			PSysSoundAction sound = SoundLightning;
+			float           roll = PSysManager::PSysFloatRand(1.0f);
+			if (roll < LIGHTNING_STRIKE_LOUD_CHANCE)
+			{
+				sound.Level = LIGHTNING_STRIKE_LOUD_LEVEL;
+			}
+			else if (roll < LIGHTNING_STRIKE_MEDIUM_CHANCE)
+			{
+				sound.Level = LIGHTNING_STRIKE_MEDIUM_LEVEL;
+			}
+			else
+			{
+				sound.Level = LIGHTNING_STRIKE_QUIET_LEVEL;
+			}
+			sound.Flag1 = 1;
+			sound.Flag5 = 1;
+			atom->StartSound(sound);
+		}
+	}
+	AtomCore* next;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (atom->GetAtomAge() > data->Duration)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+	}
+	return true;
+}
+
+// BW1W120 00693a00 BW1M119 inlined
+UR_LightningStrike::AtomData::AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier)
+{
+	NumInstances++;
+}
+
+// BW1W120 00693a40 BW1M119 inlined
+UR_LightningStrike::AtomData::~AtomData()
+{
+	NumInstances--;
+}
+
 UR_LightningStrike::UR_LightningStrike(PersistentOwner* owner) : AtomCreateRule(owner) {}
+
+// BW1W120 00693770 BW1M119 inlined
+void PSysGlobal::ClearLightningStrikes()
+{
+	LightningStrikes.SetSize(0);
+}
+
+// BW1W120 00692f60 BW1M119 inlined
+void UR_ObjectArcer::AtomData::ValidateTarget()
+{
+	if (Target.Pointer != NULL)
+	{
+		if (Target.Pointer->IsAvailable() == 1)
+		{
+			Target.GameTurnValidated = GGame::g_game->GetGameTurn();
+		}
+		else
+		{
+			Target.Pointer = NULL;
+		}
+	}
+}
