@@ -1272,7 +1272,7 @@ config.libs = [
             # EndPhysics passes a 16-byte member-function pointer to MapCoords::FindObject.
             GameCodeObject(Matching, "Black/Fixed.cpp", extra_cflags=["/vmg"]),
             GameCodeObject(Matching, "Black/Flock.cpp"),
-            GameCodeObject(NonMatching, "Black/FootBall.cpp"),
+            GameCodeObject(Equivalent, "Black/FootBall.cpp"),
             GameCodeObject(NonMatching, "Black/FootballProcess.cpp"),
             GameCodeObject(NonMatching, "Black/Footpath.cpp"),
             GameCodeObject(NonMatching, "Black/Forest.cpp"),
