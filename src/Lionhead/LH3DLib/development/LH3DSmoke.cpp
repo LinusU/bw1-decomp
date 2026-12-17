@@ -1,9 +1,16 @@
 #include "LH3DSmoke.h"
 
+#include <math.h>   /* For fabs */
+#include <string.h> /* For memcpy */
+
+#include "LH3DIsland.h"    /* For LH3DIsland */
+#include "LH3DMath.h"      /* For InverseSquareRoot */
 #include "LH3DMem.h"       /* For LH3DMem */
 #include "LH3DMesh.h"      /* For LH3DMesh */
 #include "LH3DMist.h"      /* For LH3DMist */
 #include "LH3DObject.h"    /* For LH3DObject */
+#include "LH3DPrimitive.h" /* For LH3DPrimitive::MIN_LIGHT */
+#include "LH3DBoundingBox.h" /* For LH3DBoundingBox */
 #include "LH3DRender.h"    /* For LH3DRender */
 #include "LH3DSprite.h"    /* For LH3DSprite */
 #include "LH3DTech.h"      /* For LH3DTech */
@@ -25,6 +32,8 @@ LH3DMist* LH3DMist::g_first_mist;
 static LH3DMesh* g_mist_mesh;
 
 static char g_mist_path[] = ".\\data\\Landscape\\mist.l3d";
+
+#define LH3D_MIST_CYCLE_TIME 900
 
 static const float SmokeRiseScale = 2.55f;
 static const float SmokeSpinScale = 0.765f;
@@ -219,7 +228,7 @@ LH3DMist::LH3DMist()
 	}
 	field_0x98 = 0;
 	Flags = 0;
-	field_0x84 = (int)Random(0.0f, 16.0f) & 0xf;
+	AnimTime = (int)Random(0.0f, 16.0f) & 0xf;
 	Scale = 1.0f;
 	Ratio = 3.0f;
 	Alpha = 0x80;
@@ -230,7 +239,149 @@ LH3DMist::LH3DMist()
 	color = 0x80ffffff;
 }
 
+inline LH3DStaticObject::~LH3DStaticObject()
+{
+	g_count_static_object--;
+}
+
+LH3DMist::~LH3DMist()
+{
+	LH3DMist* previous = NULL;
+	for (LH3DMist* mist = g_first_mist; mist != this; mist = mist->next)
+	{
+		previous = mist;
+	}
+	if (previous != NULL)
+	{
+		previous->next = next;
+	}
+	else
+	{
+		g_first_mist = next;
+	}
+}
+
+void LH3DMist::Release()
+{
+	delete this;
+}
+
+bool32_t LH3DMist::IsFootPrintOnTexture()
+{
+	return false;
+}
+
+// The bounding box of the mist is centred on it and as large as its quad.
+void LH3DMist::AddDrawing()
+{
+	LH3DBoundingBox box;
+	box.DiagonalLength = GetMesh()->BoundingBox.DiagonalLength * Scale * 0.55f;
+	box.centre.SetNull();
+	if (box.CheckRegionOnScreen(this))
+	{
+		float dz = matrix._43 - LH3DTech::g_camera.pos.z;
+		float dy = matrix._42 - LH3DTech::g_camera.pos.y;
+		float dx = matrix._41 - LH3DTech::g_camera.pos.x;
+		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&LH3DObject::Draw,
+		                                  dx * dx + dy * dy + dz * dz, 0);
+	}
+}
+
+bool32_t LH3DMist::DrawWithClipping()
+{
+	LH3DBoundingBox box;
+	box.DiagonalLength = GetMesh()->BoundingBox.DiagonalLength * Scale * 0.55f;
+	box.centre.SetNull();
+	if (!box.CheckRegionOnScreen(this))
+	{
+		return false;
+	}
+	Draw();
+	return true;
+}
+
+void LH3DMist::Draw()
+{
+	LH3DRender::SetMaterial(g_smoke_mat, 0);
+	LH3DMaterial::g_b_force_double_sided = true;
+	LH3DRender::g_b_do_update_material = false;
+	SetNeedClipping(true);
+	float*   m = matrix.m;
+	LHPoint* pos = &matrix.GetPos();
+	memcpy(m, LH3DTech::g_mist.m, 9 * sizeof(float));
+	*pos = matrix.GetPos();
+	if (Flags & LH3D_MIST_FLAG_ANIMATED)
+	{
+		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255);
+		if (AnimTime > LH3D_MIST_CYCLE_TIME)
+		{
+			AnimTime %= LH3D_MIST_CYCLE_TIME;
+		}
+		unsigned long frame = (long)(float)(AnimTime * 45 / LH3D_MIST_CYCLE_TIME) & 0xf;
+		SetAnimatedUV((frame & 7) * 0.125f, ((frame >> 3) & 7) * 0.125f + 0.25f);
+
+		LHPoint toCamera = *LH3DTech::GetCameraPosition() - *pos;
+		float   invLength =
+			InverseSquareRoot(toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z);
+		float flatness = 1.0f - (float)fabs(invLength * toCamera.y);
+		float stretch = Scale / (flatness * (Ratio - 1.0f) + 1.0f);
+		m[0] *= Scale;
+		m[1] *= Scale;
+		m[2] *= Scale;
+		m[3] *= stretch;
+		m[4] *= stretch;
+		m[5] *= stretch;
+		m[6] *= stretch;
+		m[7] *= stretch;
+		m[8] *= stretch;
+
+		LHPoint sun = LH3DTech::g_sun_light;
+		LH3DTech::SetSun(LHPoint(0.0f, 500000.0f, 0.0f));
+		LH3DPrimitive::MIN_LIGHT = 210;
+		LH3DStaticObject::Draw();
+		LH3DPrimitive::MIN_LIGHT = 90;
+		LH3DTech::SetSun(sun);
+	}
+	else
+	{
+		m[0] *= Scale;
+		m[1] *= Scale;
+		m[2] *= Scale;
+		m[3] *= Scale;
+		m[4] *= Scale;
+		m[5] *= Scale;
+		m[6] *= Scale;
+		m[7] *= Scale;
+		m[8] *= Scale;
+		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255);
+		if (AnimTime > LH3D_MIST_CYCLE_TIME)
+		{
+			AnimTime %= LH3D_MIST_CYCLE_TIME;
+		}
+		unsigned long frame = (long)(float)(AnimTime * 45 / LH3D_MIST_CYCLE_TIME) & 0xf;
+		SetAnimatedUV((frame & 7) * 0.125f, ((frame >> 3) & 7) * 0.125f);
+
+		LH3DColorWord oldColor = color;
+		LH3DColorWord lit = oldColor;
+		LH3DIsland::GetColorAndSpecularWithFog(pos, &lit, &specular);
+		LH3DColor litChannels(lit);
+		LH3DColor oldChannels(oldColor);
+		color = LH3DColor(oldChannels.r * litChannels.r / 255, oldChannels.g * litChannels.g / 255,
+		                  oldChannels.b * litChannels.b / 255, oldChannels.a)
+		            .GetColor();
+		LH3DStaticObject::Draw();
+		color = oldColor;
+	}
+	LH3DMaterial::g_b_force_double_sided = false;
+	LH3DRender::g_b_do_update_material = true;
+}
+
 // The out-of-line copies of LH3DObject's virtual accessors, which the original compiled where its vtable is.
+
+bool32_t LH3DObject::IsPreSetup()
+{
+	return HumanShadowed | SuperSortedPolys | FastBlending | Human | VisageId;
+}
 
 float LH3DObject::GetU()
 {
@@ -240,6 +391,11 @@ float LH3DObject::GetU()
 float LH3DObject::GetV()
 {
 	return v;
+}
+
+void LH3DObject::SetPosition(float x, float y, float z)
+{
+	matrix.Translation(LHPoint(x, y, z));
 }
 
 void LH3DObject::SetColorSpecular(unsigned long color, unsigned long specular)
@@ -408,6 +564,33 @@ bool32_t LH3DObject::IsFastBlending()
 bool32_t LH3DObject::IsNeedTilling()
 {
 	return NeedTilling;
+}
+
+void LH3DObject::SetAnimatedUV(bool32_t animated)
+{
+	if (animated)
+	{
+		AnimatedUV = true;
+	}
+	else
+	{
+		AnimatedUV = false;
+	}
+}
+
+void LH3DObject::SetAnimatedUV(float u_speed, float v_speed)
+{
+	if (u_speed == 0.0f && v_speed == 0.0f)
+	{
+		SetAnimatedUV(false);
+		u = v = 0.0f;
+	}
+	else
+	{
+		u = u_speed;
+		v = v_speed;
+		SetAnimatedUV(true);
+	}
 }
 
 bool32_t LH3DObject::IsComplex()
