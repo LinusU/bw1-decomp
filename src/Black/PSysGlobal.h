@@ -35,6 +35,8 @@ public:
 
 	// BW1W120 00c02978
 	static long CitadelHeartBeamMesh;
+	// BW1W120 00c0297c
+	static long TownCentreBeamMesh;
 	// BW1W120 00c0299c
 	static bool32_t DrawParticles;
 	// BW1W120 00c029a0
@@ -61,6 +63,28 @@ public:
 	static bool32_t DrawAtoms;
 	// BW1W120 00c029cc
 	static bool32_t InterpolateAtoms;
+	// BW1W120 00c029d0
+	static bool32_t SendSpellEvents;
+	// BW1W120 00c029d4
+	static bool32_t ManaPathNoise;
+	// BW1W120 00c029d8
+	static bool32_t UpdateParticles;
+	// BW1W120 00c029dc
+	static bool32_t AnimateAtoms;
+	// BW1W120 00c029e4
+	static bool32_t ProcessLightningStrikes;
+	// BW1W120 00c029ec
+	static bool32_t ExplosionsDestroyObjects;
+	// BW1W120 00c029f0
+	static bool32_t RunGameLoop;
+	// BW1W120 00c029f4
+	static bool32_t RunDrawLoop;
+	// BW1W120 00c029fc
+	static bool32_t ProcessFire;
+	// BW1W120 00c02a00
+	static bool32_t ProcessManaPath;
+	// BW1W120 00c02a04
+	static bool32_t ProcessGesture;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08
