@@ -13,16 +13,21 @@
 struct HairGroup;
 class LHFile;
 
+struct LH3DHairPoint
+{
+	LHPoint field_0x0[0x3];
+};
+
 struct LH3DHair
 {
-	LHPoint       field_0x0[0x3];
-	uint32_t      field_0x24;
-	uint32_t      field_0x28;
-	uint32_t      field_0x2c;
-	uint32_t      field_0x30;
-	LHPoint*      field_0x34;
-	MeshIntersect intersect;
-	HairGroup*    hair_group; /* 0x60 */
+	LHPoint        field_0x0[0x3];
+	uint32_t       field_0x24;
+	uint32_t       field_0x28;
+	uint32_t       field_0x2c;
+	uint32_t       field_0x30;
+	LH3DHairPoint* field_0x34;
+	MeshIntersect  intersect;
+	HairGroup*     hair_group; /* 0x60 */
 
 	// Constructors
 
@@ -40,7 +45,11 @@ struct LH3DHair
 	// Non-virtual methods
 
 	// BW1W120 00847890 BW1M119 01040b30 (LHCombined Release)
-	void ReadBinary(LHFile* param_2, uint32_t param_3, uint32_t param_4, HairGroup* param_5);
+	void ReadBinary(LHFile* file, uint32_t param_3, uint32_t point_count, HairGroup* group);
+	// BW1W120 00847060 BW1M119 inlined (LHCombined Release)
+	void Draw();
+	// BW1W120 008467c0 BW1M119 inlined (LHCombined Release)
+	void Update(float param_1);
 };
 
 #endif /* BW1_DECOMP_LH3D_HAIR_INCLUDED_H */

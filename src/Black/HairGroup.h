@@ -49,9 +49,13 @@ struct HairGroup
 	// BW1W120 008479e0 BW1M119 01040980 (LHCombined Release)
 	void Init(long param_1);
 	// BW1W120 00848180 BW1M119 01138420 (LHCombined Release)
-	void ReadBinary(LHFile* param_1);
+	void ReadBinary(LHFile* file);
+	// BW1W120 00847ce0 BW1M119 inlined (LHCombined Release)
+	void Draw();
 	// BW1W120 00848040 BW1M119 011399c0 (LHCombined Release)
 	void WriteBinary(LHFile* file);
+	// BW1W120 00847c90 BW1M119 inlined (LHCombined Release)
+	void Update(LH3DMesh* mesh, float param_2, float param_3, LH3DMaterial* material);
 };
 
 #endif /* BW1_DECOMP_HAIR_GROUP_INCLUDED_H */
