@@ -437,7 +437,6 @@ void Creature::ResolveLoad()
 			plan.ObjectToUse = mind->AddBeliefAboutObject(this, SavedObjectToUse);
 		}
 		mind->agenda.CurrentPlan = plan;
-		arena = (GArena*)length;
 		mind->agenda.CommandState.Commanded = true;
 		mind->agenda.SubActionAgenda = SubActionAgenda;
 	}
@@ -654,7 +653,7 @@ void CreatureMental::SaveMind(Archive& archive)
 	}
 	for (i = 0; i < ARRAY_SIZE(creature.Get()->Tattoos); i++)
 	{
-		archive << (unsigned long&)creature.Get()->Tattoos[i];
+		archive << ARCHIVE_ULONG_REF(creature.Get()->Tattoos[i]);
 	}
 	if (creature.Get()->TattooData != NULL)
 	{
@@ -807,15 +806,15 @@ void CreatureMental::LoadMind(Archive& archive)
 		}
 		creature.Get()->name[i] = 0;
 	}
-	archive >> (unsigned long&)creature.Get()->NumPeopleKilled;
-	archive >> (unsigned long&)creature.Get()->NumAnimalsKilled;
-	archive >> (unsigned long&)creature.Get()->NumCreaturesKilled;
-	archive >> (unsigned long&)creature.Get()->NumBattlesFought;
-	archive >> (unsigned long&)creature.Get()->NumBattlesWon;
-	archive >> (unsigned long&)creature.Get()->NumPoos;
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumPeopleKilled);
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumAnimalsKilled);
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumCreaturesKilled);
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumBattlesFought);
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumBattlesWon);
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->NumPoos);
 	if (MindVersion >= CREATURE_MIND_VERSION_MUSHROOMS)
 	{
-		archive >> (unsigned long&)creature.Get()->NumMushroomsEaten;
+		archive >> ARCHIVE_ULONG_REF(creature.Get()->NumMushroomsEaten);
 	}
 	unsigned long numDesires;
 	archive >> numDesires;
@@ -890,22 +889,22 @@ void CreatureMental::LoadMind(Archive& archive)
 	archive >> numActions;
 	for (i = 0; i < numActions; i++)
 	{
-		archive >> (unsigned long&)learning.NumTimesNormalActionSeen[i];
+		archive >> ARCHIVE_ULONG_REF(learning.NumTimesNormalActionSeen[i]);
 		if (MindVersion >= CREATURE_MIND_VERSION_ACTION_SEEN_TURNS)
 		{
-			archive >> (unsigned long&)learning.GameTurnNormalActionFirstSeen[i];
+			archive >> ARCHIVE_ULONG_REF(learning.GameTurnNormalActionFirstSeen[i]);
 		}
 	}
 	archive >> numActions;
 	for (i = 0; i < numActions; i++)
 	{
-		archive >> (unsigned long&)learning.NumTimesMagicActionSeen[i];
+		archive >> ARCHIVE_ULONG_REF(learning.NumTimesMagicActionSeen[i]);
 		if (MindVersion >= CREATURE_MIND_VERSION_ACTION_SEEN_TURNS)
 		{
-			archive >> (unsigned long&)learning.GameTurnMagicActionLastSeen[i];
+			archive >> ARCHIVE_ULONG_REF(learning.GameTurnMagicActionLastSeen[i]);
 		}
 	}
-	archive >> (unsigned long&)AttitudeToPlayer.TotalNumGameTicksPlayerHasBeenWatchingMe;
+	archive >> ARCHIVE_ULONG_REF(AttitudeToPlayer.TotalNumGameTicksPlayerHasBeenWatchingMe);
 	archive >> AttitudeToPlayer.HowNicePlayerHasBeenToMe;
 	if (MindVersion >= CREATURE_MIND_VERSION_PERCEIVED_PLAYER_DESIRES)
 	{
@@ -941,8 +940,8 @@ void CreatureMental::LoadMind(Archive& archive)
 		archive >> alignment;
 		creature.Get()->ReceiveSpell->SetAlignmentMentalLoaded(alignment);
 	}
-	archive >> (unsigned long&)creature.Get()->GameTurnsInDevelopmentPhase;
-	archive >> (long&)creature.Get()->DevelopmentPhase;
+	archive >> ARCHIVE_ULONG_REF(creature.Get()->GameTurnsInDevelopmentPhase);
+	archive >> ARCHIVE_LONG_REF(creature.Get()->DevelopmentPhase);
 	creature.Get()->physical->LoadBody(archive);
 	creature.Get()->Update3DCreatureFromAttributes();
 	if (MindVersion < CREATURE_MIND_VERSION_MUSIC_MOOD)
@@ -976,7 +975,7 @@ void CreatureMental::LoadMind(Archive& archive)
 	{
 		for (i = 0; i < ARRAY_SIZE(creature.Get()->Tattoos); i++)
 		{
-			archive >> (unsigned long&)creature.Get()->Tattoos[i];
+			archive >> ARCHIVE_ULONG_REF(creature.Get()->Tattoos[i]);
 		}
 		unsigned long tattooSize;
 		archive >> tattooSize;
@@ -1003,11 +1002,11 @@ void CreatureMental::LoadMind(Archive& archive)
 	{
 		for (i = 0; i < OBJECT_TYPE_LAST; i++)
 		{
-			archive >> (unsigned long&)learning.HeldObjectActionCounts[i];
-			archive >> (unsigned long&)learning.ObjectEatenCounts[i];
+			archive >> ARCHIVE_ULONG_REF(learning.HeldObjectActionCounts[i]);
+			archive >> ARCHIVE_ULONG_REF(learning.ObjectEatenCounts[i]);
 			if (MindVersion >= CREATURE_MIND_VERSION_OBJECT_COUNTS)
 			{
-				archive >> (unsigned long&)learning.ObjectEatenNoFoodCounts[i];
+				archive >> ARCHIVE_ULONG_REF(learning.ObjectEatenNoFoodCounts[i]);
 			}
 		}
 	}
@@ -1023,7 +1022,7 @@ void CreatureMental::LoadMind(Archive& archive)
 	if (MindVersion >= CREATURE_MIND_VERSION_CONFINEMENT)
 	{
 		archive >> (int&)creature.Get()->ConfinedToObject;
-		archive >> (long&)creature.Get()->ConfinementPlayerNumber;
+		archive >> ARCHIVE_LONG_REF(creature.Get()->ConfinementPlayerNumber);
 	}
 #endif // VERSION_BW1W100
 }
@@ -1088,7 +1087,7 @@ void CreatureBelief::Load(Archive& archive)
 	archive >> numAttributes;
 	for (unsigned long i = 0; i < numAttributes; i++)
 	{
-		archive >> (unsigned long&)GetNthAttribute(i)->Value;
+		archive >> ARCHIVE_ULONG_REF(GetNthAttribute(i)->Value);
 	}
 }
 
@@ -1124,8 +1123,8 @@ void CreaturePhysical::LoadBody(Archive& archive)
 {
 	float strength;
 	float height;
-	archive >> (unsigned long&)NumGameTicksAlive;
-	archive >> (unsigned long&)Age;
+	archive >> ARCHIVE_ULONG_REF(NumGameTicksAlive);
+	archive >> ARCHIVE_ULONG_REF(Age);
 	archive >> strength;
 	archive >> Fatness;
 	archive >> PreviousFatness;
@@ -1216,9 +1215,9 @@ void DecisionTreeAgenda::Save(Archive& archive)
 
 void DecisionTreeAgenda::Load(Archive& archive)
 {
-	archive >> (long&)TreeType;
-	archive >> (long&)Desire;
-	archive >> (long&)Action;
+	archive >> ARCHIVE_LONG_REF(TreeType);
+	archive >> ARCHIVE_LONG_REF(Desire);
+	archive >> ARCHIVE_LONG_REF(Action);
 	LoadExamples(archive);
 	ConstructBestTreeForExamples();
 }
