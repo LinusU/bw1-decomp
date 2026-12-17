@@ -1280,7 +1280,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/FrontEndSetupGame.cpp"),
             GameCodeObject(Matching, "Black/FrontEndSetupMultiplayer.cpp"),
             GameCodeObject(Equivalent, "Black/Furniture.cpp"),
-            GameCodeObject(NonMatching, "Black/Game.cpp"),
+            GameCodeObject(Equivalent, "Black/Game.cpp"),
             GameCodeObject(Matching, "Black/GameArea.cpp"),
             GameCodeObject(NonMatching, "Black/GameInfo.cpp"),
             GameCodeObject(Matching, "Black/GameOptionsRoom.cpp"),
