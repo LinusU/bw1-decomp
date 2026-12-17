@@ -1260,7 +1260,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/EditorIconPlace.cpp", pch=PCH_PENDING),
             GameCodeObject(Equivalent, "Black/EditorIconStrip.cpp"),
             GameCodeObject(Matching, "Black/EditorPhysics.cpp"),
-            GameCodeObject(NonMatching, "Black/Effect.cpp"),
+            GameCodeObject(Equivalent, "Black/Effect.cpp"),
             GameCodeObject(Matching, "Black/ExclusionEditor.cpp"),
             GameCodeObject(Matching, "Black/ExtraFeatures.cpp"),
             GameCodeObject(Matching, "Black/ExtraFeaturesData.cpp"),
