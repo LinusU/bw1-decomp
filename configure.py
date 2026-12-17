@@ -1572,7 +1572,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Version.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/Villager.cpp"),
             GameCodeObject(Equivalent, "Black/VillagerCheck.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerChild.cpp"),
+            GameCodeObject(Equivalent, "Black/VillagerChild.cpp"),
             GameCodeObject(Matching, "Black/VillagerCivic.cpp"),
             GameCodeObject(Matching, "Black/VillagerDance.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerFarmer.cpp"),
