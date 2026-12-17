@@ -15224,6 +15224,7 @@ _$E_0064E720 = .text:0x0064E720; // type:function size:0x18B0 scope:local
 ?CreateList@PlayerSubActionArgument@@SAPAV?$LHLinkedList@PAVPlayerSubActionArgument@@@@PAV1@0@Z = .text:0x00650DF0; // type:function size:0xB0 scope:global
 ?CreateList@PlayerSubActionArgument@@SAPAV?$LHLinkedList@PAVPlayerSubActionArgument@@@@PAV1@00@Z = .text:0x00650EA0; // type:function size:0xF0 scope:global
 ?CreateList@PlayerSubActionArgument@@SAPAV?$LHLinkedList@PAVPlayerSubActionArgument@@@@PAV1@000@Z = .text:0x00650F90; // type:function size:0x130 scope:global
+fn_006510C0 = .text:0x006510C0; // type:function size:0x30
 ??0PlayerSubActionArgument@@QAE@PAVGameThingWithPos@@@Z = .text:0x006510F0; // type:function size:0x30 scope:global
 ??0PlayerSubActionArgument@@QAE@ABULHPoint@@@Z = .text:0x00651120; // type:function size:0x40 scope:global
 ??0PlayerSubActionArgument@@QAE@H@Z = .text:0x006511B0; // type:function size:0x30 scope:global
