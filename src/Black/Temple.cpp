@@ -44,6 +44,13 @@ int   Temple::RoomDoors[TEMPLE_ROOM_COUNT] = {-1, 5, 7, 0xd, 3, 9, 0xb};
 bool  Temple::UseExitCamera = false;
 bool  Temple::MultiplayerCitadel = false;
 
+#ifdef BW1_NATIVE // x86 links the original's copy
+LH3DColor Temple::CitadelSpecular(0);
+LH3DColor Temple::CitadelColour(0xffffffff);
+LHPoint   Temple::ExitCameraFocus(0.0f, 0.0f, 0.0f);
+LHPoint   Temple::ExitCameraPos(0.0f, 0.0f, 0.0f);
+#endif
+
 #define TEMPLE_FADE_START_LEVEL       1.2f
 #define TEMPLE_FADE_FULL_LEVEL        1.0f
 #define TEMPLE_FADE_BLACK             0xff000000u
