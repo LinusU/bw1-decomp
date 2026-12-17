@@ -61,14 +61,15 @@ static_assert(sizeof(LivingMapCell) == 0x28, "Data type is of wrong size");
 class DataForScriptRemind : public GameThing
 {
 public:
-	uint32_t field_0x14[0x6];
-	uint32_t field_0x2c;
-	uint32_t field_0x30;
-	uint32_t field_0x34;
-	uint32_t field_0x38;
-	uint32_t OverrideAnim;
-	uint32_t field_0x40;
-	uint32_t OverrideState;
+	LHPTR<Object>  Target; // Living::target at the time of the snapshot
+	MapCoords      Goal;   // Living::goal at the time of the snapshot
+	uint32_t       field_0x24;
+	JustWholeMapXZ ReactionPos;        // Villager::ReactionPos
+	float          ScriptWanderRadius; // Villager::ScriptWanderRadius
+	JustWholeMapXZ WanderArea;         // Villager::WanderArea
+	uint32_t       OverrideAnim;
+	GameThing*     field_0x40;
+	uint32_t       OverrideState;
 
 	// Override methods
 
@@ -97,6 +98,8 @@ public:
 
 	// BW1W120 005ef1d0 BW1M119 01384e10
 	void KeepThatInMind(Living* living);
+	// BW1W120 005ef2a0 BW1M119 null
+	void RememberMe(Living* living);
 };
 
 // fabricated: result codes of Living::SetTopState / SetCurrentAndDestinationState
@@ -115,6 +118,7 @@ enum LIVING_STATUS
 	LIVING_STATUS_FOOTPATH_BACKWARDS = 0x8,
 	LIVING_STATUS_SKELETON = 0x40,
 	LIVING_STATUS_DOWNED = 0x80,
+	LIVING_STATUS_SHOW_NAME = 0x100,
 	LIVING_STATUS_SHOW_INFO = 0x200,
 	LIVING_STATUS_SPECIAL = 0x400,
 };
@@ -141,9 +145,10 @@ public:
 	ForgetfulLinkedList() {}
 };
 
-#define LIVING_BEING_EATEN_TURNS        50
-#define LIVING_DOMAIN_FULL_RADIUS_SCALE 1.0f
-#define LIVING_RANDOM_POS_MIN_DISTANCE  0.0f
+#define LIVING_BEING_EATEN_TURNS               50
+#define LIVING_REACTION_DONE_WHEN_EXPIRY_TURNS 0x708
+#define LIVING_DOMAIN_FULL_RADIUS_SCALE        1.0f
+#define LIVING_RANDOM_POS_MIN_DISTANCE         0.0f
 
 class Living : public MobileWallHug
 {
@@ -159,7 +164,7 @@ public:
 	int                                       field_0x9c;
 	int32_t                                   BirthTurn;
 	LHListNode<Living>                        next;
-	uint32_t                                  field_0xa8;
+	uint8_t                                   field_0xa8;
 	DataPath*                                 data_path;
 	DataForScriptRemind*                      data_for_script_remind;
 	union {
@@ -787,7 +792,7 @@ public:
 	// BW1W120 005ecfc0 BW1M119 0106f4d0
 	uint16_t GetFlockDistance();
 	// BW1W120 005ed080 BW1M119 01036040
-	MapCoords CalcRandomPos(const MapCoords& param_2, float param_3, float param_4);
+	MapCoords CalcRandomPos(const MapCoords& centre, float min_distance, float max_distance);
 	// BW1W120 005ed2c0 BW1M119 01388800
 	void SetAge(int age);
 	// BW1W120 005ed9a0 BW1M119 0106f6c0
@@ -843,6 +848,8 @@ public:
 	bool32_t SetupMoveOnStructure(Object* structure, const MapCoords& coords, uint8_t end_state);
 	// BW1W120 006e44a0 BW1M119 0113e540
 	void SetReactionDoneWhen(REACTION reaction);
+	// BW1W120 006e4340 BW1M119 inlined
+	bool32_t CanReactAgain(REACTION reaction, uint32_t game_turns_before_reacting_again);
 	// BW1W120 00768640 BW1M119 0159e860
 	bool32_t CannotExitState(unsigned char param_1);
 

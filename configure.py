@@ -1351,7 +1351,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/LevelOfDetail.cpp"),
             GameCodeObject(Equivalent, "Black/LHInetWeather.cpp"),
             GameCodeObject(Equivalent, "Black/LHNetBase.cpp"),
-            GameCodeObject(NonMatching, "Black/Living.cpp"),
+            GameCodeObject(Equivalent, "Black/Living.cpp"),
             GameCodeObject(NonMatching, "Black/LivingProjectile.cpp"),
             GameCodeObject(NonMatching, "Black/LivingReaction.cpp"),
             GameCodeObject(NonMatching, "Black/LivingStates.cpp", pch=PCH_EXCEPT_NO_STRING),
