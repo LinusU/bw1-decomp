@@ -1252,7 +1252,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Dolphin.cpp"),
             GameCodeObject(Equivalent, "Black/DrawingObject.cpp"),
             GameCodeObject(Equivalent, "Black/EditorAnim.cpp"),
-            GameCodeObject(NonMatching, "Black/EditorHug.cpp"),
+            GameCodeObject(Equivalent, "Black/EditorHug.cpp"),
             GameCodeObject(Matching, "Black/EditorIcon.cpp"),
             GameCodeObject(Matching, "Black/EditorIconBase.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/EditorIconGraph.cpp"),
