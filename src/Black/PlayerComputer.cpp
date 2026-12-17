@@ -1,3 +1,4 @@
+#define CP_OPAQUE_MEMBER_FUNCTIONS
 #include "GameTimeConstants.h"
 #include "PlayerComputer.h"
 

@@ -64,12 +64,15 @@ class GComputerPlayer;
 
 typedef float (GComputerPlayer::*BestSpellToCastFunction)(MAGIC_TYPE type, const MapCoords& pos);
 
-// A pointer to a GComputerPlayer member function: the original stores the 16 bytes MSVC gives a pointer to a member of a
-// class that is not yet defined, which the compiler here would align differently.
+#ifdef CP_OPAQUE_MEMBER_FUNCTIONS
+// A pointer to a GComputerPlayer member function, as the original stores it: 16 bytes. Defining a member pointer field
+// here makes the compiler treat every later GComputerPlayer member pointer the same way, which changes the code of
+// the units that include this header, so only the unit that reads the fields asks for this.
 struct CPMemberFunction
 {
 	uint32_t words[4];
 };
+#endif
 
 class CPDesireNodeInfo
 {
@@ -79,9 +82,15 @@ public:
 	uint32_t field_0xc;
 	uint32_t field_0x10;
 	uint32_t field_0x14;
-	CPMemberFunction FindFunction;    /* 0x18, float (GComputerPlayer::*)(CPDesireNode& node) */
-	CPMemberFunction CheatFunction;   /* 0x28, float (GComputerPlayer::*)(CPDesireNode& node) */
-	CPMemberFunction PerformFunction; /* 0x38, bool32_t (GComputerPlayer::*)(CPDesireNode& node) */
+#ifdef CP_OPAQUE_MEMBER_FUNCTIONS
+	CPMemberFunction FindFunction;    /* 0x18 */
+	CPMemberFunction CheatFunction;   /* 0x28 */
+	CPMemberFunction PerformFunction; /* 0x38 */
+#else
+	float (GComputerPlayer::*FindFunction)(CPDesireNode& node);       /* 0x18 */
+	float (GComputerPlayer::*CheatFunction)(CPDesireNode& node);      /* 0x28 */
+	bool32_t (GComputerPlayer::*PerformFunction)(CPDesireNode& node); /* 0x38 */
+#endif
 	float    field_0x48;
 	float    field_0x4c;
 	float    field_0x50;
