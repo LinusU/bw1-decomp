@@ -30,6 +30,13 @@ public:
 	class SpritePos : public PSysBase
 	{
 	public:
+		// BW1W120 inlined BW1M119 inlined
+		SpritePos(const LHPoint& position, int bone_index)
+			: Previous(NULL), Next(NULL), Pos(position), Size(1.0f), Age(0.0f), Alpha(0xff), BoneIndex(bone_index),
+			  Velocity(0.0f, 0.0f, 0.0f), Scale(0.0f)
+		{
+		}
+
 		// Override methods
 
 		// BW1W120 00731a90 BW1M119 01158ae0
