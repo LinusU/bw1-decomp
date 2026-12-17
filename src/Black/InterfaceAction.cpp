@@ -57,6 +57,19 @@
 #include "SpellSeed.h"
 #include "Villager.h"
 
+#include "FishFarm.h"                          /* For FishFarm */
+#include "Fragment.h"                          /* For Fragment */
+#include "MapCoordsMeters.h"                   /* For MapCoords::MetersX */
+#include <LHALL/Released/Headers/LH3DDivers.h> /* For FishRush */
+
+// Defined in Landscape.cpp.
+extern bool32_t HandIsOverLand;
+extern LHPoint  HandPosOnLand;
+extern float    HandRadius;
+
+// Distance in metres around the hand position in which an object counts as under the hand.
+#define APPLY_OBJECT_SEARCH_RADIUS 5.0f
+
 // clang-format off
 InterfaceActionStateTableEntry InterfaceActionStateTableEntry::StateTable[INTERFACE_ACTION_STATE_LAST] = {
 	{&GInterface::InterfaceActionStateNormal, 0, 0, false, false, false},
@@ -1354,6 +1367,35 @@ bool32_t GInterface::InterfaceActionApplyLeash(Object* object)
 		return true;
 	}
 	return false;
+}
+
+bool32_t GInterface::InterfaceActionFightSpecialMove(Creature* fighter, long move)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature != NULL)
+	{
+		LH3DCreature* creature3d = creature->physical->Creature3d;
+		if (creature3d->NumFightIntersections < LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
+		{
+			Creature* opponent = creature->mind->agenda.SubActionAgenda.Partner;
+			if (opponent != NULL)
+			{
+				LH3DCreature* opponent3d = opponent->physical->Creature3d;
+				LHPoint       origin = *creature3d->GetAnusPos();
+				LHPoint       direction = *opponent3d->GetAnusPos() - origin;
+				MeshIntersect intersect;
+				if (intersect.GetNearestIntersection(opponent3d->GetMesh(), opponent3d->GetMatrixBuffer(), &origin,
+				                                     &direction, false, NULL, NULL, false))
+				{
+					creature3d->AddFightIntersection(0, intersect);
+					creature3d->ValidateLastFightIntersection(0);
+					GGame::g_game->SetPacket(PACKET_TYPE_FIGHT_APPLY_TO_OBJECT,
+					                         (unsigned long)fighter->GetIndexOffset(), (unsigned long)CTR_HIT_SPECIAL);
+				}
+			}
+		}
+	}
+	return true;
 }
 
 bool32_t GInterface::InterfaceActionFightToObject(Object* object, PACKET_TYPE packet_type, bool32_t apply)
