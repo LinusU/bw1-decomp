@@ -38,8 +38,20 @@
 #include <Black/PSysEditor.h>
 #include "Utils.h" /* For GUtils::ScareFish */
 #include <Black/Global.h> /* For GGlobal */
+#include "FishFarm.h"        /* For FishFarm */
+#include "Fragment.h"        /* For Fragment */
+#include "MapCoordsMeters.h" /* For MapCoords::MetersX */
+#include <LHALL/Released/Headers/LH3DDivers.h> /* For FishRush */
 #include <Black/Audio.h> /* For GAudio */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
+
+// Defined in Landscape.cpp.
+extern bool32_t HandIsOverLand;
+extern LHPoint  HandPosOnLand;
+extern float    HandRadius;
+
+// Distance in metres around the hand position in which an object counts as under the hand.
+#define APPLY_OBJECT_SEARCH_RADIUS 5.0f
 
 // Seconds after which the position and object last right clicked are forgotten.
 static const float LAST_RCLICKED_FORGET_SECONDS = 15.0f;
@@ -708,4 +720,79 @@ bool32_t GInterface::InterfaceActionProcessLastRClicked()
 		LastRClickedObject.Clear();
 	}
 	return true;
+}
+
+// BW1W120 005d39e0 BW1M119 013656b0
+Object* GInterface::InterfaceActionCheckPosForApplyObject(const MapCoords& coords)
+{
+	if (!HandIsOverLand)
+	{
+		return NULL;
+	}
+	MapCoords handCoords(HandPosOnLand);
+	if (handCoords.IsZero())
+	{
+		return NULL;
+	}
+	if (handCoords.IsWater())
+	{
+		LHPoint point;
+		GLandscape::ConvertMapCoordToLandscapePoint(Collide.GetPos(), point);
+		FishRush* fish = FishRush::CollideWithFish(&point);
+		if (fish != NULL)
+		{
+			FishFarm* farm = NULL;
+			while ((farm = GGame::g_game->GameLists.FishFarms.GetNext(farm)) != NULL)
+			{
+				if ((FishRush*)farm->field_0x88 == fish)
+				{
+					break;
+				}
+			}
+			if (farm != NULL)
+			{
+				Collide.SetObject(farm, FLT_MAX);
+				return farm;
+			}
+		}
+	}
+	MapCoords min = handCoords;
+	MapCoords max = handCoords;
+	MapCoords current;
+	float     bestDistance = APPLY_OBJECT_SEARCH_RADIUS;
+	Object*   best = NULL;
+	min.SetMetersX(min.MetersX() - APPLY_OBJECT_SEARCH_RADIUS);
+	min.SetMetersZ(min.MetersZ() - APPLY_OBJECT_SEARCH_RADIUS);
+	max.SetMetersX(max.MetersX() + APPLY_OBJECT_SEARCH_RADIUS);
+	max.SetMetersZ(max.MetersZ() + APPLY_OBJECT_SEARCH_RADIUS);
+	for (short x = min.MapX(); x <= (short)max.MapX(); x++)
+	{
+		for (short z = min.MapZ(); z <= (short)max.MapZ(); z++)
+		{
+			current.SetupMapXZ(x, z);
+			if (current.InBounds())
+			{
+				for (MapCellIterator it = current.GetFirstIterator(); it.object != NULL;
+				     it.object = it.object->GetMapChild(*it.cell), it.MoveToMobileObsIfNeededAndPoss())
+				{
+					if (dynamic_cast<Fragment*>(it.object) == NULL)
+					{
+						float distance = handCoords.GetDistance(it.object->Pos);
+						if (distance < bestDistance)
+						{
+							bestDistance = distance;
+							best = it.object;
+						}
+					}
+				}
+			}
+		}
+	}
+	HandRadius = coords.GetDistance(handCoords);
+	if (best != NULL && bestDistance <= HandRadius)
+	{
+		Collide.SetObject(best, FLT_MAX);
+		return best;
+	}
+	return NULL;
 }
