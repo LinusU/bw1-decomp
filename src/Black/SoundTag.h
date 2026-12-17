@@ -24,16 +24,19 @@ class SoundTag : public LocalBase
 public:
 	LHListNode<SoundTag> next;
 	GameThingWithPos*    AttachedThing;
-	LHPoint              field_0x10;
-	LHPoint              field_0x1c;
+	LHPoint              ThingPos;
+	LHPoint              Offset;
 	uint32_t             Sample;
 	uint32_t             BankIndex;
-	bool                 field_0x30;
+	bool                 Follow;
 	bool32_t             IsAtmospheric;
-	uint32_t             field_0x38[0x2];
-	int                  field_0x40[0x3];
+	uint32_t             PlayType;
+	uint32_t             LoopCount;
+	int                  Doppler;
+	int                  Positional;
+	int                  Delay;
 	bool32_t             Active;
-	uint16_t             field_0x50;
+	uint16_t             Age;
 
 	// Override methods
 
@@ -82,6 +85,10 @@ public:
 	// BW1W120 0071e300 BW1M119 0151c580
 	SoundTag(GameThingWithPos* param_1, const LHPoint& param_2, uint32_t param_3, bool param_4, uint32_t param_5,
 	         uint32_t param_6, int param_7, int param_8, AUDIO_SFX_BANK_TYPE param_9, int param_10);
+
+	// BW1W120 0071e3e0 BW1M119 010a2060
+	SoundTag(const LHPoint& pos, uint32_t sample, bool follow, uint32_t play_type, uint32_t loop_count, int doppler,
+	         int positional, AUDIO_SFX_BANK_TYPE bank_type, int delay);
 
 	// Non-virtual methods
 
