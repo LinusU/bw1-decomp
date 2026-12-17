@@ -1445,7 +1445,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/PlannedMultiMapFixed.cpp"),
             GameCodeObject(Matching, "Black/Player.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerAction.cpp"),
-            GameCodeObject(NonMatching, "Black/PlayerActions.cpp"),
+            GameCodeObject(Equivalent, "Black/PlayerActions.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerComputer.cpp"),
             GameCodeObject(NonMatching, "Black/PlayerComputerCreature.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerDummy.cpp"),
