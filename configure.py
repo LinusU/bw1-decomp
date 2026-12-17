@@ -1599,7 +1599,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/WinCondition.cpp"),
             GameCodeObject(Matching, "Black/WinConditionTemplate.cpp", pch=False),
             GameCodeObject(Matching, "Black/Wonder.cpp"),
-            GameCodeObject(NonMatching, "Black/Workshop.cpp"),
+            GameCodeObject(Equivalent, "Black/Workshop.cpp"),
             GameCodeObject(Matching, "Black/Worship.cpp"),
             GameCodeObject(Matching, "Black/WorshipSiteUpgrade.cpp"),
             GameCodeObject(NonMatching, "Black/WorshipSpellIcon.cpp"),
