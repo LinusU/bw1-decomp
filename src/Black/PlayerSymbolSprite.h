@@ -15,11 +15,25 @@ class PlayerSymbolSprite
 public:
 	LH3DSprite* Halo; /* 0x0 */
 	LH3DSprite* Symbol;
+	uint32_t    Colour;
+	float       HaloFrame; /* 0xc */
+	float       SymbolFrame;
+	float       HaloAngle;
+
+	// Constructors
+
+	// BW1W120 0069d5a0 BW1M119 inlined
+	PlayerSymbolSprite();
 
 	// Destructor
 
 	// BW1W120 0069d600 BW1M119 inlined
 	~PlayerSymbolSprite();
+
+	// Non-virtual methods
+
+	// BW1W120 0069d630 BW1M119 inlined
+	void SetPlayer(uint8_t player_number);
 
 	// BW1W120 0069d540 BW1M119 0142e770
 	static PlayerSymbolSprite* Create(uint8_t player_number);
