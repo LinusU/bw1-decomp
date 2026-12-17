@@ -1,3 +1,5 @@
+#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
+#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "GameTimeConstants.h"
 #include "Villager.h"
 
@@ -6,13 +8,29 @@
 #include "Abode.h"
 #include "Field.h"
 #include "FishFarm.h"
+#include "Map.h"
 #include "MultiMapFixed.h"
+#include "ObjectInfo.h"
 #include "Object.h"
 #include "Player.h"
 #include "Town.h"
 #include "TownCentre.h"
 #include "Tree.h"
+#include "Utils.h"
 #include "VillagerInfo.h"
+
+#define INTERACT_SEARCH_SPIRAL_SIZE  9
+#define INTERACT_DESIRE_MAX_DISTANCE 6.0f
+#define INTERACT_MIN_DESIRE          0.001f
+
+static float GetInteractWeight(Villager* villager, Object* object)
+{
+	float distance = object->GetDistanceFromObject((Object*)villager);
+	if (!(distance > 0.0f))
+		distance = 0.0f;
+	float desire = villager->CalculateDesireChangeByDistance(distance, INTERACT_DESIRE_MAX_DISTANCE);
+	return desire * ((const GObjectInfo*)object->info)->VillagerInteractDesire;
+}
 
 // BW1W120 00756d30 BW1M119 0157b5f0
 bool32_t Villager::InteractDecideWhatToDoForOtherVillager()
@@ -229,4 +247,52 @@ void Villager::SetDiscipleFollower(VILLAGER_DISCIPLE disciple_type)
 bool32_t Villager::CheckInteractWithMagicLiving()
 {
 	return false;
+}
+
+bool32_t Villager::FindCloseObjectsForInteract(LHOrderedLinkedList<SortedObject>* objects, const MapCoords& pos)
+{
+	if (objects == NULL)
+		return false;
+	MapCoords searchPos = pos;
+	long      spiralX = 1;
+	long      spiralZ = 1;
+	bool32_t  found = false;
+	for (int count = INTERACT_SEARCH_SPIRAL_SIZE; count != 0; count--)
+	{
+		if (searchPos.InBounds())
+		{
+			for (MapCellIterator it = searchPos.GetFirstIterator(); it.object != NULL;)
+			{
+				Object* object = it.object;
+				if (object != this && object->IsAvailable())
+				{
+					float weight = GetInteractWeight(this, object);
+					if (weight > INTERACT_MIN_DESIRE)
+					{
+						OrderedNode<SortedObject>* node = new OrderedNode<SortedObject>((SortedObject*)object, NULL);
+						OrderedNode<SortedObject>* previous = NULL;
+						OrderedNode<SortedObject>* current = objects->head;
+						while (current != NULL)
+						{
+							if (GetInteractWeight(this, current->data) < weight)
+								break;
+							previous = current;
+							current = current->next;
+						}
+						node->next = current;
+						if (previous == NULL)
+							objects->head = node;
+						else
+							previous->next = node;
+						objects->count++;
+						found = true;
+					}
+				}
+				it.object = object->GetMapChild(*it.cell);
+				it.MoveToMobileObsIfNeededAndPoss();
+			}
+		}
+		searchPos += *GUtils::Spiral(spiralX, spiralZ);
+	}
+	return found;
 }
