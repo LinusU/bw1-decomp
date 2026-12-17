@@ -985,12 +985,8 @@ public:
 	CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent);
 };
 
-// Tables built at start-up by PlayerComputerInfo.cpp.
+// The root of the tree, built at start-up by PlayerComputer.cpp (its children come from PlayerComputerInfo.h).
 extern CPDesireNodeInfo CPDecisionPlayerInfo;
-extern CPDesireNodeInfo CPTopLayerInfos[];
-extern CPDesireNodeInfo CPDesireInfos[];
-extern CPDesireNodeInfo CPActionInfos[];
-extern CPDesireNodeInfo CPObjectInfos[];
 
 class CPDecisionPlayer : public CPDesireNode
 {

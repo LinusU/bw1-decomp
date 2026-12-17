@@ -1,6 +1,7 @@
 #define CP_OPAQUE_MEMBER_FUNCTIONS
 #include "GameTimeConstants.h"
 #include "PlayerComputer.h"
+#include "PlayerComputerInfo.h"
 
 #include "ColourConstants.h" /* For White */
 #include "Game.h"            /* For GGame */
@@ -151,16 +152,16 @@ bool32_t CPDesireNode::Load(GameOSFile& file)
 
 // BW1W120 00656820 BW1M119 014b1880
 CPObject::CPObject(unsigned long action, unsigned long index, CPDesireNode* parent)
-    : CPDesireNode(&CPObjectInfos[CPActionInfos[action].field_0x58[index]], parent)
+    : CPDesireNode(&CPObjectInfo::Infos[CPActionInfo::Infos[action].field_0x58[index]], parent)
 {
 }
 
 // BW1W120 00656720 BW1M119 014b1960
 CPAction::CPAction(unsigned long desire, unsigned long index, CPDesireNode* parent)
-    : CPDesireNode(&CPActionInfos[CPDesireInfos[desire].field_0x58[index]], parent)
+    : CPDesireNode(&CPActionInfo::Infos[CPDesireInfo::Infos[desire].field_0x58[index]], parent)
 {
-	unsigned long action = CPDesireInfos[desire].field_0x58[index];
-	for (int i = 0; i < CPActionInfos[action].GetNumChildren(); ++i)
+	unsigned long action = CPDesireInfo::Infos[desire].field_0x58[index];
+	for (int i = 0; i < CPActionInfo::Infos[action].GetNumChildren(); ++i)
 	{
 		CPObject* child = NEW(524) CPObject(action, i, this);
 		if (child != NULL)
@@ -172,10 +173,10 @@ CPAction::CPAction(unsigned long desire, unsigned long index, CPDesireNode* pare
 
 // BW1W120 00656640 BW1M119 014b1af0
 CPDesire::CPDesire(unsigned long top_layer, unsigned long index, CPDesireNode* parent)
-    : CPDesireNode(&CPDesireInfos[CPTopLayerInfos[top_layer].field_0x58[index]], parent)
+    : CPDesireNode(&CPDesireInfo::Infos[CDesireTopLayerInfo::Infos[top_layer].field_0x58[index]], parent)
 {
-	unsigned long desire = CPTopLayerInfos[top_layer].field_0x58[index];
-	for (int i = 0; i < CPDesireInfos[desire].GetNumChildren(); ++i)
+	unsigned long desire = CDesireTopLayerInfo::Infos[top_layer].field_0x58[index];
+	for (int i = 0; i < CPDesireInfo::Infos[desire].GetNumChildren(); ++i)
 	{
 		CPAction* child = NEW(512) CPAction(desire, i, this);
 		if (child != NULL)
@@ -187,9 +188,9 @@ CPDesire::CPDesire(unsigned long top_layer, unsigned long index, CPDesireNode* p
 
 // BW1W120 00656580 BW1M119 014b1c90
 CPDesireTopLayer::CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent)
-    : CPDesireNode(&CPTopLayerInfos[top_layer], parent)
+    : CPDesireNode(&CDesireTopLayerInfo::Infos[top_layer], parent)
 {
-	for (int i = 0; i < CPTopLayerInfos[top_layer].GetNumChildren(); ++i)
+	for (int i = 0; i < CDesireTopLayerInfo::Infos[top_layer].GetNumChildren(); ++i)
 	{
 		CPDesire* child = NEW(500) CPDesire(top_layer, i, this);
 		if (child != NULL)
