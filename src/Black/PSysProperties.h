@@ -26,6 +26,9 @@ public:
 	// BW1W120 00d4ec60
 	static GJDoubleLinkList<UR_Lightning_CollectionData> List;
 
+	// BW1W120 00691430 BW1M119 inlined
+	static void ValidateAllTargets();
+
 	UR_Lightning_CollectionData*     CommonHelper;
 	UR_Lightning_CollectionData*     CommonHelped;
 	UR_Lightning_CollectionData*     Previous;
