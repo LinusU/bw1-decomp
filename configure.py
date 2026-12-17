@@ -1317,7 +1317,7 @@ config.libs = [
             GameCodeObject(NonMatching, "Black/FootballProcess.cpp"),
             GameCodeObject(Matching, "Black/Footpath.cpp", pch=False),
             GameCodeObject(Matching, "Black/Forest.cpp"),
-            GameCodeObject(NonMatching, "Black/frontend.cpp"),
+            GameCodeObject(Equivalent, "Black/frontend.cpp"),
             GameCodeObject(Matching, "Black/FrontEndSetupGame.cpp"),
             GameCodeObject(Matching, "Black/FrontEndSetupMultiplayer.cpp"),
             GameCodeObject(Matching, "Black/Furniture.cpp", pch=False),
