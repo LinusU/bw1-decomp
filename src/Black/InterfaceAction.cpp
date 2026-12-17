@@ -493,7 +493,7 @@ bool32_t GInterface::InterfaceActionApply()
 		return InterfaceActionApplyObjectInHand();
 	}
 	Object* object;
-	if (flags.SelectLock && Collide.GetBubble() == NULL)
+	if (Limits.NoEmptyHandApply && Collide.GetBubble() == NULL)
 	{
 		goto find_object;
 	}
@@ -519,7 +519,7 @@ bool32_t GInterface::InterfaceActionApply()
 	{
 		goto not_locked_select;
 	}
-	if (ActionState != 0 || !object->InterfaceMustBeInInfluenceForInteraction())
+	if (InInfluence || !object->InterfaceMustBeInInfluenceForInteraction())
 	{
 		if (!object->IsCreature() || object->GetPlayer() == GetPlayer())
 		{
@@ -555,7 +555,7 @@ not_locked_select:
 	{
 		return true;
 	}
-	if (flags.RSystemInProgress)
+	if (Limits.OnlyInteractWithHighlights)
 	{
 		if (object == NULL || !object->IsScriptHighlight())
 		{
