@@ -1324,7 +1324,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/HelpSystemLevel.cpp"),
             GameCodeObject(Equivalent, "Black/HelpSystemMessage.cpp"),
             GameCodeObject(Matching, "Black/HelpSystemProcess.cpp"),
-            GameCodeObject(NonMatching, "Black/HelpSystemQuery.cpp"),
+            GameCodeObject(Equivalent, "Black/HelpSystemQuery.cpp"),
             GameCodeObject(Matching, "Black/HelpSystemToolTips.cpp"),
             GameCodeObject(Matching, "Black/HelpText.cpp"),
             GameCodeObject(NonMatching, "Black/Influence.cpp"),
