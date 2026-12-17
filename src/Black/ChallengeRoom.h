@@ -89,10 +89,6 @@ struct TempleChallenge
 	float GetSuccess() const;
 	// BW1W120 00781440 BW1M119 inlined
 	bool32_t IsComplete() const;
-	// BW1W120 00784720 BW1M119 011b54f0
-	void AddThingReferences();
-	// BW1W120 00784750 BW1M119 011b5420
-	void ReleaseThingReferences();
 };
 
 class ChallengeRoom : public PictureRoomBase
@@ -129,6 +125,10 @@ public:
 
 	// Static methods
 
+	// BW1W120 00784720 BW1M119 011b54f0
+	static void AddThingReferences(TempleChallenge* challenge);
+	// BW1W120 00784750 BW1M119 011b5420
+	static void ReleaseThingReferences(TempleChallenge* challenge);
 	// BW1W120 00784de0 BW1M119 011b4630
 	static void ChallengeClear();
 	// BW1W120 00784f30 BW1M119 011b4150

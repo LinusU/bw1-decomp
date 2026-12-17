@@ -167,7 +167,7 @@ void ChallengeRoom::ChallengeClear()
 {
 	for (uint32_t i = 0; i < Challenges.count; i++)
 	{
-		Challenges.GetAtPosition(i)->ReleaseThingReferences();
+		ReleaseThingReferences(Challenges.GetAtPosition(i));
 	}
 	Challenges.DeleteAll();
 }
@@ -481,7 +481,7 @@ void ChallengeRoom::UpdateChallenge(SnapShotData& data, unsigned long count, voi
 		}
 		return;
 	}
-	challenge->ReleaseThingReferences();
+	ReleaseThingReferences(challenge);
 	float alignment = data.Alignment;
 	if (alignment < -CHALLENGE_ROOM_MAX_ALIGNMENT)
 	{
