@@ -4,6 +4,7 @@
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
 
+#include "GJAnimVolFX.h" /* For class GJAnimVolFX */
 #include "GJBaseUtils.h" /* For GJDoubleLinkList */
 #include "PSysBase.h"    /* For struct PSysBase */
 
