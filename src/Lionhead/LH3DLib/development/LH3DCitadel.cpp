@@ -21,7 +21,7 @@
 #define LH3D_CITADEL_PLAYER_MASK           7
 #define LH3D_CITADEL_TEXTURE_PLAYER_MASK   (LH3D_CITADEL_PLAYERS - 1)
 #define LH3D_CITADEL_BLEND_CHANNEL(low, high, weight, inverse, mask)                                                   \
-	(((((low) & (mask)) * (weight) + ((high) & (mask)) * (inverse)) / LH3D_CITADEL_BLEND_MAX) & (mask))
+	(((((high) & (mask)) * (weight) + ((low) & (mask)) * (inverse)) / LH3D_CITADEL_BLEND_MAX) & (mask))
 #define LH3D_CITADEL_FLATTEN_RADIUS 8
 #define LH3D_CITADEL_FLATTEN_INNER  35.0f
 #define LH3D_CITADEL_FLATTEN_OUTER  70.0f
@@ -301,7 +301,8 @@ bool32_t LH3DCitadel::ProcessAlignement()
 		LH3DMesh* meshes[2];
 		meshes[0] = GetMeshFromDisk(stage, level);
 		meshes[1] = GetMeshFromDisk(nextStage, level);
-		GetMesh()->Blend(meshes[0], meshes[1], 1.0f - stageBlend, false);
+		stageBlend = 1.0f - stageBlend;
+		GetMesh()->Blend(meshes[0], meshes[1], stageBlend, false);
 		meshes[0]->Release();
 		meshes[1]->Release();
 		if (level != nextLevel)
@@ -377,7 +378,7 @@ bool32_t LH3DCitadel::ProcessAlignement()
 					((uint16_t*)desc.Surface)[y * stride + x] =
 						LH3D_CITADEL_BLEND_CHANNEL(low, high, weight, inverse, 0xf0) |
 						LH3D_CITADEL_BLEND_CHANNEL(low, high, weight, inverse, 0xf) |
-						LH3D_CITADEL_BLEND_CHANNEL(low, high, weight, inverse, 0xf00) | (high & 0xf000);
+						LH3D_CITADEL_BLEND_CHANNEL(low, high, weight, inverse, 0xf00) | (low & 0xf000);
 				}
 			}
 		}
