@@ -99,6 +99,15 @@ bool32_t GStream::SaveAll(LHOSFile& file)
 	return true;
 }
 
+void GStream::CreateAll()
+{
+	MapCoords unused;
+	for (GStream* stream = GGame::g_game->GameLists.streams.head; stream != NULL; stream = stream->next)
+	{
+		stream->CallVirtualFunctionsForCreation(unused);
+	}
+}
+
 uint32_t GStream::SaveObject(LHOSFile& file, const MapCoords& coords)
 {
 	char text[100];
@@ -134,6 +143,14 @@ GWaterfall* GWaterfall::Create(const MapCoords& coords)
 }
 
 void GWaterfall::CallVirtualFunctionsForCreation(const MapCoords& coords) {}
+
+GStream::GStream(unsigned long id)
+{
+	ID = id;
+	next.Set(GGame::g_game->GameLists.streams.head);
+	GGame::g_game->GameLists.streams.head = this;
+	GGame::g_game->GameLists.streams.count++;
+}
 
 bool32_t GWaterfall::SaveAll(LHOSFile& file)
 {
@@ -179,6 +196,27 @@ bool32_t GStream::Save(GameOSFile& file)
 		return true;
 	}
 	return false;
+}
+
+bool32_t GStream::Load(GameOSFile& file)
+{
+	if (!GameThing::Load(file))
+	{
+		return false;
+	}
+	int count = 0;
+	file.ReadIt(count);
+	for (; count > 0; count--)
+	{
+		LHPoint  pos;
+		uint32_t link;
+		file.ReadIt(pos);
+		file.ReadIt(link);
+		Points.AddToLast(NEW(244) GStreamPoint(pos));
+	}
+	file.ReadIt(ID);
+	file.ReadIt(NumSegments);
+	return true;
 }
 
 void GStream::ResolveLoad()
