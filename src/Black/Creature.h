@@ -1571,7 +1571,9 @@ public:
 	// BW1W120 004ea540 BW1M119 01272dc0
 	void MimicForceDesire();
 	// BW1W120 004ea670 BW1M119 012729e0
+#ifndef VERSION_BW1W100
 	void MimicPlayer(DETECTED_PLAYER_ACTION action, GameThingWithPos* object, MAGIC_TYPE magic_type);
+#endif // VERSION_BW1W100
 	// BW1W120 004f0f70 BW1M119 0127cb00
 	bool32_t FindBestObjectOfSameMimicTypeFromAction(CreaturePlan& plan);
 	// BW1W120 004f10a0 BW1M119 0127c940
