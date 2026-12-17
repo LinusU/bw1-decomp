@@ -52210,6 +52210,7 @@ lbl_00C2A190 = .data:0x00C2A190; // type:object size:0x24
 ?ScrollVisibleLines@TempleRoom@@2KA = .data:0x00C2A1BC; // type:object size:0x4 scope:global
 ?ToolTipAction@TempleRoom@@2W4BINDABLE_ACTIONS@@A = .data:0x00C2A1C0; // type:object size:0x4 scope:global
 ?ToolTipText@TempleRoom@@2KA = .data:0x00C2A1C4; // type:object size:0x4 scope:global
+lbl_00C2A1C8 = .data:0x00C2A1C8; // type:object size:0x124
 ??_C@_17MDIM@?$AA?$DM?$AAE?$AA?$DO?$AA?$AA@ = .data:0x00C2A2EC; // type:object size:0x8 scope:global data:wstring comdat
 ??_C@_17CCMJ@?$AA?$DM?$AAN?$AA?$DO?$AA?$AA@ = .data:0x00C2A2F4; // type:object size:0x8 scope:global data:wstring comdat
 lbl_00C2A2FC = .data:0x00C2A2FC; // type:object size:0x28

@@ -34,6 +34,9 @@ enum TempleRoomsEnum
 	TEMPLE_ROOM_COUNT = 0x7
 };
 
+// BW1W120 00bec284
+extern TempleRoomsEnum CurrentRoom;
+
 enum TEMPLE_ROOM_MOUSE_STATE
 {
 	TEMPLE_ROOM_MOUSE_IDLE = 0,
