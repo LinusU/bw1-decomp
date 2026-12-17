@@ -1,5 +1,10 @@
+#include "ParticleConstants.h"
+#include "HalfLifeConstants.h"
 #include "MagicFireBall.h"
 #include "MagicFireBallInfo.h"
+#include "Game.h"
+#include "PSysAtomCore.h"
+#include "PSysRules.h"
 
 GMagicFireBallInfo GMagicFireBallInfo::Infos[MAGIC_FIREBALL_TYPE_LAST];
 
@@ -84,3 +89,44 @@ uint32_t MagicFireBall::SaveObject(LHOSFile&, const MapCoords*)
 }
 
 MagicFireBall::~MagicFireBall() {}
+
+// BW1W120 00682910 BW1M119 014066a0
+GMagicFireBallInfo::~GMagicFireBallInfo() {}
+
+// BW1W120 00682950 BW1M119 01017bf0
+void MagicFireBall::DrawCollisions()
+{
+	for (MagicFireBall* fire_ball = GGame::g_game->GameLists.MagicFireBalls.head; fire_ball != NULL;
+	     fire_ball = fire_ball->next.Get())
+	{
+		fire_ball->DrawCollision();
+	}
+}
+
+// BW1W120 00682c30 BW1M119 01406ff0
+void MagicFireBall::ToBeDeleted(int delete_now)
+{
+	if (Flags & GAME_THING_FLAG_UNAVAILABLE)
+	{
+		return;
+	}
+	if (Atom != NULL)
+	{
+		const AttatchFireBallToAtom* attach_rule;
+		Atom->Collection->FindModifier(attach_rule);
+		if (attach_rule != NULL)
+		{
+			for (GJDoubleLinkList<BaseAtomModifierData>::Iterator it(Atom->ModifierData); !it.IsFinished(); it++)
+			{
+				if (it->Modifier == attach_rule)
+				{
+					static_cast<AttatchFireBallToAtom::AtomData*>(it.GetRef())->FireBall = NULL;
+					break;
+				}
+			}
+		}
+		Atom->Collection->DeleteFromAtomList(Atom);
+	}
+	GGame::g_game->GameLists.MagicFireBalls.Remove(this);
+	Object::ToBeDeleted(delete_now);
+}
