@@ -441,6 +441,10 @@ public:
 	virtual bool ModifyAtomCollection(AtomCollection* collection) const;
 	// BW1W120 00684160 BW1M119 014091b0
 	void UpdateBanking(AtomCore* atom, const LHPoint& velocity, const LHPoint& acceleration) const;
+	// BW1W120 00683520 BW1M119 inlined
+	float GetAccnScale(float distance, long accn_type, bool invert) const;
+	// BW1W120 006840e0 BW1M119 inlined
+	void FaceCamera(AtomCore* atom, const LHPoint& velocity) const;
 
 	// BW1W120 006ac0c0 BW1M119 01472700
 	long GetAccnType() { return AccnType; }
