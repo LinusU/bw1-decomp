@@ -2013,7 +2013,7 @@ config.libs = [
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHDrawSprite.cpp", progress_category="sdk"),
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHDrawScaledSprite.cpp", progress_category="sdk"),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHSurface.cpp", progress_category="sdk"),
-            Object(NonMatching, "Lionhead/LHLib/ver5.0/LHText.cpp", progress_category="sdk"),
+            Object(Equivalent, "Lionhead/LHLib/ver5.0/LHText.cpp", progress_category="sdk"),
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHHeap2.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(Equivalent, "Lionhead/LHLib/ver5.0/LHMouse.cpp", progress_category="sdk", extra_cflags=["/GX"]),
             Object(Matching, "Lionhead/LHLib/ver5.0/LHString.cpp", progress_category="sdk", extra_cflags=["/GX", "/Ob0"]),
