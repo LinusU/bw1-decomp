@@ -1,5 +1,8 @@
 #include "Mist.h"
 #include "Game.h"                                   /* For class GGame, GAME_SECONDS_PER_TURN */
+#include "MapCoords.h"
+#include "Utils.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include "GameOSFile.h"                             /* For class GameOSFile */
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For LH3D_PACK_COLOR */
 #include <Lionhead/LH3DLib/development/LH3DMist.h>  /* For class LH3DMist */
@@ -82,10 +85,63 @@ bool32_t Mist::Save(GameOSFile& file)
 	return false;
 }
 
+#define MIST_ALLOCATION_LINE      84
+#define MIST_ALPHA_SHIFT          24
+#define MIST_DEFAULT_HEIGHT_SCALE 1.0f
+
+// BW1W120 00606270 BW1M119 0110f140
+Mist::Mist(const MapCoords& coords, float scale, uint32_t colour, float height_scale)
+{
+	Pos = coords;
+	MistObject = NULL;
+	Scale = scale;
+	Colour = colour;
+	HeightScale = height_scale;
+	GGame::g_game->GameLists.mist.AddToFirst(this);
+	Fading = false;
+}
+
+// BW1W120 006063d0 BW1M119 0110ed70
+Mist* Mist::Create(const MapCoords& coords, float scale, unsigned long colour, float height_scale)
+{
+	Mist* mist = NEW(MIST_ALLOCATION_LINE) Mist(coords, scale, colour, height_scale);
+	if (mist != NULL)
+	{
+		mist->CallVirtualFunctionsForCreation(coords);
+	}
+	return mist;
+}
+
 Mist* Mist::Create(const MapCoords& coords, float scale, uint8_t red, uint8_t blue, uint8_t green, uint8_t alpha,
                    float height_scale)
 {
 	return Create(coords, scale, LH3D_PACK_COLOR(red, green, blue, alpha), height_scale);
+}
+
+// BW1W120 00606420 BW1M119 0110eb40
+void Mist::CallVirtualFunctionsForCreation(const MapCoords& coords)
+{
+	if (Flags & GAME_THING_FLAG_UNAVAILABLE)
+	{
+		return;
+	}
+	MistObject = (LH3DMist*)LH3DObject::Create(LH3DObject::MIST);
+	if (MistObject.Get() == NULL)
+	{
+		return;
+	}
+	LHPoint position(GUtils::ConvertWholeDistanceToMeters(Pos.WholeX()), LH3DIsland::GetAltitude(Pos) + Pos.altitude,
+	                 GUtils::ConvertWholeDistanceToMeters(Pos.WholeZ()));
+	MistObject->SetPosition(position, 0.0f, 1.0f);
+	MistObject->Scale = Scale;
+	MistObject->SetColorSpecular(Colour, 0);
+	MistObject->Flags |= LH3D_MIST_FLAG_VISIBLE;
+	MistObject->Alpha = Colour >> MIST_ALPHA_SHIFT;
+	if (HeightScale != MIST_DEFAULT_HEIGHT_SCALE)
+	{
+		MistObject->Ratio = HeightScale;
+		MistObject->Flags |= LH3D_MIST_FLAG_ANIMATED;
+	}
 }
 
 void Mist::ResolveLoad()
