@@ -85,6 +85,8 @@ public:
 	static bool32_t ProcessManaPath;
 	// BW1W120 00c02a04
 	static bool32_t ProcessGesture;
+	// BW1W120 00d4ec0c
+	static long SpellEventMode;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08
@@ -94,15 +96,24 @@ public:
 	// BW1W120 00d4ec1c
 	static bool32_t ChainUseUpVector;
 
+	// Non-virtual methods
+
 	// Static methods
 
-	static void DrawLoop(); // 0068f5e0
+	// BW1W120 0068f5e0 BW1M119 01031ea0
+	static void DrawLoop();
 	// BW1W120 0069b550 BW1M119 0142ff90
 	static void CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& point, long value, unsigned long color);
 	// BW1W120 0068f750 BW1M119 01418710
 	static void InitializeOneTimeOnly();
 	// BW1W120 0068f7e0 BW1M119 01418680
 	static void CloseOneTimeOnly();
+	// BW1W120 0068f540 BW1M119 inlined
+	static void LoadNextFileData();
+	// BW1W120 0068f660 BW1M119 inlined
+	static void ResetTimer();
+	// BW1W120 0068f680 BW1M119 inlined
+	static void UpdateTimer();
 	// BW1W120 006811d0 BW1M119 inlined
 	static void ClearSecondaryExplosions();
 	// BW1W120 00681200 BW1M119 inlined
