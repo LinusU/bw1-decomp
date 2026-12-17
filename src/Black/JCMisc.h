@@ -26,6 +26,9 @@ struct HBITMAP__;
 class LH3DSurfDesc;
 struct LH3DTexture;
 
+#define GTATTOO_PLAYER_COUNT 8
+#define GTATTOO_SLOT_COUNT   8
+
 class GTattoo
 {
 public:

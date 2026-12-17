@@ -1355,7 +1355,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/InterfaceStatus.cpp"),
             GameCodeObject(Matching, "Black/IpSpecialDialog.cpp"),
             GameCodeObject(Matching, "Black/JCGameBlock.cpp"),
-            GameCodeObject(NonMatching, "Black/JCMisc.cpp"),
+            GameCodeObject(Equivalent, "Black/JCMisc.cpp"),
             GameCodeObject(Matching, "Black/JobInfo.cpp"),
             GameCodeObject(NonMatching, "Black/Joypad.cpp"),
             GameCodeObject(Matching, "Black/JustMapXZ.cpp"),
