@@ -402,8 +402,8 @@ void Windmill::Draw()
 	{
 		Sails->SetPosition(pos, GetYAngle(), GetScale());
 		Sails->matrix.RotateZ(SailsAngle);
-		unsigned long color;
-		unsigned long specular;
+		LH3DColorWord color;
+		LH3DColorWord specular;
 		LH3DIsland::GetColorAndSpecularWithFog(&pos, &color, &specular);
 		Sails->SetColorSpecular(color, specular);
 		Sails->Draw();
@@ -1157,8 +1157,8 @@ void Scaffold::DrawInHand(GInterfaceStatus* status)
 	GLandscape::ConvertMapCoordToLandscapePoint(coords, pos);
 	object->LH3DObject::SetPosition(pos, angle, drawScale);
 	HandObject->SetDrawWithGlobalAlpha(true);
-	unsigned long color = 0;
-	unsigned long specular = 0;
+	LH3DColorWord color = 0;
+	LH3DColorWord specular = 0;
 	LH3DIsland::GetColorAndSpecular(coords, &color, &specular);
 	color = ((unsigned long)((color >> 24) / SCAFFOLD_HAND_ALPHA_DIVISOR) << 24) | (color & 0xFFFFFF);
 	HandObject->SetColorSpecular(color, specular);
@@ -2373,8 +2373,8 @@ void Workshop::DrawScaffold()
 			ScaffoldPreview->SetPosition(pos, xAngle, yAngle, zAngle, scaffold->GetScale());
 			ScaffoldPreview->SetDrawWithGlobalAlpha(true);
 
-			unsigned long color = 0;
-			unsigned long specular = 0;
+			LH3DColorWord color = 0;
+			LH3DColorWord specular = 0;
 			LH3DIsland::GetColorAndSpecular(pos, &color, &specular);
 			int alpha =
 				(int)((color >> 24) * SCAFFOLD_PREVIEW_ALPHA * (cos(pulseTime * TWO_PI / pulsePeriod) + 1.0) * 0.5);
