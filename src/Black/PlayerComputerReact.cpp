@@ -9,6 +9,7 @@
 #include "CreatureAttitudeConstants.h"
 #include "Game.h"
 #include "GameTimeConstants.h"
+#include "MapCoords.h"
 #include "Object.h"
 #include "Player.h"
 #include "Town.h"
@@ -124,6 +125,41 @@ float GComputerPlayer::DesireToThrowObjectToImpress(Object* object)
 	return 0.0f;
 }
 
+float GComputerPlayer::FindThingToThrowAndReturnNearnessAndSizeOfObject(CPDesireNode& node)
+{
+	float     nearness = 1.0f;
+	Creature* target = dynamic_cast<Creature*>(node.GetParentObject());
+	Creature* mine = GetPlayer()->creature.Get();
+	if (target != NULL)
+	{
+		if (mine != NULL)
+		{
+			float distance = target->Pos.GetDistance(mine->Pos);
+			if (distance < max((GetHeightOfCreatureIgnoringShrinkingNearCitadel(*mine) +
+			                    GetHeightOfCreatureIgnoringShrinkingNearCitadel(*target)) *
+			                       2.0f,
+			                   COMPUTER_PLAYER_THROW_MIN_CREATURE_DISTANCE))
+			{
+				return 0.0f;
+			}
+		}
+		MapCoords nearest((unsigned short)0, (unsigned short)0);
+		if (!GetPlayer()->FindNearestPosInsideInfluence(target->Pos, nearest))
+		{
+			return 0.0f;
+		}
+		nearness = ThrowEffectivenessAtPos(nearest, target->Pos);
+	}
+	Object* found = GetHandPos().FindObjectForComputerPlayer(
+		*this, &GComputerPlayer::DesireToThrowObjectToDamageCreature, COMPUTER_PLAYER_THROW_SEARCH_DISTANCE);
+	if (found == NULL)
+	{
+		return 0.0f;
+	}
+	node.RelevantObject = found;
+	return nearness;
+}
+
 bool32_t GComputerPlayer::CastShieldToProtect(CPDesireNode& node)
 {
 	WorshipSpellIcon* icon = dynamic_cast<WorshipSpellIcon*>(node.GetRelevantObject());
@@ -177,4 +213,44 @@ bool32_t GComputerPlayer::ThrowRockAtCreature(CPDesireNode& node)
 		}
 	}
 	return false;
+}
+
+float GComputerPlayer::FindThingToThrowAtTownAndReturnNearnessAndSizeOfObject(CPDesireNode& node)
+{
+	MapCoords villagers;
+	Town*     town = dynamic_cast<Town*>(node.GetParentObject());
+	if (town == NULL)
+	{
+		return 0.0f;
+	}
+	float boredom = town->belief.BoredomMultiplier[REACTION_REACT_TO_FLYING_OBJECT];
+	float nearness = min(town->GetPosWhereVillagersAre(GetHandPos(), villagers), 1.0f);
+	if (nearness <= COMPUTER_PLAYER_MIN_VILLAGERS_NEARNESS)
+	{
+		return 0.0f;
+	}
+	MapCoords nearest((unsigned short)0, (unsigned short)0);
+	if (!GetPlayer()->FindNearestPosInsideInfluence(villagers, nearest))
+	{
+		return 0.0f;
+	}
+	nearness = ThrowEffectivenessAtPos(nearest, villagers) * (nearness * boredom);
+	Object* found = GetHandPos().FindObjectForComputerPlayer(*this, &GComputerPlayer::DesireToThrowObjectToImpress,
+	                                                         COMPUTER_PLAYER_THROW_SEARCH_DISTANCE);
+	if (found == NULL)
+	{
+		return 0.0f;
+	}
+	node.RelevantObject = found;
+	node.Argument.PointValue = villagers.GetLHPoint();
+	return nearness;
+}
+
+float GComputerPlayer::DesireToThrowObjectToDamageTown(Object* object)
+{
+	if (object->CanBeThrownByPlayer() && object->PhysicallyDestroysAbodes())
+	{
+		return object->GetWeight();
+	}
+	return 0.0f;
 }
