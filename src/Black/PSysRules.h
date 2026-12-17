@@ -3504,12 +3504,12 @@ public:
 		LHPoint Start;
 		LHPoint End;
 		bool    FirstUpdate;
-		long    NumEmitted;
 		float   EmitTime;
+		long    NumEmitted;
 
 		// BW1W120 005606e0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
+			: BaseCollectionModifierData(modifier), EmitTime(0.0f), NumEmitted(0)
 		{
 			Start = End = LHPoint(0.0f, 0.0f, 0.0f);
 			FirstUpdate = true;

@@ -829,8 +829,8 @@ bool32_t UR_CreatureSpellGeneric::CollectionData::Load(GameOSFile& file)
 		LoadIt(file, Start);
 		LoadIt(file, End);
 		LoadIt(file, FirstUpdate);
-		LoadIt(file, NumEmitted);
 		LoadIt(file, EmitTime);
+		LoadIt(file, NumEmitted);
 		return true;
 	}
 	return false;
