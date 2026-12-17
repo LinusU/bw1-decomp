@@ -1471,7 +1471,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PSysTornado.cpp"),
             GameCodeObject(Equivalent, "Black/puzzlegame.cpp"),
             GameCodeObject(Matching, "Black/Rand.cpp"),
-            GameCodeObject(NonMatching, "Black/RandomBuildingPlacement.cpp", pch=PCHExceptNoStringIn("BW1W120")),
+            GameCodeObject(Equivalent, "Black/RandomBuildingPlacement.cpp", pch=PCHExceptNoStringIn("BW1W120")),
             GameCodeObject(NonMatching, "Black/RandomBuildingPlacementDefence.cpp"),
             GameCodeObject(NonMatching, "Black/Rank.cpp"),
             GameCodeObject(NonMatching, "Black/Reaction.cpp"),
