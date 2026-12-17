@@ -1619,7 +1619,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/WeatherTemp.cpp"),
             GameCodeObject(Matching, "Black/WeatherThing.cpp"),
             GameCodeObject(Matching, "Black/WeatherWind.cpp"),
-            GameCodeObject(NonMatching, "Black/Whale.cpp"),
+            GameCodeObject(Equivalent, "Black/Whale.cpp"),
             GameCodeObject(Matching, "Black/WinCondition.cpp"),
             GameCodeObject(Matching, "Black/WinConditionTemplate.cpp", pch=False),
             GameCodeObject(Matching, "Black/Wonder.cpp"),
