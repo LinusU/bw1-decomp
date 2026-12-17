@@ -1,7 +1,8 @@
 #ifndef BW1_DECOMP_LH_NET_UTILS_INCLUDED_H
 #define BW1_DECOMP_LH_NET_UTILS_INCLUDED_H
 
-#include <wchar.h> /* For wchar_t */
+#include <stdint.h> /* For uint32_t */
+#include <wchar.h>  /* For wchar_t */
 
 #include <re_common.h> /* For bool32_t */
 
@@ -102,6 +103,8 @@ LH_MULTIPLAYER_API bool32_t LHNetCheckProfileExists(wchar_t* profile);
 LH_MULTIPLAYER_API bool32_t LHNetCheckPostfixProfileExists(wchar_t* profile);
 #endif
 // BW1W120 10018c60 BW1M119 01104cb0 (LHCombined Release)
+// A 32-bit profile or wire value accessed through a pointer; natively `unsigned long` is 64 bits.
+typedef unsigned long        LHNetUlong32;
 LH_MULTIPLAYER_API LH_RETURN LHNetGetCurrentProfileUlong(char* name, unsigned long* value);
 // BW1W120 10018cd0 BW1M119 01104bd0 (LHCombined Release)
 LH_MULTIPLAYER_API LH_RETURN LHNetGetCurrentProfileString(char* name, char* value, unsigned long* size);
