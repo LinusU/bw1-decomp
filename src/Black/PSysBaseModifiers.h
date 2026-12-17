@@ -28,6 +28,9 @@ enum PSYS_MODIFIER_FLAGS
 	PSYS_MODIFIER_FLAGS_REMOVE_ATOM = 0x20,
 	PSYS_MODIFIER_FLAGS_LANDSCAPE_COLLISION = 0x60,
 };
+// AtomCollectionModifier::Flags bits set by the rules that create atoms.
+#define ATOM_COLLECTION_MODIFIER_CREATES_INITIAL_ATOMS 0x2
+#define ATOM_COLLECTION_MODIFIER_CREATES_ATOMS         0x4
 
 class AtomCollectionModifier : public Persistent
 {
@@ -49,6 +52,8 @@ public:
 	virtual void ModifyAtomCore(AtomCore* core) const {}
 	// BW1W120 00675ad0 BW1M119 01054030
 	bool PossiblyModifyAtomCollection(AtomCollection* collection) const;
+
+	// Applies the modifier unless its condition rules the collection out. False asks for the modifier to be dropped.
 
 	mutable short    ReferenceCount;
 	uint16_t         field_0xe;
