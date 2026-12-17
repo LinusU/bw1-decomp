@@ -223,8 +223,8 @@ void Field::DeleteDependancys()
 		if (town->FieldList.IsThisInList(this))
 		{
 			town->FieldList.Remove(this);
+			town.Get()->SetTownArea();
 		}
-		town.Get()->SetTownArea();
 	}
 	if (IsObjectInMap())
 	{
