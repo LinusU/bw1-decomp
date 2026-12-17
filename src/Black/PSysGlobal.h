@@ -73,6 +73,10 @@ public:
 	static bool32_t ApplyManaPathNoise;
 	// BW1W120 00c029e0 BW1M119 0198a920
 	static bool32_t CameraPathsEnabled;
+	// BW1W120 00c029d8
+	static bool32_t UpdateParticles;
+	// BW1W120 00c029dc
+	static bool32_t AnimateAtoms;
 	// BW1W120 00c029e4 BW1M119 0198a924
 	static bool32_t ProcessLightningStrikes;
 	// BW1W120 00c029e8 BW1M119 0198a928
@@ -85,6 +89,12 @@ public:
 	static bool32_t RunDrawLoop;
 	// BW1W120 00c02a08 BW1M119 0198a944
 	static bool32_t ProcessBeliefSprites;
+	// BW1W120 00c029fc
+	static bool32_t ProcessFire;
+	// BW1W120 00c02a00
+	static bool32_t ProcessManaPath;
+	// BW1W120 00c02a04
+	static bool32_t ProcessGesture;
 	// BW1W120 00d4ec00
 	static bool32_t WireframeMeshes;
 	// BW1W120 00d4ec08

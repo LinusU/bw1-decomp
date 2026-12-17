@@ -38,6 +38,40 @@ const float HandGlowShadowScale = 1.0f;
 // BW1W120 00c028b0 BW1M119 0198a69c
 static GlobalTextures::VOL_FX_MAT_TYPE HandGlowMaterialType = GlobalTextures::VOL_FX_MAT_TYPE_3;
 
+long          PSysGlobal::CitadelHeartBeamMesh = 530;
+long          PSysGlobal::TownCentreBeamMesh = 530;
+PARTICLE_TYPE PSysGlobal::PreloadTypes[PSYS_PRELOAD_TYPE_COUNT] = {
+	PARTICLE_TYPE_GESTURE,    PARTICLE_TYPE_GESTURE_LOCAL,  PARTICLE_TYPE_MANA_PATH, PARTICLE_TYPE_MAGIC_OBJECT_CREATED,
+	PARTICLE_TYPE_SPELL_FAIL, PARTICLE_TYPE_GRIP_LANDSCAPE, PARTICLE_TYPE_ON_FIRE,
+};
+bool32_t PSysGlobal::DrawParticles = true;
+bool32_t PSysGlobal::DrawSprites = true;
+bool32_t PSysGlobal::DrawObjects = true;
+bool32_t PSysGlobal::RotateSprites = true;
+bool32_t PSysGlobal::DrawManagers = true;
+bool32_t PSysGlobal::DrawChainTriangles = true;
+bool32_t PSysGlobal::DrawChains = true;
+bool32_t PSysGlobal::AnimateUVs = true;
+bool32_t PSysGlobal::ZSortObjects = true;
+bool32_t PSysGlobal::LightMeshesWithSun = true;
+bool32_t PSysGlobal::FaceCameraVolBlendMeshes = true;
+bool32_t PSysGlobal::DrawAtoms = true;
+bool32_t PSysGlobal::InterpolateAtoms = true;
+bool32_t PSysGlobal::ApplyLightningEffect = true;
+bool32_t PSysGlobal::ApplyManaPathNoise = true;
+bool32_t PSysGlobal::UpdateParticles = true;
+bool32_t PSysGlobal::AnimateAtoms = true;
+bool32_t PSysGlobal::CameraPathsEnabled = true;
+bool32_t PSysGlobal::ProcessLightningStrikes = true;
+bool32_t PSysGlobal::ProcessObjectArcs = true;
+bool32_t PSysGlobal::ExplosionsDestroyObjects = true;
+bool32_t PSysGlobal::RunGameLoop = true;
+bool32_t PSysGlobal::RunDrawLoop = true;
+bool32_t PSysGlobal::ProcessFire = true;
+bool32_t PSysGlobal::ProcessManaPath = true;
+bool32_t PSysGlobal::ProcessGesture = true;
+bool32_t PSysGlobal::ProcessBeliefSprites = true;
+
 // BW1W120 0068deb0 BW1M119 inlined
 static wchar_t* GetTribePowerText(TRIBE_TYPE tribe)
 {
