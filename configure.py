@@ -1565,7 +1565,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/SubCollide.cpp"),
             GameCodeObject(Matching, "Black/SubOptionEntry.cpp"),
             GameCodeObject(Equivalent, "Black/Temple.cpp"),
-            GameCodeObject(NonMatching, "Black/TempleEngine.cpp"),
+            GameCodeObject(Equivalent, "Black/TempleEngine.cpp"),
             GameCodeObject(NonMatching, "Black/TempleRoom.cpp"),
             GameCodeObject(NonMatching, "Black/TempleRoomAddText.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/TerrainMapInfo.cpp"),
