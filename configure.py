@@ -1476,7 +1476,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PSysFlock.cpp"),
             GameCodeObject(Matching, "Black/PSysFlying.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/PSysGeom.cpp"),
-            GameCodeObject(NonMatching, "Black/PSysGesture.cpp"),
+            GameCodeObject(Equivalent, "Black/PSysGesture.cpp"),
             GameCodeObject(NonMatching, "Black/PSysHandFX.cpp"),
             GameCodeObject(NonMatching, "Black/PSysInterface.cpp"),
             GameCodeObject(NonMatching, "Black/PSysLightning.cpp"),
