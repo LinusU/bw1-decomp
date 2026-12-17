@@ -64,6 +64,13 @@ class GComputerPlayer;
 
 typedef float (GComputerPlayer::*BestSpellToCastFunction)(MAGIC_TYPE type, const MapCoords& pos);
 
+// A pointer to a GComputerPlayer member function: the original stores the 16 bytes MSVC gives a pointer to a member of a
+// class that is not yet defined, which the compiler here would align differently.
+struct CPMemberFunction
+{
+	uint32_t words[4];
+};
+
 class CPDesireNodeInfo
 {
 public:
@@ -72,9 +79,9 @@ public:
 	uint32_t field_0xc;
 	uint32_t field_0x10;
 	uint32_t field_0x14;
-	float (GComputerPlayer::*FindFunction)(CPDesireNode& node);       /* 0x18 */
-	float (GComputerPlayer::*CheatFunction)(CPDesireNode& node);      /* 0x28 */
-	bool32_t (GComputerPlayer::*PerformFunction)(CPDesireNode& node); /* 0x38 */
+	CPMemberFunction FindFunction;    /* 0x18, float (GComputerPlayer::*)(CPDesireNode& node) */
+	CPMemberFunction CheatFunction;   /* 0x28, float (GComputerPlayer::*)(CPDesireNode& node) */
+	CPMemberFunction PerformFunction; /* 0x38, bool32_t (GComputerPlayer::*)(CPDesireNode& node) */
 	float    field_0x48;
 	float    field_0x4c;
 	float    field_0x50;
