@@ -1,9 +1,14 @@
-#include "TerrainMaterialInfo.h"
 #include "GameTimeConstants.h"
+#include "TerrainMaterialInfo.h"
 #include "Terrain.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+
+#include <chlasm/Enum.h> /* For TERRAIN_MATERIAL_TYPE_* */
+
 #include "Climate.h"
 #include "MapCoords.h"
-#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+
+#define TERRAIN_SNOW_COVERAGE_THRESHOLD 27.0f
 
 GTerrainMaterialInfo GTerrainMaterialInfo::Infos[TERRAIN_MATERIAL_TYPE_LAST];
 
