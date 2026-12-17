@@ -33,6 +33,9 @@
 #include "Temple.h"
 #include "WorldRoomCamera.h" /* For enum WORLD_ROOM_DOOR */
 
+wchar_t CreditsRoomReservedText[CREDITS_ROOM_TEXT_SIZE];
+static unsigned long reservedScrollFlags[2];
+
 int                 CreditsRoom::HistoryPage;
 CREDITS_ROOM_SCROLL CreditsRoom::SelectedScroll;
 uint32_t            CreditsRoom::NumDidYouKnowSeen[DYK_LAST];
@@ -1258,4 +1261,60 @@ void CreditsRoom::DYKLoad(GameOSFile& file)
 	file.ReadIt(NumDidYouKnowSeen[DYK_MIRACLES]);
 	file.ReadArray(MiscSeen);
 	file.ReadIt(NumDidYouKnowSeen[DYK_MISC]);
+}
+
+void CreditsRoom::Clear()
+{
+	memset(CreditsRoomReservedText, 0, sizeof(CreditsRoomReservedText));
+	memset(NavigationSeen, 0, sizeof(NavigationSeen));
+	memset(CreatureSeen, 0, sizeof(CreatureSeen));
+	memset(VillageLifeSeen, 0, sizeof(VillageLifeSeen));
+	memset(MiraclesSeen, 0, sizeof(MiraclesSeen));
+	memset(MiscSeen, 0, sizeof(MiscSeen));
+	memset(creditsScrollText, 0, sizeof(creditsScrollText));
+	memset(navigationScrollText, 0, sizeof(navigationScrollText));
+	memset(miraclesScrollText, 0, sizeof(miraclesScrollText));
+	memset(creatureScrollText, 0, sizeof(creatureScrollText));
+	memset(villageLifeScrollText, 0, sizeof(villageLifeScrollText));
+	memset(miscScrollText, 0, sizeof(miscScrollText));
+	creditsScrollTexture = NULL;
+	navigationScrollTexture = NULL;
+	creatureScrollTexture = NULL;
+	villageLifeScrollTexture = NULL;
+	miraclesScrollTexture = NULL;
+	miscScrollTexture = NULL;
+	historyScrollTexture = NULL;
+	creditsScrollMaterial = NULL;
+	navigationScrollMaterial = NULL;
+	creatureScrollMaterial = NULL;
+	villageLifeScrollMaterial = NULL;
+	miraclesScrollMaterial = NULL;
+	miscScrollMaterial = NULL;
+	historyScrollMaterial = NULL;
+	creditsScrollSubMesh = NULL;
+	navigationScrollSubMesh = NULL;
+	creatureScrollSubMesh = NULL;
+	villageLifeScrollSubMesh = NULL;
+	miraclesScrollSubMesh = NULL;
+	miscScrollSubMesh = NULL;
+	historyScrollSubMesh = NULL;
+	memset(reservedScrollFlags, 0, sizeof(reservedScrollFlags));
+	memset(NumDidYouKnowSeen, 0, sizeof(NumDidYouKnowSeen));
+	creditsScrollOffset = 0;
+	creditsScrollNumLines = 0;
+	navigationScrollOffset = 0;
+	navigationScrollNumLines = 0;
+	miraclesScrollOffset = 0;
+	miraclesScrollNumLines = 0;
+	creatureScrollOffset = 0;
+	creatureScrollNumLines = 0;
+	villageLifeScrollOffset = 0;
+	villageLifeScrollNumLines = 0;
+	miscScrollOffset = 0;
+	miscScrollNumLines = 0;
+	memset(historyScrollText, 0, sizeof(historyScrollText));
+	historyScrollOffset = 0;
+	historyScrollNumLines = 0;
+	HistoryPage = 0;
+	SelectedScroll = CREDITS_ROOM_SCROLL_NONE;
 }
