@@ -1151,7 +1151,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Collide.cpp"),
             GameCodeObject(Matching, "Black/Config.cpp"),
             GameCodeObject(Matching, "Black/Container.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "Black/ControlHand.cpp"),
+            GameCodeObject(Equivalent, "Black/ControlHand.cpp"),
             GameCodeObject(NonMatching, "Black/ControlMap.cpp"),
             GameCodeObject(Matching, "Black/CPUCheck.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Creature.cpp"),
