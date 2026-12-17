@@ -1,6 +1,4 @@
-#include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include "MapCoordsMeters.h"
-#include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 #include "CreatureAttitudeConstants.h"
 #include "GameTimeConstants.h"
 #include "ColourConstants.h"
