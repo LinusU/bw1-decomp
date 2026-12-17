@@ -1359,7 +1359,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/LHNetBase.cpp"),
             GameCodeObject(Equivalent, "Black/Living.cpp"),
             GameCodeObject(Equivalent, "Black/LivingProjectile.cpp"),
-            GameCodeObject(NonMatching, "Black/LivingReaction.cpp"),
+            GameCodeObject(Equivalent, "Black/LivingReaction.cpp"),
             GameCodeObject(Matching, "Black/LivingStates.cpp", pch=False),
             GameCodeObject(Matching, "Black/LoaderAnon.cpp"),
             GameCodeObject(NonMatching, "Black/LoadingScreen.cpp", pch=PCH_EXCEPT_NO_STRING),
