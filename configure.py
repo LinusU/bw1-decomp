@@ -1309,7 +1309,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Group.cpp"),
             GameCodeObject(Equivalent, "Black/GroupBehaviour.cpp"),
             GameCodeObject(Matching, "Black/GSFunctions.cpp"),
-            GameCodeObject(NonMatching, "Black/GSLobbybox.cpp"),
+            GameCodeObject(Equivalent, "Black/GSLobbybox.cpp"),
             GameCodeObject(Matching, "Black/GStates.cpp"),
             GameCodeObject(Matching, "Black/HandStateCamera.cpp"),
             GameCodeObject(Matching, "Black/HandStateCitadel.cpp"),
