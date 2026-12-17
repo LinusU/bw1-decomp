@@ -1,11 +1,18 @@
 #include "WayPoint.h"
 
-#include <stdio.h>  /* For sprintf */
-#include <string.h> /* For strlen */
+#include <stdio.h>                       /* For sprintf */
+#include <string.h>                      /* For strlen */
+#include <Lionhead/LHLib/ver5.0/LHWin.h> /* For NEW */
 
 #include "Game.h"
 #include "MapCoords.h"
 #include "Setup.h"
+#include "GameOSFile.h"
+
+WayPoint::WayPoint(const MapCoords& coords)
+{
+	Pos = coords;
+}
 
 #if !defined(VERSION_BW1W100)
 // BW1W120 00770d00 BW1M119 null
@@ -28,6 +35,13 @@ const char* WayPoint::GetText()
 }
 
 WayPoint::WayPoint() {}
+
+WayPoint* WayPoint::Create(const MapCoords& coords)
+{
+	WayPoint* way_point = NEW(38) WayPoint(coords);
+	GGame::g_game->GameLists.waypoints.AddToFirst(way_point);
+	return way_point;
+}
 
 WayPoint::~WayPoint() {}
 
