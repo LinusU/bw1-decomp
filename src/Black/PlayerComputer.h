@@ -86,6 +86,10 @@ class GameOSFile;
 #define COMPUTER_PLAYER_DISCIPLE_RATIO_BIAS        0.001f
 #define COMPUTER_PLAYER_DIRECT_PREFIX              "DIRECT"
 
+#define COMPUTER_PLAYER_THROW_MIN_CREATURE_DISTANCE 30.0f
+#define COMPUTER_PLAYER_THROW_SEARCH_DISTANCE       250.0f
+#define COMPUTER_PLAYER_MIN_VILLAGERS_NEARNESS      0.01f
+
 #define PLAYER_ACTION_ESTIMATE_TIME_VERY_SHORT  0.1f
 #define PLAYER_ACTION_ESTIMATE_TIME_FOR_GESTURE 8.0f
 #define PLAYER_ACTION_LEASH_ATTACH_DISTANCE     30.0f
@@ -647,6 +651,8 @@ public:
 	float ActionEffectivenessAtPos(const MapCoords& pos);
 	// BW1W120 00658710 BW1M119 014ad0e0
 	float ThrowEffectivenessAtPos(const MapCoords& target, MapCoords& pos);
+	// BW1W120 00665420 BW1M119 null
+	float DesireToThrowObjectToDamageTown(Object* object);
 	// BW1W120 00665460 BW1M119 015e0f50
 	float DesireToThrowObjectToDamageCreature(Object* object);
 	// BW1W120 006654b0 BW1M119 015e0e60
