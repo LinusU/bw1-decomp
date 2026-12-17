@@ -1,7 +1,7 @@
 #ifndef BW1_DECOMP_PLAYER_SYMBOL_SPRITE_INCLUDED_H
 #define BW1_DECOMP_PLAYER_SYMBOL_SPRITE_INCLUDED_H
 
-#include <stdint.h> /* For uint32_t */
+#include <stdint.h> /* For uint32_t, uint8_t */
 
 // Forward Declares
 
@@ -30,8 +30,6 @@ public:
 
 	// BW1W120 0069d540 BW1M119 0142e770
 	static PlayerSymbolSprite* Create(uint8_t player_number);
-
-	// Non-virtual methods
 
 	// BW1W120 0069d580 BW1M119 0142e6c0
 	void Release();

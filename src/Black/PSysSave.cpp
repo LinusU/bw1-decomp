@@ -490,8 +490,8 @@ bool32_t UR_SimpleBeam::AtomData::Save(GameOSFile& file)
 	if (BaseAtomModifierData::Save(file))
 	{
 		file.WriteSafe(Target);
-		SaveIt(file, field_0x28);
-		SaveIt(file, field_0x34);
+		SaveIt(file, TargetPos);
+		SaveIt(file, StartPos);
 		return true;
 	}
 	return false;
@@ -725,7 +725,7 @@ bool32_t UR_SimpleBeam::SubCollectionData::Save(GameOSFile& file)
 	{
 		file.WriteSafe(Spline);
 		SaveIt(file, Index);
-		SaveIt(file, Active);
+		SaveIt(file, NumBeams);
 		return true;
 	}
 	return false;
