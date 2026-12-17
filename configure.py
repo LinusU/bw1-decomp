@@ -1394,7 +1394,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/Map.cpp"),
             GameCodeObject(Matching, "Black/MapCoords.cpp"),
             GameCodeObject(Matching, "Black/Meeting.cpp"),
-            GameCodeObject(NonMatching, "Black/Mist.cpp"),
+            GameCodeObject(Equivalent, "Black/Mist.cpp"),
             GameCodeObject(Matching, "Black/Mobile.cpp"),
             GameCodeObject(Matching, "Black/MobileObject.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/MobileStatic.cpp"),
