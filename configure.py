@@ -1436,7 +1436,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/PlayerMessage.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/PlayerProfile.cpp"),
             GameCodeObject(Matching, "Black/Playtime.cpp"),
-            GameCodeObject(NonMatching, "Black/PlaytimeDance.cpp"),
+            GameCodeObject(Equivalent, "Black/PlaytimeDance.cpp"),
             GameCodeObject(Matching, "Black/Pot.cpp"),
             GameCodeObject(NonMatching, "Black/PowerSpin.cpp"),
             GameCodeObject(NonMatching, "Black/PrayerSite.cpp"),
