@@ -1363,7 +1363,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/LivingStates.cpp", pch=False),
             GameCodeObject(Matching, "Black/LoaderAnon.cpp"),
             GameCodeObject(Equivalent, "Black/LoadingScreen.cpp", pch=PCH_EXCEPT_NO_STRING),
-            GameCodeObject(NonMatching, "Black/Lobbybox.cpp"),
+            GameCodeObject(Equivalent, "Black/Lobbybox.cpp"),
             GameCodeObject(Matching, "Black/LocalBase.cpp"),
             GameCodeObject(Matching, "Black/logo.cpp"),
             GameCodeObject(Matching, "Black/MagicCreatureSpellInfo.cpp"),
