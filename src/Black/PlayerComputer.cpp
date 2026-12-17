@@ -503,6 +503,87 @@ bool32_t GComputerPlayer::Save(GameOSFile& file)
 	return true;
 }
 
+// BW1W120 006579a0 BW1M119 014af3a0
+bool32_t GComputerPlayer::Load(GameOSFile& file)
+{
+	if (!GameThingWithPos::Load(file))
+	{
+		return false;
+	}
+	file.ReadPtr((GameThing**)&Player);
+	DecisionPlayer = NULL;
+	file.ReadPtr((GameThing**)&ActionState);
+	file.ReadSafe(SpellCasts);
+	file.ReadSafe(Seen);
+	file.ReadSafe(Queue);
+	file.ReadIt(HandSpeed);
+	file.ReadIt(ComputerPlayerWord(this, 0x5c));
+	file.ReadIt(ComputerPlayerWord(this, 0x60));
+	file.ReadIt(ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET));
+	int filler;
+	file.ReadIt(filler);
+	file.ReadArray(&ComputerPlayerWord(this, COMPUTER_PLAYER_SAVED_WORDS_OFFSET + 0x5c));
+	file.ReadIt(ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c));
+	file.ReadIt(*(int*)&Active);
+	file.ReadIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET));
+	file.ReadIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET));
+	file.ReadIt(CreatureSizeMode);
+	file.ReadPtrArray((GameThing**)AttitudeToPlayer);
+	Init();
+	if (DecisionPlayer != NULL)
+	{
+		DecisionPlayer->Load(file);
+	}
+	return true;
+}
+
+// BW1W120 00656f20 BW1M119 014b0460
+void GComputerPlayer::ToBeDeleted(int param_1)
+{
+	if (DecisionPlayer != NULL)
+	{
+		delete DecisionPlayer;
+		DecisionPlayer = NULL;
+	}
+	if (ActionState != NULL)
+	{
+		ActionState->ToBeDeleted(param_1);
+		ActionState = NULL;
+	}
+	Seen.ToBeDeletedAll();
+	for (int i = 0; i < 8; i++)
+	{
+		if (AttitudeToPlayer[i] != NULL)
+		{
+			AttitudeToPlayer[i]->ToBeDeleted(0);
+			AttitudeToPlayer[i] = NULL;
+		}
+	}
+	if (GetPlayer() != NULL)
+	{
+		GetPlayer()->ComputerPlayer = NULL;
+	}
+	SpellCasts.ToBeDeletedAll();
+	for (GComputerLookAndLearn* learn = LookAndLearn.Get(); learn != NULL;)
+	{
+		GComputerLookAndLearn* next = learn->next;
+		delete learn;
+		learn = next;
+	}
+	LookAndLearn.Clear();
+	for (GComputerPlayerQueue* queue = Queue.Get(); queue != NULL;)
+	{
+		GComputerPlayerQueue* next = queue->next.Get();
+		if (!(queue->Flags & GAME_THING_FLAG_UNAVAILABLE))
+		{
+			queue->ToBeDeleted(0);
+		}
+		queue = next;
+	}
+	Queue.Clear();
+	GameThingWithPos::ToBeDeleted(param_1);
+}
+
 // BW1W120 006588d0 BW1M119 014ace40
 void GComputerPlayer::OnEndOfClearMap()
 {
