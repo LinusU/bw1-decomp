@@ -1603,7 +1603,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/villagernames.cpp"),
             GameCodeObject(Matching, "Black/VillagerPlaytime.cpp"),
             GameCodeObject(Matching, "Black/VillagerReaction.cpp"),
-            GameCodeObject(NonMatching, "Black/VillagerReactionToCreature.cpp"),
+            GameCodeObject(Equivalent, "Black/VillagerReactionToCreature.cpp"),
             GameCodeObject(Matching, "Black/VillagerScript.cpp"),
             GameCodeObject(Matching, "Black/VillagerShepherd.cpp"),
             GameCodeObject(NonMatching, "Black/VillagerStates.cpp", pch=False),
