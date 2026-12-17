@@ -1010,12 +1010,12 @@ void LH3DCreature::SaveDamage(Archive& archive)
 	archive << Damage->NumCuts;
 	for (i = 0; i < Damage->NumCuts; i++)
 	{
-		archive << *(unsigned long*)&Damage->Cuts[i];
+		archive << ARCHIVE_ULONG_REF(Damage->Cuts[i]);
 	}
 	archive << Damage->NumBruises;
 	for (i = 0; i < Damage->NumBruises; i++)
 	{
-		archive << *(unsigned long*)&Damage->Bruises[i];
+		archive << ARCHIVE_ULONG_REF(Damage->Bruises[i]);
 	}
 }
 
@@ -1025,12 +1025,12 @@ void LH3DCreature::LoadDamage(Archive& archive)
 	archive >> Damage->NumCuts;
 	for (i = 0; i < Damage->NumCuts; i++)
 	{
-		archive >> *(unsigned long*)&Damage->Cuts[i];
+		archive >> ARCHIVE_ULONG_REF(Damage->Cuts[i]);
 	}
 	archive >> Damage->NumBruises;
 	for (i = 0; i < Damage->NumBruises; i++)
 	{
-		archive >> *(unsigned long*)&Damage->Bruises[i];
+		archive >> ARCHIVE_ULONG_REF(Damage->Bruises[i]);
 	}
 }
 
@@ -3868,10 +3868,10 @@ void LH3DCreature::DoStaticAction()
 		LHPoint vomPoint;
 		GetVomPoint(&vomPoint);
 		LH3DColor      colour;
-		unsigned long  specular;
+		LH3DColorWord  specular;
 		const LHPoint* objectPos = &Get3DObject()->matrix.GetPos();
-		LH3DIsland::GetColorAndSpecular(objectPos, (unsigned long*)&colour, &specular);
-		specular = LH3DIsland::GetFogValue(objectPos, specular, (unsigned long*)&colour);
+		LH3DIsland::GetColorAndSpecular(objectPos, (LH3DColorWord*)&colour, &specular);
+		specular = LH3DIsland::GetFogValue(objectPos, specular, (LH3DColorWord*)&colour);
 		for (int i = 0; i < 12; i++)
 		{
 			LHPoint   velocity(GRand::LocalRand(100) * spread - offset, -(GRand::LocalRand(100) * spread),
@@ -3885,7 +3885,7 @@ void LH3DCreature::DoStaticAction()
 			vomit.g = colour.g * tint.g / 255;
 			vomit.r = colour.r * tint.r / 255;
 			vomit.a = colour.a * tint.a / 255;
-			AddLiquidParticle(vomPoint, velocity, *(unsigned long*)&vomit, Size1 * 0.2f, 0);
+			AddLiquidParticle(vomPoint, velocity, *(LH3DColorWord*)&vomit, Size1 * 0.2f, 0);
 		}
 	}
 }
@@ -6435,8 +6435,8 @@ void LH3DCreature::DrawFightSparkles()
 uint32_t LH3DCreature::AddForDrawing()
 {
 	LH3DComplexObject* object = DynamicShadow;
-	LH3DIsland::GetColorAndSpecularWithFog(&object->matrix.GetPos(), (unsigned long*)&object->color,
-	                                       (unsigned long*)&object->specular);
+	LH3DIsland::GetColorAndSpecularWithFog(&object->matrix.GetPos(), (LH3DColorWord*)&object->color,
+	                                       (LH3DColorWord*)&object->specular);
 	// TODO: LH3DObject::g_selected_px/g_selected_py (BW1W120 00ea1ac8/00ea1acc) are saved, replaced by
 	// special_jc_x/special_jc_y around the bounding box check, and restored here. Declaring the two static members in
 	// LH3DObject.h renumbers the static initialisers of Object.cpp and WorldRoom.cpp (both matching), so the uses stay
@@ -6603,7 +6603,7 @@ void LH3DCreature::DrawNow()
 				}
 				else
 				{
-					EyeIntersects[eye + 2].ObtainPointColour(GetMesh(), (unsigned long*)&skin);
+					EyeIntersects[eye + 2].ObtainPointColour(GetMesh(), (LH3DColorWord*)&skin);
 				}
 				unsigned long colour = DynamicShadow->color;
 				LH3DColor     lidColour;
@@ -7661,4 +7661,10 @@ void LH3DCreature::ProcessMoveStraight()
 		break;
 	}
 	}
+}
+
+// BW1W120 0047f720 BW1M119 011f08d0
+float LH3DCreature::GetAltitude(const LHPoint& pos)
+{
+	return LH3DIsland::GetAltitude(pos);
 }
