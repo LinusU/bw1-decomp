@@ -6,6 +6,7 @@
 #include <stdint.h>    /* For uint16_t, uint32_t, uint8_t */
 #include <re_common.h> /* For bool32_t */
 
+#include "LH3DColor.h" /* For LH3DColorWord */
 #include "LH3DMapCoords.h"
 #include "LH3DMeshLodLevel.h" /* For LH3D_MESH_LOD_LEVEL */
 #include "LHMatrix.h"
@@ -81,7 +82,8 @@ struct TShadowInfo;
 #define LOW_RES_TEXTURE_SAMPLE_STEP       4
 #define LOW_RES_TEXTURE_FIXED_ONE         0x10000
 // The room a low resolution texture takes on disk once compressed, at most a byte per texel.
-#define LOW_RES_TEXTURE_SAVED_SIZE (LOW_RES_TEXTURE_SIZE * LOW_RES_TEXTURE_SIZE)
+#define LOW_RES_TEXTURE_SAVED_SIZE  (LOW_RES_TEXTURE_SIZE * LOW_RES_TEXTURE_SIZE)
+#define LOW_RES_TEXTURE_RECORD_SIZE sizeof(LowResTexture)
 
 enum LAND_CELL_SOUND
 {
@@ -616,16 +618,16 @@ public:
 	// BW1W120 00803090 BW1M119 0102f1e0 (LHCombined Release)
 	static float __fastcall GetAltitude(const LH3DMapCoords& coords);
 	// BW1W120 00803340 BW1M119 01047430 (LHCombined Release)
-	static float __fastcall GetAltitudeAndSetColorSpecular(const LH3DMapCoords& coords, unsigned long* color,
-	                                                       unsigned long* specular);
+	static float __fastcall GetAltitudeAndSetColorSpecular(const LH3DMapCoords& coords, LH3DColorWord* color,
+	                                                       LH3DColorWord* specular);
 	// BW1W120 00803630 BW1M119 0101c2c0 (LHCombined Release)
 	static void __fastcall GetNormal(const LH3DMapCoords& coords, LHPoint* normal);
 	// BW1W120 00801c90 BW1M119 0102a1a0 (LHCombined Release)
-	static void GetColorAndSpecular(const LHPoint* pos, unsigned long* color, unsigned long* specular);
+	static void GetColorAndSpecular(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular);
 	// BW1W120 007feb30 BW1M119 01026a30 (LHCombined Release)
-	static unsigned long GetFogValue(const LHPoint* pos, unsigned long specular, unsigned long* color);
+	static unsigned long GetFogValue(const LHPoint* pos, unsigned long specular, LH3DColorWord* color);
 	// BW1W120 inlined BW1M119 01049370
-	static void GetColorAndSpecularWithFog(const LHPoint* pos, unsigned long* color, unsigned long* specular)
+	static void GetColorAndSpecularWithFog(const LHPoint* pos, LH3DColorWord* color, LH3DColorWord* specular)
 	{
 		GetColorAndSpecular(pos, color, specular);
 		*specular = GetFogValue(pos, *specular, color);
@@ -648,9 +650,9 @@ public:
 		GetNormal(coords, normal);
 	}
 	// BW1W120 00802120 BW1M119 01026d00 (LHCombined Release)
-	static void GetColorAndSpecular(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular);
+	static void GetColorAndSpecular(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular);
 	// BW1W120 inlined BW1M119 inlined
-	static void GetColorAndSpecularWithFog(const LH3DMapCoords& coords, unsigned long* color, unsigned long* specular)
+	static void GetColorAndSpecularWithFog(const LH3DMapCoords& coords, LH3DColorWord* color, LH3DColorWord* specular)
 	{
 		GetColorAndSpecular(coords, color, specular);
 		LHPoint point;
