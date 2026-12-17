@@ -16,6 +16,7 @@
 #include "GameArea.h"
 #include "Global.h"
 #include "Influence.h"
+#include "ObjectInfo.h"
 #include "Object.h"
 #include "Player.h"
 #include "Town.h"
