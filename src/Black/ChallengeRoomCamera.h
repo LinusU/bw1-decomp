@@ -5,19 +5,33 @@
 #include <stdint.h> /* For int32_t, uint8_t */
 
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
+#include <Lionhead/LH3DLib/development/Zoomer.h>  /* For struct Zoomer */
 
 #include "InnerCamera.h" /* For struct InnerCamera */
 
 struct ChallengeRoomCamera : public InnerCamera
 {
-	uint8_t field_0x46c[0x9c];
+	Zoomer  HeadingZoomer;
+	Zoomer  PitchZoomer;
+	Zoomer  DistanceZoomer;
+	float   Heading; /* 0x4fc */
+	float   Pitch;
+	float   Distance;
 	float   ZoomMin;
 	float   ZoomMax;
-	uint8_t field_0x510[0x4];
+	int32_t field_0x510;
 	int32_t RoomType;
 	LHPoint Points[4];
 	uint8_t Flag;
-	uint8_t field_0x549[0x13];
+	uint8_t field_0x549[0x3];
+	LHPoint EndPosition; /* 0x54c */
+	bool    field_0x558;
+	uint8_t field_0x559[0x3];
+
+	// Non-virtual methods
+
+	// BW1W120 00785580 BW1M119 011bf2f0
+	void CalcPosFoc(LHPoint* position, LHPoint* focus, InnerRoom* room);
 
 	// Override methods
 
