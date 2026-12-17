@@ -1607,7 +1607,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/TempleRoomAddText.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/TerrainMapInfo.cpp"),
             GameCodeObject(Matching, "Black/TerrainMaterialInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/TOMnavigator.cpp"),
+            GameCodeObject(Equivalent, "Black/TOMnavigator.cpp"),
             GameCodeObject(Matching, "Black/Totem.cpp"),
             GameCodeObject(NonMatching, "Black/TotemStatue.cpp", pch=False),
             GameCodeObject(NonMatching, "Black/Town.cpp", extra_cflags=["/vmg"], pch=False),
