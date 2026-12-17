@@ -139,8 +139,8 @@ public:
 	LHMatrix      matrix;
 	float         scale;
 	float         y_angle;
-	unsigned long color;
-	unsigned long specular;
+	LH3DColorWord color;
+	LH3DColorWord specular;
 	LH3DColor     WindowColor;
 	int           SnowLevel;
 	int           MaxSnowLevel;
