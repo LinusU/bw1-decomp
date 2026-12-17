@@ -147,8 +147,10 @@ public:
 #else
 	uint8_t field_0x0[0x70];
 
+	// BW1W120 005e1020 BW1M119 01377830
 	// BW1WCI 005f68a0 BW1MCI119 0139c630
 	PetitNavire(long type);
+	// BW1W120 005e13c0 BW1M119 013776a0
 	// BW1WCI 005f6cc0 BW1MCI119 0139c460
 	~PetitNavire();
 #endif
