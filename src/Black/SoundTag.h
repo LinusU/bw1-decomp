@@ -30,8 +30,11 @@ public:
 	uint32_t             BankIndex;
 	bool                 Follow;
 	bool32_t             IsAtmospheric;
-	uint32_t             field_0x38[0x2];
-	int                  field_0x40[0x3];
+	uint32_t             PlayType;
+	uint32_t             LoopCount;
+	int                  Doppler;
+	int                  Positional;
+	int                  Delay;
 	bool32_t             Active;
 	uint16_t             TurnsElapsed;
 
@@ -83,6 +86,9 @@ public:
 	SoundTag(GameThingWithPos* thing, const LHPoint& offset, unsigned long sample, bool follow, unsigned long play_type,
 	         unsigned long loop_count, bool32_t doppler, bool32_t positional, AUDIO_SFX_BANK_TYPE bank_type,
 	         bool32_t delay);
+	// BW1W120 0071e3e0 BW1M119 010a2060
+	SoundTag(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type, unsigned long loop_count,
+	         bool32_t doppler, bool32_t positional, AUDIO_SFX_BANK_TYPE bank_type, bool32_t delay);
 
 	// Non-virtual methods
 
