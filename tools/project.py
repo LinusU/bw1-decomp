@@ -362,6 +362,10 @@ class ProjectConfig:
     # The libraries a link searches after its own objects, in order (its `libraries`), or None
     # for a link of objects alone.
     def link_libraries(self, name: str) -> Optional[List[str]]:
+        if self.non_matching:
+            # An Equivalent unit's split keeps the image layout (tools/equivalent-link.py): every
+            # object is given in image order, not where a library search would pull it in.
+            return None
         lib = self.library(name)
         return lib.get("libraries") if lib is not None else None
 
@@ -1178,6 +1182,14 @@ def generate_build_ninja(
             name="fold",
             command=f"{dtk} coff fold $in $config --unit $unit $fold_args -o $out",
             description="FOLD $out",
+        )
+        n.newline()
+
+        n.comment("Link an Equivalent unit beside its split, keeping the image layout")
+        n.rule(
+            name="equivalent",
+            command="$python tools/equivalent-link.py $in $out --symbols $symbols",
+            description="EQUIV $out",
         )
         n.newline()
 
@@ -2014,6 +2026,25 @@ def generate_build_ninja(
                 "member": lib_member is not None and link_built_obj and built_obj_path is not None,
             }
             if link_built_obj and built_obj_path is not None:
+                if getattr(obj.completed, "equivalent", False) and obj_path is not None and lib_member is None:
+                    # A recompiled unit that is not byte-identical: link the split for its
+                    # layout and the recompiled object for its code (tools/equivalent-link.py).
+                    kept = Path(obj_path).with_suffix(".equivalent.o")
+                    moved = built_obj_path.with_suffix(".equivalent.o")
+                    symbols = config.config_path.parent
+                    if link_step.module_id != 0:
+                        symbols = symbols / link_step.name
+                    symbols = symbols / "symbols.txt"
+                    n.build(
+                        outputs=[kept, moved],
+                        rule="equivalent",
+                        inputs=[Path(obj_path), built_obj_path],
+                        implicit=[Path("tools/equivalent-link.py"), symbols],
+                        variables={"symbols": serialize_path(symbols)},
+                    )
+                    link_step.add(kept, **entry)
+                    link_step.add(moved, unit=obj_name)
+                    return
                 # Use the source-built object
                 link_step.add(built_obj_path, **entry)
             elif obj_path is not None:
@@ -2764,7 +2795,7 @@ def generate_objdiff_config(
         unit_config["metadata"].update(
             {
                 "complete": (
-                    obj.completed if (src_exists or lib_obj is not None) else None
+                    bool(obj.completed) if (src_exists or lib_obj is not None) else None
                 ),
                 "reverse_fn_order": reverse_fn_order,
                 "progress_categories": progress_categories,

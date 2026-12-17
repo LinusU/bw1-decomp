@@ -818,7 +818,18 @@ config.scratch_preset_id = 208 if config.compilers_tag == "6.5" else None
 
 Matching = True                   # Object matches and should be linked
 NonMatching = False               # Object does not match and should not be linked
-Equivalent = config.non_matching  # Object should be linked when configured with --non-matching
+
+
+class EquivalentStatus:
+    """Object is linked when configured with --non-matching, beside its split (tools/equivalent-link.py)."""
+
+    equivalent = True
+
+    def __bool__(self):
+        return config.non_matching
+
+
+Equivalent = EquivalentStatus()
 
 
 # Splits are now fully contiguous and partial matches are disabled, choose either NonMatching or Matching for all versions
