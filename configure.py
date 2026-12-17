@@ -1433,7 +1433,7 @@ config.libs = [
             GameCodeObject(NonMatching, "P5/P5Bend.cpp"),
             GameCodeObject(NonMatching, "P5/P5Motion.cpp"),
             GameCodeObject(Matching, "Black/Packet.cpp"),
-            GameCodeObject(NonMatching, "Black/ParticleContainer.cpp"),
+            GameCodeObject(Equivalent, "Black/ParticleContainer.cpp"),
             GameCodeObject(Matching, "Black/PathCreator.cpp"),
             GameCodeObject(Matching, "Black/PBall.cpp"),
             GameCodeObject(NonMatching, "Black/PCInput.cpp"),
