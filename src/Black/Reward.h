@@ -16,6 +16,8 @@
 class Town;
 class Base;
 class SpellSeedGraphic;
+struct LH3DAnim;
+struct LH3DMesh;
 struct LH3DSprite;
 class GInterfaceStatus;
 class GPlayer;
@@ -26,9 +28,32 @@ class GameThingWithPos;
 struct MapCoords;
 class Object;
 
-#define REWARD_WEIGHT            789.0f
-#define REWARD_LAND_SHAKE_RADIUS 200.0f
-#define REWARD_LAND_SHAKE_TIME   400
+#define REWARD_OPEN_DURATION        200
+#define REWARD_DUST_SPRITE_COUNT    27
+#define REWARD_GLOW_PRIMITIVE       7
+#define REWARD_CLOSED_DUST_TIME     2500
+#define REWARD_WEIGHT               789.0f
+#define REWARD_FALL_HEIGHT          150.0f
+#define REWARD_FALL_SPEED           50.0f
+#define REWARD_FALL_TIME_SCALE      0.001f
+#define REWARD_FADE_TURNS           10
+#define REWARD_FADE_RANGE           20
+#define REWARD_DUST_FADE_SCALE      0.0004f
+#define REWARD_DUST_MAX_SIZE        1.8f
+#define REWARD_DUST_MIN_SIZE        0.7f
+#define REWARD_GLOW_SPEED           0.3f
+#define REWARD_GLOW_RED             32.0f
+#define REWARD_GLOW_GREEN           61.0f
+#define REWARD_GLOW_BLUE            232.0f
+#define REWARD_LAND_SHAKE_RADIUS    200.0f
+#define REWARD_LAND_SHAKE_TIME      400
+#define REWARD_COLOR_CHANNEL_MAX    255
+#define REWARD_BELIEF_SPOT_DURATION 20
+#define REWARD_MAX_TOWN_SPELLS      6
+#define REWARD_SEED_HEIGHT          2.0f
+#define REWARD_SEED_GRAPHIC_HEIGHT  2.6f
+#define REWARD_SEED_GRAPHIC_SCALE   0.8f
+#define REWARD_GESTURE_SCALE        30.0f
 
 enum REWARD_STATE
 {
@@ -47,6 +72,12 @@ public:
 
 	// BW1W120 00d559a0
 	static Reward* FirstDrawn;
+	// BW1W120 00d55994
+	static LH3DAnim* OpenAnim;
+	// BW1W120 00d55998
+	static LH3DMesh* ClosedMesh;
+	// BW1W120 00d5599c
+	static LH3DMesh* OpenMesh;
 
 	SpellSeedGraphic* SeedGraphic;
 	GPlayer*          Player;
@@ -58,12 +89,12 @@ public:
 	REWARD_STATE      State;
 	bool32_t          Landed;
 	bool32_t          InsertPending;
-	uint32_t          field_0x90;
+	float             FallTime;
 	Reward*           NextDrawn;
-	uint32_t          field_0x98;
-	float             field_0x9c;
+	int               LastDrawnFrame;
+	float             SavedValue;
 	LH3DSprite*       DustSprites;
-	uint32_t          field_0xa4;
+	int               DustTimeLeft;
 
 	// Override methods
 
@@ -112,8 +143,16 @@ public:
 
 	// BW1W120 006e5620 BW1M119 01144cd0
 	Reward();
+	// BW1W120 006e5830 BW1M119 011447f0
+	Reward(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, float y_angle, float scale, Town* town);
+	// BW1W120 006e5710 BW1M119 011449b0
+	void Swap3DObject();
 	// BW1W120 006e64c0 BW1M119 01142a60
 	void ProcessDrawing();
+	// BW1W120 006e67a0 BW1M119 011427c0
+	void DrawDust();
+	// BW1W120 006e6470 BW1M119 01142fb0
+	float GetAltitutdFalling(float time);
 	// BW1W120 006e6390 BW1M119 inlined
 	float GetAngleFalling(float time);
 	// BW1W120 006e63c0 BW1M119 01143050
@@ -121,7 +160,7 @@ public:
 	// BW1W120 inlined BW1M119 014f8190
 	const GRewardInfo* GetInfo() { return (const GRewardInfo*)info; }
 	// BW1W120 006e58c0 BW1M119 01144650
-	static Reward* Create(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, bool32_t from_sky,
+	static Reward* Create(const MapCoords& coords, const GRewardInfo* info, GPlayer* player, bool32_t landed,
 	                      float saved_value, float unused, Town* town);
 };
 
