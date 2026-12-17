@@ -33,8 +33,8 @@ struct SetupSlider;
 // BW1W120 inlined BW1M119 0101e260
 inline LH3DColor BlendColor(long amount, LH3DColor* from, LH3DColor* to)
 {
-	unsigned long a = *(unsigned long*)from;
-	unsigned long b = *(unsigned long*)to;
+	unsigned long a = *(LH3DColorWord*)from;
+	unsigned long b = *(LH3DColorWord*)to;
 	return LH3DColor((b & 0xff000000) |
 	                 (((a & 0xff0000) + ((((b & 0xff0000) - (a & 0xff0000)) * amount) >> 8)) & 0xff0000) |
 	                 (((a & 0xff00) + ((((b & 0xff00) - (a & 0xff00)) * amount) >> 8)) & 0xff00) |
@@ -162,7 +162,7 @@ struct GBPlayer
 		{
 			LH3DColor white(GB_CATEGORY_COLOUR);
 			LH3DColor colour = BlendColor(128, (LH3DColor*)&MPFEData::TeamColors[team_number], &white);
-			Colour = *(unsigned long*)&colour;
+			Colour = *(LH3DColorWord*)&colour;
 		}
 	}
 };

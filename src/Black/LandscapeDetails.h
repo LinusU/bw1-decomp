@@ -2,6 +2,7 @@
 #define BW1_DECOMP_LANDSCAPE_DETAILS_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
+#include <stdint.h> /* For uint32_t */
 #include <string.h> /* For memcpy, memset */
 
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h> /* For class LHLinkedList */

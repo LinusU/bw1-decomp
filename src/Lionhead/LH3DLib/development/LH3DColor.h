@@ -21,6 +21,9 @@
 // Halves each colour channel and makes the colour opaque.
 #define LH3D_HALF_COLOR_OPAQUE(color) ((((color) >> 1) & 0x7f7f7f) | 0xff000000)
 
+// A packed 0xAARRGGBB colour accessed through a pointer; on x86 this is `unsigned long`, natively `long` is 64 bits.
+typedef unsigned long LH3DColorWord;
+
 struct LH3DColor
 {
 	uint8_t b; /* 0x0 */
