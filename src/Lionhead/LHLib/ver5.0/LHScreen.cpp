@@ -17,11 +17,200 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>              /* For operator new(size_t, const char*, uint32_t) */
 #include <Lionhead/LHLog/ver4.0/LHRegistry.h>         /* For RegistryRetrieveULong */
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>          /* For LHSPrintf */
+#include <float.h>                                    /* For _controlfp, _MCW_EM */
+#include <Lionhead/LH3DLib/development/LHIlib.h>      /* For LHIlib */
+#include <Lionhead/LH3DLib/development/LHRegionF.h>   /* For struct LHRegionF */
+#include <Lionhead/LH3DLib/development/LH3DVRAMTex.h> /* For LH3DVRAMTex */
+#include <Lionhead/LH3DLib/development/LH3DMem.h>     /* For LH3DMem */
+#include <Lionhead/LHLib/ver5.0/LHSurface.h>          /* For LHSurface::InvalidateAll */
+#include <Lionhead/LH3DLib/development/LH3DMath.h>    /* For LHSinTable */
 
-// -----------------------------------------------------------------------------
-// External symbols this translation unit depends on that have not been
-// decompiled yet.
-// -----------------------------------------------------------------------------
+// BW1W120 00c31614 BW1M119 011dc044 (LHCombined Release)
+long LHSinTable[2560] = {
+	0,      201,    402,    603,    804,    1005,   1206,   1407,   1608,   1809,   2010,   2211,   2412,   2613,
+	2814,   3014,   3215,   3416,   3617,   3818,   4018,   4219,   4420,   4620,   4821,   5021,   5222,   5422,
+	5622,   5823,   6023,   6223,   6423,   6623,   6823,   7023,   7223,   7423,   7623,   7822,   8022,   8221,
+	8421,   8620,   8819,   9019,   9218,   9417,   9616,   9814,   10013,  10212,  10410,  10609,  10807,  11006,
+	11204,  11402,  11600,  11797,  11995,  12193,  12390,  12588,  12785,  12982,  13179,  13376,  13573,  13769,
+	13966,  14162,  14359,  14555,  14751,  14946,  15142,  15338,  15533,  15728,  15923,  16118,  16313,  16508,
+	16702,  16897,  17091,  17285,  17479,  17672,  17866,  18059,  18253,  18446,  18638,  18831,  19024,  19216,
+	19408,  19600,  19792,  19983,  20175,  20366,  20557,  20748,  20938,  21129,  21319,  21509,  21699,  21889,
+	22078,  22267,  22456,  22645,  22833,  23022,  23210,  23398,  23586,  23773,  23960,  24147,  24334,  24521,
+	24707,  24893,  25079,  25265,  25450,  25635,  25820,  26005,  26189,  26373,  26557,  26741,  26925,  27108,
+	27291,  27473,  27656,  27838,  28020,  28201,  28383,  28564,  28745,  28925,  29105,  29285,  29465,  29645,
+	29824,  30003,  30181,  30360,  30538,  30715,  30893,  31070,  31247,  31424,  31600,  31776,  31952,  32127,
+	32302,  32477,  32651,  32826,  32999,  33173,  33346,  33519,  33692,  33864,  34036,  34208,  34379,  34550,
+	34721,  34891,  35061,  35231,  35400,  35569,  35738,  35906,  36074,  36242,  36409,  36576,  36743,  36909,
+	37075,  37241,  37406,  37571,  37736,  37900,  38064,  38227,  38390,  38553,  38716,  38878,  39039,  39201,
+	39362,  39522,  39682,  39842,  40002,  40161,  40319,  40478,  40636,  40793,  40950,  41107,  41263,  41419,
+	41575,  41730,  41885,  42040,  42194,  42347,  42501,  42653,  42806,  42958,  43110,  43261,  43412,  43562,
+	43712,  43862,  44011,  44160,  44308,  44456,  44603,  44750,  44897,  45043,  45189,  45335,  45480,  45624,
+	45768,  45912,  46055,  46198,  46340,  46482,  46624,  46765,  46906,  47046,  47186,  47325,  47464,  47602,
+	47740,  47878,  48015,  48151,  48288,  48423,  48558,  48693,  48828,  48961,  49095,  49228,  49360,  49492,
+	49624,  49755,  49886,  50016,  50146,  50275,  50403,  50532,  50660,  50787,  50914,  51040,  51166,  51291,
+	51416,  51541,  51665,  51788,  51911,  52033,  52155,  52277,  52398,  52518,  52639,  52758,  52877,  52996,
+	53114,  53231,  53348,  53465,  53581,  53696,  53811,  53926,  54040,  54153,  54266,  54379,  54491,  54602,
+	54713,  54823,  54933,  55043,  55152,  55260,  55368,  55475,  55582,  55688,  55794,  55899,  56004,  56108,
+	56212,  56315,  56417,  56519,  56621,  56722,  56822,  56922,  57022,  57120,  57219,  57316,  57414,  57510,
+	57606,  57702,  57797,  57892,  57986,  58079,  58172,  58264,  58356,  58447,  58538,  58628,  58718,  58807,
+	58895,  58983,  59070,  59157,  59243,  59329,  59414,  59499,  59583,  59666,  59749,  59831,  59913,  59994,
+	60075,  60155,  60235,  60313,  60392,  60470,  60547,  60624,  60700,  60775,  60850,  60924,  60998,  61071,
+	61144,  61216,  61288,  61359,  61429,  61499,  61568,  61637,  61705,  61772,  61839,  61905,  61971,  62036,
+	62100,  62164,  62228,  62291,  62353,  62414,  62475,  62536,  62596,  62655,  62714,  62772,  62829,  62886,
+	62942,  62998,  63053,  63108,  63162,  63215,  63268,  63320,  63371,  63422,  63473,  63522,  63571,  63620,
+	63668,  63715,  63762,  63808,  63854,  63899,  63943,  63987,  64030,  64073,  64115,  64156,  64197,  64237,
+	64276,  64315,  64353,  64391,  64428,  64465,  64501,  64536,  64571,  64605,  64638,  64671,  64703,  64735,
+	64766,  64796,  64826,  64855,  64884,  64912,  64939,  64966,  64992,  65018,  65043,  65067,  65091,  65114,
+	65136,  65158,  65179,  65200,  65220,  65239,  65258,  65276,  65294,  65311,  65327,  65343,  65358,  65372,
+	65386,  65400,  65412,  65424,  65436,  65446,  65457,  65466,  65475,  65483,  65491,  65498,  65505,  65511,
+	65516,  65520,  65524,  65528,  65531,  65533,  65534,  65535,  65536,  65535,  65534,  65533,  65531,  65528,
+	65524,  65520,  65516,  65511,  65505,  65498,  65491,  65483,  65475,  65466,  65457,  65446,  65436,  65424,
+	65412,  65400,  65386,  65372,  65358,  65343,  65327,  65311,  65294,  65276,  65258,  65239,  65220,  65200,
+	65179,  65158,  65136,  65114,  65091,  65067,  65043,  65018,  64992,  64966,  64939,  64912,  64884,  64855,
+	64826,  64796,  64766,  64735,  64703,  64671,  64638,  64605,  64571,  64536,  64501,  64465,  64428,  64391,
+	64353,  64315,  64276,  64237,  64197,  64156,  64115,  64073,  64030,  63987,  63943,  63899,  63854,  63808,
+	63762,  63715,  63668,  63620,  63571,  63522,  63473,  63422,  63371,  63320,  63268,  63215,  63162,  63108,
+	63053,  62998,  62942,  62886,  62829,  62772,  62714,  62655,  62596,  62536,  62475,  62414,  62353,  62291,
+	62228,  62164,  62100,  62036,  61971,  61905,  61839,  61772,  61705,  61637,  61568,  61499,  61429,  61359,
+	61288,  61216,  61144,  61071,  60998,  60924,  60850,  60775,  60700,  60624,  60547,  60470,  60392,  60313,
+	60235,  60155,  60075,  59994,  59913,  59831,  59749,  59666,  59583,  59499,  59414,  59329,  59243,  59157,
+	59070,  58983,  58895,  58807,  58718,  58628,  58538,  58447,  58356,  58264,  58172,  58079,  57986,  57892,
+	57797,  57702,  57606,  57510,  57414,  57316,  57219,  57120,  57022,  56922,  56822,  56722,  56621,  56519,
+	56417,  56315,  56212,  56108,  56004,  55899,  55794,  55688,  55582,  55475,  55368,  55260,  55152,  55043,
+	54933,  54823,  54713,  54602,  54491,  54379,  54266,  54153,  54040,  53926,  53811,  53696,  53581,  53465,
+	53348,  53231,  53114,  52996,  52877,  52758,  52639,  52518,  52398,  52277,  52155,  52033,  51911,  51788,
+	51665,  51541,  51416,  51291,  51166,  51040,  50914,  50787,  50660,  50532,  50403,  50275,  50146,  50016,
+	49886,  49755,  49624,  49492,  49360,  49228,  49095,  48961,  48828,  48693,  48558,  48423,  48288,  48151,
+	48015,  47878,  47740,  47602,  47464,  47325,  47186,  47046,  46906,  46765,  46624,  46482,  46340,  46198,
+	46055,  45912,  45768,  45624,  45480,  45335,  45189,  45043,  44897,  44750,  44603,  44456,  44308,  44160,
+	44011,  43862,  43712,  43562,  43412,  43261,  43110,  42958,  42806,  42653,  42501,  42347,  42194,  42040,
+	41885,  41730,  41575,  41419,  41263,  41107,  40950,  40793,  40636,  40478,  40319,  40161,  40002,  39842,
+	39682,  39522,  39362,  39201,  39039,  38878,  38716,  38553,  38390,  38227,  38064,  37900,  37736,  37571,
+	37406,  37241,  37075,  36909,  36743,  36576,  36409,  36242,  36074,  35906,  35738,  35569,  35400,  35231,
+	35061,  34891,  34721,  34550,  34379,  34208,  34036,  33864,  33692,  33519,  33346,  33173,  32999,  32826,
+	32651,  32477,  32302,  32127,  31952,  31776,  31600,  31424,  31247,  31070,  30893,  30715,  30538,  30360,
+	30181,  30003,  29824,  29645,  29465,  29285,  29105,  28925,  28745,  28564,  28383,  28201,  28020,  27838,
+	27656,  27473,  27291,  27108,  26925,  26741,  26557,  26373,  26189,  26005,  25820,  25635,  25450,  25265,
+	25079,  24893,  24707,  24521,  24334,  24147,  23960,  23773,  23586,  23398,  23210,  23022,  22833,  22645,
+	22456,  22267,  22078,  21889,  21699,  21509,  21319,  21129,  20938,  20748,  20557,  20366,  20175,  19983,
+	19792,  19600,  19408,  19216,  19024,  18831,  18638,  18446,  18253,  18059,  17866,  17672,  17479,  17285,
+	17091,  16897,  16702,  16508,  16313,  16118,  15923,  15728,  15533,  15338,  15142,  14946,  14751,  14555,
+	14359,  14162,  13966,  13769,  13573,  13376,  13179,  12982,  12785,  12588,  12390,  12193,  11995,  11797,
+	11600,  11402,  11204,  11006,  10807,  10609,  10410,  10212,  10013,  9814,   9616,   9417,   9218,   9019,
+	8819,   8620,   8421,   8221,   8022,   7822,   7623,   7423,   7223,   7023,   6823,   6623,   6423,   6223,
+	6023,   5823,   5622,   5422,   5222,   5021,   4821,   4620,   4420,   4219,   4018,   3818,   3617,   3416,
+	3215,   3014,   2814,   2613,   2412,   2211,   2010,   1809,   1608,   1407,   1206,   1005,   804,    603,
+	402,    201,    0,      -201,   -402,   -603,   -804,   -1005,  -1206,  -1407,  -1608,  -1809,  -2010,  -2211,
+	-2412,  -2613,  -2814,  -3014,  -3215,  -3416,  -3617,  -3818,  -4018,  -4219,  -4420,  -4620,  -4821,  -5021,
+	-5222,  -5422,  -5622,  -5823,  -6023,  -6223,  -6423,  -6623,  -6823,  -7023,  -7223,  -7423,  -7623,  -7822,
+	-8022,  -8221,  -8421,  -8620,  -8819,  -9019,  -9218,  -9417,  -9616,  -9814,  -10013, -10212, -10410, -10609,
+	-10807, -11006, -11204, -11402, -11600, -11797, -11995, -12193, -12390, -12588, -12785, -12982, -13179, -13376,
+	-13573, -13769, -13966, -14162, -14359, -14555, -14751, -14946, -15142, -15338, -15533, -15728, -15923, -16118,
+	-16313, -16508, -16702, -16897, -17091, -17285, -17479, -17672, -17866, -18059, -18253, -18446, -18638, -18831,
+	-19024, -19216, -19408, -19600, -19792, -19983, -20175, -20366, -20557, -20748, -20938, -21129, -21319, -21509,
+	-21699, -21889, -22078, -22267, -22456, -22645, -22833, -23022, -23210, -23398, -23586, -23773, -23960, -24147,
+	-24334, -24521, -24707, -24893, -25079, -25265, -25450, -25635, -25820, -26005, -26189, -26373, -26557, -26741,
+	-26925, -27108, -27291, -27473, -27656, -27838, -28020, -28201, -28383, -28564, -28745, -28925, -29105, -29285,
+	-29465, -29645, -29824, -30003, -30181, -30360, -30538, -30715, -30893, -31070, -31247, -31424, -31600, -31776,
+	-31952, -32127, -32302, -32477, -32651, -32826, -32999, -33173, -33346, -33519, -33692, -33864, -34036, -34208,
+	-34379, -34550, -34721, -34891, -35061, -35231, -35400, -35569, -35738, -35906, -36074, -36242, -36409, -36576,
+	-36743, -36909, -37075, -37241, -37406, -37571, -37736, -37900, -38064, -38227, -38390, -38553, -38716, -38878,
+	-39039, -39201, -39362, -39522, -39682, -39842, -40002, -40161, -40319, -40478, -40636, -40793, -40950, -41107,
+	-41263, -41419, -41575, -41730, -41885, -42040, -42194, -42347, -42501, -42653, -42806, -42958, -43110, -43261,
+	-43412, -43562, -43712, -43862, -44011, -44160, -44308, -44456, -44603, -44750, -44897, -45043, -45189, -45335,
+	-45480, -45624, -45768, -45912, -46055, -46198, -46340, -46482, -46624, -46765, -46906, -47046, -47186, -47325,
+	-47464, -47602, -47740, -47878, -48015, -48151, -48288, -48423, -48558, -48693, -48828, -48961, -49095, -49228,
+	-49360, -49492, -49624, -49755, -49886, -50016, -50146, -50275, -50403, -50532, -50660, -50787, -50914, -51040,
+	-51166, -51291, -51416, -51541, -51665, -51788, -51911, -52033, -52155, -52277, -52398, -52518, -52639, -52758,
+	-52877, -52996, -53114, -53231, -53348, -53465, -53581, -53696, -53811, -53926, -54040, -54153, -54266, -54379,
+	-54491, -54602, -54713, -54823, -54933, -55043, -55152, -55260, -55368, -55475, -55582, -55688, -55794, -55899,
+	-56004, -56108, -56212, -56315, -56417, -56519, -56621, -56722, -56822, -56922, -57022, -57120, -57219, -57316,
+	-57414, -57510, -57606, -57702, -57797, -57892, -57986, -58079, -58172, -58264, -58356, -58447, -58538, -58628,
+	-58718, -58807, -58895, -58983, -59070, -59157, -59243, -59329, -59414, -59499, -59583, -59666, -59749, -59831,
+	-59913, -59994, -60075, -60155, -60235, -60313, -60392, -60470, -60547, -60624, -60700, -60775, -60850, -60924,
+	-60998, -61071, -61144, -61216, -61288, -61359, -61429, -61499, -61568, -61637, -61705, -61772, -61839, -61905,
+	-61971, -62036, -62100, -62164, -62228, -62291, -62353, -62414, -62475, -62536, -62596, -62655, -62714, -62772,
+	-62829, -62886, -62942, -62998, -63053, -63108, -63162, -63215, -63268, -63320, -63371, -63422, -63473, -63522,
+	-63571, -63620, -63668, -63715, -63762, -63808, -63854, -63899, -63943, -63987, -64030, -64073, -64115, -64156,
+	-64197, -64237, -64276, -64315, -64353, -64391, -64428, -64465, -64501, -64536, -64571, -64605, -64638, -64671,
+	-64703, -64735, -64766, -64796, -64826, -64855, -64884, -64912, -64939, -64966, -64992, -65018, -65043, -65067,
+	-65091, -65114, -65136, -65158, -65179, -65200, -65220, -65239, -65258, -65276, -65294, -65311, -65327, -65343,
+	-65358, -65372, -65386, -65400, -65412, -65424, -65436, -65446, -65457, -65466, -65475, -65483, -65491, -65498,
+	-65505, -65511, -65516, -65520, -65524, -65528, -65531, -65533, -65534, -65535, -65536, -65535, -65534, -65533,
+	-65531, -65528, -65524, -65520, -65516, -65511, -65505, -65498, -65491, -65483, -65475, -65466, -65457, -65446,
+	-65436, -65424, -65412, -65400, -65386, -65372, -65358, -65343, -65327, -65311, -65294, -65276, -65258, -65239,
+	-65220, -65200, -65179, -65158, -65136, -65114, -65091, -65067, -65043, -65018, -64992, -64966, -64939, -64912,
+	-64884, -64855, -64826, -64796, -64766, -64735, -64703, -64671, -64638, -64605, -64571, -64536, -64501, -64465,
+	-64428, -64391, -64353, -64315, -64276, -64237, -64197, -64156, -64115, -64073, -64030, -63987, -63943, -63899,
+	-63854, -63808, -63762, -63715, -63668, -63620, -63571, -63522, -63473, -63422, -63371, -63320, -63268, -63215,
+	-63162, -63108, -63053, -62998, -62942, -62886, -62829, -62772, -62714, -62655, -62596, -62536, -62475, -62414,
+	-62353, -62291, -62228, -62164, -62100, -62036, -61971, -61905, -61839, -61772, -61705, -61637, -61568, -61499,
+	-61429, -61359, -61288, -61216, -61144, -61071, -60998, -60924, -60850, -60775, -60700, -60624, -60547, -60470,
+	-60392, -60313, -60235, -60155, -60075, -59994, -59913, -59831, -59749, -59666, -59583, -59499, -59414, -59329,
+	-59243, -59157, -59070, -58983, -58895, -58807, -58718, -58628, -58538, -58447, -58356, -58264, -58172, -58079,
+	-57986, -57892, -57797, -57702, -57606, -57510, -57414, -57316, -57219, -57120, -57022, -56922, -56822, -56722,
+	-56621, -56519, -56417, -56315, -56212, -56108, -56004, -55899, -55794, -55688, -55582, -55475, -55368, -55260,
+	-55152, -55043, -54933, -54823, -54713, -54602, -54491, -54379, -54266, -54153, -54040, -53926, -53811, -53696,
+	-53581, -53465, -53348, -53231, -53114, -52996, -52877, -52758, -52639, -52518, -52398, -52277, -52155, -52033,
+	-51911, -51788, -51665, -51541, -51416, -51291, -51166, -51040, -50914, -50787, -50660, -50532, -50403, -50275,
+	-50146, -50016, -49886, -49755, -49624, -49492, -49360, -49228, -49095, -48961, -48828, -48693, -48558, -48423,
+	-48288, -48151, -48015, -47878, -47740, -47602, -47464, -47325, -47186, -47046, -46906, -46765, -46624, -46482,
+	-46340, -46198, -46055, -45912, -45768, -45624, -45480, -45335, -45189, -45043, -44897, -44750, -44603, -44456,
+	-44308, -44160, -44011, -43862, -43712, -43562, -43412, -43261, -43110, -42958, -42806, -42653, -42501, -42347,
+	-42194, -42040, -41885, -41730, -41575, -41419, -41263, -41107, -40950, -40793, -40636, -40478, -40319, -40161,
+	-40002, -39842, -39682, -39522, -39362, -39201, -39039, -38878, -38716, -38553, -38390, -38227, -38064, -37900,
+	-37736, -37571, -37406, -37241, -37075, -36909, -36743, -36576, -36409, -36242, -36074, -35906, -35738, -35569,
+	-35400, -35231, -35061, -34891, -34721, -34550, -34379, -34208, -34036, -33864, -33692, -33519, -33346, -33173,
+	-32999, -32826, -32651, -32477, -32302, -32127, -31952, -31776, -31600, -31424, -31247, -31070, -30893, -30715,
+	-30538, -30360, -30181, -30003, -29824, -29645, -29465, -29285, -29105, -28925, -28745, -28564, -28383, -28201,
+	-28020, -27838, -27656, -27473, -27291, -27108, -26925, -26741, -26557, -26373, -26189, -26005, -25820, -25635,
+	-25450, -25265, -25079, -24893, -24707, -24521, -24334, -24147, -23960, -23773, -23586, -23398, -23210, -23022,
+	-22833, -22645, -22456, -22267, -22078, -21889, -21699, -21509, -21319, -21129, -20938, -20748, -20557, -20366,
+	-20175, -19983, -19792, -19600, -19408, -19216, -19024, -18831, -18638, -18446, -18253, -18059, -17866, -17672,
+	-17479, -17285, -17091, -16897, -16702, -16508, -16313, -16118, -15923, -15728, -15533, -15338, -15142, -14946,
+	-14751, -14555, -14359, -14162, -13966, -13769, -13573, -13376, -13179, -12982, -12785, -12588, -12390, -12193,
+	-11995, -11797, -11600, -11402, -11204, -11006, -10807, -10609, -10410, -10212, -10013, -9814,  -9616,  -9417,
+	-9218,  -9019,  -8819,  -8620,  -8421,  -8221,  -8022,  -7822,  -7623,  -7423,  -7223,  -7023,  -6823,  -6623,
+	-6423,  -6223,  -6023,  -5823,  -5622,  -5422,  -5222,  -5021,  -4821,  -4620,  -4420,  -4219,  -4018,  -3818,
+	-3617,  -3416,  -3215,  -3014,  -2814,  -2613,  -2412,  -2211,  -2010,  -1809,  -1608,  -1407,  -1206,  -1005,
+	-804,   -603,   -402,   -201,   0,      201,    402,    603,    804,    1005,   1206,   1407,   1608,   1809,
+	2010,   2211,   2412,   2613,   2814,   3014,   3215,   3416,   3617,   3818,   4018,   4219,   4420,   4620,
+	4821,   5021,   5222,   5422,   5622,   5823,   6023,   6223,   6423,   6623,   6823,   7023,   7223,   7423,
+	7623,   7822,   8022,   8221,   8421,   8620,   8819,   9019,   9218,   9417,   9616,   9814,   10013,  10212,
+	10410,  10609,  10807,  11006,  11204,  11402,  11600,  11797,  11995,  12193,  12390,  12588,  12785,  12982,
+	13179,  13376,  13573,  13769,  13966,  14162,  14359,  14555,  14751,  14946,  15142,  15338,  15533,  15728,
+	15923,  16118,  16313,  16508,  16702,  16897,  17091,  17285,  17479,  17672,  17866,  18059,  18253,  18446,
+	18638,  18831,  19024,  19216,  19408,  19600,  19792,  19983,  20175,  20366,  20557,  20748,  20938,  21129,
+	21319,  21509,  21699,  21889,  22078,  22267,  22456,  22645,  22833,  23022,  23210,  23398,  23586,  23773,
+	23960,  24147,  24334,  24521,  24707,  24893,  25079,  25265,  25450,  25635,  25820,  26005,  26189,  26373,
+	26557,  26741,  26925,  27108,  27291,  27473,  27656,  27838,  28020,  28201,  28383,  28564,  28745,  28925,
+	29105,  29285,  29465,  29645,  29824,  30003,  30181,  30360,  30538,  30715,  30893,  31070,  31247,  31424,
+	31600,  31776,  31952,  32127,  32302,  32477,  32651,  32826,  32999,  33173,  33346,  33519,  33692,  33864,
+	34036,  34208,  34379,  34550,  34721,  34891,  35061,  35231,  35400,  35569,  35738,  35906,  36074,  36242,
+	36409,  36576,  36743,  36909,  37075,  37241,  37406,  37571,  37736,  37900,  38064,  38227,  38390,  38553,
+	38716,  38878,  39039,  39201,  39362,  39522,  39682,  39842,  40002,  40161,  40319,  40478,  40636,  40793,
+	40950,  41107,  41263,  41419,  41575,  41730,  41885,  42040,  42194,  42347,  42501,  42653,  42806,  42958,
+	43110,  43261,  43412,  43562,  43712,  43862,  44011,  44160,  44308,  44456,  44603,  44750,  44897,  45043,
+	45189,  45335,  45480,  45624,  45768,  45912,  46055,  46198,  46340,  46482,  46624,  46765,  46906,  47046,
+	47186,  47325,  47464,  47602,  47740,  47878,  48015,  48151,  48288,  48423,  48558,  48693,  48828,  48961,
+	49095,  49228,  49360,  49492,  49624,  49755,  49886,  50016,  50146,  50275,  50403,  50532,  50660,  50787,
+	50914,  51040,  51166,  51291,  51416,  51541,  51665,  51788,  51911,  52033,  52155,  52277,  52398,  52518,
+	52639,  52758,  52877,  52996,  53114,  53231,  53348,  53465,  53581,  53696,  53811,  53926,  54040,  54153,
+	54266,  54379,  54491,  54602,  54713,  54823,  54933,  55043,  55152,  55260,  55368,  55475,  55582,  55688,
+	55794,  55899,  56004,  56108,  56212,  56315,  56417,  56519,  56621,  56722,  56822,  56922,  57022,  57120,
+	57219,  57316,  57414,  57510,  57606,  57702,  57797,  57892,  57986,  58079,  58172,  58264,  58356,  58447,
+	58538,  58628,  58718,  58807,  58895,  58983,  59070,  59157,  59243,  59329,  59414,  59499,  59583,  59666,
+	59749,  59831,  59913,  59994,  60075,  60155,  60235,  60313,  60392,  60470,  60547,  60624,  60700,  60775,
+	60850,  60924,  60998,  61071,  61144,  61216,  61288,  61359,  61429,  61499,  61568,  61637,  61705,  61772,
+	61839,  61905,  61971,  62036,  62100,  62164,  62228,  62291,  62353,  62414,  62475,  62536,  62596,  62655,
+	62714,  62772,  62829,  62886,  62942,  62998,  63053,  63108,  63162,  63215,  63268,  63320,  63371,  63422,
+	63473,  63522,  63571,  63620,  63668,  63715,  63762,  63808,  63854,  63899,  63943,  63987,  64030,  64073,
+	64115,  64156,  64197,  64237,  64276,  64315,  64353,  64391,  64428,  64465,  64501,  64536,  64571,  64605,
+	64638,  64671,  64703,  64735,  64766,  64796,  64826,  64855,  64884,  64912,  64939,  64966,  64992,  65018,
+	65043,  65067,  65091,  65114,  65136,  65158,  65179,  65200,  65220,  65239,  65258,  65276,  65294,  65311,
+	65327,  65343,  65358,  65372,  65386,  65400,  65412,  65424,  65436,  65446,  65457,  65466,  65475,  65483,
+	65491,  65498,  65505,  65511,  65516,  65520,  65524,  65528,  65531,  65533,  65534,  65535,
+};
 
 // BW1W120 0081bbd0 BW1M119 010bd5b0 (LHCombined Release)
 void Report3D(const char* fmt, ...);
@@ -31,6 +220,58 @@ void Report3D(const char* fmt, ...);
 // BW1W120 007ddba0 BW1M119 0114df70 (LHCombined Release)
 int LHGetBits(unsigned long mask, unsigned char* scale, unsigned char* shift);
 
+// BW1W120 007db8f0
+int TurnOnMenu();
+// BW1W120 007db910
+bool AnyWindowMessages();
+// BW1W120 007db940
+void ProcessWindowMessages();
+// BW1W120 007dc9a0
+int LHResetMSWindow(unsigned short width, unsigned short height);
+// BW1W120 007dbc30
+int __stdcall jmp_addr_0x007dbc30(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show);
+// BW1W120 007db410
+void ParseCommandLineToArgv(int* argc, char*** argv);
+// BW1W120 00641c60
+int pc_main(int argc, char* argv[]);
+// BW1W120 007dbed0
+void LHTerminate();
+
+#define WINDOW_MESSAGE_ALT_TAB_DEACTIVATE 0x8002
+#define ASSERT_DIALOG_CLOSED_NOTIFY       8
+#define ASSERT_DIALOG_OPEN_NOTIFY         0x13
+#define FPU_PRECISION_CONTROL_CLEAR_MASK  0xfcff
+#define FPU_DEFAULT_EXCEPTION_MASK        0x8001e
+
+__declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
+int                       dword_C3132C = 1;         // 0xC3132C one-time DDraw-init guard
+
+// Device enumeration state.
+// BW1W120 00e8c5c8
+unsigned int DDrawDeviceCount = 0;
+// BW1W120 00e8c5cc BW1M119 0136d64c (LHCombined Release)
+void (*WindowedNotifyCallBackFunction)(int in_window) = NULL;
+// BW1W120 00e8c5d0 BW1M119 0136d648 (LHCombined Release)
+void (*WindowedNotifyAltTabCallbackFunction)(int active) = NULL;
+// BW1W120 00e8c5d4
+GUID* PreferredDDrawGUID = NULL;
+
+int unk_E8C5D8 = 0; // Lock() double-lock marker
+int unk_E8C5DC = 0; // Unlock() not-locked marker
+
+// ChangeMode clip-window globals
+int unk_E8C5B8 = 0; // clip left
+int unk_E8C5BC = 0; // clip top
+int unk_E8C5C0 = 0; // clip right  (width - 1)
+int unk_E8C5C4 = 0; // clip bottom (height - 1)
+// BW1W120 007dece0
+void sub_7DECE0();
+// BW1W120 007ded10
+void sub_7DED10();
+
+// RunInMSWindow().
+char unk_E8C5E4 = 0; // re-entrancy guard (accessed as a byte)
+
 // Peer LH subsystems (not yet decompiled).
 int  LH3DRenderIsInit();
 void LH3DVRAMTexReleaseAll();
@@ -39,55 +280,13 @@ void LHMouseInitDirectInput();
 void LHSurfaceRestoreAll(int restore);
 void LHPixel16Set(uint16_t value);
 
-// Fixed-address globals (MEMORY[...] in the dump).
-__declspec(dllimport) int LHAssertIgnoreAllAsserts; // assert-suppression flag
-extern int                dword_C3132C;             // 0xC3132C one-time DDraw-init guard
-
-// Device enumeration state.
-extern unsigned int DDrawDeviceCount;
-// BW1W120 00e8c5cc BW1M119 0136d64c (LHCombined Release)
-extern void (*WindowedNotifyCallBackFunction)(int in_window);
-// BW1W120 00e8c5d0 BW1M119 0136d648 (LHCombined Release)
-extern void (*WindowedNotifyAltTabCallbackFunction)(int active);
-// BW1W120 00e8c5d4
-extern GUID* PreferredDDrawGUID;
-
-// Lock/Unlock bookkeeping and the mouse/render back-buffer publish target.
-extern int unk_E8C5D8;                       // Lock() double-lock marker
-extern int unk_E8C5DC;                       // Unlock() not-locked marker
-void       sub_FC1285(uint32_t backAddress); // notify mouse/render of new back address
-
-// Clear() statics.
-extern uint8_t unk_E8C1AB; // "atexit registered" bit
-extern LHColor unk_E8C1A8; // default clear colour
-extern DDBLTFX unk_E8C130; // clear DDBLTFX (dwFillColor at +0x50 == unk_E8C180)
-extern RECT    unk_E8C198; // clear rect
-void           nullsub_93();
-void           sub_87FC80(); // renderer clear
-
-// ChangeMode clip-window globals + 256-colour marker.
-extern int unk_E8C5B8;               // clip left
-extern int unk_E8C5BC;               // clip top
-extern int unk_E8C5C0;               // clip right  (width - 1)
-extern int unk_E8C5C4;               // clip bottom (height - 1)
-void       sub_7DECE0();             // restore/reset window state
-void       sub_7DC9A0(int a, int b); // windowed window fit-up
-void       sub_7DED10();             // fullscreen cooperative level setup
-void       sub_7DB8F0();             // windowed extra setup
-
-// RunInMSWindow().
-extern char unk_E8C5E4;   // re-entrancy guard (accessed as a byte)
-void        sub_7E69B0(); // pre-mode-switch teardown
-
 // AltTab().
 // Defined here: it sits in this TU's screen-state .data cluster.
 // BW1W120 00e8c5e0
 int LHScreen::AltTabbedAway;
 
-// SaveBitmap().
-void sub_8A5440(char* scopeGuard);
-int  sub_8A5590(const char* fileName, uint32_t backAddress);
-void nullsub_203(char* scopeGuard);
+// BW1W120 00fc1285
+static void(__cdecl* const SelfModSetBackAddress)(uint32_t address) = (void(__cdecl*)(uint32_t))0x00fc1285;
 
 // BW1W120 007dce20 BW1M119 0114f160 (LHCombined Release)
 LHScreen::LHScreen()
@@ -156,18 +355,16 @@ LHScreen::LHScreen()
 LHScreen::~LHScreen()
 {
 	// LH3DMem leak check on teardown.
-	extern int unk_EF6550; // LH3DMem open flag
-	extern int unk_EF6548; // live-allocation count
-	extern int unk_EF654C; // live-allocation byte total
-	if (!unk_EF6550)
+	if (!LH3DMem::g_open)
 	{
 		Report3D("Not Open!\n");
 	}
-	else if (unk_EF6548 || unk_EF654C)
+	else if (LH3DMem::g_current_count || LH3DMem::g_current_amount)
 	{
-		Report3D("LH3DMem: Bad release: %d allocations, %d mem!\n", unk_EF6548, unk_EF654C);
+		Report3D("LH3DMem: Bad release: %d allocations, %d mem!\n", LH3DMem::g_current_count,
+		         LH3DMem::g_current_amount);
 	}
-	LH3DRender::Close();
+	LHIlib::LH3DRenderClose();
 	if (PClipper)
 	{
 		PClipper->Release();
@@ -338,8 +535,8 @@ int __stdcall DDEnumCallback(GUID* guid, char* driverDesc, char* driverName, voi
 	else
 	{
 		Report3D("  Not accelerated.\n");
-		dd->Release();
 	}
+	dd->Release();
 	Report3D("DDEnumCallback done.\n");
 	return 1;
 }
@@ -468,7 +665,7 @@ int LHScreen::Lock(unsigned long flags)
 	{
 		backAddress = newBackAddr;
 		backPixelPitch = 8 * desc.lPitch / depth;
-		sub_FC1285(newBackAddr);
+		SelfModSetBackAddress(newBackAddr);
 	}
 	uint32_t addr = backAddress;
 	int      pitch = backPixelPitch;
@@ -575,15 +772,15 @@ int LHScreen::Open(uint16_t width, uint16_t height, uint8_t depth)
 		if (result)
 			return result;
 		SetMSWindowHandle((OpaqueWindowPtr*)LHSys::GetWindow());
-		LHMouseInitDirectInput();
+		LHSys::GetMouse().InitDirectInput();
 	}
-	LH3DRender::Close();
+	LHIlib::LH3DRenderClose();
 	int result = ChangeMode(width, height, depth);
 	int v6 = result;
 	if (result != 3)
 	{
 		opened = 1;
-		LH3DRender::Open();
+		LHIlib::LH3DRenderOpen();
 		return v6;
 	}
 	return result;
@@ -594,7 +791,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 {
 	if (LH3DRender::b_open)
 	{
-		LH3DVRAMTexReleaseAll();
+		LH3DVRAMTex::ReleaseAll();
 		LH3DRender::CloseD3D();
 	}
 	if (PDirectDraw)
@@ -610,7 +807,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 
 	if (windowed)
 	{
-		sub_7DC9A0(0, 0);
+		LHResetMSWindow(0, 0);
 	}
 	else
 	{
@@ -632,7 +829,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 		SetWindowLongA(LHSys::GetScreen().MsWindowHandle, GWL_STYLE, WS_OVERLAPPEDWINDOW); // 0x00CF0000
 		SetWindowLongA(LHSys::GetScreen().MsWindowHandle, GWL_EXSTYLE, 0);
 		sub_7DECE0();
-		sub_7DB8F0();
+		TurnOnMenu();
 	}
 
 	DDSURFACEDESC2 desc;
@@ -653,7 +850,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 		{
 			LHSys::TheSystem.field_0x70b8 = 1;
 			MessageBoxA(0, "In Screen Settings, please increase the number of colours to more than 256",
-			            "Screen Depth Problem", MB_ICONHAND);
+			            "Screen Depth Problem", MB_SYSTEMMODAL);
 			return 3;
 		}
 		PPrimarySurface->SetClipper(PClipper);
@@ -685,7 +882,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 
 	if (windowed)
 	{
-		sub_7DC9A0(0, 0);
+		LHResetMSWindow(0, 0);
 		if (windowed)
 		{
 			RECT dst;
@@ -701,7 +898,7 @@ int LHScreen::ChangeMode(uint16_t width, uint16_t height, uint8_t depth)
 	if (LH3DRender::b_open)
 	{
 		LH3DRender::OpenD3D();
-		LH3DVRAMTexAllocAllVRAM();
+		LH3DVRAMTex::AllocAllVRAM();
 	}
 
 	LHFlip(true);
@@ -767,38 +964,36 @@ int LHScreen::Flip(bool32_t clear)
 // BW1W120 007de200 BW1M119 0114d500 (LHCombined Release)
 int LHScreen::Clear(LHColor* colour, LHRegion* region)
 {
-	if (LH3DRenderIsInit())
+	if (LHIlib::LH3DRenderIsInit())
 	{
-		sub_87FC80();
+		LHIlib::LH3DRenderCleanScreen();
 		return 0;
 	}
 
-	if ((unk_E8C1AB & 1) == 0)
-	{
-		unk_E8C1AB |= 1u;
-		atexit(nullsub_93);
-	}
+	static LHColor black;
+	static DDBLTFX fx;
+	static RECT    rect;
 
-	RECT*    rect = region ? &unk_E8C198 : NULL;
+	RECT*    rectPtr = region ? &rect : NULL;
 	LHColor* c = colour;
 	if (!colour)
-		c = &unk_E8C1A8;
-	unk_E8C130.dwSize = 100;
+		c = &black;
+	fx.dwSize = sizeof(fx);
 	if (region)
-		region->GetRect(&unk_E8C198);
+		region->GetRect(&rect);
 
 	if (depth == 16)
 	{
-		LHPixel16Set(*(uint16_t*)&c->b);
-		unk_E8C130.dwFillColor = (uint16_t)(uintptr_t)region; // NOTE: decompiler artifact; verify against a 16bpp build
+		LHPixel16 pixel;
+		pixel.Set(*c);
+		fx.dwFillColor = pixel.value;
 	}
 	else
 	{
-		// Pack B,G,R into a 0x00RRGGBB colour-fill value.
-		unk_E8C130.dwFillColor = c->b | (*(uint16_t*)&c->g << 8);
+		fx.dwFillColor = c->b | (c->g << 8) | (c->r << 16);
 	}
 
-	PBackSurface->Blt(rect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &unk_E8C130);
+	PBackSurface->Blt(rectPtr, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &fx);
 	return 0;
 }
 
@@ -890,7 +1085,7 @@ int LHScreen::LHFlip(bool32_t clear)
 			backAddress = oldFront;
 			FrontPixelPitch = oldBackPixelPitch;
 			backPixelPitch = oldFrontPixelPitch;
-			sub_FC1285(oldFront);
+			SelfModSetBackAddress(oldFront);
 		}
 		Clear(NULL, NULL);
 	}
@@ -924,7 +1119,7 @@ void LHScreen::AltTabDeactivate()
 {
 	if (WindowedNotifyAltTabCallbackFunction)
 		WindowedNotifyAltTabCallbackFunction(0);
-	LH3DVRAMTexReleaseAll();
+	LH3DVRAMTex::ReleaseAll();
 	AltTabbedAway = 1;
 }
 
@@ -934,7 +1129,7 @@ void LHScreen::AltTabReactivate()
 	PPrimarySurface->Restore();
 	PBackSurface->Restore();
 	LH3DRender::ZBufferSurface->Restore();
-	LH3DVRAMTexAllocAllVRAM();
+	LH3DVRAMTex::AllocAllVRAM();
 	if (WindowedNotifyAltTabCallbackFunction)
 		WindowedNotifyAltTabCallbackFunction(1);
 	AltTabbedAway = 0;
@@ -955,12 +1150,12 @@ int LHScreen::RunInMSWindow(int in_window)
 		int wasOpened = opened;
 		if (in_window == windowed)
 			return 0;
-		sub_7E69B0();
+		LHSurface::InvalidateAll();
 		windowed = (windowed == 0);
 		if (wasOpened == 1)
 			result = ChangeMode(width, height, depth);
 		EnterCriticalSection(&LHScreen::CriticalSection);
-		LHSurfaceRestoreAll(1);
+		LHSurface::RestoreAll(1);
 		LeaveCriticalSection(&LHScreen::CriticalSection);
 		SetMSOffset();
 		if (WindowedNotifyCallBackFunction)
@@ -993,6 +1188,26 @@ int LHScreen::SetMSOffset()
 	return 0;
 }
 
+// BW1W120 007de8d0
+void sub_7DE8D0()
+{
+	struct CommandHandler
+	{
+		void (*Function)(void* context, int command);
+		void* Context;
+	};
+	CommandHandler& handler = *(CommandHandler*)&LHSys::TheSystem.field_0x7074;
+
+	int command = LHSys::TheSystem.LastCommand;
+	if (command == WINDOW_MESSAGE_ALT_TAB_DEACTIVATE)
+		LHSys::GetScreen().AltTabDeactivate();
+	LHSys::TheSystem.LastCommand = command;
+	if (handler.Function && command)
+		handler.Function(handler.Context, command);
+	LHSys::TheSystem.LastCommand = 0;
+}
+
+#if 0 // EQUIVALENT: BitmapInfo has no header yet; SaveBitmap is not run by the recording
 // BW1W120 007de930 BW1M119 0114cc60 (LHCombined Release)
 int LHScreen::SaveBitmap()
 {
@@ -1045,9 +1260,35 @@ int LHScreen::SaveBitmap()
 	return result;
 }
 
+#endif
+
 int LHRegion::CoordInRegion(const LHCoord& coord) const
 {
 	return coord.x >= start.x && coord.x <= end.x && coord.y >= start.y && coord.y <= end.y;
+}
+
+void LHRegion::CentreCoord(LHCoord* out) const
+{
+	out->x = start.x + (end.x - start.x + 1) / 2;
+	out->y = start.y + (end.y - start.y + 1) / 2;
+}
+
+void LHRegion::BoundWithRegion(LHRegion* other)
+{
+	int left = start.x < other->start.x ? start.x : other->start.x;
+	int right = end.x > other->end.x ? end.x : other->end.x;
+	int top = start.y < other->start.y ? start.y : other->start.y;
+	int bottom = end.y > other->end.y ? end.y : other->end.y;
+	start.y = top;
+	start.x = left;
+	end.x = right;
+	end.y = bottom;
+}
+
+void LHRegionF::CentreCoord(LHCoordF* out) const
+{
+	out->x = (end.x - start.x + 1.0f) * 0.5f + start.x;
+	out->y = (end.y - start.y + 1.0f) * 0.5f + start.y;
 }
 
 // BW1W120 007dec80 BW1M119 0114c650 (LHCombined Release)
@@ -1069,6 +1310,22 @@ int LHScreen::WaitForVerticalBlank()
 	return PDirectDraw->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0) != 0 ? 2 : 0;
 }
 
+// BW1W120 007dece0
+void sub_7DECE0()
+{
+	LHScreen& screen = LHSys::GetScreen();
+	if (IsWindow(screen.MsWindowHandle))
+		SendMessageA(screen.MsWindowHandle, WM_USER + 1, (WPARAM)screen.PDirectDraw, ASSERT_DIALOG_CLOSED_NOTIFY);
+}
+
+// BW1W120 007ded10
+void sub_7DED10()
+{
+	LHScreen& screen = LHSys::GetScreen();
+	if (IsWindow(screen.MsWindowHandle))
+		SendMessageA(screen.MsWindowHandle, WM_USER + 1, (WPARAM)screen.PDirectDraw, ASSERT_DIALOG_OPEN_NOTIFY);
+}
+
 void LHScreen::SetDriver(unsigned long driver) {}
 
 // BW1W120 007ded50 BW1M119 0103d180 (LHCombined Release)
@@ -1083,4 +1340,55 @@ void LHRegion::GetRect(tagRECT* out) const
 	out->bottom = end.y + 1;
 	out->left = start.x;
 	out->right = end.x + 1;
+}
+
+void LHClearFPUExceptions(unsigned int mask)
+{
+	LHResetFPU();
+	if (mask == 0)
+		mask = FPU_DEFAULT_EXCEPTION_MASK;
+	_controlfp(_controlfp(0, 0) & ~mask, _MCW_EM);
+}
+
+void LHResetFPU()
+{
+	unsigned short control_word;
+	__asm
+		{
+		fninit
+		fnstcw control_word
+	    }
+	control_word &= FPU_PRECISION_CONTROL_CLEAR_MASK;
+	__asm
+	{
+		fldcw control_word
+	}
+}
+
+void LHSetFPUExceptions(unsigned int mask)
+{
+	LHResetFPU();
+	if (mask == 0)
+		mask = FPU_DEFAULT_EXCEPTION_MASK;
+	_controlfp(_controlfp(0, 0) | mask, _MCW_EM);
+}
+
+extern "C" int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show)
+{
+	unsigned long isDeveloperPatch;
+	LHRegistrySetCurrentKey(LH_REG_KEY_TYPE_CURRENT_USER);
+	if (RegistryRetrieveULong("Software\\Lionhead Studios Ltd\\Black & White", "IsDeveloperPatch", &isDeveloperPatch) !=
+	    0)
+		isDeveloperPatch = 0;
+	if (isDeveloperPatch &&
+	    MessageBoxA(NULL, "This is a developer beta patch.", "Lionhead", MB_OKCANCEL | MB_ICONEXCLAMATION) == IDCANCEL)
+		return 0;
+
+	jmp_addr_0x007dbc30(hInstance, prev_instance, cmd_line, cmd_show);
+	int    argc;
+	char** argv;
+	ParseCommandLineToArgv(&argc, &argv);
+	pc_main(argc, argv);
+	LHTerminate();
+	return 0;
 }
