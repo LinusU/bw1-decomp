@@ -326,6 +326,7 @@ bool32_t InfluenceRing::Save(GameOSFile& file)
 	file.WritePtr(dynamic_cast<GameThingWithPos*>(info.GetBase()));
 	file.WritePtr((GameThing*)player.Get());
 	file.WriteIt(Influence);
+	file.WriteIt(field_0x3c);
 	return true;
 }
 
@@ -341,5 +342,6 @@ bool32_t InfluenceRing::Load(GameOSFile& file)
 	info.Set(attached);
 	file.ReadPtr((GameThing**)&player);
 	file.ReadIt(Influence);
+	file.ReadIt(field_0x3c);
 	return true;
 }
