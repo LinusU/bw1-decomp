@@ -30,6 +30,7 @@ class Reaction;
 class Town;
 class Game3DObject;
 class GScaffoldInfo;
+class GPlayer;
 class PlannedAbode;
 
 enum PLANNED_TYPE
@@ -41,22 +42,29 @@ enum PLANNED_TYPE
 class Scaffold : public MobileObject
 {
 public:
-	BuildingSite*        building_site;
-	PlannedAbode*        Planned;
-	PlannedAbode*        SecondPlanned;
-	Game3DObject*        HandObject;
-	uint32_t             FadeTime;
-	uint32_t             field_0x7c;
-	float                HandAngle;
-	float                HandScale;
-	uint16_t             Appearing : 1;
-	uint16_t             field_0x88_1 : 5;
-	uint16_t             WorkshopPosition : 2;
-	uint16_t             field_0x88_8 : 1;
-	uint16_t             HandAngleSet : 1;
-	uint16_t             BuildOnLanding : 1;
-	uint16_t             DestroyWhenFinished : 1;
-	uint16_t             field_0x88_c : 4;
+	BuildingSite* building_site;
+	PlannedAbode* Planned;
+	PlannedAbode* SecondPlanned;
+	Game3DObject* HandObject;
+	uint32_t      FadeTime;
+	GPlayer*      HoldingPlayer;
+	float         HandAngle;
+	float         HandScale;
+	union {
+		uint16_t FlagBits;
+		struct
+		{
+			uint16_t Appearing : 1;
+			uint16_t HeldAndChecked : 1;
+			uint16_t SpotVisualTimer : 4;
+			uint16_t WorkshopPosition : 2;
+			uint16_t field_0x88_8 : 1;
+			uint16_t HandAngleSet : 1;
+			uint16_t BuildOnLanding : 1;
+			uint16_t DestroyWhenFinished : 1;
+			uint16_t field_0x88_c : 4;
+		};
+	};
 	uint8_t              field_0x8a[0x2];
 	Town*                town;
 	ABODE_NUMBER         BuildingType;
@@ -192,16 +200,30 @@ public:
 	void RemoveOldBuildingSite();
 	// BW1W120 inlined BW1M119 010c7770
 	uint8_t GetWorkshopPosition() { return WorkshopPosition; }
-	// BW1W120 006e8b10 BW1M119 0114b420
-	bool32_t IsAvailableToBeBuiltWith();
-	// BW1W120 006e8890 BW1M119 0114b470
-	void SetPhantomMeshAndPosition();
-	// BW1W120 006e9250 BW1M119 0114a1e0
-	bool32_t BuildBuilding(GPlayer* player, bool32_t destroy_things_in_way);
+	// BW1W120 006ea9b0 BW1M119 011479f0
+	void SetPlannedInvalid(PLANNED_TYPE type);
 	// BW1W120 006eaa40 BW1M119 01147750
 	bool32_t OnlyRecentlyPlaced();
+	// BW1W120 006e8f70 BW1M119 0114a9e0
+	Town* GetTownForBuilding();
+	// BW1W120 006e9200 BW1M119 0114a5d0
+	void RemoveFromWorkshop();
+	// BW1W120 006e8d20 BW1M119 0114ad70
+	bool32_t CheckPosForTownBuild(Town* town);
+	// BW1W120 006e8b20 BW1M119 0114b1a0
+	void UpdatePhantomBuildingPointers();
+	// BW1W120 006e8890 BW1M119 0114b470
+	void SetPhantomMeshAndPosition();
+	// BW1W120 006e9b60 BW1M119 011491d0
+	void Combine(Scaffold* other);
+	// BW1W120 006e9ea0 BW1M119 01148860
+	void ChipOneOff();
 	// BW1W120 006eab90 BW1M119 01146f60
 	void DestroyThingsInWay();
+	// BW1W120 006e8b10 BW1M119 0114b420
+	bool32_t IsAvailableToBeBuiltWith();
+	// BW1W120 006e9250 BW1M119 0114a1e0
+	bool32_t BuildBuilding(GPlayer* player, bool32_t destroy_things_in_way);
 };
 
 #endif /* BW1_DECOMP_SCAFFOLD_INCLUDED_H */
