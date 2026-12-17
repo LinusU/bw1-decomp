@@ -1318,7 +1318,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/HandStateGrain.cpp"),
             GameCodeObject(Matching, "Black/HandStateHolding.cpp"),
             GameCodeObject(Matching, "Black/HandStateMultiPickUp.cpp"),
-            GameCodeObject(NonMatching, "Black/HandStateNormal.cpp"),
+            GameCodeObject(Equivalent, "Black/HandStateNormal.cpp"),
             GameCodeObject(Matching, "Black/HandStatePlayAnim.cpp"),
             GameCodeObject(Matching, "Black/HandStateTotem.cpp"),
             GameCodeObject(Matching, "Black/HandStateTug.cpp"),
