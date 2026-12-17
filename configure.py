@@ -1378,7 +1378,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/LandAlignement.cpp", pch=False),
             GameCodeObject(Matching, "Black/LandBalance.cpp"),
             GameCodeObject(Matching, "Black/LandFeature.cpp"),
-            GameCodeObject(NonMatching, "Black/Landscape.cpp"),
+            GameCodeObject(Equivalent, "Black/Landscape.cpp"),
             GameCodeObject(Matching, "Black/Language.cpp", pch=False, objdiff_options=slow_report_options),
             GameCodeObject(Matching, "Black/LeashStatus.cpp"),
             GameCodeObject(Matching, "Black/LevelOfDetail.cpp"),
