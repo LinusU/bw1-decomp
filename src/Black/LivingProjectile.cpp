@@ -1,5 +1,3 @@
-#include "GameTimeConstants.h"
-#include "ColourConstants.h" /* For White */
 #include "Animal.h"
 #include "PhysicsConstantsType.h" /* For enum PHYSICS_CONSTANTS_TYPE */
 #include "Villager.h"
