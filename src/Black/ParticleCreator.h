@@ -91,6 +91,9 @@ static_assert(sizeof(ParticleCreator) == 0x34, "Data type is of wrong size");
 class ParticleBaseMeshCreator : public ParticleCreator
 {
 public:
+	// BW1W120 006a87c0 BW1M119 inlined
+	ParticleBaseMeshCreator(PersistentOwner* owner);
+
 	// Override methods
 
 	// BW1W120 006a8900 BW1M119 014484c0

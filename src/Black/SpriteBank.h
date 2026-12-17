@@ -16,6 +16,8 @@ public:
 	static LH3DSprite* CreateSprite(bool32_t use_material);
 	// BW1W120 006a8510 BW1M119 01093fc0
 	static void ReleaseSprite(LH3DSprite* sprite);
+	// BW1W120 006a8460 BW1M119 01448e80
+	static void Reset();
 };
 
 #endif /* BW1_DECOMP_SPRITE_BANK_INCLUDED_H */
