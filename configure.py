@@ -1375,7 +1375,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MagicLivingInfo.cpp"),
             GameCodeObject(Matching, "Black/MagicObjectInfo.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/MagicShieldInfo.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "Black/MagicTeleport.cpp"),
+            GameCodeObject(Equivalent, "Black/MagicTeleport.cpp"),
             GameCodeObject(NonMatching, "Black/MagicTree.cpp"),
             GameCodeObject(NonMatching, "Black/MagicVortex.cpp"),
             GameCodeObject(Matching, "Black/MagicWood.cpp"),
