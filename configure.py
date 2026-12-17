@@ -1268,7 +1268,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/GameInfo.cpp"),
             GameCodeObject(Matching, "Black/GameOptionsRoom.cpp"),
             GameCodeObject(Matching, "Black/GameOptionsRoomCamera.cpp"),
-            GameCodeObject(NonMatching, "Black/GameOSFile.cpp", objdiff_options=slow_report_options),
+            GameCodeObject(Equivalent, "Black/GameOSFile.cpp", objdiff_options=slow_report_options),
             GameCodeObject(NonMatching, "Black/GameStats.cpp"),
             GameCodeObject(NonMatching, "Black/GameStatsFrontEnd.cpp"),
             GameCodeObject(Matching, "Black/GameThing.cpp", pch=PCH_PENDING),
