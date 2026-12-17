@@ -5,6 +5,17 @@
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 
 #include "GameOSFile.h"
+#include <math.h> /* For sqrt */
+#include "Audio.h"
+#include "Camera.h"
+#include "Game.h"
+#include "GameInfo.h"
+#include "Global.h"
+#include <Lionhead/LHAudio/ver7.0/LH_AudioSystem.h> /* For LH_AudioSystem */
+#include <Lionhead/LHAudio/ver7.0/LH_SampleInfo.h>  /* For LH_SampleInfo */
+
+// Sounds are only heard within this distance of the camera.
+#define PSYS_SOUND_MAX_DISTANCE 1200.0f
 
 // BW1W120 00d4ee70 BW1M119 01b42b70
 static PSysSounds Sounds;
@@ -51,6 +62,85 @@ bool32_t PSysSound::Get3DSoundPos(LHPoint* pos)
 		}
 	}
 	return true;
+}
+
+void PSysSoundsInterface::Process()
+{
+	float             seconds = GGameInfo::Info.MillisecondsPerGameTurn * 0.001f;
+	GAudio*           audio = GGlobal::Global.audio;
+	LH_AudioSystem*   audioSystem = audio->AudioSystem;
+	PSysSounds::Node* node = Sounds.First;
+	while (node != NULL)
+	{
+		PSysSound*             sound = node->Sound;
+		PSysSounds::Node*      next = node->Next;
+		const PSysSoundAction& action = sound->SoundAction;
+		long key[SOUND_KEY_LENGTH] = {action.Level, action.field_0xc, 1, action.field_0x4, action.Action};
+		if (sound->Core == NULL)
+		{
+			LH_SampleInfo* info = NULL;
+			audioSystem->LHSampleIsPlaying(audio->GetBank(AUDIO_SFX_BANK_TYPE_SPELL), (unsigned long)sound, &info);
+			if (info == NULL)
+			{
+				if (sound != NULL)
+				{
+					delete sound;
+				}
+			}
+			else
+			{
+				if (action.FadeStep != 0)
+				{
+					long volume = info->Volume - action.FadeStep;
+					if (volume < 0)
+					{
+						volume = 0;
+					}
+					audioSystem->LHSampleSetVolume(info, volume);
+				}
+				if (!sound->SampleStarted)
+				{
+					audio->SamplePlayAnimEffect(sound, 0.0f, key, action.SoftRelease ? 2 : 1,
+					                            audio->GetBank(AUDIO_SFX_BANK_TYPE_SPELL), true, 0.0f, 0.0f);
+					sound->SampleStarted = true;
+				}
+			}
+		}
+		else
+		{
+			bool play = true;
+			if (!action.Looping)
+			{
+				play = false;
+				if (action.Flag1 && sound->SoundDelay > 0.0f)
+				{
+					sound->SoundDelay -= seconds;
+					play = sound->SoundDelay < 0.0f;
+				}
+			}
+			if (play)
+			{
+				LHPoint pos;
+				sound->Get3DSoundPos(&pos);
+				float distanceSq = GGame::g_game->GetCamera()->GetDistanceSq(pos);
+				if (distanceSq < PSYS_SOUND_MAX_DISTANCE * PSYS_SOUND_MAX_DISTANCE)
+				{
+					audio->SamplePlayAnimEffect(sound, (float)sqrt(distanceSq), key, 0,
+					                            audio->GetBank(AUDIO_SFX_BANK_TYPE_SPELL), true, 0.0f, 0.0f);
+				}
+			}
+		}
+		node = next;
+	}
+}
+
+bool PSysSound::IsActive() const
+{
+	if (SoundAction.Looping && Core != NULL)
+	{
+		return true;
+	}
+	return GGlobal::Global.audio->IsSamplePlaying((Base*)this, AUDIO_SFX_BANK_TYPE_SPELL) != 0;
 }
 
 bool32_t PSysSound::Load(GameOSFile& file)
