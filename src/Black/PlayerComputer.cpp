@@ -200,6 +200,9 @@ CPDesireTopLayer::CPDesireTopLayer(unsigned long top_layer, CPDesireNode* parent
 	}
 }
 
+// BW1W120 00d47f68 BW1M119 null (initialised by _$E_00655A90)
+CPDesireNodeInfo CPDecisionPlayerInfo("Master Decision Tree", 1.0f, 1.0f, 1.0f, 0, -1, -1, -1, -1, -1, -1, -1, -1);
+
 // BW1W120 00656880 BW1M119 014b15f0
 CPDecisionPlayer::CPDecisionPlayer() : CPDesireNode(&CPDecisionPlayerInfo, NULL)
 {

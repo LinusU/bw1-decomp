@@ -98,7 +98,39 @@ public:
 	uint32_t field_0x54;
 	long     field_0x58[8];
 
-#ifndef CP_OPAQUE_MEMBER_FUNCTIONS
+#ifdef CP_OPAQUE_MEMBER_FUNCTIONS
+	// A node without find, cheat or perform functions: the opaque member pointers are written as null (zero, with -1 in the last word).
+	CPDesireNodeInfo(char* name, float field_0x48_value, float field_0x4c_value, float field_0x50_value,
+	                 uint32_t field_0x54_value, long child0, long child1, long child2, long child3, long child4,
+	                 long child5, long child6, long child7)
+	{
+		Name = name;
+		FindFunction.words[0] = 0;
+		FindFunction.words[1] = 0;
+		FindFunction.words[2] = 0;
+		FindFunction.words[3] = -1;
+		CheatFunction.words[0] = 0;
+		CheatFunction.words[1] = 0;
+		CheatFunction.words[2] = 0;
+		CheatFunction.words[3] = -1;
+		PerformFunction.words[0] = 0;
+		PerformFunction.words[1] = 0;
+		PerformFunction.words[2] = 0;
+		PerformFunction.words[3] = -1;
+		field_0x48 = field_0x48_value;
+		field_0x4c = field_0x4c_value;
+		field_0x50 = field_0x50_value;
+		field_0x54 = field_0x54_value;
+		field_0x58[0] = child0;
+		field_0x58[1] = child1;
+		field_0x58[2] = child2;
+		field_0x58[3] = child3;
+		field_0x58[4] = child4;
+		field_0x58[5] = child5;
+		field_0x58[6] = child6;
+		field_0x58[7] = child7;
+	}
+#else
 	CPDesireNodeInfo(char* name, float (GComputerPlayer::*find_function)(CPDesireNode& node),
 	                 float (GComputerPlayer::*cheat_function)(CPDesireNode& node),
 	                 bool32_t (GComputerPlayer::*perform_function)(CPDesireNode& node), float field_0x48_value,
