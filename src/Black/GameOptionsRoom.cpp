@@ -21,13 +21,14 @@
 GameOptionsRoom::GameOptionsRoom() : PictureRoomBase("Game Options Room")
 {
 	RoomPosition = LHPoint(87.0f, 0.0f, 87.0f);
-	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? GAME_OPTIONS_ROOM_ENGINE_PATH "optionslo.l3d"
-	                                                      : GAME_OPTIONS_ROOM_ENGINE_PATH "options.l3d";
+	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? GAME_OPTIONS_ROOM_ENGINE_PATH "optionslo.l3d"
+	                                                              : GAME_OPTIONS_ROOM_ENGINE_PATH "options.l3d");
 	LightsName = GAME_OPTIONS_ROOM_ENGINE_PATH "options.glw";
 	CameraName = GAME_OPTIONS_ROOM_ENGINE_PATH "options.cam";
 	DomeMeshName = GAME_OPTIONS_ROOM_ENGINE_PATH "optionsdome.l3d";
-	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? GAME_OPTIONS_ROOM_ENGINE_PATH "optionsfloorlo.l3d"
-	                                                           : GAME_OPTIONS_ROOM_ENGINE_PATH "optionsfloor.l3d";
+	FloorMeshName =
+		(char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? GAME_OPTIONS_ROOM_ENGINE_PATH "optionsfloorlo.l3d"
+	                                                       : GAME_OPTIONS_ROOM_ENGINE_PATH "optionsfloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = WORLD_ROOM_DOOR_GAME_OPTIONS;
 	CameraZoomMax = 30.0f;
