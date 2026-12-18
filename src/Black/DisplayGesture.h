@@ -1,7 +1,7 @@
 #ifndef BW1_DECOMP_DISPLAY_GESTURE_INCLUDED_H
 #define BW1_DECOMP_DISPLAY_GESTURE_INCLUDED_H
 
-#include <stdint.h> /* For uint8_t */
+#include <stdint.h> /* For int32_t, uint8_t */
 
 #include <chlasm/Enum.h> /* For enum GESTURE_TYPE, enum LEASH_TYPE, enum POWER_UP_TYPE, enum SPELL_SEED_TYPE */
 
@@ -31,10 +31,17 @@ enum GESTURE_DISPLAY_ORDER
 // What the interface looks for in one kind of gesture.
 struct LookingForEntry
 {
+#if defined(BW1_NATIVE) // PSysGesture.h declares the same entry with enums
+	int32_t Order;
+	int32_t SpellSeed;
+	int32_t Leash;
+	int32_t PowerUp;
+#else
 	long Order;
 	long SpellSeed;
 	long Leash;
 	long PowerUp;
+#endif
 };
 
 // What the interface looks for, indexed by gesture type.
