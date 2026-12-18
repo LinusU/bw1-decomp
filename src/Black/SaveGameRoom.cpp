@@ -2514,7 +2514,11 @@ void SaveGameRoom::Clear()
 	PictureTexture = NULL;
 	PictureMaterial = NULL;
 	memset(SaveGameName, 0, sizeof(SaveGameName));
+#if defined(BW1_NATIVE) // The original's size runs past the array
+	memset(ToolTipSlotName, 0, sizeof(ToolTipSlotName));
+#else
 	memset(ToolTipSlotName, 0, sizeof(SaveGameName));
+#endif
 }
 
 bool32_t SaveGameRoom::IsAvailable()
