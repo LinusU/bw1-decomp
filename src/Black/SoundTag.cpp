@@ -7,6 +7,11 @@
 #include "Rand.h"
 #include "SoundTag.h"
 
+SoundTag::~SoundTag()
+{
+	GGame::g_game->GameLists.SoundTags.Remove(this);
+}
+
 void SoundTag::ProcessSoundTags()
 {
 	FOREACH_LH_LIST_HEAD_SAFE(SoundTag, tag, GGame::g_game->GameLists.SoundTags)
@@ -98,6 +103,14 @@ LH_SAMPLE SoundTag::GetRandomSample(LH_SAMPLE first, unsigned long count)
 bool32_t SoundTag::Matches(GameThingWithPos* thing, unsigned long sample, AUDIO_SFX_BANK_TYPE bank_type) const
 {
 	return thing == AttachedThing && sample == Sample && BankIndex == bank_type;
+}
+
+SoundTag* SoundTag::Create(GameThingWithPos* thing, const LHPoint& offset, unsigned long sample, bool follow,
+                           unsigned long play_type, unsigned long loop_count, bool32_t doppler, bool32_t positional,
+                           AUDIO_SFX_BANK_TYPE bank_type, int delay)
+{
+	return NEW(210)
+		SoundTag(thing, offset, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay);
 }
 
 SoundTag* SoundTag::Create(const MapCoords& coords, unsigned long sample, bool follow, unsigned long play_type,
