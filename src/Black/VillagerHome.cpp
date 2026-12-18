@@ -895,7 +895,12 @@ bool32_t Villager::GoHomeAndChange()
 	VILLAGER_STATES state;
 	if (abode != NULL)
 	{
+#if defined(BW1_NATIVE) // Keep the temporary alive
+		MapCoords        arrivePos = abode->GetArrivePos();
+		const MapCoords* pos = &arrivePos;
+#else
 		const MapCoords* pos = &abode->GetArrivePos();
+#endif
 		if (!AreWeThere(*pos, 0.0f))
 		{
 			SetupMoveToWithHug(*pos, VILLAGER_STATE_GO_HOME_AND_CHANGE);

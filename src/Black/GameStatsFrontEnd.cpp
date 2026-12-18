@@ -423,7 +423,12 @@ void StatsBox::ADDFLOATSINGLE(wchar_t* name, float* value, int decimal_places, f
 	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
-	LH3DColor*   colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();
+#if defined(BW1_NATIVE) // Keep the temporary alive
+	LH3DColor  playerColour = GGame::g_game->MyPlayer()->GetPlayer3DColor();
+	LH3DColor* colour = &playerColour;
+#else
+	LH3DColor* colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();
+#endif
 	float*       stat_value = value;
 	int          value_stride = sizeof(float);
 	int          colour_stride = sizeof(LH3DColor);
@@ -466,7 +471,12 @@ void StatsBox::ADDULONGSINGLE(wchar_t* name, unsigned long* value, float max, SH
 	DetailsList->SetItemData(index, (PtrData)&StatsBuffer[index]);
 	DetailsList->SetListBoxDraw(index, DetailsDraw);
 
-	LH3DColor*     colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();
+#if defined(BW1_NATIVE) // Keep the temporary alive
+	LH3DColor  playerColour = GGame::g_game->MyPlayer()->GetPlayer3DColor();
+	LH3DColor* colour = &playerColour;
+#else
+	LH3DColor* colour = &GGame::g_game->MyPlayer()->GetPlayer3DColor();
+#endif
 	unsigned long* stat_value = value;
 	int            value_stride = sizeof(unsigned long);
 	int            colour_stride = sizeof(LH3DColor);
