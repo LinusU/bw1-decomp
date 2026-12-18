@@ -10,7 +10,7 @@
 
 TownSpellIcon::~TownSpellIcon() {}
 
-void TownSpellIcon::ToBeDeleted(int delete_now)
+void TownSpellIcon::ToBeDeleted(bool32_t delete_now)
 {
 	if (GetTown())
 	{
@@ -71,6 +71,25 @@ void TownCentreSpellIcon::SetToZero()
 	{
 		PowerUpEnabled[i] = 0;
 	}
+}
+
+void TownCentreSpellIcon::ToBeDeleted(bool32_t delete_now)
+{
+	if (Centre.Get() != NULL)
+	{
+		Centre->RemoveSpellFromArray(this);
+		Centre = NULL;
+	}
+	TownSpellIcon::ToBeDeleted(delete_now);
+}
+
+int TownCentreSpellIcon::GetSpellIconPlacementIndex()
+{
+	if (Centre.Get() != NULL)
+	{
+		return Centre->GetSpellIconIndex(this);
+	}
+	return 0;
 }
 
 void TownCentreSpellIcon::SetPULevel(POWER_UP_TYPE power_up_type, bool enabled)
