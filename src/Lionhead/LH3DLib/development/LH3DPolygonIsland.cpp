@@ -1258,13 +1258,18 @@ void LH3DPolygonIsland::BumpyLevel::Generate(Level* base, int count, int size)
 		    !me->Group->GetClosestTownToPoint(&point, spacing * 13.0f) &&
 		    !me->Group->GetClosestCitadelToPoint(&point, spacing * 15.0f))
 		{
+#if defined(BW1_NATIVE) // Keep the temporary alive
+			APoint  centrePoint((float)x, (float)y);
+			APoint* centre = &centrePoint;
+#else
 			APoint* centre = &APoint((float)x, (float)y);
-			char*   map = Map;
-			bool    clear = true;
-			int     radius;
-			float   angle;
-			float   dx;
-			float   dy;
+#endif
+			char* map = Map;
+			bool  clear = true;
+			int   radius;
+			float angle;
+			float dx;
+			float dy;
 			for (radius = (int)(size * 1.5); radius; radius--)
 			{
 				float r;
