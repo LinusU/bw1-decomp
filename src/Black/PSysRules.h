@@ -2253,8 +2253,10 @@ public:
 		// BW1W120 0068a2d0 BW1M119 inlined
 		virtual ~ParentCollectionData();
 
-		// BW1W120 inlined BW1M119 inlined
+		// BW1W120 0068a260 BW1M119 inlined
 		ParentCollectionData(const AtomCollectionModifier* modifier);
+
+		bool Active;
 	};
 
 	class AtomData : public BaseAtomModifierData
