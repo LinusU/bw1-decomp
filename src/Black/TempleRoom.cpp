@@ -15,6 +15,17 @@ LHPoint        TempleRoom::HandPos;
 
 void TempleRoom::InitEngine() {}
 
+void TempleRoom::CloseEngine()
+{
+	if (EngineInitialised)
+	{
+		EngineInitialised = false;
+		inner_room->CloseLights();
+		inner_room->CloseMesh();
+		camera->Close();
+	}
+}
+
 void TempleRoom::PreToolTipProcess() {}
 
 void TempleRoom::PostToolTipProcess()

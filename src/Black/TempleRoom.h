@@ -89,6 +89,10 @@ struct InnerRoom
 	void DrawFloor(int alpha);
 	// BW1W120 00795310 BW1M119 01544630
 	void Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes);
+	// BW1W120 00795140 BW1M119 01544b70
+	void CloseLights();
+	// BW1W120 007952c0 BW1M119 015448b0
+	void CloseMesh();
 	// BW1W120 00794e30 BW1M119 015450c0
 	static void SetDoorMatrices();
 	// BW1W120 00794f70 BW1M119 01544f90
