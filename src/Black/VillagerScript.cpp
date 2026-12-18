@@ -58,7 +58,12 @@ void Villager::SetupScriptWanderToPos(const MapCoords& pos, float radius, unsign
 
 void Villager::SetupNewScriptWander()
 {
+#ifdef BW1_NATIVE
+	JustWholeMapXZ position = GetScriptDestinationPos();
+	MapCoords      destination(position);
+#else
 	MapCoords destination(GetScriptDestinationPos());
+#endif
 	float     angle = GAME_FLOAT_RAND(60, TWO_PI);
 	float     distance = ScriptWanderRadius;
 	distance = GAME_FLOAT_RAND(61, distance);
