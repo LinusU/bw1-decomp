@@ -23,7 +23,7 @@ class MultiplayerDatabase
 public:
 	int     Status; /* 0x4 */
 	DBInfo* info;
-	char*   field_0xc;
+	char*   Transaction;
 
 	// Override methods
 
