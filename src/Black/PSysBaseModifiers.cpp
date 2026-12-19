@@ -8,7 +8,11 @@
 #include "PSysEvents.h" /* For class TEventCondition */
 #include "PSysManager.h"
 #include "ParticleCreator.h"
+#include "PSysProperties.h" /* For class UR_PlasmaInf */
 #include "PSysRules.h"
+#include "ParticleDrawConstants.h" /* For OneOverMaxAlpha */
+
+static bool32_t PlasmaWigglesWithNoise = true;
 
 AtomCollectionModifier::AtomCollectionModifier(PersistentOwner* owner) : Persistent(owner)
 {
@@ -276,4 +280,176 @@ UR_Plasma::UR_Plasma(PersistentOwner* owner) : AtomCreateRule(owner)
 	JointsPerArc = 19;
 	BeamGroup = -1;
 	field_0x3c = 0xffffffff;
+}
+
+bool UR_Plasma::ModifyAtomCollection(AtomCollection* collection) const
+{
+	if (PCreator == NULL)
+	{
+		return false;
+	}
+	SpellTargets& targets = collection->Manager->Targets;
+	while (targets.GetNumObjects() > 0)
+	{
+		GameThing* object = NULL;
+		if (targets.Objects.GetSize() > 0)
+		{
+			object = targets.Objects[targets.Objects.GetSize() - 1].Pointer;
+			targets.Objects.Size--;
+		}
+		UR_PlasmaInf* info = dynamic_cast<UR_PlasmaInf*>(object);
+		if (info == NULL)
+		{
+			continue;
+		}
+
+		GJArray<long> groups;
+		groups.SetSize(NumBeams);
+		groups.FillWith(groups.Size, BeamGroup);
+
+		AtomCore* atom = AtomCore::Create();
+		collection->InitNewAtom(atom, groups);
+		atom->Particle = PCreator->CreateParticle(atom);
+
+		AtomData* atomData;
+		atom->GetModifierData(this, atomData);
+		atomData->Start = info->Start;
+		atomData->End = info->End;
+		atomData->StartNormal = info->StartNormal;
+		atomData->EndNormal = info->EndNormal;
+		atomData->Width = info->Width;
+		atomData->Speed = info->Speed;
+		atomData->Alpha = info->Alpha;
+		delete info;
+
+		long arcIndex = 0;
+		for (AtomCollection* arc = atom->SubCollections.First; arc != NULL; arc = arc->Next)
+		{
+			CreateArc(arc, arcIndex, atomData);
+			arcIndex++;
+		}
+	}
+
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL;)
+	{
+		AtomCore* nextAtom = atom->Next;
+		AtomData* atomData;
+		atom->GetModifierData(this, atomData);
+		if (atom->GetAtomAge() > atomData->Width + 0.2f)
+		{
+			collection->DeleteFromAtomList(atom);
+		}
+		else
+		{
+			for (AtomCollection* arc = atom->SubCollections.First; arc != NULL; arc = arc->Next)
+			{
+				UpdateArc(arc, atomData);
+			}
+		}
+		atom = nextAtom;
+	}
+	return true;
+}
+
+void UR_Plasma::CreateArc(AtomCollection* collection, long index, AtomData* data) const
+{
+	ParticleBaseChainCreator* creator = ChainCreator->IsParticleBaseChainCreator();
+	if (creator == NULL)
+	{
+		return;
+	}
+	SubCollectionData* arcData;
+	collection->GetModifierData(this, arcData);
+	arcData->Index = index;
+	arcData->Active = NumBeams;
+	Chain* chain = creator->CreateChain(JointsPerArc);
+	collection->ParticleChain = chain;
+	chain->ScrollSpeed = data->Speed * SpeedV;
+	if (collection->ParticleChain == NULL)
+	{
+		return;
+	}
+	unsigned long colour = 0xffffffff;
+	GPlayer*      player = collection->Manager->GetPlayer();
+	if (player != NULL && player != GGame::g_game->MyPlayer())
+	{
+		colour = player->GetPlayerColour();
+	}
+	colour &= 0xffffff;
+	for (long joint = 0; joint < JointsPerArc; joint++)
+	{
+		AtomCore* atom = AtomCore::Create();
+		collection->InitNewAtom(atom, -1);
+		atom->Particle = creator->CreateChainParticle(atom, collection->ParticleChain, joint);
+		unsigned long alpha = atom->Colour.a;
+		*(uint32_t*)&atom->Colour = (alpha << 24) | colour;
+	}
+}
+
+void UR_Plasma::UpdateArc(AtomCollection* collection, AtomData* data) const
+{
+	float progress = collection->GetAge() / data->Width;
+	if (progress <= 0.0f)
+	{
+		progress = 0.0f;
+	}
+	else if (!(progress < 1.0f))
+	{
+		progress = 1.0f;
+	}
+	float centred = (progress + progress) - 1.0f;
+	collection->Alpha = (uint8_t)((float)(data->Alpha * MaxAlpha) * (1.0f - centred * centred) * OneOverMaxAlpha);
+
+	LHPoint delta = data->Start - data->End;
+	float   length = delta.GetNormSq();
+	LHPoint startTangent = data->StartNormal;
+	LHPoint endTangent = data->EndNormal;
+	LHPoint random;
+	PSysManager::PSysRandR3(&random);
+	startTangent += LHPoint(random.x * RandomTangents, random.y * RandomTangents, random.z * RandomTangents);
+	PSysManager::PSysRandR3(&random);
+	endTangent += LHPoint(random.x * RandomTangents, random.y * RandomTangents, random.z * RandomTangents);
+	float scale = length * ScaleTangents;
+	startTangent *= scale;
+	endTangent *= scale;
+	SimpleSpline<LHPoint> shape;
+	shape.InitParams(data->Start, data->End, startTangent, endTangent);
+
+	SubCollectionData* arcData;
+	collection->GetModifierData(this, arcData);
+	arcData->Spline.SetSize(NumSplinePoints);
+	float step = 1.0f / ((float)NumSplinePoints - 1.0f);
+	for (long i = 0; i < NumSplinePoints; i++)
+	{
+		float   t = (float)i * step;
+		LHPoint point = shape.EvalAtT(t);
+		if (i != 0 && i != NumSplinePoints - 1 && PlasmaWigglesWithNoise)
+		{
+			float middle = (t + t) - 1.0f;
+			float taper = 1.0f - middle * middle;
+			float wiggleTime = collection->GetAge() * data->Speed * WiggleSpeed;
+			point.x += Noise::VSNoise1To1(t * WiggleFreq + (float)arcData->Index + wiggleTime) * RandomFrac * taper;
+			point.z += Noise::VSNoise1To1(t * WiggleFreq + wiggleTime * BEAM_NOISE_SPEED_Z + (float)arcData->Index) *
+			           RandomFrac * taper;
+			point.y +=
+				(Noise::VSNoise1To1(t * WiggleFreq + wiggleTime * BEAM_NOISE_SPEED_Y + (float)arcData->Index) + 1.0f) *
+				RandomFrac * taper * BEAM_NOISE_HEIGHT;
+		}
+		arcData->Spline.Elements.Entry(i).T = t;
+		arcData->Spline.Elements.Entry(i).Value = point;
+	}
+	arcData->Spline.Comp();
+
+	float atomStep = 1.0f / ((float)collection->Atoms.Count - 1.0f);
+	long  index = 0;
+	for (AtomCore* joint = collection->Atoms.First; joint != NULL; joint = joint->Next)
+	{
+		float   u = (float)index * atomStep;
+		LHPoint position;
+		arcData->Spline.EvalAtT(u, &position);
+		joint->LocalPos = position;
+		float centredU = (u + u) - 1.0f;
+		joint->Scale = (1.0f - centredU * centredU) * (ForkScaleMax - ForkScaleMin) + ForkScaleMin;
+		index++;
+	}
 }

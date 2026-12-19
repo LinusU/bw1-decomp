@@ -13,6 +13,7 @@ struct MapCoords;
 class MultiMapFixed;
 class PlannedMultiMapFixed;
 class Object;
+class PlannedMultiMapFixed;
 class Pot;
 class PotStructure;
 

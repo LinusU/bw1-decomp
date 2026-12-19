@@ -230,6 +230,8 @@ public:
 	bool32_t TryToBuildPlannedBuilding(Town* town, bool32_t destroy_things_in_way);
 	// BW1W120 006e94a0 BW1M119 01149fc0
 	void DeletePlannedBuildingsUnderMe();
+	// BW1W120 006eaa80 BW1M119 01147590
+	void GiveBeliefToNearbyTowns(Reaction* reaction);
 };
 
 #endif /* BW1_DECOMP_SCAFFOLD_INCLUDED_H */

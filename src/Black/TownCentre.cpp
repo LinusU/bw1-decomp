@@ -25,10 +25,13 @@
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) - 19)
 #endif
+#include "Script.h"
 
 #define TOWN_CENTRE_SPECIAL_POS_TOTEM 6
 #define TOWN_CENTRE_DOOR_OFFSET_X     2.0f
 #define TOWN_CENTRE_DOOR_OFFSET_Z     (-12.0f)
+#define TOWN_CENTRE_SCRIPT_SCALE      1000.0f
+#define TOWN_CENTRE_LIFE_FULL         1.0f
 
 TownCentre::TownCentre(const MapCoords& coords, const GAbodeInfo* info, Town* town, float y_angle, float scale,
                        float food, int wood)
@@ -228,6 +231,49 @@ TownCentreSpellIcon* TownCentre::FindSpellIcon(SPELL_SEED_TYPE type)
 		}
 	}
 	return NULL;
+}
+
+bool32_t TownCentre::GetNextSpellIconPos(MapCoords& coords, float& y_angle)
+{
+	int index;
+	for (index = 0; index < MAX_TOWN_CENTRE_SPELLS; index++)
+	{
+		if (icons[index] == NULL)
+		{
+			break;
+		}
+	}
+	if (index >= MAX_TOWN_CENTRE_SPELLS)
+	{
+		return false;
+	}
+	return Game3dObject->GetSpecialPos(index, coords, y_angle) != 0;
+}
+
+bool32_t TownCentre::AddSpell(SPELL_SEED_TYPE seed_type)
+{
+	int       i;
+	float     yAngle;
+	MapCoords coords;
+	coords.Clear();
+	for (i = 0; i < MAX_TOWN_CENTRE_SPELLS; i++)
+	{
+		if (icons[i] != NULL && icons[i]->GetSpellSeedType() == seed_type)
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < MAX_TOWN_CENTRE_SPELLS; i++)
+	{
+		if (icons[i] == NULL && GetNextSpellIconPos(coords, yAngle))
+		{
+			icons[i] =
+				TownCentreSpellIcon::Create(coords, &GSpellIconInfo::Infos[SPELL_ICON_INFO_TOWN_CENTRE],
+			                                &GSpellSeedInfo::Infos[seed_type], this, yAngle, GetScale(), 1.0f, 0);
+			return true;
+		}
+	}
+	return false;
 }
 
 int TownCentre::GetSpellIconIndex(SpellIcon* icon)

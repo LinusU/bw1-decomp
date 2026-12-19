@@ -350,6 +350,19 @@ static HelpSystemMessageSetInfo MessageSetInfo[HELP_SYSTEM_MESSAGE_SET_LAST] = {
      ScriptCitadelGuide}, // HELP_SYSTEM_MESSAGE_SET_SPECIAL_CITADEL
 };
 
+uint32_t HelpSystem::StopHelpScriptsForNewHelp()
+{
+	if (DialogueControlTask != SCRIPT_TASK_NONE)
+	{
+		if (!(GScript::g_scriptDLL->GetScriptType(DialogueControlTask) & (VMScriptType_Help | 0x40)))
+		{
+			return false;
+		}
+	}
+	GScript::StopHelpScripts();
+	return true;
+}
+
 uint32_t HelpSystem::StopRunningScripts()
 {
 	return HelpSystem::StopHelpScriptsForNewHelp();

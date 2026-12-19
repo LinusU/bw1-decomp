@@ -10,6 +10,10 @@
 
 #define FLOCK_MIN_DISTANCE 0.01f
 
+#define ROPE_INITIAL_OFFSET_SCALE       20.0f
+#define ARTICULATE_INITIAL_OFFSET_SCALE 20.0f
+#define ARTICULATE_PROBE_STEP           0.1f
+
 // BW1W120 00683470 BW1M119 0140a370
 UR_Flocking::UR_Flocking(PersistentOwner* owner) : UpdateRule(owner)
 {
@@ -219,6 +223,105 @@ void UR_Rope::OnLoaded()
 	}
 }
 
+bool UR_Rope::ModifyAtomCollection(AtomCollection* collection) const
+{
+	AtomCore* parent = collection->ParentAtom;
+	if (parent == NULL)
+	{
+		return false;
+	}
+	if (collection->Atoms.Count < 2)
+	{
+		return false;
+	}
+
+	AtomCore*       atom;
+	CollectionData* data;
+	collection->GetModifierData(this, data);
+	if (data->FirstUpdate)
+	{
+		data->FirstUpdate = false;
+		PSysManager::PSysRandR3(&data->WindDirection);
+		for (atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+		{
+			LHPoint offset;
+			PSysManager::PSysRandR3(&offset);
+			offset.x *= ROPE_INITIAL_OFFSET_SCALE;
+			offset.y *= ROPE_INITIAL_OFFSET_SCALE;
+			offset.z *= ROPE_INITIAL_OFFSET_SCALE;
+			atom->LocalPos =
+				LHPoint(offset.x + atom->LocalPos.x, offset.y + atom->LocalPos.y, offset.z + atom->LocalPos.z);
+		}
+	}
+
+	float   timeStep = PSysManager::TimeStep * TimeSlowdown;
+	float   segmentLength = RopeLength / ((float)collection->Atoms.Count - 1.0f);
+	LHPoint direction = data->WindDirection;
+
+	const LHMatrix& rotation = parent->RotationMatrix;
+	float           rotatedX = (direction.z * rotation._31 + direction.y * rotation._21) + direction.x * rotation._11;
+	float           rotatedY = (direction.x * rotation._12 + direction.z * rotation._32) + direction.y * rotation._22;
+	float           rotatedZ = (direction.y * rotation._23 + direction.x * rotation._13) + direction.z * rotation._33;
+	direction.x = rotatedX;
+	direction.y = rotatedY;
+	direction.z = rotatedZ;
+	direction.Normalize();
+
+	LHPoint   parentPos = parent->LocalPos;
+	AtomCore* first = collection->Atoms.First;
+	float     inverseTimeStep = 1.0f / timeStep;
+	first->Velocity = (parentPos - first->LocalPos) * inverseTimeStep;
+	first->LocalPos = parentPos;
+
+	static GJVector<LHPoint> previousPositions;
+	previousPositions.SetSize(collection->Atoms.Count);
+	long index = 0;
+	for (atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+	{
+		previousPositions[index] = atom->LocalPos;
+		index++;
+	}
+
+	AtomCore* previous = first;
+	for (atom = first->Next; atom != NULL; atom = atom->Next)
+	{
+		LHPoint target = direction * segmentLength + previous->LocalPos;
+		LHPoint damping = atom->Velocity * -Damping;
+		float   negatedGravity = -Gravity;
+		LHPoint spring = (target - atom->LocalPos) * Stiffness;
+		LHPoint springAndGravity(spring.x, spring.y + negatedGravity, spring.z);
+		atom->Velocity = (damping + springAndGravity) * timeStep + atom->Velocity;
+
+		LHPoint segment = atom->LocalPos - previous->LocalPos;
+		segment.Normalize();
+		direction = segment * AverageDirections + direction * (1.0f - AverageDirections);
+		previous = atom;
+	}
+
+	for (atom = first->Next; atom != NULL; atom = atom->Next)
+	{
+		atom->LocalPos = atom->Velocity * timeStep + atom->LocalPos;
+	}
+
+	previous = first;
+	for (atom = first->Next; atom != NULL; atom = atom->Next)
+	{
+		LHPoint segment = atom->LocalPos - previous->LocalPos;
+		segment.Normalize();
+		atom->LocalPos = previous->LocalPos + segment * segmentLength;
+		previous = atom;
+	}
+
+	index = 1;
+	GJDoubleLinkList<AtomCore>::Iterator head(collection->Atoms);
+	for (GJDoubleLinkList<AtomCore>::Iterator it = head.GetNext(); !it.IsFinished(); it++)
+	{
+		it->Velocity = (it->LocalPos - previousPositions[index]) * inverseTimeStep;
+		index++;
+	}
+	return true;
+}
+
 UR_Articulate::CollectionData::CollectionData(const AtomCollectionModifier* modifier)
 	: BaseCollectionModifierData(modifier)
 {
@@ -228,4 +331,105 @@ UR_Articulate::CollectionData::CollectionData(const AtomCollectionModifier* modi
 UR_Articulate::AtomData::AtomData(const AtomCollectionModifier* modifier)
 	: BaseAtomModifierData(modifier), AngularSpeed(0.0f)
 {
+}
+
+static float ArticulateAngle(const LHPoint& behind, const LHPoint& ahead)
+{
+	float dot = behind.DotProductInline(ahead);
+	float aheadLength = ahead.GetNorme();
+	float behindLength = behind.GetNorme();
+	return (float)acos(dot / (aheadLength * behindLength));
+}
+
+bool UR_Articulate::ModifyAtomCollection(AtomCollection* collection) const
+{
+	AtomCore*       atom;
+	CollectionData* data;
+	collection->GetModifierData(this, data);
+	if (data->FirstUpdate)
+	{
+		data->FirstUpdate = false;
+		for (atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+		{
+			LHPoint offset;
+			PSysManager::PSysRandR3(&offset);
+			offset.x *= ARTICULATE_INITIAL_OFFSET_SCALE;
+			offset.y *= ARTICULATE_INITIAL_OFFSET_SCALE;
+			offset.z *= ARTICULATE_INITIAL_OFFSET_SCALE;
+			atom->LocalPos =
+				LHPoint(offset.x + atom->LocalPos.x, offset.y + atom->LocalPos.y, offset.z + atom->LocalPos.z);
+		}
+	}
+
+	float     timeStep = PSysManager::TimeStep;
+	AtomCore* previous = NULL;
+	AtomCore* next;
+	for (atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* atomData;
+		atom->GetModifierData(this, atomData);
+		if (next != NULL && previous != NULL)
+		{
+			float axes[9] = {ARTICULATE_PROBE_STEP, 0.0f, 0.0f, 0.0f, ARTICULATE_PROBE_STEP, 0.0f, 0.0f, 0.0f,
+			                 ARTICULATE_PROBE_STEP};
+
+			LHPoint ahead = next->LocalPos - atom->LocalPos;
+			LHPoint behind = atom->LocalPos - previous->LocalPos;
+			float   angle = ArticulateAngle(behind, ahead);
+			float   baseAngle = (float)fabs(angle);
+
+			float gradient[3];
+			for (long axis = 0; axis < 3; axis++)
+			{
+				LHPoint probe(axes[axis * 3] + atom->LocalPos.x, axes[axis * 3 + 1] + atom->LocalPos.y,
+				              axes[axis * 3 + 2] + atom->LocalPos.z);
+				LHPoint probeAhead = next->LocalPos - probe;
+				LHPoint probeBehind = probe - previous->LocalPos;
+				gradient[axis] = baseAngle - (float)fabs(ArticulateAngle(probeBehind, probeAhead));
+			}
+			atomData->Gradient.x = gradient[0];
+			atomData->Gradient.y = gradient[1];
+			atomData->Gradient.z = gradient[2];
+
+			LHPoint moved = atom->Velocity * timeStep + atom->LocalPos;
+			LHPoint movedAhead = next->LocalPos - moved;
+			LHPoint movedBehind = moved - previous->LocalPos;
+			float   movedAngle = ArticulateAngle(movedBehind, movedAhead);
+			atomData->AngularSpeed = (float)fabs(angle - movedAngle) / timeStep;
+		}
+		else
+		{
+			atomData->Gradient.x = 0.0f;
+			atomData->Gradient.y = 0.0f;
+			atomData->Gradient.z = 0.0f;
+			atomData->AngularSpeed = 0.0f;
+		}
+		previous = atom;
+	}
+
+	for (atom = collection->Atoms.First; atom != NULL; atom = next)
+	{
+		next = atom->Next;
+		AtomData* atomData;
+		atom->GetModifierData(this, atomData);
+
+		float damping = 1.0f - atomData->AngularSpeed * VelocityDamping;
+		if (damping <= 0.0f)
+		{
+			damping = 0.0f;
+		}
+		else if (!(damping < 1.0f))
+		{
+			damping = 1.0f;
+		}
+		LHPoint damped(atom->Velocity.x * damping, atom->Velocity.y * damping, atom->Velocity.z * damping);
+		LHPoint spring(atomData->Gradient.x * K_Spring, atomData->Gradient.y * K_Spring,
+		               atomData->Gradient.z * K_Spring);
+		atom->Velocity.x = spring.x + damped.x;
+		atom->Velocity.y = spring.y + damped.y;
+		atom->Velocity.z = spring.z + damped.z;
+		atom->LocalPos = atom->LocalPos + atom->Velocity * timeStep;
+	}
+	return true;
 }

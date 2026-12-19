@@ -15,6 +15,311 @@
 #include "Utils.h"
 #include "Villager.h"
 
+#define FOOTBALL_DEBUG_CATEGORY           4
+#define FOOTBALL_BALL_MAX_DISTANCE        100.0f
+#define FOOTBALL_BALL_HELD_MAX_DISTANCE   80.0f
+#define FOOTBALL_KICK_OFF_WAIT_SECONDS    30.0f
+#define FOOTBALL_ABANDON_WAIT_SECONDS     180.0f
+#define FOOTBALL_MIN_PLAYERS_PER_SIDE     2
+#define FOOTBALL_MAX_AVAILABLE_TURNS      1800
+#define FOOTBALL_GOAL_PAUSE_TURNS         70
+#define FOOTBALL_MEXICAN_WAVE_PAUSE_TURNS 0x100
+#define FOOTBALL_STATE_NAME_LENGTH        64
+static char FootballStateNames[5][FOOTBALL_STATE_NAME_LENGTH] = {"WaitingForPlayers", "Playing", "Paused", "Scored",
+                                                                 "Ended"};
+
+uint32_t Football::Process()
+{
+	static uint32_t lastDebugTurn = 0;
+
+	Ball* ball = GetBall();
+	if (GUtils::GetDistanceInMetres(ball->Pos, Pos) > FOOTBALL_BALL_MAX_DISTANCE || ball->Pos.IsWater())
+	{
+		ball->ToBeDeleted(0);
+		TheBall = NULL;
+		GetBall();
+		return 1;
+	}
+	for (GPlayer* player = GGame::g_game->GetNextPlayer(NULL); player != NULL;
+	     player = GGame::g_game->GetNextPlayer(player))
+	{
+		if (player->GetLeaderInterfaceStatus() != NULL &&
+		    player->GetLeaderInterfaceStatus()->GetFirstObjectInCurrentHand() == ball)
+		{
+			if (GUtils::GetDistanceInMetres(ball->Pos, Pos) > FOOTBALL_BALL_HELD_MAX_DISTANCE)
+			{
+				ball->ToBeDeleted(0);
+				TheBall = NULL;
+				GetBall();
+				return 1;
+			}
+		}
+	}
+	if (GGame::g_game->GetGameTurn() != lastDebugTurn)
+	{
+		lastDebugTurn = GGame::g_game->GetGameTurn();
+		GGlobal::Global.debug.SetMessage(FOOTBALL_DEBUG_CATEGORY, "Football State: %s", FootballStateNames[PlayState]);
+		GGlobal::Global.debug.SetMessage(FOOTBALL_DEBUG_CATEGORY, "Home (%d) v Away (%d)", HomeScore, AwayScore);
+		if (MexicanWaveTimer == 0)
+		{
+			if (MexicanWave[MexicanWaveIndex].Get() != NULL && !MexicanWave[MexicanWaveIndex].Get()->IsMoving())
+			{
+				MexicanWave[MexicanWaveIndex].Get()->SetTopState(VILLAGER_STATE_FOOTBALL_MEXICAN_WAVE);
+			}
+			MexicanWaveIndex++;
+			if (MexicanWaveIndex >= ARRAY_SIZE(MexicanWave))
+			{
+				MexicanWaveTimer = FOOTBALL_MEXICAN_WAVE_PAUSE_TURNS;
+				MexicanWaveIndex = 0;
+			}
+		}
+		else
+		{
+			MexicanWaveTimer--;
+		}
+		if (PlayState == FOOTBALL_STATES_0)
+		{
+			if (HomeTeam.count > FOOTBALL_MIN_PLAYERS_PER_SIDE && AwayTeam.count > FOOTBALL_MIN_PLAYERS_PER_SIDE)
+			{
+				TurnCounter++;
+				if (TurnCounter > GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(FOOTBALL_KICK_OFF_WAIT_SECONDS))
+				{
+					if ((ball->Flags & GAME_THING_WITH_POS_FLAG_IN_PHYSICS) == 0)
+					{
+						ball->MoveMapObject(Pos);
+					}
+					ReadyForKickOff = 1;
+					TurnCounter = 0;
+				}
+				if (ReadyForKickOff == 1 && HasMostPlayersGotIntoPosition() == 1)
+				{
+					PlayState = FOOTBALL_STATES_1;
+					PlayStateTimer = (uint32_t)(FOOTBALL_PLAY_STATE_SECONDS * GGameInfo::Info.NumGameTicksPerSecond());
+					SortNearestToEnemyGoal();
+					for (int sideA = 0; sideA < ARRAY_SIZE(NearestToEnemyGoal); sideA++)
+					{
+						AssignTeamMembersTasks(NearestToEnemyGoal[sideA]);
+					}
+				}
+			}
+			else
+			{
+				TurnCounter++;
+				if (TurnCounter > GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(FOOTBALL_ABANDON_WAIT_SECONDS))
+				{
+					LHLinkedNode<Villager*>* node = HomeTeam.GetStart();
+					while (node != NULL)
+					{
+						LHLinkedNode<Villager*>* next = node->next.Get();
+						Villager*                villager = node->payload;
+						if (node != NULL && villager != NULL)
+						{
+							villager->SetTopState(VILLAGER_STATE_GO_HOME);
+						}
+						node = next;
+					}
+					node = AwayTeam.GetStart();
+					while (node != NULL)
+					{
+						LHLinkedNode<Villager*>* next = node->next.Get();
+						Villager*                villager = node->payload;
+						if (node != NULL && villager != NULL)
+						{
+							villager->SetTopState(VILLAGER_STATE_GO_HOME);
+						}
+						node = next;
+					}
+					if (TheBall != NULL)
+					{
+						Reaction::RemoveAllReactionsInitiatedByObject(TheBall);
+					}
+				}
+			}
+		}
+		else if (PlayState == FOOTBALL_STATES_1)
+		{
+			if (HomeTeam.count == 0 || AwayTeam.count == 0 || (HomeTeam.count == 1 && AwayTeam.count == 1))
+			{
+				PlayState = FOOTBALL_STATES_0;
+			}
+			else
+			{
+				if (AvailableToVillagers == 1)
+				{
+					TurnCounter++;
+					DesireSort* desire = GetTown()->desire.GetSortedDesire(0);
+					if (desire->Type != TOWN_DESIRE_INFO_FOR_RELAXATION &&
+					    desire->Type != TOWN_DESIRE_INFO_FOR_PLAYTIME && TurnCounter > FOOTBALL_MAX_AVAILABLE_TURNS)
+					{
+#if !defined(VERSION_BW1W100)
+						LastMatchTurn = GGame::g_game->GetGameTurn();
+#endif
+						StopFootballGame();
+					}
+				}
+				Ball* playBall = GetBall();
+				if (playBall != NULL)
+				{
+					if (ProcessBall(playBall) != 1)
+					{
+						Villager* homeVillager = HomeTeam.GetStart() != NULL ? HomeTeam.GetStart()->payload : NULL;
+						Villager* awayVillager = AwayTeam.GetStart() != NULL ? AwayTeam.GetStart()->payload : NULL;
+						float homeDistance = (float)(uint32_t)GUtils::FastDistance(homeVillager->Pos, playBall->Pos);
+						float awayDistance = (float)(uint32_t)GUtils::FastDistance(awayVillager->Pos, playBall->Pos);
+						Villager* fetcher = homeVillager;
+						if (!(awayDistance < homeDistance))
+						{
+							fetcher = awayVillager;
+						}
+						LHLinkedNode<Villager*>* node;
+						for (node = HomeTeam.GetStart(); node != NULL; node = node->next.Get())
+						{
+							Villager* villager = node->payload;
+							if (villager != fetcher && villager != BallChaser && PlayState != FOOTBALL_STATES_3 &&
+							    villager->GetTopState() != VILLAGER_STATE_FOOTBALL_MATCH_PAUSED)
+							{
+								villager->SetTopState(VILLAGER_STATE_FOOTBALL_MATCH_PAUSED);
+							}
+						}
+						for (node = AwayTeam.GetStart(); node != NULL; node = node->next.Get())
+						{
+							Villager* villager = node->payload;
+							if (villager != fetcher && villager != BallChaser && PlayState != FOOTBALL_STATES_3 &&
+							    villager->GetTopState() != VILLAGER_STATE_FOOTBALL_MATCH_PAUSED)
+							{
+								villager->SetTopState(VILLAGER_STATE_FOOTBALL_MATCH_PAUSED);
+							}
+						}
+						if (BallChaser == NULL)
+						{
+							fetcher->StartMoveToObject(playBall, VILLAGER_STATE_ARRIVED_AT_PICK_UP_BALL_FOR_DEAD_BALL);
+							BallChaser = fetcher;
+						}
+					}
+					else
+					{
+						BallChaser = NULL;
+						SortList(HomeTeam, 0);
+						SortList(AwayTeam, 1);
+						SortNearestToEnemyGoal();
+						if (PlayStateTimer >=
+						    GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(FOOTBALL_PLAY_STATE_SECONDS))
+						{
+							for (int sideB = 0; sideB < ARRAY_SIZE(NearestToEnemyGoal); sideB++)
+							{
+								AssignTeamMembersTasks(NearestToEnemyGoal[sideB]);
+							}
+							PlayStateTimer = 0;
+						}
+						else
+						{
+							PlayStateTimer++;
+						}
+						for (int sideC = 0; sideC < ARRAY_SIZE(NearestToEnemyGoal); sideC++)
+						{
+							AssignTeamMembersSubTasks(NearestToEnemyGoal[sideC]);
+						}
+					}
+				}
+				field_0x20c = 0;
+			}
+		}
+		else if (PlayState == FOOTBALL_STATES_3)
+		{
+			GoalTimer++;
+			if (GoalTimer > FOOTBALL_GOAL_PAUSE_TURNS)
+			{
+				PlayState = FOOTBALL_STATES_1;
+				PlayStateTimer = (uint32_t)(FOOTBALL_PLAY_STATE_SECONDS * GGameInfo::Info.NumGameTicksPerSecond());
+			}
+		}
+	}
+
+	if (TheBall != NULL && !TheBall->IsAvailable())
+	{
+		TheBall = NULL;
+		StopGame();
+	}
+	for (int playerIndex = 0; playerIndex < ARRAY_SIZE(Players); playerIndex++)
+	{
+		if (Players[playerIndex] != NULL && !Players[playerIndex]->IsAvailable())
+		{
+			Players[playerIndex] = NULL;
+		}
+	}
+	for (int thingIndex = 0; thingIndex < ARRAY_SIZE(Spectators); thingIndex++)
+	{
+		if (Spectators[thingIndex] != NULL && !Spectators[thingIndex]->IsAvailable())
+		{
+			Spectators[thingIndex] = NULL;
+		}
+	}
+	if (field_0x140 != NULL && !field_0x140->IsAvailable())
+	{
+		field_0x140 = NULL;
+	}
+	if (Referee != NULL && !Referee->IsAvailable())
+	{
+		Referee = NULL;
+	}
+	LHLinkedNode<Villager*>* node = HomeTeam.GetStart();
+	while (node != NULL)
+	{
+		LHLinkedNode<Villager*>* next = node->next.Get();
+		if (node != NULL && node->payload != NULL && !node->payload->IsAvailable())
+		{
+			HomeTeam.Remove(node->payload);
+		}
+		node = next;
+	}
+	node = AwayTeam.GetStart();
+	while (node != NULL)
+	{
+		LHLinkedNode<Villager*>* next = node->next.Get();
+		if (node != NULL && node->payload != NULL && !node->payload->IsAvailable())
+		{
+			AwayTeam.Remove(node->payload);
+		}
+		node = next;
+	}
+	for (int sideD = 0; sideD < ARRAY_SIZE(NearestToEnemyGoal); sideD++)
+	{
+		node = NearestToEnemyGoal[sideD].GetStart();
+		while (node != NULL)
+		{
+			LHLinkedNode<Villager*>* next = node->next.Get();
+			if (node != NULL && node->payload != NULL && !node->payload->IsAvailable())
+			{
+				NearestToEnemyGoal[sideD].Remove(node->payload);
+			}
+			node = next;
+		}
+	}
+	for (int sideE = 0; sideE < ARRAY_SIZE(MarkTargets); sideE++)
+	{
+		if (MarkTargets[sideE] != NULL && !MarkTargets[sideE]->IsAvailable())
+		{
+			MarkTargets[sideE] = NULL;
+		}
+		if (NearestDefenderToBall[sideE] != NULL && !NearestDefenderToBall[sideE]->IsAvailable())
+		{
+			NearestDefenderToBall[sideE] = NULL;
+		}
+	}
+	if (BallChaser != NULL && !BallChaser->IsAvailable())
+	{
+		BallChaser = NULL;
+	}
+	for (int waveIndex = 0; waveIndex < ARRAY_SIZE(MexicanWave); waveIndex++)
+	{
+		if (MexicanWave[waveIndex].Get() != NULL && !MexicanWave[waveIndex].Get()->IsAvailable())
+		{
+			MexicanWave[waveIndex] = NULL;
+		}
+	}
+	return 1;
+}
+
 void Football::AssignTeamMembersTasks(LHLinkedList<Villager*>& team)
 {
 	unsigned long index = 0;

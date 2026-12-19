@@ -11,6 +11,24 @@
 
 #define FRAGMENT_TIME_TO_LIVE_PER_TRIANGLE 100
 
+// The most distinct points of a fragment that SetUpPhysOb looks at.
+#define FRAGMENT_MAX_POINTS 1024
+// The mass of a fragment per unit of its surface area, and the least mass it gets.
+#define FRAGMENT_MASS_PER_AREA 30.0f
+#define FRAGMENT_MIN_MASS      0.01f
+// How far inside the surface the second vertex of each point sits, as a fraction of the point's normal.
+#define FRAGMENT_INNER_VERTEX_DEPTH 0.45f
+// The liquid particles a fragment throws off: velocity per random step, the colour and size without snow, and the
+// liquid particle type.
+#define FRAGMENT_PARTICLE_VELOCITY_SCALE 0.02f
+#define FRAGMENT_PARTICLE_DEFAULT_COLOR  0x80706050
+#define FRAGMENT_PARTICLE_DEFAULT_SIZE   2.0f
+#define FRAGMENT_PARTICLE_TYPE           4
+// A fragment whose radius, scaled by FRAGMENT_THIN_RADIUS_SCALE, is greater than its area over its diameter is deleted.
+#define FRAGMENT_THIN_RADIUS_SCALE 0.1f
+// A fragment this big joins its owner's destruction mesh once it stops.
+#define FRAGMENT_MERGE_MIN_AREA 9.0f
+
 // Forward Declares
 
 class Base;

@@ -33,6 +33,10 @@
 #include "HelpProfile.h"                                                 /* For class HelpProfile */
 #include "HelpSystem.h"                                                  /* For class HelpSystem */
 #include "InterfaceStatus.h"                                             /* For class GInterfaceStatus */
+#include "Creature3D.h"                                                  /* For class LH3DCreature */
+#include "CreatureMental.h"                                              /* For class CreatureMental */
+#include "CreaturePhysical.h"                                            /* For class CreaturePhysical */
+#include <Lionhead/LH3DLib/development/MeshIntersect.h>                  /* For class MeshIntersect */
 #include "LeashStatus.h"
 #include <Lionhead/LH3DLib/development/LiquidParticle.h> /* For struct LiquidParticleGroup */
 #include "MagicInfo.h"                                   /* For class GMagicInfo */
@@ -962,6 +966,70 @@ bool GInterface::DoSpellSelectionSystem(LookingForArray& looking_for)
 		{
 			looking_for.Gestures[SpellSelectionGestures[seedType][SpellSelectionStep]].SpellSeedType =
 				(SPELL_SEED_TYPE)seedType;
+		}
+	}
+	return false;
+}
+
+bool GInterface::DoCreatureFightSelectionSystem(LookingForArray& looking_for)
+{
+	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
+	if (creature == NULL)
+	{
+		return false;
+	}
+	LH3DCreature* creature3d = creature->physical->Creature3d;
+	if (creature3d->NumFightIntersections >= LH3D_CREATURE_MAX_FIGHT_INTERSECTIONS)
+	{
+		return false;
+	}
+	Creature* opponent = creature->mind->agenda.SubActionAgenda.Partner;
+	if (opponent == NULL)
+	{
+		return false;
+	}
+	LH3DCreature* opponent3d = opponent->physical->Creature3d;
+	for (long move = 0; move < creature->GetNumSpecialMoves(); move++)
+	{
+		GESTURE_TYPE gesture = (GESTURE_TYPE)creature->GetSpecialMoveGesture(move);
+		if (gesture != GESTURE_TYPE_NONE)
+		{
+			looking_for.Gestures[gesture].Order = GESTURE_DISPLAY_ORDER_CREATURE_SPECIAL_MOVE;
+			if (IsGestureMatched(gesture))
+			{
+				DoGestureVisual(true);
+				GGame::g_game->help_profile->Trigger(HELP_EVENT_TYPE_19);
+				InterfaceActionFightSpecialMove(creature, move);
+				return true;
+			}
+		}
+	}
+	for (int type = SPELL_SEED_TYPE_FIRST; type < SPELL_SEED_TYPE_LAST; type++)
+	{
+		GSpellSeedInfo* info = &GSpellSeedInfo::Infos[type];
+		if (info->field_0x18c &&
+		    creature->mind->ActionsKnownAbout.KnowsAction(CREATURE_ACTION_LEARNING_TYPE_MAGIC, info->MagicTypes[0]))
+		{
+			looking_for.Gestures[info->SecondGesture].Order = GESTURE_DISPLAY_ORDER_SPELL;
+			looking_for.Gestures[info->SecondGesture].SpellSeedType = (SPELL_SEED_TYPE)type;
+			if (IsGestureMatched(info->SecondGesture))
+			{
+				LHPoint       origin = *creature3d->GetAnusPos();
+				LHPoint       direction = *opponent3d->GetAnusPos() - origin;
+				MeshIntersect intersect;
+				if (intersect.GetNearestIntersection(opponent3d->meshes[opponent3d->CurrentMesh],
+				                                     opponent3d->SafeBuffer0, &origin, &direction, false, NULL, NULL,
+				                                     false))
+				{
+					DoGestureVisual(true);
+					creature3d->AddFightIntersection(0, intersect);
+					creature3d->ValidateLastFightIntersection(0);
+					GGame::g_game->SetPacket(PACKET_TYPE_ADD_TO_FIGHT_QUEUE, (unsigned long)creature->GetIndexOffset(),
+					                         (unsigned long)info->MagicTypes[0]);
+					return true;
+				}
+				return false;
+			}
 		}
 	}
 	return false;
