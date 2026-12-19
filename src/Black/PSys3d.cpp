@@ -23,6 +23,7 @@
 #include "PSysGlobal.h"
 #include "PSysProcessInfo.h"
 #include "Spell.h"
+#include "MagicInfo.h"
 #include "PSysManager.h"
 
 #ifdef VERSION_BW1WCI
@@ -849,6 +850,17 @@ GameThingWithPos* SpellTargets::TakeTargetObject()
 	return dynamic_cast<GameThingWithPos*>(object);
 }
 
+GameThing* SpellTargets::TakeTargetGameThing()
+{
+	if (Objects.GetSize() == 0)
+	{
+		return NULL;
+	}
+	GTPointer<GameThing> object = Objects[Objects.GetSize() - 1];
+	Objects.Size--;
+	return object.Pointer;
+}
+
 // BW1W120 00671080 BW1M119 013e7800
 GameThingWithPos* SpellTargets::GetTargetObject()
 {
@@ -1157,4 +1169,18 @@ void PSysManager::GetCurrentGesturePosn(LHPoint* pos)
 float PSysManager::GetCurrentGestureAngularVel()
 {
 	return ProcessInfo.GestureAngularVelocity;
+}
+
+float PSysManager::GetCurrentHeading()
+{
+	return atan2f(ProcessInfo.CameraForwardUnitVector.z, ProcessInfo.CameraForwardUnitVector.x);
+}
+
+long PSysManager::GetPowerUpLevel()
+{
+	if (OwnerSpell != NULL)
+	{
+		return static_cast<Spell*>(OwnerSpell)->GetMagicInfo()->PowerUpType;
+	}
+	return POWER_UP_TYPE_NONE;
 }

@@ -45,6 +45,8 @@ public:
 	void SetStructure(MultiMapFixed* structure);
 	// BW1W120 0066c920 BW1M119 null
 	bool32_t AddPlaytimeVillager(Villager* villager);
+	// BW1W120 0066cad0 BW1M119 inlined
+	int FUN_0066cad0();
 };
 
 #endif /* BW1_DECOMP_PLAYTIME_DANCE_INCLUDED_H */

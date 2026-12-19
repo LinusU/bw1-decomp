@@ -443,13 +443,13 @@ bool32_t UR_Plasma::AtomData::Save(GameOSFile& file)
 {
 	if (BaseAtomModifierData::Save(file))
 	{
-		SaveIt(file, field_0x20);
-		SaveIt(file, field_0x2c);
-		SaveIt(file, field_0x38);
-		SaveIt(file, field_0x44);
-		SaveIt(file, field_0x50);
-		SaveIt(file, field_0x54);
-		SaveIt(file, field_0x58);
+		SaveIt(file, Start);
+		SaveIt(file, End);
+		SaveIt(file, StartNormal);
+		SaveIt(file, EndNormal);
+		SaveIt(file, Width);
+		SaveIt(file, Speed);
+		SaveIt(file, Alpha);
 		return true;
 	}
 	return false;
@@ -828,8 +828,8 @@ bool32_t UR_CreatureSpellGeneric::CollectionData::Save(GameOSFile& file)
 		SaveIt(file, Start);
 		SaveIt(file, End);
 		SaveIt(file, FirstUpdate);
-		SaveIt(file, NumEmitted);
 		SaveIt(file, EmitTime);
+		SaveIt(file, NumEmitted);
 		return true;
 	}
 	return false;

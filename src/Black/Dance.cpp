@@ -27,6 +27,9 @@
 #include <Black/Interface.h>
 #include <Black/InterfaceStatus.h>
 
+#define FIXED_DANCE_DIAMETER_SMALL  7.0f
+#define FIXED_DANCE_DIAMETER_MEDIUM 10.0f
+
 // How close the hand has to be to a dance for the dance camera to start waiting for it, and for how many seconds.
 #define DANCE_CAMERA_NEAR_DISTANCE_SQUARED 100.0f
 #define DANCE_CAMERA_NEAR_SECONDS          10.0f
@@ -297,6 +300,35 @@ uint32_t Dance::GetGameTurnsActiveFor()
 GDanceInfo* Dance::GetInfo()
 {
 	return &GDanceInfo::Infos[Type];
+}
+
+void Dance::ValidateDancers(WorshipSite* site)
+{
+	if (site->GetFoodPot() != NULL)
+	{
+		for (LHLinkedNode<DanceGroup*>* group = DanceGroups.GetStart(); group != NULL; group = group->next.Get())
+		{
+			for (LHLinkedNode<Living*>* dancer = group->payload->Dancers.GetStart(); dancer != NULL;
+			     dancer = dancer->next.Get())
+			{
+				Villager* villager = dynamic_cast<Villager*>(dancer->payload);
+			}
+		}
+	}
+}
+
+DANCE_INFO Fixed::GetArtifactDanceInfo()
+{
+	float diameter = Get2DRadius() * 2.0f;
+	if (diameter < FIXED_DANCE_DIAMETER_SMALL)
+	{
+		return DANCE_INFO_DANCE_AROUND_OBJECT_DIAMETER_LESS_7;
+	}
+	if (diameter < FIXED_DANCE_DIAMETER_MEDIUM)
+	{
+		return DANCE_INFO_DANCE_AROUND_OBJECT_DIAMETER_LESS_10;
+	}
+	return DANCE_INFO_DANCE_AROUND_OBJECT_DIAMETER_GREATER_20;
 }
 
 bool32_t Dance::Save(GameOSFile& file)

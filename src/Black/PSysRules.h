@@ -11,6 +11,7 @@
 #include <Lionhead/LH3DLib/development/LHRegionF.h>  /* For LHRegionF */
 #include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
+#include "GJBaseUtils.h"          /* For GJVector */
 #include "GTPointer.h"            /* For GTPointer */
 #include "KPSplineInterpolator.h" /* For KPSplineInterpolator */
 #include "PSysBaseModifiers.h"    /* For the rule base classes */
@@ -2363,12 +2364,13 @@ public:
 		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 
-		uint8_t  field_0x20[0x18];
-		uint32_t field_0x38;
-		uint32_t field_0x3c;
-		float    InactiveSince;
-		uint8_t  Mode;
-		uint8_t  field_0x45;
+		LHPoint LastPosition;
+		LHPoint LinkPosition;
+		float   Progress;
+		float   LinksEmitted;
+		float   InactiveSince;
+		uint8_t Mode;
+		bool    FirstUpdate;
 	};
 
 	// BW1W120 00689ff0 BW1M119 014109f0
@@ -2562,10 +2564,10 @@ public:
 
 	// BW1W120 00688910 BW1M119 014116b0
 	void ModifySubCollection(AtomCollection* collection, AtomData* data) const;
-	// BW1W120 00689440 BW1M119 014112f0
-	void FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status);
 	// BW1W120 00689790 BW1M119 01410ad0
 	static void CopyRecSystemDataToPSys();
+	// BW1W120 00689440 BW1M119 014112f0
+	static void FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status);
 
 	float            LightSheetHeightScale;
 	float            TimeToIdeal;
@@ -3515,12 +3517,12 @@ public:
 		LHPoint Start;
 		LHPoint End;
 		bool    FirstUpdate;
-		long    NumEmitted;
 		float   EmitTime;
+		long    NumEmitted;
 
 		// BW1W120 005606e0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
+			: BaseCollectionModifierData(modifier), EmitTime(0.0f), NumEmitted(0)
 		{
 			Start = End = LHPoint(0.0f, 0.0f, 0.0f);
 			FirstUpdate = true;
@@ -4517,13 +4519,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint  field_0x20;
-		LHPoint  field_0x2c;
-		LHPoint  field_0x38;
-		LHPoint  field_0x44;
-		uint32_t field_0x50;
-		uint32_t field_0x54;
-		uint8_t  field_0x58;
+		LHPoint Start;
+		LHPoint End;
+		LHPoint StartNormal;
+		LHPoint EndNormal;
+		float   Width;
+		float   Speed;
+		uint8_t Alpha;
 
 		// BW1W120 0055f350 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}

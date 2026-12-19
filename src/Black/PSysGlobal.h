@@ -14,6 +14,7 @@
 // Forward Declares
 
 class GInterfaceStatus;
+class GameThing;
 class GameThingWithPos;
 struct LH3DColor;
 struct LHPoint;

@@ -31,6 +31,7 @@ struct LivingDestPosPair
 	Living*   LivingThing;
 	MapCoords Pos;
 
+	LivingDestPosPair() : LivingThing(NULL), Pos((unsigned short)0, (unsigned short)0) {}
 	// BW1W120 inlined BW1M119 013b76d0
 	bool operator==(const LivingDestPosPair& other) const { return LivingThing == other.LivingThing; }
 	// BW1W120 inlined BW1M119 013b8000

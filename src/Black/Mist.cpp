@@ -162,3 +162,37 @@ void Mist::ToBeDeleted(bool32_t delete_now)
 	GGame::g_game->GameLists.mist.Remove(this);
 	GameThingWithPos::ToBeDeleted(delete_now);
 }
+
+#include "stdio.h"
+#include "string.h"
+#include "Setup.h"
+
+void Mist::SaveObject(LHOSFile& file, const MapCoords& coords)
+{
+	char text[200];
+	char coordText[100];
+
+	uint32_t saved = CheckAndSetSaved();
+	if (saved)
+	{
+		MapCoords relative = (&coords != NULL) ? (Pos - coords) : Pos;
+		sprintf(text, GSetup::GetCommandAsText(SCRIPT_FEATURE_COMMANDS_CREATE_MIST), relative.ConvertToText(coordText),
+		        (double)Pos.altitude, Colour, (double)Scale, (double)HeightScale);
+		GSetup::WriteToFile(this, file, text, strlen(text));
+	}
+}
+
+float Mist::GetDistanceFromObject(const MapCoords& coords)
+{
+	return GUtils::GetDistanceInMetres(Pos, coords) - Get2DRadius();
+}
+
+float Mist::Get2DRadius() const
+{
+	LH3DMesh* mesh = MistObject->GetMesh();
+	if (mesh->BoundingBox.size.x > MistObject->GetMesh()->BoundingBox.size.z)
+	{
+		return MistObject->GetMesh()->BoundingBox.size.x * Scale;
+	}
+	return MistObject->GetMesh()->BoundingBox.size.z * Scale;
+}
