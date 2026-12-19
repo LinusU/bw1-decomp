@@ -15,11 +15,13 @@
 #include "FireEffect.h"
 #include "FrontEnd.h"
 #include "Global.h"
+#include "Game3DObject.h"
 #include "Interface.h"
 #include <Lionhead/LHLib/ver5.0/LHDraw.h>
 #include "InterfaceStatus.h"
 #include "Player.h"
 #include "VillagerStates.h"
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
 #include <string.h>
 #include "Animal.h"
 #include "Arena.h"
@@ -78,10 +80,13 @@
 #define VILLAGER_HOW_IMPRESSED_BAR_ROWS          12
 #define VILLAGER_HOW_IMPRESSED_ROW_HEIGHT        24
 #define VILLAGER_NUM_GAME_TURNS_FOREVER          LONG_MAX
+#define VILLAGER_FIRE_PRIORITY_RADIUS_SCALE      0.5f
 #define VILLAGER_FIRE_NEW_REACTION_TURNS         25
 #define VILLAGER_FIRE_RUN_RAND_DISTANCE          2.0f
 #define VILLAGER_FIRE_TOWN_MAX_DISTANCE          400.0f
 #define VILLAGER_FIRE_FIGHT_THRESHOLD            0.1f
+#define VILLAGER_SHIELD_ANIM_RAND_TURNS          10.0f
+#define VILLAGER_SHIELD_ANIM_MIN_TURNS           20.0f
 #define VILLAGER_INSPECT_OBJECT_START_DISTANCE   20.0f
 #define VILLAGER_INSPECT_OBJECT_DISTANCE_STEP    8.0f
 #define VILLAGER_INSPECT_OBJECT_MIN_DISTANCE     1.0f
@@ -881,9 +886,10 @@ bool32_t Villager::PerformBewilderedByMagicTreeReaction()
 				pos.SetZ(edge.z);
 				pos.SetAltitude(0.0f);
 				SetupMoveToWithHug(pos, VILLAGER_STATE_TURN_TO_FACE_MAGIC_TREE);
-				uint8_t turns = GAME_RAND(
+				uint32_t rnd = GAME_RAND(
 					1092, GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(VILLAGER_MAGIC_TREE_LOOK_RAND_SECONDS));
-				turns -= GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(-VILLAGER_MAGIC_TREE_LOOK_MIN_SECONDS);
+				uint8_t turns =
+					rnd - GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(-VILLAGER_MAGIC_TREE_LOOK_MIN_SECONDS);
 				StateTurnsTotal = turns;
 				StateTurnsLeft = turns;
 				return true;
@@ -1139,7 +1145,63 @@ void Villager::SetupReactToFire(GameThingWithPos* thing, Reaction* reaction)
 
 uint8_t Villager::ReactToFirePriority(Reaction* reaction, Reaction* current_reaction)
 {
-	return 0;
+	Object* object = dynamic_cast<Object*>(reaction->GetInitiatingObject());
+	if (object == NULL)
+	{
+		return 0;
+	}
+	FireEffect* fire = object->GetFireEffect();
+	if (fire == NULL)
+	{
+		return 0;
+	}
+	if (GetFinalState() == VILLAGER_STATE_ON_FIRE)
+	{
+		return 0;
+	}
+	float   distance = GUtils::GetDistanceInMetres(&Pos, &object->Pos);
+	uint8_t priority =
+		min((fire->GetFireRadius() / fire->GetMaxFireRadius() * VILLAGER_FIRE_PRIORITY_RADIUS_SCALE + 1.0f) *
+	            GInfoArrays::ReactionInfos[REACTION_REACT_TO_FIRE].priority,
+	        (float)REACTION_PRIORITY_MAX);
+	if (GGame::g_game->data.GetGameTurn() - reaction->GameTurnStarted < VILLAGER_FIRE_NEW_REACTION_TURNS &&
+	    distance < reaction->GetInfo()->MinDistanceToRunAwayFromObject)
+	{
+		return priority;
+	}
+	if (fire->GetSafeFireRadius() > distance)
+	{
+		return priority;
+	}
+	uint32_t finalState = GetFinalState();
+	if (current_reaction != NULL && current_reaction->GetFunctionIndex() != REACTION_REACT_TO_FIRE)
+	{
+		return priority;
+	}
+	if (VillagerStateTableEntry::StateTable[finalState].ExitState != &Villager::ExitPutOutFire &&
+	    GetFinalState() != VILLAGER_STATE_MOVE_AROUND_FIRE)
+	{
+		return priority;
+	}
+	if (fire_effect == NULL || fire_effect->GetObjectA() == NULL)
+	{
+		return priority;
+	}
+	if (fire->IsInSameFireGroupAs(fire_effect))
+	{
+		return 0;
+	}
+	float groupDistance = GInfoArrays::ReactionInfos[REACTION_REACT_TO_FIRE].MaxReactionDistance + MetresPerMapCell;
+	if (!fire_effect->IsAvailable())
+	{
+		return priority;
+	}
+	if (GUtils::GetDistanceInMetres(fire_effect->GetObjectA()->Pos, fire->GetObjectA()->Pos) <= groupDistance * 2.0f)
+	{
+		fire_effect->AddToMyFireGroup(fire);
+		return 0;
+	}
+	return priority;
 }
 
 bool32_t Villager::ReactToFire()
@@ -1267,7 +1329,35 @@ void Villager::SetupReactToMagicShield(GameThingWithPos* thing, Reaction* reacti
 
 bool32_t Villager::AmazedByMagicShieldReaction()
 {
-	return false;
+	Town*        town = GetTown();
+	SpellShield* shield;
+	if (town != NULL && (shield = dynamic_cast<SpellShield*>(ReactionObject.Get())) != NULL && shield->IsAvailable() &&
+	    town->desire.GetDesireSignificanceToVillager(TOWN_DESIRE_INFO_FOR_PROTECTION) > 0.0f)
+	{
+		if (LookAtPos(MapCoords(&ReactionPos), 0) && GAME_RAND(1600, VILLAGER_SHIELD_INTEREST_RAND_RANGE) == 0)
+		{
+			float angle = GUtils::Get3DAngleFromXZ(reaction.Get()->GetPos(), Pos);
+			angle += GAME_FLOAT_RAND(1602, QUARTER_PI_F) - EIGHTH_PI_F;
+			ReactionPos.Init(Pos + GUtils::GetPosFromAngle(angle, VILLAGER_SHIELD_LOOK_DISTANCE));
+		}
+		float turns = GAME_FLOAT_RAND(1605, VILLAGER_SHIELD_ANIM_RAND_TURNS) + VILLAGER_SHIELD_ANIM_MIN_TURNS;
+		float animTime = turns * (1000.0f / (float)Game3dObject->GetCurrentAnim()->Duration);
+		int   anim = GetAnimId();
+		if (Game3dObject->GetCurrentAnim() == LH3DAnim::GetPackedAnim(ANM_P_INTO_POINTING))
+		{
+			animTime = 1.0f;
+			anim = ANM_P_TALKING_AND_POINTING;
+		}
+		if (IsReadyForNewAnimation((uint32_t)animTime))
+		{
+			SetAnim(anim, 1);
+			action.TurnsSinceStateChange = 0;
+		}
+		return true;
+	}
+	SetupWaitForCounter((unsigned short)((float)GAME_RAND(1623, 60) + VILLAGER_SHIELD_ANIM_MIN_TURNS),
+	                    VILLAGER_STATE_DECIDE_WHAT_TO_DO);
+	return true;
 }
 
 void Villager::SetupReactToNewBuilding(GameThingWithPos* thing, Reaction* reaction)

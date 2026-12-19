@@ -27,6 +27,12 @@
 
 #include "ColourConstants.h" /* For White */
 #include "Citadel.h"
+#include "ControlHand.h"
+#include "Creature.h"
+#include "Interface.h"
+#include "Packet.h"
+#include "Reaction.h"
+#include "SoundGuidance.h"
 #include "CitadelHeart.h"
 #include "Game.h"
 #include "GameOSFile.h"
@@ -212,6 +218,75 @@ SCRIPT_OBJECT_TYPE TotemStatue::GetScriptObjectType()
 }
 
 void TotemStatue::ReactToPhysicsImpact(PhysicsObject* param_1, bool param_2) {}
+
+float TotemStatue::IncreaseLife(float value)
+{
+	if (town_centre.Get())
+	{
+		return town_centre->IncreaseLife(value);
+	}
+	return Object::IncreaseLife(value);
+}
+
+float TotemStatue::ReduceLife(float value, GPlayer* player)
+{
+	if (town_centre.Get())
+	{
+		return town_centre->ReduceLife(value, player);
+	}
+	return MultiMapFixed::ReduceLife(value, player);
+}
+
+float TotemStatue::GetWorshipPercentage()
+{
+	return WorshipSpeed;
+}
+
+bool32_t TotemStatue::NetworkFriendlyStartLockedSelect(GInterfaceStatus* status)
+{
+	Creature* creature = status->GetPlayer()->GetCreature();
+	if (creature)
+	{
+		creature->UpdateDesiresAfterObservingPlayerAction(CREATURE_DESIRE_TO_IMPRESS);
+	}
+	Reaction::CreateReaction(this, REACTION_REACT_TO_HAND_USING_TOTEM, status->GetPlayer(), true);
+	return true;
+}
+
+bool32_t TotemStatue::NetworkUnfriendlyStartLockedSelect()
+{
+	WorshipSpeed2 = GetWorshipSpeed();
+	GGame::g_game->MyInterface()->StartImmersion(IMMERSION_EFFECT_TYPE_HEAVY, 0x80000000);
+	GGuidance::StartRaiseTotemSFX(*GGame::g_game->MyInterface()->status, WorshipSpeed2);
+	return true;
+}
+
+bool32_t TotemStatue::NetworkUnfriendlyEndLockedSelect()
+{
+	GGame::g_game->SetPacket(PACKET_TYPE_SET_WORSHIP_PERCENTAGE, GetIndexOffset(), WorshipSpeed2);
+	GGuidance::EndRaiseTotemSFX(*GGame::g_game->MyInterface()->status, WorshipSpeed2);
+	GGame::g_game->MyInterface()->StopImmersion(IMMERSION_EFFECT_TYPE_HEAVY);
+	return true;
+}
+
+bool32_t TotemStatue::NetworkUnfriendlyLockedSelect(ControlHandUpdateInfo* info)
+{
+	if (Flags & GAME_THING_WITH_POS_FLAG_INTERACTING)
+	{
+		float value = info->HeightChange * 0.1f + WorshipSpeed2;
+		if (value < 0.0f)
+		{
+			WorshipSpeed2 = 0.0f;
+			return true;
+		}
+		if (value > 1.0f)
+		{
+			value = 1.0f;
+		}
+		WorshipSpeed2 = value;
+	}
+	return true;
+}
 
 float TotemStatue::GetWorshipSpeed()
 {

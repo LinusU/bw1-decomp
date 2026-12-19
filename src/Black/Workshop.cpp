@@ -13,6 +13,7 @@
 #include "Pot.h"
 #include "PotInfo.h"
 #include "PotStructure.h"
+#include "MapCoords.h"
 #include "Scaffold.h"
 #include "ScaffoldInfo.h"
 #include "ShowNeedsInfo.h"
@@ -31,6 +32,22 @@
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) + ((line) < 687 ? 1 : 2))
 #endif
+#include "Villager.h"
+#include <chlasm/CreatureEnum.h>
+
+#define WORKSHOP_MAX_SCAFFOLDS               3
+#define WORKSHOP_WOOD_PILE_SPECIAL_POS       4
+#define WORKSHOP_SCAFFOLD_SPECIAL_POS        6
+#define WORKSHOP_SCAFFOLD_AREA_SPECIAL_POS   10
+#define WORKSHOP_NEARLY_FULL_SCAFFOLDS       2
+#define WORKSHOP_WOOD_DESIRE_BIAS            0.0001f
+#define WORKSHOP_SCAFFOLD_AREA_RADIUS        50.0f
+#define WORKSHOP_SCAFFOLD_AREA_CENTRE_RADIUS 10.0f
+#define WORKSHOP_SCAFFOLD_SPOT_RADIUS        5.0f
+#define WORKSHOP_SCAFFOLD_SNAP_RADIUS        2.0f
+#define WORKSHOP_SHOW_NEEDS_SPECIAL_POS      9
+
+Workshop::~Workshop() {}
 
 Workshop::Workshop() : Abode()
 {
@@ -192,6 +209,30 @@ MapCoords Workshop::GetResourcePosAndYAngle(RESOURCE_TYPE type, unsigned long in
 	return Pos;
 }
 
+MapCoords Workshop::GetScaffoldCreatePos(unsigned long position, float& x_angle, float& y_angle, float& z_angle)
+{
+	unsigned long special_pos;
+	switch (position)
+	{
+	case 0:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS;
+		break;
+	case 1:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS + 1;
+		break;
+	case 2:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS + 2;
+		break;
+	default:
+		special_pos = position;
+		break;
+	}
+	MapCoords pos;
+	Game3dObject->GetSpecialPos(special_pos, pos, y_angle, x_angle, z_angle);
+	pos.SetAltitude(0.0f);
+	return pos;
+}
+
 void Workshop::RemovePotFromStructure(PotStructure* pot)
 {
 	if (WoodPile == pot)
@@ -302,6 +343,18 @@ int Workshop::GetSpaceInStore()
 	return ARRAY_SIZE(ScaffoldSlots) - (ProductionTimeLeft != 0) - GetScaffoldCount();
 }
 
+uint32_t Workshop::GetWoodNeedToProduce()
+{
+	int space = GetSpaceInStore();
+	if (space > 0)
+	{
+		uint32_t need = GScaffoldInfo::GetInfo()->WoodValue * space - GetResource(RESOURCE_TYPE_WOOD);
+		if (need > 0)
+			return need;
+	}
+	return 0;
+}
+
 float Workshop::GetDesireToBeSupplied()
 {
 	float result;
@@ -314,6 +367,16 @@ float Workshop::GetDesireToBeSupplied()
 		result = 0.0f;
 	}
 	return result;
+}
+
+float Workshop::GetVisualWoodDesire()
+{
+	float have = (float)GetResource(RESOURCE_TYPE_WOOD);
+	float capacity = (float)GScaffoldInfo::GetInfo()->WoodValue;
+	float desire = (have + WORKSHOP_WOOD_DESIRE_BIAS) / (capacity + WORKSHOP_WOOD_DESIRE_BIAS);
+	if (!(desire < 1.0f))
+		desire = 1.0f;
+	return 1.0f - desire;
 }
 
 void Workshop::AddScaffold(Scaffold* scaffold)
@@ -336,6 +399,13 @@ void Workshop::RemoveScaffold(Scaffold* scaffold)
 			town->DesireDirtyTimer = 0;
 		}
 	}
+}
+
+bool32_t Workshop::IsCloseToEP(unsigned long index, MapCoords& coords, float radius)
+{
+	MapCoords special_pos;
+	Game3dObject->GetSpecialPos(index, special_pos);
+	return GUtils::GetDistanceInMetres(coords, special_pos) < radius;
 }
 
 uint32_t Workshop::AddResource(RESOURCE_TYPE type, uint32_t amount, GInterfaceStatus* status, bool poisoned,
@@ -374,6 +444,46 @@ uint32_t Workshop::RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInterfac
 		return DoResourceRemoving(RESOURCE_TYPE_WOOD, removed, status, poisoned);
 	}
 	return DoResourceRemoving(type, amount, status, poisoned);
+}
+
+bool32_t Workshop::Save(GameOSFile& file)
+{
+	if (Abode::Save(file))
+	{
+		file.WritePtr(WoodPile);
+		file.WritePtr(NeedsVisuals);
+		file.WriteSafe(ProductionTimeLeft);
+		file.WriteSafe(ScaffoldCount);
+		uint32_t count = WORKSHOP_MAX_SCAFFOLDS;
+		file.WriteSafe(count);
+		for (uint32_t i = 0; i < count; i++)
+		{
+			file.WriteSafe(ScaffoldSlots[i]);
+		}
+		file.WriteSafe(Scaffolds);
+		return true;
+	}
+	return false;
+}
+
+bool32_t Workshop::Load(GameOSFile& file)
+{
+	if (Abode::Load(file))
+	{
+		file.ReadPtr((GameThing**)&WoodPile);
+		file.ReadPtr((GameThing**)&NeedsVisuals);
+		file.ReadSafe(ProductionTimeLeft);
+		file.ReadSafe(ScaffoldCount);
+		uint32_t count;
+		file.ReadSafe(count);
+		for (uint32_t i = 0; i < count; i++)
+		{
+			file.ReadSafe(ScaffoldSlots[i]);
+		}
+		file.ReadSafe(Scaffolds);
+		return true;
+	}
+	return false;
 }
 
 bool32_t Workshop::DeleteObjectAndTakeResource(Object* object, GInterfaceStatus* status)
@@ -438,6 +548,34 @@ bool32_t Workshop::CheckSnapToPoint(Scaffold* scaffold)
 	return false;
 }
 
+void Workshop::SnapToEP(Scaffold* scaffold)
+{
+	unsigned long special_pos;
+	switch (scaffold->WorkshopPosition)
+	{
+	case 0:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS;
+		break;
+	case 1:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS + 1;
+		break;
+	default:
+		special_pos = WORKSHOP_SCAFFOLD_SPECIAL_POS + 2;
+		break;
+	}
+	MapCoords pos;
+	float     y_angle = 0.0f;
+	float     x_angle = 0.0f;
+	float     z_angle = 0.0f;
+	Game3dObject->GetSpecialPos(special_pos, pos, y_angle, x_angle, z_angle);
+	pos.SetAltitude(0.0f);
+	scaffold->RemoveMapObject();
+	scaffold->SetPos(pos);
+	scaffold->SetXYZAngles(x_angle, y_angle, z_angle);
+	scaffold->InsertMapObject();
+	ScaffoldSlots[scaffold->WorkshopPosition] = WORKSHOP_SCAFFOLD_SLOT_OCCUPIED;
+}
+
 void Workshop::ScaffoldMoved(Scaffold* scaffold)
 {
 	ScaffoldSlots[scaffold->GetWorkshopPosition()] = WORKSHOP_SCAFFOLD_SLOT_MOVED;
@@ -456,6 +594,21 @@ bool32_t Workshop::IsResourceStore(RESOURCE_TYPE type)
 		return true;
 	}
 	return type == RESOURCE_TYPE_WOOD || type == RESOURCE_TYPE_ANY;
+}
+
+bool32_t Workshop::DoCreatureMimicAfterAddingResource(RESOURCE_TYPE type, GInterfaceStatus& status)
+{
+	if (MultiMapFixed::DoCreatureMimicAfterAddingResource(type, status))
+	{
+		return true;
+	}
+	if (type == RESOURCE_TYPE_WOOD)
+	{
+		status.GetPlayer()->ConsiderMakingCreatureMimicPlayer(&status, DETECTED_PLAYER_ACTION_PUT_WOOD_IN_WORKSHOP,
+		                                                      this, MAGIC_TYPE_NONE);
+		return true;
+	}
+	return false;
 }
 
 BuildingSite* Workshop::CreateBuildingSite()

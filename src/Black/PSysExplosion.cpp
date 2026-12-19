@@ -19,6 +19,10 @@
 #include "SpellEventInfo.h"
 #include "Utils.h"
 
+const float EXPLOSION_DEBRIS_SCALE = 1.0f;
+#define EXPLOSION_DEBRIS_MIN_SCALE_FACTOR 0.8f
+#define EXPLOSION_DEBRIS_MAX_SCALE_FACTOR 1.2f
+
 #define EXPLOSION_DEFAULT_SHIELD_RADIUS  5.0f
 #define EXPLOSION_SHIELD_PROBE_HEIGHT    200.0f
 #define EXPLOSION_SHIELD_OBJECT_RADIUS   2.0f
@@ -252,7 +256,8 @@ void UR_Explosion::InitCollection(AtomCollection* collection, CollectionData* da
 		float   offsetZ = PSysManager::PSysFloatRand(-EXPLOSION_DEBRIS_SPREAD, EXPLOSION_DEBRIS_SPREAD);
 		LHPoint position(PSysManager::PSysFloatRand(-EXPLOSION_DEBRIS_SPREAD, EXPLOSION_DEBRIS_SPREAD) + data->Origin.x,
 		                 data->Origin.y, offsetZ + data->Origin.z);
-		float   scale = PSysManager::PSysFloatRand(EXPLOSION_DEBRIS_MIN_SCALE, EXPLOSION_DEBRIS_MAX_SCALE);
+		float   scale = PSysManager::PSysFloatRand(EXPLOSION_DEBRIS_SCALE * EXPLOSION_DEBRIS_MIN_SCALE_FACTOR,
+		                                           EXPLOSION_DEBRIS_SCALE * EXPLOSION_DEBRIS_MAX_SCALE_FACTOR);
 		debris->SetPosition(position, PSysManager::PSysFloatRand(TWO_PI), scale);
 		LHPoint blastCentre;
 		AddExplodeObject(debris, debris->matrix, *data->GetBlastCentre(&blastCentre), BlastSpeed,

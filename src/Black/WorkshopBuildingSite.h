@@ -11,6 +11,7 @@
 class Base;
 class GInterfaceStatus;
 class GameThing;
+class MultiMapFixed;
 class Pot;
 class PotStructure;
 struct MapCoords;

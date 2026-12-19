@@ -17,6 +17,7 @@
 #include "Utils.h"
 #include "MapCellConstants.h"
 #include "GameStats.h"
+#include "TimerConstants.h"
 #include "Player.h"
 #include "TribeInfo.h"
 #include "WinCondition.h"

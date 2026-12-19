@@ -5,6 +5,8 @@
 #include <stddef.h> /* For offsetof */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
+#include <chlasm/Enum.h> /* For enum POWER_UP_TYPE */
+
 #include <Lionhead/LH3DLib/development/LHPoint.h> /* For struct LHPoint */
 
 #include <Lionhead/LHLib/ver5.0/LHLinkedList.h> /* For class LHLinkedList */
@@ -132,6 +134,8 @@ public:
 	AtomCore* CreateAtomInBaseGroup(long group, const GJArray<long>& next_groups);
 	// BW1W120 006734c0 BW1M119 013e4b20
 	bool32_t SpellEvent(const SpellEventInfo& info) const;
+	// BW1W120 00673510 BW1M119 null
+	POWER_UP_TYPE GetPowerUpLevel();
 	// BW1W120 00673540 BW1M119 0101bb40
 	bool NetUnsafeIsMyInterfaceCasting();
 	// BW1W120 00673500 BW1M119 013e4aa0

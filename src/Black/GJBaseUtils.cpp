@@ -596,6 +596,25 @@ void GJUtils::SetMaterialProperties(LH3DMaterial* material, const MaterialProper
 	}
 }
 
+void GJUtils::ChangeARenderMode(LH3DMesh* mesh, LH3DMaterial::RenderMode from, LH3DMaterial::RenderMode to)
+{
+	if (mesh)
+	{
+		for (int i = 0; i < mesh->SubmeshCount; i++)
+		{
+			LH3DSubMesh* submesh = mesh->submeshes[i];
+			for (int j = 0; j < submesh->NumPrimitives; j++)
+			{
+				LH3DMaterial* material = &submesh->primitives_[j]->Material;
+				if (material->render_mode == from)
+				{
+					material->render_mode = to;
+				}
+			}
+		}
+	}
+}
+
 void GJUtils::SetMaterialProperties(LH3DMesh* mesh, const MaterialProperties& props)
 {
 	if (mesh)

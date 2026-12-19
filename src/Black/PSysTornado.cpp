@@ -15,25 +15,31 @@
 #include <Lionhead/LH3DLib/development/LH3DMath.h>   /* For PI_F, TWO_PI, FloatToInt */
 #include <Lionhead/LH3DLib/development/LH3DObject.h> /* For class LH3DObject */
 
-#include "Creature.h"        /* For class Creature */
-#include "GJUtils.h"         /* For boundf, GJUtils::Linterp */
-#include "GJVnoise.h"        /* For Noise */
-#include "Game.h"            /* For GGame */
-#include "Game3DObject.h"    /* For class Game3DObject */
-#include "Landscape.h"       /* For GLandscape::ConvertMapCoordToLandscapePoint */
-#include "Map.h"             /* For struct MapCell, struct MapCellIterator */
-#include "MapCoords.h"       /* For struct MapCoords */
-#include "Object.h"          /* For class Object */
-#include "ParticleCreator.h" /* For class ParticleCreator */
-#include "PileResource.h"    /* For class PileResource */
-#include "PotInfo.h"         /* For class GPotInfo */
-#include "PSysAtomCore.h"    /* For class AtomCollection, class AtomCore */
-#include "PSysManager.h"     /* For class PSysManager */
-#include "PSysPCreator.h"    /* For class RenderParticleGameObject */
-#include "PSysRules.h"       /* For class UR_Tornado */
-#include "Spell.h"           /* For class Spell */
-#include "SpellEventInfo.h"  /* For struct SpellEventInfo */
-#include "Utils.h"           /* For GUtils */
+#include "Creature.h"            /* For class Creature */
+#include "GJUtils.h"             /* For boundf, GJUtils::Linterp */
+#include "GJVnoise.h"            /* For Noise */
+#include "Game.h"                /* For GGame */
+#include "Game3DObject.h"        /* For class Game3DObject */
+#include "Landscape.h"           /* For GLandscape::ConvertMapCoordToLandscapePoint */
+#include "MagicVortex.h"         /* For class LandscapeVortex */
+#include "Map.h"                 /* For struct MapCell, struct MapCellIterator */
+#include "MapCoords.h"           /* For struct MapCoords */
+#include "Object.h"              /* For class Object */
+#include "ParticleCreator.h"     /* For class ParticleCreator */
+#include "PhysicsObject.h"       /* For PhysicsObject::RemoveObject */
+#include "PileResource.h"        /* For class PileResource */
+#include "PotInfo.h"             /* For class GPotInfo */
+#include "PSysAtomCore.h"        /* For class AtomCollection, class AtomCore */
+#include "PSysManager.h"         /* For class PSysManager */
+#include "PSysPCreator.h"        /* For class RenderParticleGameObject */
+#include "PSysRules.h"           /* For class UR_Tornado */
+#include "Spell.h"               /* For class Spell */
+#include "SpellTargets.h"        /* For class SpellTargets */
+#include "SpellEventInfo.h"      /* For struct SpellEventInfo */
+#include "Terrain.h"             /* For Terrain::GetMaterialInfo */
+#include "TerrainMaterialInfo.h" /* For class GTerrainMaterialInfo */
+#include "VortexObjectInfo.h"    /* For class VortexObjectInfo */
+#include "Utils.h"               /* For GUtils */
 
 #include <windows.h> /* For min, max */
 
@@ -383,6 +389,292 @@ float UR_Tornado::GetThetaDotAtHeight(FlyingAtomData* data, float height, float 
 	return thetaDot * Data->Scale1;
 }
 
+float UR_Tornado::GetRadiusAtHeight(float height) const
+{
+	height = boundf(0.0f, height, 1.0f);
+	return (BaseRadius + (TopRadius - BaseRadius) * (height * height)) * Data->Scale0;
+}
+
+void UR_Tornado::GetCentrePointAtHeight(float height, LHPoint* point) const
+{
+	height = boundf(0.0f, height, 1.0f);
+	point->y = (Data->Point1.y - Data->Point0.y) * height + Data->Point0.y;
+	float bend = FunnelBendParameter;
+	float shape;
+	if (height < 0.5f)
+	{
+		shape = 0.5f * pow(2.0f * height, logf(1.0f - bend) * OneOverLogHalf);
+	}
+	else
+	{
+		shape = 1.0f - 0.5f * pow(2.0f - 2.0f * height, logf(1.0f - bend) * OneOverLogHalf);
+	}
+	point->x = (Data->Point1.x - Data->Point0.x) * shape + Data->Point0.x;
+	point->z = (Data->Point1.z - Data->Point0.z) * shape + Data->Point0.z;
+	float angle = shape * WiggleCount * PI_F;
+	float amplitude = Data->Scale0 * WiggleAmplitude;
+	point->x += cosf(angle) * amplitude;
+	point->z += sinf(angle) * amplitude;
+}
+
+void UR_Tornado::GetVelocityAtHeight(float height, LHPoint* velocity) const
+{
+	LHPoint delta = Data->Point3 - Data->Point2;
+	*velocity = delta * height + Data->Point2;
+}
+
+float UR_Tornado::GetScaleAtHeight(float height) const
+{
+	height = boundf(0.0f, height, 1.0f);
+	return (BaseScale + (TopScale - BaseScale) * (height * height)) * Data->Scale0;
+}
+
+float UR_Tornado::GetRadialSpeed(float radius, float distance, float time_step) const
+{
+	float offset = (distance - radius) * -0.5f;
+	return (offset + (offset * time_step + distance - radius) * -0.5f) * 0.5f;
+}
+
+float UR_Tornado::GetHeightAcceleration(FlyingAtomData* data, float y, float stiffness) const
+{
+	float targetY = (Data->Point1.y - Data->Point0.y) * data->TargetHeight + Data->Point0.y;
+	return -((y - targetY) * stiffness);
+}
+
+void UR_Tornado::InitMeshAtoms(AtomCollection* collection) const {}
+
+void UR_Tornado::UpdateMeshAtoms(AtomCollection* collection) const
+{
+	if (Data->FirstUpdate)
+	{
+		InitMeshAtoms(collection);
+	}
+	collection->Alpha = Data->Flag0;
+	float meshThetaDot = GetMeshThetaDot();
+	long  index = 0;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+	{
+		atom->RotationMatrix.PostRotateY((index * 0.13f + 1.0f) * PSysManager::TimeStep * meshThetaDot);
+		atom->LocalPos = Data->Point0;
+		atom->Scale = Data->Scale0;
+		index++;
+	}
+}
+
+void UR_Tornado::UpdateDebrisAtoms(AtomCollection* collection) const
+{
+	if (DebrisSpriteCreator == NULL)
+	{
+		return;
+	}
+	collection->Alpha = Data->Flag0;
+	DebrisCollectionData* data;
+	collection->GetModifierData(this, data);
+	data->EmitTime += PSysManager::TimeStep * DebrisEmitRate;
+	if (Data->Flag1)
+	{
+		return;
+	}
+	const MapCoords&      coords = MapCoords(Data->Point0);
+	GTerrainMaterialInfo* material = Terrain::GetMaterialInfo(coords.MapX(), coords.MapZ());
+	uint32_t              terrainColour =
+		(((((0xffffffff << 8) | material->ColourRed) << 8) | material->ColourGreen) << 8) | material->ColourBlue;
+	while (data->EmitTime > data->NumEmitted)
+	{
+		if (collection->Atoms.GetCount() >= TORNADO_MAX_DEBRIS_ATOMS)
+		{
+			break;
+		}
+		data->NumEmitted += 1.0f;
+		AtomCore* core = AtomCore::Create();
+		collection->InitNewAtom(core, -1);
+		core->Particle = DebrisSpriteCreator->CreateParticle(core);
+		uint32_t  colour = core->Colour.GetColor();
+		LH3DColor modulated((unsigned long)GJUtils::ModulateColor(colour, terrainColour));
+		core->Colour = LH3DColor((unsigned long)((((((modulated.r << 8) | modulated.g) << 8)) | modulated.b) |
+		                                         (colour & LH3D_COLOR_ALPHA_MASK)));
+		core->LocalPos =
+			LHPoint(PSysManager::PSysFloatRand(-DebrisRadius, DebrisRadius), PSysManager::PSysFloatRand(DebrisHeight),
+		            PSysManager::PSysFloatRand(-DebrisRadius, DebrisRadius)) *
+				Data->Scale0 +
+			Data->Point0;
+		core->BaseScale = core->BaseScale * Data->Scale0;
+		float   spread = PSysManager::PSysFloatRand(DebrisSpreadAngle);
+		float   heading = PSysManager::PSysFloatRand(TWO_PI);
+		float   speed = PSysManager::PSysFloatRand(0.33f, 0.66f) * DebrisSpeed;
+		float   horizontalSpeed = sinf(spread) * speed;
+		LHPoint velocity(cosf(heading) * horizontalSpeed, cosf(spread) * speed, sinf(heading) * horizontalSpeed);
+		core->Velocity = velocity * Data->Scale0 + Data->Point2;
+	}
+}
+
+void UR_Tornado::CreatePretendObjects(AtomCollection* collection) const
+{
+	if (PretendObjectCreatorSmall == NULL || PretendObjectCreatorMedium == NULL || PretendObjectCreatorLarge == NULL)
+	{
+		return;
+	}
+	FlyingCollectionData* data;
+	collection->GetModifierData(this, data);
+	if (Data->Flag1)
+	{
+		return;
+	}
+	if (Data->Flag0 <= TORNADO_PRETEND_MIN_ALPHA)
+	{
+		return;
+	}
+	float     emitRate = Data->Scale0 * PretendEmitRate;
+	MapCoords coords(Data->Point0);
+	data->EmitTime += (coords.IsDryLand() ? emitRate : 0.0f) * PSysManager::TimeStep;
+	while (data->EmitTime > data->NumEmitted)
+	{
+		data->NumEmitted += 1.0f;
+		AtomCore* core = AtomCore::Create();
+		collection->InitNewAtom(core, -1);
+		float            choice = PSysManager::PSysFloatRand(1.0f);
+		ParticleCreator* creator;
+		if (choice < 0.33f)
+		{
+			creator = PretendObjectCreatorSmall;
+		}
+		else if (choice < 0.66f)
+		{
+			creator = PretendObjectCreatorMedium;
+		}
+		else
+		{
+			creator = PretendObjectCreatorLarge;
+		}
+		core->Particle = creator->CreateParticle(core);
+		float x = PSysManager::PSysFloatRand(-PretendRadius, PretendRadius);
+		float z = PSysManager::PSysFloatRand(-PretendRadius, PretendRadius);
+		core->LocalPos = LHPoint(x, 0.0f, z) * Data->Scale0 + Data->Point0;
+		if (Data->Scale0 < 1.0f)
+		{
+			core->BaseScale *= Data->Scale0;
+		}
+		float   spread = PSysManager::PSysFloatRand(PretendSpreadAngle);
+		float   heading = PSysManager::PSysFloatRand(TWO_PI);
+		float   speed = PSysManager::PSysFloatRand(0.33f, 0.66f) * PretendSpeed;
+		float   horizontalSpeed = sinf(spread) * speed;
+		LHPoint velocity(cosf(heading) * horizontalSpeed, cosf(spread) * speed, sinf(heading) * horizontalSpeed);
+		core->Velocity = velocity * Data->Scale0 + Data->Point2;
+		FlyingAtomData* atomData;
+		core->GetModifierData(this, atomData);
+		InitFlyingAtomData(core, atomData);
+		atomData->TargetHeight = 1.0f;
+		atomData->State = 1;
+	}
+}
+
+void UR_Tornado::UpdateFlyingAtoms(AtomCollection* collection) const
+{
+	collection->Alpha = Data->Flag0;
+	if (Data->FirstUpdate)
+	{
+		InitFlyingAtoms(collection);
+	}
+	CreatePretendObjects(collection);
+	UpdateGameObjectSearch(collection);
+	float timeStep = PSysManager::TimeStep;
+	float oneOverTimeStep = 1.0f / timeStep;
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL;)
+	{
+		AtomCore*       next = atom->Next;
+		FlyingAtomData* data;
+		atom->GetModifierData(this, data);
+		LHPoint position = atom->LocalPos;
+		float   height = (position.y - Data->Point0.y) / (Data->Point1.y - Data->Point0.y);
+		height = boundf(0.0f, height, 1.0f);
+		if (data->State == 0 || data->State == 1)
+		{
+			if (Data->Flag1)
+			{
+				if (GroupToMoveToOnCloseDown == -1)
+				{
+					collection->DeleteFromAtomList(atom);
+				}
+				else
+				{
+					atom->MoveToBaseGroup(GroupToMoveToOnCloseDown);
+				}
+				atom = next;
+				continue;
+			}
+			data->TargetHeight += PSysManager::TimeStep * 0.1f;
+			data->TargetHeight = boundf(0.0f, data->TargetHeight, 1.0f);
+			if (height > 0.7f && height > 0.9f)
+			{
+				if (GroupToMoveToOnceDone == -1)
+				{
+					collection->DeleteFromAtomList(atom);
+				}
+				else
+				{
+					atom->MoveToBaseGroup(GroupToMoveToOnceDone);
+				}
+				atom = next;
+				continue;
+			}
+		}
+		LHPoint centre;
+		GetCentrePointAtHeight(height, &centre);
+		float dx = position.x - centre.x;
+		float dy = position.y - centre.y;
+		float dz = position.z - centre.z;
+		float distance = sqrtf(dz * dz + dx * dx);
+		float radius = GetRadiusAtHeight(height);
+		float thetaDot = GetThetaDotAtHeight(data, height, distance - radius);
+		distance += GetRadialSpeed(radius, distance, timeStep) * timeStep;
+		float heightAcceleration =
+			GetHeightAcceleration(data, position.y, data->State == 0 ? HeightStiffnessState0 : HeightStiffnessState1);
+		float theta = atan2f(dz, dx);
+		if (distance > radius)
+		{
+			theta += radius / (distance + 0.1f) * thetaDot * timeStep;
+		}
+		else
+		{
+			theta += thetaDot * timeStep;
+		}
+		LHPoint target(centre.x + cosf(theta) * distance, heightAcceleration * timeStep + dy + centre.y,
+		               centre.z + sinf(theta) * distance);
+		LHPoint velocity = (target - position) * oneOverTimeStep;
+		LHPoint fieldVelocity;
+		GetVelocityAtHeight(height, &fieldVelocity);
+		velocity += fieldVelocity;
+		if (data->State == 1)
+		{
+			LHPoint gravity(0.0f, -PretendGravity, 0.0f);
+			LHPoint acceleration = (velocity - atom->Velocity) * oneOverTimeStep;
+			float   blend = boundf(0.0f, atom->GetAtomAge() / PretendBlendTime, 1.0f);
+			atom->Velocity += GJUtils::Linterp(gravity, acceleration, blend) * timeStep;
+		}
+		else if (ShowVelocityField)
+		{
+			atom->Velocity = velocity;
+		}
+		else
+		{
+			atom->Velocity += (velocity - atom->Velocity) * Damping * timeStep;
+		}
+		atom->LocalPos += atom->Velocity * PSysManager::TimeStep;
+		if (data->State == 2)
+		{
+			if (Data->Scale2 < TORNADO_MIN_ATOM_SCALE)
+			{
+				collection->DeleteFromAtomList(atom);
+			}
+			else
+			{
+				atom->Scale = GetScaleAtHeight(height) * Data->Scale2;
+			}
+		}
+		atom = next;
+	}
+}
+
 // BW1W120 006d3910 BW1M119 014929d0
 UR_VortexAttract::UR_VortexAttract(PersistentOwner* owner) : AtomCreateRule(owner)
 {
@@ -395,6 +687,137 @@ UR_VortexAttract::UR_VortexAttract(PersistentOwner* owner) : AtomCreateRule(owne
 	YParam_YOffset = -80.0f;
 	YParam_RZeroHeight = 10.0f;
 	EjectionStrength = 2.0f;
+}
+
+bool UR_VortexAttract::ModifyAtomCollection(AtomCollection* collection) const
+{
+	PSysManager*  manager = collection->Manager;
+	LHPoint       centre = *manager->GetOrigin();
+	SpellTargets* targets = &manager->Targets;
+	while (targets->GetNumObjects() > 0)
+	{
+		VortexObjectInfo* info = dynamic_cast<VortexObjectInfo*>(targets->TakeTargetGameThing());
+		if (info == NULL)
+		{
+			continue;
+		}
+		if (info->FromPhysics)
+		{
+			Object* object = (Object*)info->Thing;
+			if (object->InPhysics && !(object->GameThing::Flags & GAME_THING_FLAG_PSYS_FLYING))
+			{
+				info->Thing = PhysicsObject::RemoveObject(object, false, false);
+			}
+			else
+			{
+				info->Thing = NULL;
+			}
+		}
+		Object* object = (Object*)info->Thing;
+		if (object == NULL)
+		{
+			continue;
+		}
+		if (RenderParticleGameObject::InitialisePSysFlying(object) != true)
+		{
+			continue;
+		}
+		if (!info->Indestructible && info->Vortex != NULL)
+		{
+			((LandscapeVortexIn*)info->Vortex)->SaveVortexObject(object);
+		}
+		AtomCore*                 core = AtomCore::Create();
+		RenderParticleGameObject* particle = NEW(936) RenderParticleGameObject;
+		collection->InitNewAtom(core, -1);
+		AtomData* data;
+		core->GetModifierData(this, data);
+		Game3DObject* object3d = object->Game3dObject;
+		if (object3d != NULL)
+		{
+			data->WasPaper = object3d->IsPaper() == true;
+			data->Importance = object3d->importance;
+			data->WasDisappearing = object3d->IsDisappear() == true;
+			object3d->SetPaper(false);
+			object3d->importance = VORTEX_ATTRACT_OBJECT_IMPORTANCE;
+			object3d->SetDisappear(false);
+		}
+		particle->SetGameObject(core, object);
+		particle->KillLiving = false;
+		core->Particle = particle;
+		core->SetMatrix(info->Matrix);
+		LHPoint position = core->LocalPos;
+		data->Centre = info->Velocity;
+		data->StartHeight = position.y - LH3DIsland::GetAltitude(LH3DMapCoords(position.x, position.z));
+		data->Indestructible = info->Indestructible;
+		delete info;
+	}
+	float yOffsetParameter = YParam_YOffset * YParam_YOffset / YParam_RZeroHeight;
+	LH3DIsland::GetAltitude(LH3DMapCoords(centre.x, centre.z));
+	for (AtomCore* atom = collection->Atoms.First; atom != NULL;)
+	{
+		AtomCore* next = atom->Next;
+		AtomData* data;
+		atom->GetModifierData(this, data);
+		if (data->OutVortex != NULL && data->OutVortex->IsAvailable() != true)
+		{
+			data->OutVortex = NULL;
+		}
+		LHPoint position = atom->LocalPos;
+		float   dx = position.x - centre.x;
+		float   dz = position.z - centre.z;
+		float   radius = sqrtf(dz * dz + dx * dx);
+		float   theta = atan2f(dz, dx);
+		float   blend = atom->GetAtomAge() / BlendTime;
+		blend = boundf(0.0f, blend, 1.0f);
+		float velocityBlend = atom->GetAtomAge() / BlendTimeVel;
+		velocityBlend = boundf(0.0f, velocityBlend, 1.0f);
+		radius -= blend * RadialSpeed * PSysManager::TimeStep * radius;
+		if (MinRadius >= radius)
+		{
+			radius = MinRadius;
+		}
+		theta += blend * ThetaSpeed * PSysManager::TimeStep * VORTEX_ATTRACT_THETA_SPEED_SCALE / radius;
+		if (radius < DeletionRadius && (blend >= 1.0f || (data->Indestructible && blend >= 0.5f)))
+		{
+			if (data->Indestructible && data->OutVortex != NULL)
+			{
+				RenderParticleGameObject* particle = dynamic_cast<RenderParticleGameObject*>(atom->Particle);
+				if (particle != NULL)
+				{
+					particle->StopFlying();
+					Object* object = particle->GameObject.Pointer;
+					if (object != NULL)
+					{
+						particle->GameObject.Pointer = NULL;
+						Game3DObject* object3d = object->Game3dObject;
+						if (object3d != NULL)
+						{
+							object3d->SetPaper(data->WasPaper);
+							object3d->importance = data->Importance;
+							object3d->SetDisappear(data->WasDisappearing);
+						}
+						data->OutVortex->ThrowOutObject(object, manager->GetPlayer(),
+						                                PSysManager::PSysFloatRand(TWO_PI), EjectionStrength);
+					}
+				}
+			}
+			collection->DeleteFromAtomList(atom);
+		}
+		else
+		{
+			LHPoint target = centre + LHPoint(cosf(theta) * radius, 0.0f, sinf(theta) * radius);
+			LHPoint velocity =
+				GJUtils::Linterp(data->Centre, (target - position) * PSysManager::OneOverTimeStep, velocityBlend);
+			LHPoint newPosition = position + velocity * PSysManager::TimeStep;
+			float   groundHeight = LH3DIsland::GetAltitude(LH3DMapCoords(newPosition.x, newPosition.z));
+			newPosition.y = (sqrtf(radius * yOffsetParameter) + YParam_YOffset - data->StartHeight) * blend +
+			                data->StartHeight + groundHeight;
+			atom->Velocity = (newPosition - atom->LocalPos) * PSysManager::OneOverTimeStep;
+			atom->LocalPos = newPosition;
+		}
+		atom = next;
+	}
+	return true;
 }
 
 UR_CloudMoverNew::UR_CloudMoverNew(PersistentOwner* owner) : UpdateRule(owner)

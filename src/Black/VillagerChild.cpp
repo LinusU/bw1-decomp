@@ -1,4 +1,5 @@
 #include "GameTimeConstants.h"
+#include "MapCellConstants.h"
 #include "Villager.h"
 
 #include "chlasm/GStates.h"
@@ -18,28 +19,18 @@
 #include "Utils.h"
 #include "VillagerInfo.h"
 
-#define VILLAGER_CHILD_FOLLOW_RADIUS_METRES 10.0f
-#define VILLAGER_CHILD_FOLLOW_RADIUS_SCALE  0.5f
-#define CRECHE_TOUCH_EPSILON                0.001f
-#define CRECHE_LAST_SKY_FOR_SOUND           1.2
-#define CRECHE_SOUND_EVENT_CHILD_CALL       0x52
-#define CRECHE_PROMENADE_STEPS              9
-#define CRECHE_PROMENADE_HALF_STEPS         4
-#define CRECHE_PROMENADE_POINT_STRIDE       5
-#define CRECHE_PROMENADE_METRIC_SIZE        10
-#define CRECHE_PROMENADE_JITTER             1.0f
-#define CRECHE_PROMENADE_HALF_JITTER        0.5f
-#define CRECHE_PROMENADE_STATE_SHIFT        16
-#define CRECHE_PROMENADE_POINT_MASK         0xffff
+#define CRECHE_TOUCH_EPSILON          0.001f
+#define CRECHE_LAST_SKY_FOR_SOUND     1.2
+#define CRECHE_SOUND_EVENT_CHILD_CALL 0x52
+#define CRECHE_PROMENADE_STEPS        9
+#define CRECHE_PROMENADE_HALF_STEPS   4
+#define CRECHE_PROMENADE_POINT_STRIDE 5
+#define CRECHE_PROMENADE_JITTER       1.0f
+#define CRECHE_PROMENADE_HALF_JITTER  0.5f
+#define CRECHE_PROMENADE_STATE_SHIFT  16
+#define CRECHE_PROMENADE_POINT_MASK   0xffff
 
 // BW1W120 007579f0 BW1M119 0157c060
-// TODO: 94.7% match. Two blocking diffs, both outside this unit:
-// (1) retbuf-arg-order (OPEN): target pushes the constant state 0x71 before materialising
-//     GetDoorPos' hidden retbuf temp; our build hoists the retbuf lea/push ahead of the push 0x71.
-// (2) vtable-slot: our build calls Creche vtable slot 0x8a4 for GetDoorPos, but the real Creche
-//     vtable (??_7Creche@@6B@ @0x8D16C4) has GetDoorPos (=MultiMapFixed::GetDoorPos, 0x52e370) at
-//     slot 0x864 -- 0x40 (16 slots) earlier. The Creche/MultiMapFixed header hierarchy declares
-//     ~16 extra virtuals before GetDoorPos. Layout fix belongs to the dispatcher.
 uint32_t Villager::ChildGotoCreche()
 {
 	if (GetTown() != NULL)
@@ -101,20 +92,12 @@ bool32_t Villager::ChildBecomesAdult()
 	mother = NULL;
 	CheckNeedNewAbode();
 	SetTopState(VILLAGER_STATE_GO_HOME_AND_CHANGE);
-	// TODO: 99.5% match. Only diff is the epilogue: target emits `mov eax,1` (full dword),
-	// we emit `mov al,1` (byte). Semantically identical (bool ABI only guarantees AL); toy-tested
-	// several return-statement phrasings without reproducing the target's wider mov -- likely a
-	// full-TU register-pressure/scheduler tie-break, not a local source-shape issue.
 	return 1;
 }
 
 // BW1W120 00757f40 BW1M119 01097450
 bool32_t Villager::IsMotherAlive()
 {
-	// TODO: 94.8% match. Target keeps this->info->TribeType as a direct memory operand in the
-	// TribeType comparison (`cmp eax,[edx+0x1f4]`); our build spills it into a register first.
-	// Tried swapping operand order (regresses to 94.0%). Same family as MakeChildOrphaned's
-	// open cmp-mem-rhs-spill issue -- see CHEATSHEET.md.
 	Villager* m = mother;
 	if (m != NULL && m->IsAvailable() == 1 &&
 	    ((const GVillagerInfo*)m->info)->TribeType == ((const GVillagerInfo*)info)->TribeType && m->IsAMother() == 1 &&
@@ -158,12 +141,6 @@ void Villager::MoveVillagerToAbode(Abode* abode)
 // BW1W120 007580d0 BW1M119 0157b7a0
 uint32_t Villager::MakeChildOrphaned(Villager* dead_villager)
 {
-	// TODO: 91% match. Target loads `mother` into eax and compares directly against the
-	// [esp+8] stack slot (`cmp eax,[esp+8]`); our build additionally spills dead_villager into ecx
-	// first (`mov ecx,[esp+8]; cmp eax,ecx`). Tried swapping comparison operand order and an
-	// early-return (`if (mother != dead_villager) return 0;`) restructuring -- both regressed further
-	// (86%/58%). Also `test eax,eax` (target) vs `test al,al` (ours) after IsVillagerAvailable(),
-	// same family as the bool-return-full-eax-epilogue open idiom.
 	if (mother == dead_villager)
 	{
 		if (IsVillagerAvailable())
@@ -199,7 +176,7 @@ bool32_t Villager::ChildFollowsMother()
 		return true;
 	}
 	float angle = GAME_FLOAT_RAND(57, TWO_PI);
-	pos += GUtils::GetPosFromAngle(angle, VILLAGER_CHILD_FOLLOW_RADIUS_METRES * VILLAGER_CHILD_FOLLOW_RADIUS_SCALE);
+	pos += GUtils::GetPosFromAngle(angle, MetresPerMapCell * 0.5f);
 	if (pos.IsNavigable())
 		SetupMoveToWithHug(pos, VILLAGER_STATE_CHILD_FOLLOWS_MOTHER);
 	return true;
@@ -215,9 +192,9 @@ void GetNextDstPromemade(Creche* creche, long& state, MapCoords* dst, const MapC
 	LH3DMesh* mesh = creche->Game3dObject->GetMesh();
 	if (mesh->IsContainsExtraMetrics())
 	{
-		const uint8_t* metrics = mesh->GetEMetricsData();
+		LH3DMeshExtraMetrics* metrics = (LH3DMeshExtraMetrics*)mesh->GetEMetricsData();
 		if (metrics != NULL)
-			numPoints = ((const int32_t*)metrics)[1] / CRECHE_PROMENADE_METRIC_SIZE;
+			numPoints = metrics->Count / CRECHE_PROMENADE_POINT_STRIDE;
 	}
 
 	if (from == creche->GetDoorPos())

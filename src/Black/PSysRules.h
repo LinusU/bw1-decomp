@@ -11,6 +11,7 @@
 #include <Lionhead/LH3DLib/development/LHRegionF.h>  /* For LHRegionF */
 #include <Lionhead/LH3DLib/development/LightSheet.h> /* For struct LightSheet */
 
+#include "GJBaseUtils.h"          /* For GJVector */
 #include "GTPointer.h"            /* For GTPointer */
 #include "KPSplineInterpolator.h" /* For KPSplineInterpolator */
 #include "PSysBaseModifiers.h"    /* For the rule base classes */
@@ -31,6 +32,8 @@ class FloatProvider;
 class GLightSheet;
 class GameThingWithPos;
 class LH3DGJAnimVolFX;
+class LightningObjectInfo;
+class PSysManager;
 class LH3DStorm;
 class LandscapeVortex;
 class MagicFireBall;
@@ -1127,6 +1130,9 @@ static_assert(sizeof(UR_CloudGather::CollectionData) == 0x58, "Data type is of w
 static_assert(sizeof(UR_CloudGather::AtomData) == 0x38, "Data type is of wrong size");
 static_assert(sizeof(UR_CloudGather) == 0xc4, "Data type is of wrong size");
 
+#define VORTEX_ATTRACT_THETA_SPEED_SCALE 30.0f
+#define VORTEX_ATTRACT_OBJECT_IMPORTANCE 10.0f
+
 class UR_VortexAttract : public AtomCreateRule
 {
 public:
@@ -1253,8 +1259,8 @@ public:
 	class FlyingCollectionData : public BaseCollectionModifierData
 	{
 	public:
-		long NumEmitted;
-		long EmitTime;
+		float NumEmitted;
+		float EmitTime;
 
 		// BW1W120 005609a0 BW1M119 inlined
 		FlyingCollectionData(const AtomCollectionModifier* modifier)
@@ -1300,8 +1306,8 @@ public:
 	class DebrisCollectionData : public BaseCollectionModifierData
 	{
 	public:
-		long NumEmitted;
-		long EmitTime;
+		float NumEmitted;
+		float EmitTime;
 
 		// BW1W120 00560950 BW1M119 inlined
 		DebrisCollectionData(const AtomCollectionModifier* modifier)
@@ -1386,6 +1392,16 @@ public:
 	float GetRadiusAtHeight(float height) const;
 	// BW1W120 006d2910 BW1M119 inlined
 	void GetCentrePointAtHeight(float height, LHPoint* point) const;
+	// BW1W120 006d27e0 BW1M119 inlined
+	void GetVelocityAtHeight(float height, LHPoint* velocity) const;
+	// BW1W120 006d2860 BW1M119 inlined
+	float GetScaleAtHeight(float height) const;
+	// BW1W120 006d28b0 BW1M119 inlined
+	float GetRadialSpeed(float radius, float distance, float time_step) const;
+	// BW1W120 006d28e0 BW1M119 inlined
+	float GetHeightAcceleration(FlyingAtomData* data, float y, float stiffness) const;
+	// BW1W120 006d2a30 BW1M119 inlined
+	void InitMeshAtoms(AtomCollection* collection) const;
 	// BW1W120 006d2a40 BW1M119 inlined
 	void UpdateMeshAtoms(AtomCollection* collection) const;
 	// BW1W120 006d2af0 BW1M119 01493930
@@ -1394,6 +1410,9 @@ public:
 	// BW1W120 006d31f0 BW1M119 01492ad0
 	// BW1WCI 006e7e80 BW1MCI119 014bf730
 	void UpdateFlyingAtoms(AtomCollection* collection) const;
+	// BW1W120 006d2e70 BW1M119 01493440
+	// BW1WCI 006e7b00 BW1MCI119 014c00a0
+	void CreatePretendObjects(AtomCollection* collection) const;
 
 	float            TopHeight;
 	long             WiggleCount;
@@ -1456,10 +1475,6 @@ public:
 	ParticleCreator* PretendObjectCreatorMedium;
 	ParticleCreator* PretendObjectCreatorLarge;
 	PSysSoundAction  SoundTornado;
-#ifdef VERSION_BW1WCI
-	// BW1WCI 006e7b00 BW1MCI119 014c00a0
-	void CreatePretendObjects(AtomCollection* collection) const;
-#endif
 };
 static_assert(sizeof(UR_Tornado::CollectionData) == 0x74, "Data type is of wrong size");
 static_assert(sizeof(UR_Tornado::DebrisCollectionData) == 0x28, "Data type is of wrong size");
@@ -1468,6 +1483,9 @@ static_assert(sizeof(UR_Tornado::FlyingAtomData) == 0x2c, "Data type is of wrong
 static_assert(sizeof(UR_Tornado) == 0x11c, "Data type is of wrong size");
 
 #define TORNADO_GAME_OBJECT_SEARCH_TURNS 3
+#define TORNADO_MAX_DEBRIS_ATOMS         50
+#define TORNADO_PRETEND_MIN_ALPHA        250
+#define TORNADO_MIN_ATOM_SCALE           0.0001f
 #define TORNADO_MIN_TRIBAL_POWER_SCALE   1.0f
 #define TORNADO_MAX_TRIBAL_POWER_SCALE   5.0f
 
@@ -2303,12 +2321,13 @@ public:
 		// BW1W120 0068a290 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier);
 
-		uint8_t  field_0x20[0x18];
-		uint32_t field_0x38;
-		uint32_t field_0x3c;
-		float    InactiveSince;
-		uint8_t  Mode;
-		uint8_t  field_0x45;
+		LHPoint LastPosition;
+		LHPoint LinkPosition;
+		float   Progress;
+		float   LinksEmitted;
+		float   InactiveSince;
+		uint8_t Mode;
+		bool    FirstUpdate;
 	};
 
 	// BW1W120 00689ff0 BW1M119 014109f0
@@ -2503,6 +2522,8 @@ public:
 	void ModifySubCollection(AtomCollection* collection, AtomData* data) const;
 	// BW1W120 00689790 BW1M119 01410ad0
 	static void CopyRecSystemDataToPSys();
+	// BW1W120 00689440 BW1M119 014112f0
+	static void FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status);
 
 	float            LightSheetHeightScale;
 	float            TimeToIdeal;
@@ -3454,12 +3475,12 @@ public:
 		LHPoint Start;
 		LHPoint End;
 		bool    FirstUpdate;
-		long    NumEmitted;
 		float   EmitTime;
+		long    NumEmitted;
 
 		// BW1W120 005606e0 BW1M119 inlined
 		CollectionData(const AtomCollectionModifier* modifier)
-			: BaseCollectionModifierData(modifier), NumEmitted(0), EmitTime(0.0f)
+			: BaseCollectionModifierData(modifier), EmitTime(0.0f), NumEmitted(0)
 		{
 			Start = End = LHPoint(0.0f, 0.0f, 0.0f);
 			FirstUpdate = true;
@@ -4112,6 +4133,11 @@ public:
 	bool IsValidTarget(GameThingWithPos* thing) const;
 	// BW1W120 006901d0 BW1M119 inlined
 	float GetSearchRadius() const;
+	// BW1W120 00691b80 BW1M119 inlined
+	bool IsCastingLocally(PSysManager* manager) const;
+	// BW1W120 00691ed0 BW1M119 inlined
+	void AddObjectArcerIfNotLinked(PSysManager* manager, UR_Lightning_CollectionData* data,
+	                               LightningObjectInfo* info) const;
 };
 static_assert(sizeof(UR_Lightning) == 0x98, "Data type is of wrong size");
 
@@ -4431,13 +4457,13 @@ public:
 	class AtomData : public BaseAtomModifierData
 	{
 	public:
-		LHPoint  field_0x20;
-		LHPoint  field_0x2c;
-		LHPoint  field_0x38;
-		LHPoint  field_0x44;
-		uint32_t field_0x50;
-		uint32_t field_0x54;
-		uint8_t  field_0x58;
+		LHPoint Start;
+		LHPoint End;
+		LHPoint StartNormal;
+		LHPoint EndNormal;
+		float   Width;
+		float   Speed;
+		uint8_t Alpha;
 
 		// BW1W120 0055f350 BW1M119 inlined
 		AtomData(const AtomCollectionModifier* modifier) : BaseAtomModifierData(modifier) {}
@@ -4475,6 +4501,8 @@ public:
 	float            RandomFrac;
 	float            ForkScaleMin;
 	float            ForkScaleMax;
+	// BW1W120 00676980 BW1M119 013ef460
+	void UpdateArc(AtomCollection* collection, AtomData* data) const;
 	// BW1W120 006767f0 BW1M119 013efaa0
 	void CreateArc(AtomCollection* collection, long index, AtomData* data) const;
 };
@@ -4517,6 +4545,13 @@ public:
 	// BW1W120 00685f40 BW1M119 inlined
 	void OffsetUVs(const GJVector<UVCoord>& base_uvs, long num_u, long num_v, GJVector<UVCoord>* uvs,
 	               float phase) const;
+
+	// BW1W120 00685f40 BW1M119 inlined
+	void AnimateSurfaceUVs(const GJVector<UVCoord>* base, long num_u, long num_v, GJVector<UVCoord>* uvs,
+	                       float phase) const;
+	// BW1W120 00685fc0 BW1M119 inlined
+	void AnimateSurfaceVertices(const GJVector<LHPoint>* base, long num_u, long num_v, GJVector<LHPoint>* positions,
+	                            float phase) const;
 
 	std::string TextureFileName;
 	bool        UseAdditiveAlpha;

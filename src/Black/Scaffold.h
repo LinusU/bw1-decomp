@@ -224,6 +224,16 @@ public:
 	void ChipOneOff();
 	// BW1W120 006eab90 BW1M119 01146f60
 	void DestroyThingsInWay();
+	// BW1W120 006e8eb0 BW1M119 inlined
+	bool32_t CheckPosAndUpdatePhantomBuilding(Town* town);
+	// BW1W120 006e8c80 BW1M119 0114b000
+	Scaffold* GetTouchingScaffold();
+	// BW1W120 006e9080 BW1M119 0114a6b0
+	bool32_t TryToBuildPlannedBuilding(Town* town, bool32_t destroy_things_in_way);
+	// BW1W120 006e94a0 BW1M119 01149fc0
+	void DeletePlannedBuildingsUnderMe();
+	// BW1W120 006eaa80 BW1M119 01147590
+	void GiveBeliefToNearbyTowns(Reaction* reaction);
 };
 
 #endif /* BW1_DECOMP_SCAFFOLD_INCLUDED_H */

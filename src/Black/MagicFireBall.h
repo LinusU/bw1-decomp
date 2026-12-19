@@ -102,6 +102,8 @@ public:
 
 	// BW1W120 00682a20 BW1M119 01407330
 	MagicFireBall();
+	// BW1W120 00682b70 BW1M119 inlined
+	MagicFireBall(const MapCoords& coords, const GMagicFireBallInfo* info, AtomCore* atom);
 	// BW1W120 00682e10 BW1M119 01406bd0
 	bool32_t DeleteAndPutIntoSpellSeed(SpellSeed* seed);
 	// BW1W120 00682970 BW1M119 014073b0

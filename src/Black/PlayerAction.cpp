@@ -65,6 +65,12 @@ PlayerSubStateTableEntry PlayerSubStateTableEntry::SubStateTable[PLAYER_SUB_ACTI
 	{"MoveHandToPosDirectYInterpolation",   {&PlayerActionState::SubStateInitiateMoveHandToPos,                &PlayerActionState::SubStatePerformMoveHandToPosDirectYInterpolation, &PlayerActionState::SubStateFinishMoveHandToPos               }, &PlayerActionState::EstimateTimeForMoveToPos,          PLAYER_SUB_ACTION_LAST               },
 	{"SetHandToPosDirectY",                 {NULL,                                                             &PlayerActionState::SubStatePerformSetHandToPosDirectY,               NULL                                                          }, &PlayerActionState::EstimateTimeVeryShort,             PLAYER_SUB_ACTION_LAST               },
 };
+
+#define PLAYER_ACTION_DEBUG_CATEGORY  4
+#define PLAYER_SUB_ACTION_TEXT_LENGTH 256
+
+static char PlayerSubActionText[PLAYER_SUB_ACTION_TEXT_LENGTH];
+
 // clang-format on
 
 PlayerActionState::PlayerActionState(GComputerPlayer* computer_player, unsigned long player_number, float hand_speed)

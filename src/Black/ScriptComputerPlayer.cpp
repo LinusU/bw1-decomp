@@ -14,6 +14,15 @@ static uint32_t UnusedStatic;
 // BW1W120 006eec20 BW1M119 inlined
 static void ActivateComputerPlayer(GComputerPlayer* computer_player);
 
+static void EnableComputerPlayer(GComputerPlayer* computer_player)
+{
+	computer_player->Active = true;
+	if (computer_player->Paused)
+	{
+		computer_player->Pause(0);
+	}
+}
+
 void GScript::GetComputerPlayer()
 {
 	float    playerNumber = g_scriptDLL->FLOAT_POP();

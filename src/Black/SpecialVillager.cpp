@@ -219,6 +219,12 @@ bool SpecialVillager::DrawVillagerInfo()
 	return true;
 }
 
+// BW1W120 0071f490 BW1M119 0114f210
+const char* SpecialVillager::GetVillagerName()
+{
+	return GetSpecialInfo()->name;
+}
+
 // BW1W120 0071f3d0 BW1M119 0102ff00
 void SpecialVillager::Draw()
 {
@@ -263,7 +269,7 @@ GSpecialVillagerInfo* GSpecialVillagerInfo::GetRandomName(SEX_TYPE sex, VILLAGER
 	{
 		GSpecialVillagerInfo* candidate = &InfoList[index];
 		bool                  sex_matches = (int)sex == -1 || (int)sex == (int)candidate->field_0x44;
-		bool                  job_matches = (int)job == 0 || (int)job == (int)candidate->field_0x48 || candidate->field_0x48 == 0;
+		bool job_matches = (int)job == 0 || (int)job == (int)candidate->field_0x48 || candidate->field_0x48 == 0;
 		if (sex_matches && job_matches && candidate->UseCount == 0 && candidate->name[0] != '\0')
 		{
 			return candidate;

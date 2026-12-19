@@ -540,7 +540,7 @@ void GPacket::ProcessPacket(uint8_t player_number)
 		if (creature != NULL && object != NULL)
 		{
 			creature->ForceActOnObject(object);
-			creature->TurnsBeforeConsideringDecision = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(7.5f);
+			creature->TurnsBeforeConsideringDecision = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(15.0f);
 			ToolTips::ForceToolTips(HELP_TEXT_TOOLTIP_FOCUS_CREATURE, 1.0f);
 		}
 		break;
@@ -563,7 +563,7 @@ void GPacket::ProcessPacket(uint8_t player_number)
 		if (creature != NULL)
 		{
 			creature->ForceActOnMapCoord(Start);
-			creature->TurnsBeforeConsideringDecision = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(7.5f);
+			creature->TurnsBeforeConsideringDecision = GGameInfo::Info.ConvertRealWorldSecondsToGameTicks(15.0f);
 			ToolTips::ForceToolTips(HELP_TEXT_TOOLTIP_FOCUS_CREATURE, 1.0f);
 		}
 		break;

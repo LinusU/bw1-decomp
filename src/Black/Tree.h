@@ -7,7 +7,8 @@
 #include <chlasm/Enum.h>        /* For enum HOLD_TYPE, enum RESOURCE_TYPE */
 #include <chlasm/ScriptEnums.h> /* For enum SCRIPT_OBJECT_TYPE */
 
-#include "Fixed.h" /* For struct SingleMapFixed */
+#include "Fixed.h"    /* For struct SingleMapFixed */
+#include "TreeInfo.h" /* For class GTreeInfo */
 
 // Forward Declares
 
@@ -204,7 +205,7 @@ public:
 	// BW1W120 0074b720 BW1M119 0115fae0
 	virtual bool32_t IsARootedObject();
 	// BW1W120 0055d900 BW1M119 011618c0
-	virtual uint32_t GetCarriedTreeType();
+	virtual uint32_t GetCarriedTreeType() { return GetInfo()->CarriedType; }
 	// BW1W120 0074a9d0 BW1M119 01160510
 	virtual uint32_t SaveObject(LHOSFile& file, const MapCoords* coords);
 	// BW1W120 0074c650 BW1M119 0115daf0

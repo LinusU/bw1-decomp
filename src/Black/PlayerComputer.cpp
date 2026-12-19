@@ -17,6 +17,26 @@
 #define COMPUTER_PLAYER_PAUSED_OFFSET       0x1bc
 #define COMPUTER_PLAYER_THINKING_OFFSET     0x1c0
 #define COMPUTER_PLAYER_BUSY_BEFORE_OFFSET  0x1c8
+#include "Citadel.h"
+#include "CitadelHeart.h"
+#include "Creature.h"
+#include "Creature3D.h"
+#include "Game3DObject.h"
+#include "HelpSystem.h"
+#include "LeashStatus.h"
+#include "CreatureMental.h"
+#include "InterfaceStatus.h"
+#include "VirtualInfluence.h"
+#include "CreaturePhysical.h"
+#include "Influence.h"
+#include "OneOffSpellSeed.h"
+#include "Rand.h"
+#include "ScriptMarker.h"
+#include "Utils.h"
+
+#include <string.h> /* For memcpy */
+
+#define COMPUTER_PLAYER_SAVED_WORD_COUNT    0x2a
 #define COMPUTER_PLAYER_THOUGHT_DELAY_TURNS 30
 #define COMPUTER_PLAYER_MIN_DESIRE          0.001f
 #define COMPUTER_PLAYER_SAVED_FILLER        (-1)
@@ -63,6 +83,266 @@ CPDesireNode::CPDesireNode(CPDesireNodeInfo* info, CPDesireNode* parent)
 CPDesireNode::~CPDesireNode()
 {
 	Children.DeleteAll();
+}
+
+float CPDesireNode::CallProcessIntensity(GComputerPlayer* player)
+{
+	CPDesireNodeInfo* info = GetInfo();
+	if (info != NULL && info->FindFunction != NULL)
+	{
+		return (player->*info->FindFunction)(*this);
+	}
+	return 0.0f;
+}
+
+GameThing* CPDesireNode::GetRelevantObject()
+{
+	if (RelevantObject != NULL)
+	{
+		return RelevantObject;
+	}
+	return GetParentObject();
+}
+
+GameThing* CPDesireNode::GetParentObject()
+{
+	if (Parent != NULL)
+	{
+		return Parent->GetRelevantObject();
+	}
+	return NULL;
+}
+
+CPDesireNode* CPDesireNode::GetRelevantChild()
+{
+	if (RelevantChild == this)
+	{
+		return NULL;
+	}
+	return RelevantChild;
+}
+
+GameThing* CPDesireNode::GetChildObject()
+{
+	CPDesireNode* node = this;
+	while (node->RelevantChild != node)
+	{
+		node = node->RelevantChild;
+	}
+	return node->GetRelevantObject();
+}
+
+float CPDesireNode::Process(GComputerPlayer* player)
+{
+	UpdateSuppression();
+	RelevantChild = NULL;
+	RelevantObject = NULL;
+	field_0x10 = GGame::g_game->data.GameTurn;
+	field_0xa4 = 0.0f;
+	if (IsCallProcessIntensity())
+	{
+		field_0xa4 += CallProcessIntensity(player);
+		RelevantChild = this;
+		field_0xa4 = field_0xa4 * Personality * Suppression;
+		if (field_0xa4 == 0.0f && player->field_0x1c4 == 0)
+		{
+			return field_0xa4;
+		}
+	}
+	else if (Parent != NULL)
+	{
+		RelevantObject = Parent->GetRelevantObject();
+	}
+	CallChildren(player);
+	return field_0xa4;
+}
+
+void CPDesireNode::CallChildren(GComputerPlayer* player)
+{
+	LHLinkedNode<CPDesireNode*>* node = Children.GetStart();
+	if (node == NULL)
+	{
+		return;
+	}
+	float best = 0.0f;
+	for (; node != NULL; node = node->next.Get())
+	{
+		CPDesireNode* child = node->payload;
+		if (!(Personality * Suppression < best) || player->field_0x1c4 != 0)
+		{
+			float desire = child->Process(player) * Personality * Suppression;
+			if (desire > best)
+			{
+				best = desire;
+				RelevantChild = child->RelevantChild;
+			}
+		}
+	}
+	if (IsCallProcessIntensity())
+	{
+		field_0xa4 = best * field_0xa4;
+	}
+	else
+	{
+		field_0xa4 = best;
+	}
+}
+
+void CPDesireNode::UpdateSuppression()
+{
+	if (Suppression != 1.0f)
+	{
+		float elapsed = (float)(uint64_t)(uint32_t)(GGame::g_game->data.GameTurn - field_0x10);
+		Suppression = ((GetInfo()->SuppressionRecoveryFactor - 1.0f) * elapsed + 1.0f) * Suppression;
+		if (!(Suppression < 1.0f))
+		{
+			Suppression = 1.0f;
+		}
+	}
+}
+
+float CPDesireNode::ProcessWhenApplicable(GComputerPlayer* player)
+{
+	if (IsProcessedThisGameTurn())
+	{
+		return Process(player);
+	}
+	return 0.0f;
+}
+
+bool32_t CPDesireNode::IsProcessedThisGameTurn()
+{
+	if (GetInfo()->ProcessIntervalTurns != 0)
+	{
+		return GGame::g_game->data.GameTurn % GetInfo()->ProcessIntervalTurns == 0;
+	}
+	return true;
+}
+
+bool32_t CPDesireNode::PerformAction(GComputerPlayer* player)
+{
+	field_0x14 = GGame::g_game->data.GameTurn;
+	if (IsCallPerformAction())
+	{
+		return CallPerformAction(player);
+	}
+	if (Parent != NULL)
+	{
+		return Parent->PerformAction(player);
+	}
+	return 0;
+}
+
+bool32_t CPDesireNode::IsCallProcessIntensity()
+{
+	return GetInfo() != NULL && GetInfo()->FindFunction != NULL;
+}
+
+bool32_t CPDesireNode::IsCallPerformAction()
+{
+	return GetInfo() != NULL && GetInfo()->PerformFunction != NULL;
+}
+
+bool32_t CPDesireNode::CallPerformAction(GComputerPlayer* player)
+{
+	if (GetInfo() != NULL && GetInfo()->PerformFunction != NULL)
+	{
+		player->ActionState->Clear();
+		bool32_t result = (player->*GetInfo()->PerformFunction)(*this);
+		if (result != 0)
+		{
+			Suppression = GetInfo()->SuppressionOnSuccess;
+			player->ActionState->AllSubActionsAddedNow();
+			return result;
+		}
+		Suppression = 0.01f;
+	}
+	return 0;
+}
+
+CPDesireNodeInfo* CPDesireNode::GetInfo() const
+{
+	return Info;
+}
+
+bool32_t CPDesireNode::IsChildren()
+{
+	return Children.count != 0;
+}
+
+bool32_t CPDesireNode::PerformDecidedAction(GComputerPlayer* player)
+{
+	if (RelevantChild != NULL)
+	{
+		return RelevantChild->PerformAction(player);
+	}
+	return 0;
+}
+
+bool32_t CPDesireNode::ForceAction(GComputerPlayer* player, GameThing* object, GameThing* target, float desire)
+{
+	field_0xa4 = desire;
+	RelevantObject = object;
+	if (IsCallPerformAction())
+	{
+		if (IsChildren())
+		{
+			if (target == NULL)
+			{
+				CallChildren(player);
+			}
+			else
+			{
+				Children.GetHead()->RelevantObject = target;
+				Children.GetHead()->RelevantChild = Children.GetHead();
+				RelevantChild = Children.GetHead();
+			}
+		}
+		else if (Parent != NULL)
+		{
+			Parent->RelevantObject = object;
+			RelevantObject = target;
+		}
+	}
+	else
+	{
+		CallChildren(player);
+		if (RelevantChild == this)
+		{
+			return false;
+		}
+	}
+	if (PerformDecidedAction(player) == 1)
+	{
+		player->field_0x1f8[0] = 1;
+		return true;
+	}
+	return false;
+}
+
+bool32_t CPDesireNode::ForceAction(GComputerPlayer* player, GameThing* object, LHPoint point, float desire)
+{
+	Argument.PointValue = point;
+	RelevantObject = object;
+	field_0xa4 = desire;
+	if (IsCallPerformAction())
+	{
+		if (IsChildren())
+		{
+			Children.GetHead()->Argument.PointValue = point;
+			RelevantChild = Children.GetHead();
+		}
+	}
+	else
+	{
+		CallChildren(player);
+	}
+	if (PerformDecidedAction(player) == 1)
+	{
+		player->field_0x1f8[0] = 1;
+		return true;
+	}
+	return false;
 }
 
 bool32_t CPDesireNode::Save(GameOSFile& file)
@@ -167,23 +447,22 @@ GComputerPlayer::GComputerPlayer(GPlayer* player, float param_2, float param_3, 
 {
 	Player = player;
 	HandSpeed = param_2;
-	memcpy(&field_0x5c[0], &param_3, sizeof(param_3));
-	uint32_t time = (uint32_t)param_4;
-	memcpy(&field_0x5c[4], &time, sizeof(time));
-	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c) = 0;
+	field_0x5c = param_3;
+	field_0x60 = param_4;
+	LastThoughtTurn = 0;
+	field_0x110 = 0;
 	DecisionPlayer = NULL;
 	ActionState = NULL;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
-	ComputerPlayerWord(this, 0x1c4) = 0;
-	ComputerPlayerWord(this, 0x1d4) = 0;
+	BusyBefore = 1;
+	field_0x1c4 = 0;
+	field_0x1d4 = 0;
 	Init();
-	ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) = 0;
+	Initialised = 0;
 	Active = 0;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET) = 0;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) = 0;
+	Paused = 0;
+	Thinking = 0;
 	memset(&ImpressiveMagicNeed, 0, 0xa0);
-	memset(&field_0x5c[0xc], 0, 0xa8);
+	memset(CastRequested, 0, sizeof(CastRequested));
 	for (int i = 0; i < 8; i++)
 	{
 		AttitudeToPlayer[i] = NEW(781) GComputerAttitudeToPlayer();
@@ -201,10 +480,10 @@ void GComputerPlayer::Init()
 	{
 		ActionState = NEW(804) PlayerActionState(this, Player->GetPlayerNumber(), HandSpeed);
 	}
-	ComputerPlayerWord(this, 0x1c4) = 0;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
-	ComputerPlayerWord(this, 0x1d4) = 0;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+	field_0x1c4 = 0;
+	BusyBefore = 1;
+	field_0x1d4 = 0;
+	LastThoughtTurn = 0;
 	field_0x30 = 1;
 	CreatureSizeMode = -1;
 }
@@ -334,8 +613,7 @@ MapCoords GComputerPlayer::GetHandPos()
 // BW1W120 00658020 BW1M119 014ae250
 void GComputerPlayer::SetCastRequested(MAGIC_TYPE type)
 {
-	uint32_t* requests = (uint32_t*)&field_0x5c[COMPUTER_PLAYER_SAVED_WORDS_OFFSET];
-	requests[type]++;
+	CastRequested[type]++;
 }
 
 // BW1W120 00658700 BW1M119 014ad1f0
@@ -367,14 +645,14 @@ void GComputerPlayer::Reset()
 		Player->type = PLAYER_TYPE_0;
 	}
 	Active = false;
-	ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) = 0;
+	Initialised = 0;
 	if (ActionState != NULL)
 	{
 		ActionState->OnClearMap();
 	}
 	Seen.ToBeDeletedAll();
 	SpellCasts.ToBeDeletedAll();
-	ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+	LastThoughtTurn = 0;
 	LookAndLearn.DeleteEach();
 	Queue.DeleteAll();
 }
@@ -391,11 +669,11 @@ void GComputerPlayer::NewProcess()
 	{
 		ActionState->CheckForDeletedObjectsInAgenda();
 	}
-	if (!Active || ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET) || IsGameInPause())
+	if (!Active || Paused || IsGameInPause())
 	{
 		return;
 	}
-	if (ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET) == 0)
+	if (Initialised == 0)
 	{
 		InGameInit();
 	}
@@ -409,7 +687,7 @@ void GComputerPlayer::NewProcess()
 			ProcessActionState();
 			return;
 		}
-		if (ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) == 0)
+		if (Thinking == 0)
 		{
 			return;
 		}
@@ -425,11 +703,11 @@ void GComputerPlayer::NewProcess()
 	}
 	else if (field_0x30 == 1)
 	{
-		if (ActionState->IsBusy() || ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) != 0)
+		if (ActionState->IsBusy() || Thinking != 0)
 		{
 			ProcessActionState();
-			ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 1;
-			if (ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET) == 0)
+			BusyBefore = 1;
+			if (Thinking == 0)
 			{
 				float desire = DecisionPlayer->GetBestDesire(this);
 				if (!ActionState->field_0x88)
@@ -446,22 +724,22 @@ void GComputerPlayer::NewProcess()
 		{
 			return;
 		}
-		uint32_t lastThought = ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET);
+		uint32_t lastThought = LastThoughtTurn;
 		if ((lastThought != 0 && GGame::g_game->data.GameTurn - lastThought < COMPUTER_PLAYER_THOUGHT_DELAY_TURNS) ||
-		    ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) != 0)
+		    BusyBefore != 0)
 		{
-			ComputerPlayerWord(this, COMPUTER_PLAYER_BUSY_BEFORE_OFFSET) = 0;
+			BusyBefore = 0;
 			return;
 		}
 		if (DecisionPlayer->NewProcessOneGameTurn(this) > 0.0f)
 		{
 			ActionState->field_0x88 = false;
 			DecisionPlayer->PerformDecidedAction(this);
-			ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = 0;
+			LastThoughtTurn = 0;
 		}
 		else
 		{
-			ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_THOUGHT_OFFSET) = GGame::g_game->data.GameTurn;
+			LastThoughtTurn = GGame::g_game->data.GameTurn;
 		}
 	}
 }
@@ -479,17 +757,16 @@ bool32_t GComputerPlayer::Save(GameOSFile& file)
 	file.WriteSafe(Seen);
 	file.WriteSafe(Queue);
 	file.WriteIt(HandSpeed);
-	file.WriteIt(ComputerPlayerWord(this, 0x5c));
-	file.WriteIt(ComputerPlayerWord(this, 0x60));
-	file.WriteIt(ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET));
+	file.WriteIt(field_0x5c);
+	file.WriteIt(field_0x60);
+	file.WriteIt(Initialised);
 	static int filler = COMPUTER_PLAYER_SAVED_FILLER;
 	file.WriteIt(filler);
-	file.WriteArray(&ComputerPlayerWord(this, COMPUTER_PLAYER_SAVED_WORDS_OFFSET + 0x5c),
-	                COMPUTER_PLAYER_SAVED_WORD_COUNT);
-	file.WriteIt(ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c));
-	file.WriteIt(*(int*)&Active);
-	file.WriteIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET));
-	file.WriteIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET));
+	file.WriteArray(CastRequested, COMPUTER_PLAYER_SAVED_WORD_COUNT);
+	file.WriteIt(field_0x110);
+	file.WriteIt(Active);
+	file.WriteIt(Paused);
+	file.WriteIt(Thinking);
 	file.WriteIt(CreatureSizeMode);
 	file.WritePtrArray((GameThing**)AttitudeToPlayer, 8);
 	if (DecisionPlayer != NULL)
@@ -513,16 +790,16 @@ bool32_t GComputerPlayer::Load(GameOSFile& file)
 	file.ReadSafe(Seen);
 	file.ReadSafe(Queue);
 	file.ReadIt(HandSpeed);
-	file.ReadIt(ComputerPlayerWord(this, 0x5c));
-	file.ReadIt(ComputerPlayerWord(this, 0x60));
-	file.ReadIt(ComputerPlayerWord(this, COMPUTER_PLAYER_INITIALISED_OFFSET));
+	file.ReadIt(field_0x5c);
+	file.ReadIt(field_0x60);
+	file.ReadIt(Initialised);
 	int filler;
 	file.ReadIt(filler);
-	file.ReadArray(&ComputerPlayerWord(this, COMPUTER_PLAYER_SAVED_WORDS_OFFSET + 0x5c));
-	file.ReadIt(ComputerPlayerWord(this, COMPUTER_PLAYER_LAST_WORD_OFFSET + 0x5c));
-	file.ReadIt(*(int*)&Active);
-	file.ReadIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_PAUSED_OFFSET));
-	file.ReadIt(*(int*)&ComputerPlayerWord(this, COMPUTER_PLAYER_THINKING_OFFSET));
+	file.ReadArray(CastRequested);
+	file.ReadIt(field_0x110);
+	file.ReadIt(Active);
+	file.ReadIt(Paused);
+	file.ReadIt(Thinking);
 	file.ReadIt(CreatureSizeMode);
 	file.ReadPtrArray((GameThing**)AttitudeToPlayer);
 	Init();
@@ -584,4 +861,412 @@ void GComputerPlayer::OnEndOfClearMap()
 {
 	Reset();
 	Init();
+}
+
+float CPDecisionPlayer::NewProcessOneGameTurn(GComputerPlayer* player)
+{
+	player->field_0x1cc = 1;
+	return Process(player);
+}
+
+bool32_t CPDecisionPlayer::PerformDecidedAction(GComputerPlayer* player)
+{
+	if (CPDesireNode::PerformDecidedAction(player))
+	{
+		CurrentDesire = field_0xa4;
+		return 1;
+	}
+	return 0;
+}
+
+float CPDecisionPlayer::GetBestDesire(GComputerPlayer* player)
+{
+	float best = 0.0f;
+	for (LHLinkedNode<CPDesireNode*>* node = Children.GetStart(); node != NULL; node = node->next.Get())
+	{
+		CPDesireNode* child = node->payload;
+		float         desire = child->ProcessWhenApplicable(player);
+		if (desire > best)
+		{
+			best = desire;
+			field_0xa4 = desire;
+			RelevantChild = child->RelevantChild;
+		}
+	}
+	return best;
+}
+
+GComputerSeen::GComputerSeen(GameThing* target)
+{
+	Target = target;
+	field_0x18 = GGame::g_game->data.GameTurn;
+}
+
+void GComputerSeen::CleanList(LHLinkedList<GComputerSeen*>& list, unsigned long max_age)
+{
+	uint32_t now = GGame::g_game->data.GameTurn;
+	for (LHLinkedNode<GComputerSeen*>* node = list.GetStart(); node != NULL;)
+	{
+		GComputerSeen*                seen = node->payload;
+		LHLinkedNode<GComputerSeen*>* next = node->next.Get();
+		if (now - seen->field_0x18 > max_age)
+		{
+			list.Remove(seen);
+			seen->ToBeDeleted(0);
+		}
+		node = next;
+	}
+}
+
+GComputerSeen* GComputerSeen::GetComputerSeen(LHLinkedList<GComputerSeen*>& list, GameThing* thing)
+{
+	if (thing != NULL && thing->IsAvailable())
+	{
+		GComputerSeen* seen = thing->GetComputerSeen();
+		if (seen != NULL && seen->IsAvailable())
+		{
+			for (LHLinkedNode<GComputerSeen*>* node = list.GetStart(); node != NULL; node = node->next.Get())
+			{
+				if (node->payload->Target == seen)
+				{
+					return NULL;
+				}
+			}
+			return seen;
+		}
+	}
+	return NULL;
+}
+
+void GComputerPlayer::InGameInit()
+{
+	Initialised = 1;
+	GPlayer* player = GetPlayer();
+	if (player != NULL && player->citadel.Get() != NULL)
+	{
+		ActionState->HandPoint = player->citadel.Get()->Pos.GetLHPoint();
+		if (player->citadel.Get() != NULL && player->citadel.Get()->GetCitadelHeart() != NULL &&
+		    GetPlayer()->creature.Get() == NULL && GGame::g_game->SkirmishGame != 0 &&
+		    !GGame::g_game->IsMultiplayerGame())
+		{
+			MapCoords coords;
+			coords.Clear();
+			coords = player->citadel.Get()->GetCitadelHeart()->Pos;
+			coords.SetMetersX(coords.MetersX() + 50.0f);
+			if (player->citadel.Get()->GetCitadelHeart() != NULL)
+			{
+				LHPoint position;
+				player->citadel.Get()->GetCitadelHeart()->Game3dObject->GetExtraPos(0xf, &position);
+				GLandscape::ConvertLandscapePointToMapCoord(position, coords);
+			}
+			CreateCreatureFromFile((CREATURE_TYPE)GAME_RAND(897, 0x11), coords, "ComputerControlledCreature");
+		}
+	}
+	else
+	{
+		ActionState->HandPoint.x = 2150.0f;
+		ActionState->HandPoint.y = 0.0f;
+		ActionState->HandPoint.z = 2620.0f;
+	}
+	if (player != NULL && player != GGame::g_game->MyPlayer() && player->creature.Get() != NULL)
+	{
+		if (CreatureSizeMode >= 0 && GGame::g_game->MyPlayer()->creature.Get() != NULL)
+		{
+			float size = GGame::g_game->MyPlayer()->creature.Get()->GetCreature3D()->Size1;
+			size = (GAME_FLOAT_RAND(914, 0.3f) + 0.9f) * size;
+			player->creature.Get()->GetCreature3D()->SetSize(size);
+			player->creature.Get()->physical->Size = size;
+		}
+		if (GetCreature() != NULL && player->type == PLAYER_TYPE_COMPUTER)
+		{
+			GetCreature()->BalanceKnowlegeForComputerPlayer();
+		}
+	}
+	LastThoughtTurn = 0;
+}
+
+void GComputerPlayer::ProcessDebug() {}
+
+void GComputerPlayer::ProcessActionState()
+{
+	if (!ActionState->Process() && DecisionPlayer->RelevantChild != NULL)
+	{
+		DecisionPlayer->RelevantChild->Suppression *= 0.5f;
+	}
+	if (!ActionState->IsBusy())
+	{
+		field_0x1f8[0] = 0;
+	}
+}
+
+void GComputerPlayer::ProcessSeen()
+{
+	if (Seen.count > field_0x60 && GGame::g_game->data.GameTurn % 500 == 0)
+	{
+		GComputerSeen::CleanList(Seen, 8000);
+	}
+	MapCoords handPos = GetHandPos();
+	MapCoords coords = handPos;
+	long      spiralX = 1;
+	long      spiralZ = 1;
+	int       count = 99999;
+	do
+	{
+		if (coords.InBounds() && coords.ToMap() != NULL)
+		{
+			if (!(GUtils::GetDistanceInMetres(handPos, coords) < 10.0f + field_0x5c))
+			{
+				return;
+			}
+			for (Object* object = coords.FindType(OBJECT_TYPE_ANY, NULL); object != NULL;
+			     object = coords.FindType(OBJECT_TYPE_ANY, object))
+			{
+				OneOffSpellSeed* seed = dynamic_cast<OneOffSpellSeed*>(object);
+				if (seed != NULL)
+				{
+					object = seed;
+				}
+				GComputerSeen* toSee = GComputerSeen::GetComputerSeen(Seen, object);
+				if (toSee != NULL)
+				{
+					GComputerSeen* seen = NEW(1248) GComputerSeen(toSee);
+					Seen.Add(seen);
+				}
+			}
+		}
+		count--;
+		coords += *GUtils::Spiral(spiralX, spiralZ);
+	} while (count != 0);
+}
+
+bool32_t GComputerPlayer::GiveChildGameThingToGameThing(CPDesireNode& node)
+{
+	GameThingWithPos* relevant = dynamic_cast<GameThingWithPos*>(node.GetRelevantObject());
+	GameThingWithPos* child = dynamic_cast<GameThingWithPos*>(node.GetChildObject());
+	if (!ValidateObject(child != NULL, "No from object") || !ValidateObject(relevant != NULL, "No to object"))
+	{
+		return 0;
+	}
+	if (ActionPickupObject(child))
+	{
+		PlayerSubActionArgument* argument = NEW(1322) PlayerSubActionArgument(relevant);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_DROP_OBJECT_IN_HAND_ON_OBJECT,
+		                          PlayerSubActionArgument::CreateList(argument));
+	}
+	return 1;
+}
+
+bool32_t GComputerPlayer::GiveChildObjectToRelevantObject(CPDesireNode& node)
+{
+	GameThingWithPos* child = dynamic_cast<GameThingWithPos*>(node.GetChildObject());
+	GameThingWithPos* relevant = dynamic_cast<GameThingWithPos*>(node.GetRelevantObject());
+	if (child != NULL && relevant != NULL && ActionPickupObject(child))
+	{
+		PlayerSubActionArgument* argument = NEW(1341) PlayerSubActionArgument(relevant);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_DROP_OBJECT_IN_HAND_ON_OBJECT,
+		                          PlayerSubActionArgument::CreateList(argument));
+		return 1;
+	}
+	return 0;
+}
+
+void GComputerPlayer::AddLookAndLearn(CPDesireNode* node, GameThing* object, float& value, int count,
+                                      unsigned long time)
+{
+}
+
+bool32_t GComputerPlayer::ValidateObject(bool32_t valid, char* failure_text)
+{
+	return ActionState->ValidateSetup(valid, failure_text);
+}
+
+void GComputerPlayer::SetSpeed(float speed)
+{
+	HandSpeed = speed;
+	if (ActionState != NULL)
+	{
+		ActionState->HandSpeed = speed;
+	}
+}
+
+void GComputerPlayer::ForceComputerPlayerToPointAndPause(LHPoint& point)
+{
+	if (ActionState != NULL)
+	{
+		ActionState->Clear();
+		ActionState->HandSpeed = HandSpeed;
+		ActionState->DropObjectInHand();
+		PlayerSubActionArgument* argument = NEW(1475) PlayerSubActionArgument(point);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_SET_HAND_TO_POS, PlayerSubActionArgument::CreateList(argument));
+		ActionState->AllSubActionsAddedNow();
+		field_0x1f8[0] = 1;
+		Thinking = 1;
+	}
+}
+
+void GComputerPlayer::ForceComputerPlayerToPointAndPauseDirectY(LHPoint& point)
+{
+	if (ActionState != NULL)
+	{
+		ActionState->Clear();
+		ActionState->HandSpeed = HandSpeed;
+		ActionState->DropObjectInHand();
+		PlayerSubActionArgument* argument = NEW(1490) PlayerSubActionArgument(point);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_SET_HAND_TO_POS_DIRECT_Y,
+		                          PlayerSubActionArgument::CreateList(argument));
+		ActionState->AllSubActionsAddedNow();
+		field_0x1f8[0] = 1;
+		Thinking = 1;
+	}
+}
+
+void GComputerPlayer::ForceComputerPlayerToMoveToPointAndPause(LHPoint& point, float hand_speed)
+{
+	if (ActionState != NULL)
+	{
+		ActionState->Clear();
+		ActionState->HandSpeed = hand_speed;
+		ActionState->DropObjectInHand();
+		PlayerSubActionArgument* argument = NEW(1505) PlayerSubActionArgument(point);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_MOVE_HAND_TO_POS, PlayerSubActionArgument::CreateList(argument));
+		ActionState->AllSubActionsAddedNow();
+		field_0x1f8[0] = 1;
+		Thinking = 1;
+	}
+}
+
+void GComputerPlayer::ForceComputerPlayerToMoveToPointAndPauseDirectYInterpolation(LHPoint& point, float hand_speed)
+{
+	if (ActionState != NULL)
+	{
+		ActionState->Clear();
+		ActionState->HandSpeed = hand_speed;
+		ActionState->DropObjectInHand();
+		PlayerSubActionArgument* argument = NEW(1520) PlayerSubActionArgument(point);
+		ActionState->AddSubAction(PLAYER_SUB_ACTION_MOVE_HAND_TO_POS_DIRECT_Y_INTERPOLATION,
+		                          PlayerSubActionArgument::CreateList(argument));
+		ActionState->AllSubActionsAddedNow();
+		field_0x1f8[0] = 1;
+		Thinking = 1;
+	}
+}
+
+void GComputerPlayer::Pause(int pause)
+{
+	Paused = pause;
+	Thinking = pause;
+	SetSpeed(HandSpeed);
+}
+
+float GComputerPlayer::ActionEffectivenessAtPos(const MapCoords& pos)
+{
+	if (Influence::CalculatePlayerInfluence(pos, GetPlayer(), 0, INFL_CALC_TYPE_DEFAULT, 1) > 0.0f)
+	{
+		return 1.0f;
+	}
+	MapCoords nearest(0.0f, 0.0f, 0.0f);
+	if (!GetPlayer()->FindNearestPosInsideInfluence(pos, nearest))
+	{
+		return 0.0f;
+	}
+	float distance = pos.GetDistance(nearest);
+	float modifier = GUtils::GetDistanceModifier(
+		distance, GetPlayer()->GetTempFirstInterfaceStatus()->influence->GetMaximumDistance());
+	if (modifier < 0.01)
+	{
+		return 0.0f;
+	}
+	return modifier * modifier;
+}
+
+void GComputerPlayer::ProcessLeashes()
+{
+	Creature* creature = GetCreature();
+	if (creature == NULL)
+	{
+		return;
+	}
+	GameThingWithPos* leashed_to = GetObjectCreatureLeashedTo();
+	if (leashed_to == NULL)
+	{
+		return;
+	}
+	GLeashStatus* leash = GetCreature()->GetPlayer()->GetLeaderInterfaceStatus()->LeashStatus;
+	if (leash->LeashType != LEASH_TYPE_EVIL)
+	{
+		return;
+	}
+	Creature* target = leashed_to->CastCreature();
+	if (target == NULL)
+	{
+		return;
+	}
+	if (Influence::CalculatePlayerInfluence(target->Pos, GetPlayer(), 0, INFL_CALC_TYPE_DEFAULT, 1) <= 0.0f ||
+	    GetCreature()->mind->agenda.CurrentPlan.CreatureDesire == CREATURE_DESIRE_TO_RESTORE_HEALTH)
+	{
+		leash->ObjectAttachedTo = NULL;
+		leash->SetOn(creature, 0);
+	}
+}
+
+bool GComputerPlayer::ActionPickupObject(GameThingWithPos* object)
+{
+	if (object->Flags &
+	    (GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE | GAME_THING_WITH_POS_FLAG_IN_CREATURE_HAND))
+	{
+		return false;
+	}
+	PlayerSubActionArgument* speed_argument = NEW(1713) PlayerSubActionArgument(HandSpeed);
+	PlayerSubActionArgument* object_argument = NEW(1712) PlayerSubActionArgument(object);
+	ActionState->AddSubAction(PLAYER_SUB_ACTION_PICK_UP_OBJECT,
+	                          PlayerSubActionArgument::CreateList(object_argument, speed_argument));
+	return true;
+}
+
+bool GComputerPlayer::IsGameInPause()
+{
+	HelpSystem* help = GGame::g_game->help_system;
+	bool32_t    widescreen = help->WideScreen && help->WideScreenControl;
+	if (Queue.count != 0 || field_0x1f8[0] != 0)
+	{
+		return false;
+	}
+	return (help->WideScreen | widescreen) != 0;
+}
+
+float GComputerPlayer::GetDesireToUseCreature()
+{
+	Creature* creature = GetCreature();
+	if (creature == NULL)
+	{
+		return 0.0f;
+	}
+	GInterfaceStatus* interface_status = creature->GetInterfaceStatusLeashOn();
+	if (interface_status == NULL)
+	{
+		return 1.0f;
+	}
+	float leashed_time = (float)(uint32_t)(GGame::g_game->data.GameTurn - interface_status->LeashStatus->TimeAttached);
+	if (leashed_time <= 450.0f || creature->IsFighting())
+	{
+		return 0.0f;
+	}
+	leashed_time = (leashed_time - 450.0f) * (1.0f / 450.0f);
+	float             life = creature->GetLife() > 0.5f ? 1.0f : creature->GetLife();
+	CreaturePhysical* body = creature->physical;
+	float             rest = body->Exhaustion < 0.5f ? 1.0f : 1.0f - body->Exhaustion;
+	float             energy = body->Energy > 0.5f ? 1.0f : body->Energy;
+	float             desire = life * energy * rest;
+	if (creature->mind->agenda.CurrentPlan.CreatureDesire == CREATURE_DESIRE_TO_RESTORE_HEALTH)
+	{
+		desire = 0.0f;
+	}
+	desire *= leashed_time;
+	return desire < 1.0f ? desire : 1.0f;
+}
+
+float GComputerPlayer::ActionEffectivenessAtPosTowards(const MapCoords& towards, const MapCoords& pos)
+{
+	float angle = pos.GetAngle(towards);
+	return ActionEffectivenessAtPos(pos + GUtils::GetPosFromAngle(angle, HandSpeed * 2.0f));
 }

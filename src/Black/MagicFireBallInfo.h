@@ -15,7 +15,9 @@ class GBaseInfo;
 class GMagicFireBallInfo : public GObjectInfo
 {
 public:
-	uint8_t field_0x100[0xc];
+	float field_0x100;
+	float field_0x104;
+	float field_0x108;
 
 	// Override methods
 
@@ -35,7 +37,7 @@ public:
 	static GMagicFireBallInfo* GetInfo() { return Infos; }
 
 	// TODO(#377): The original declared this class in PSysFireBall.h.
-	INFO_DATA_BLOCK(field_0x100, field_0x100)
+	INFO_DATA_BLOCK(field_0x100, field_0x108)
 	INFO_DERIVED_LOADERS(15, "PSysFireBall.h", GObjectInfo)
 };
 
