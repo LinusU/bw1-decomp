@@ -189,7 +189,12 @@ public:
 	// Virtual methods
 
 	// First slot is __purecall in the Windows table; derived rooms supply IsAvailable.
+#if defined(BW1_NATIVE)
+	// Temple deletes its rooms through this class, which clang turns into a trap while it is abstract.
+	virtual bool32_t IsAvailable() { return false; }
+#else
 	virtual bool32_t IsAvailable() = 0;
+#endif
 	// BW1W120 0079a230 BW1M119 01546280
 	virtual void DrawAdditional(bool reflection);
 	// BW1W120 00799f80 BW1M119 01546600
