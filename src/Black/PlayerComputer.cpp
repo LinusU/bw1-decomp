@@ -159,7 +159,12 @@ CPDecisionPlayer::CPDecisionPlayer() : CPDesireNode(&CPDecisionPlayerInfo, NULL)
 // The words of a computer player that the header only knows as bytes.
 static uint32_t& ComputerPlayerWord(GComputerPlayer* computer, unsigned long offset)
 {
+#if defined(BW1_NATIVE)
+	// The fields before field_0x5c hold pointers, so only the ones from there on keep their x86 distances.
+	return *(uint32_t*)(&computer->field_0x5c[0] + (offset - 0x5c));
+#else
 	return *(uint32_t*)((uint8_t*)computer + offset);
+#endif
 }
 
 // BW1W120 00656d40 BW1M119 014b0ad0
