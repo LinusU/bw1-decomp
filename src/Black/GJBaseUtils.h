@@ -263,6 +263,13 @@ public:
 			Iterator result(*this);
 			return result;
 		}
+		// BW1W120 00685660
+		Iterator GetNext()
+		{
+			Iterator result(*this);
+			result.Current = Current->Next;
+			return result;
+		}
 		// BW1W120 inlined BW1M119 01054c80
 		T* operator->() const { return Current; }
 		// BW1W120 inlined BW1M119 0148ced0

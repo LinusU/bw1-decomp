@@ -17,10 +17,12 @@
 class AtomCollection;
 class AtomCore;
 class AtomCollectionModifier;
+class AtomCore;
 class Base;
 class GameOSFile;
 class PSysManager;
 class GameThing;
+class PSysManager;
 
 class UR_Lightning_CollectionData : public BaseCollectionModifierData
 {

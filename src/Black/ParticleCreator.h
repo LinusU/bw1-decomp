@@ -20,6 +20,7 @@ class Particle3DAnim;
 class Particle3DSprite;
 class RenderParticleMist;
 class ParticleLightMap;
+class ParticleBaseChainCreator;
 class AtomCore;
 class Chain;
 class FloatProvider;

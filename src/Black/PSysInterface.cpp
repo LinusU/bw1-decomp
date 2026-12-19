@@ -551,3 +551,8 @@ void PSysGlobal::AddManaPathSprite(const MapCoords& start, const MapCoords& end,
 	}
 	psys->AddTarget(NEW(0x34) SpellPointInf(start.GetLHPoint(), MANA_PATH_SPRITE_SPEED, end.GetLHPoint(), scaled));
 }
+
+void PSysGlobal::FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale, GInterfaceStatus* status)
+{
+	UR_GesturingRecognised::FakeGestureOnLandscape(gesture, pos, scale, status);
+}
