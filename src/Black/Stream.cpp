@@ -269,7 +269,19 @@ bool32_t GStream::Save(GameOSFile& file)
 {
 	if (GameThing::Save(file))
 	{
+#if defined(BW1_NATIVE)
+		// A saved point ends with its 32-bit list link, which Load skips.
+		uint32_t count = Points.count;
+		file.WriteIt(count);
+		for (GStreamPoint* point = NULL; (point = Points.GetNext(point)) != NULL;)
+		{
+			uint32_t link = 0;
+			file.WriteIt(point->Pos);
+			file.WriteIt(link);
+		}
+#else
 		file.WriteSafeElements(Points);
+#endif
 		file.WriteSafe(ID);
 		file.WriteSafe(NumSegments);
 		return true;
