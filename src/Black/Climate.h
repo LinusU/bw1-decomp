@@ -28,8 +28,13 @@ enum RAIN_INFO_FLAGS
 struct RainInfo
 {
 	float   Rain;
+#if defined(BW1_NATIVE)
+	int32_t TurnsSinceRain;
+	int32_t TurnsRaining;
+#else
 	long    TurnsSinceRain;
 	long    TurnsRaining;
+#endif
 	uint8_t Raining;
 
 	// BW1W120 00773d10 BW1M119 015aa600
