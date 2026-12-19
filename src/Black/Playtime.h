@@ -15,10 +15,18 @@ class Base;
 class MultiMapFixed;
 class Villager;
 
+struct PlaytimeElementNode
+{
+	PlaytimeElement*     Element;
+	PlaytimeElementNode* next;
+};
+
 class Playtime : public GameThing
 {
 public:
-	PlaytimeElement Elements[PLAYTIME_INFO_LAST];
+	PlaytimeElement      Elements[PLAYTIME_INFO_LAST];
+	PlaytimeElementNode* ElementList;
+	uint32_t             ElementCount;
 
 	// Override methods
 

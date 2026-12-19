@@ -26,10 +26,42 @@
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) + ((line) < 100 ? 1 : 8))
 #endif
+#include "Game.h"
+#include "GJUtils.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DTech.h>
+
+#define TELEPORT_RADIUS                6.0f
+#define TELEPORT_DRAW_COLLISION_RADIUS 3.0f
+#define TELEPORT_REACT_DISTANCE_MARGIN 1.2f
+#define TELEPORT_SCALE_PER_RADIUS      0.01f
+#define TELEPORT_COST_PER_METRE        0.001f
+#define TELEPORT_UNFORCED_MIN_GAIN     0.0f
+#define TELEPORT_FORCED_MIN_GAIN       (-1000000.0f)
+#define TELEPORT_MAP_TO_LANDSCAPE      (10.0f / 65536.0f)
 
 Spell* GMagicTeleportInfo::AllocSpell(GameThing* caster) const
 {
 	return NEW(27) SpellTeleport(GetMagicType(), caster);
+}
+
+MagicTeleport::MagicTeleport() : next(NULL), TeleportReaction(NULL), Spell(NULL), Player(NULL)
+{
+	PSys = NULL;
+}
+
+MagicTeleport::MagicTeleport(const MapCoords& coords, SpellTeleport* spell)
+	: MobileStatic(coords, &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_TELEPORT], NULL, 0.0f, 1.0f), next(NULL),
+	  TeleportReaction(NULL), Spell(NULL), Player(NULL)
+{
+	PSys = NULL;
+	Spell = spell;
+	Player = Spell->GetPlayer();
+	if (Player != NULL)
+	{
+		Player->teleports.AddToFirst(this);
+		TeleportReaction = Reaction::CreateReaction(this, REACTION_REACT_TO_TELEPORT, GetPlayer(), 0);
+	}
 }
 
 bool32_t SpellTeleport::InitWithPos(GameThing* creator, const MapCoords& pos, SpellCastData* cast_data,
@@ -312,6 +344,161 @@ bool MagicTeleport::ShouldLivingThingReact(Living* living)
 		}
 	}
 	return result;
+}
+
+void MagicTeleport::AddLivingMapCoordsPair(Living* living, const MapCoords& pos)
+{
+	MapCoords                        position = pos;
+	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.GetStart();
+	if (node != NULL)
+	{
+		while (node->payload.LivingThing != living)
+		{
+			node = node->next.Get();
+			if (node == NULL)
+			{
+				break;
+			}
+		}
+		if (node != NULL)
+		{
+			node = LivingMapCoordsPairs.GetStart();
+			LHLinkedNode<LivingDestPosPair>* previous = NULL;
+			while (node != NULL)
+			{
+				LHLinkedNode<LivingDestPosPair>* following = node->next.Get();
+				if (node->payload.LivingThing == living)
+				{
+					if (node == LivingMapCoordsPairs.GetStart())
+					{
+						LivingMapCoordsPairs.head.Set(following);
+					}
+					else
+					{
+						previous->next.Set(following);
+					}
+					LivingMapCoordsPairs.count--;
+					delete node;
+				}
+				else
+				{
+					previous = node;
+				}
+				node = following;
+			}
+		}
+	}
+	if (living != NULL)
+	{
+		LivingDestPosPair pair;
+		pair.LivingThing = living;
+		pair.Pos = position;
+		LHLinkedNode<LivingDestPosPair>* added =
+			new LHLinkedNode<LivingDestPosPair>(pair, LivingMapCoordsPairs.GetStart());
+		if (added != NULL)
+		{
+			LivingMapCoordsPairs.head.Set(added);
+			LivingMapCoordsPairs.count++;
+		}
+	}
+}
+
+int MagicTeleport::DoTeleport(Living* living, bool force)
+{
+	GPlayer* owner = GetPlayer();
+	if (owner == NULL)
+	{
+		return false;
+	}
+	LivingDestPosPair pair;
+	pair.LivingThing = living;
+	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.GetStart();
+	while (node != NULL && node->payload.LivingThing != pair.LivingThing)
+	{
+		node = node->next.Get();
+	}
+	if (node == NULL)
+	{
+		return false;
+	}
+	MapCoords* from = &node->payload.Pos;
+	float      bestGain = TELEPORT_UNFORCED_MIN_GAIN;
+	if (force)
+	{
+		bestGain = TELEPORT_FORCED_MIN_GAIN;
+	}
+	MagicTeleport* best = NULL;
+	for (MagicTeleport* other = owner->teleports.head; other != NULL; other = other->next)
+	{
+		if (other != this)
+		{
+			float gain =
+				GUtils::GetDistanceInMetres(from, &living->Pos) - GUtils::GetDistanceInMetres(from, &other->Pos);
+			if (gain > bestGain)
+			{
+				bestGain = gain;
+				best = other;
+			}
+		}
+	}
+	if (best == NULL)
+	{
+		return false;
+	}
+	if (Spell != NULL)
+	{
+		Spell->SpellEvent(SpellEventInfo(SPELL_EVENT_TYPE_ATOM,
+		                                 LHPoint((float)(long)Pos.WholeX() * TELEPORT_MAP_TO_LANDSCAPE, Pos.altitude,
+		                                         (float)(long)Pos.WholeZ() * TELEPORT_MAP_TO_LANDSCAPE)));
+		GMagicTeleportInfo* teleportInfo = dynamic_cast<GMagicTeleportInfo*>(Spell->GetMagicInfo());
+		Spell->PayFor(-bestGain * teleportInfo->field_0x58 * TELEPORT_COST_PER_METRE, true);
+	}
+	GParticleContainer::CreateSpotVisual(living->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
+	GParticleContainer::CreateSpotVisual(best->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
+	MapCoords destination = best->Pos;
+	living->MoveByTeleport(destination);
+	return true;
+}
+
+void MagicTeleport::ActualMoveMapObject(const MapCoords& coords)
+{
+	Object::ActualMoveMapObject(coords);
+	if (Game3dObject != NULL)
+	{
+		float            scale = GetScale();
+		float            yAngle = GetYAngle();
+		const MapCoords& pos = Pos;
+		LH3DObject*      object3d = Game3dObject;
+		{
+			LHPoint position;
+			GLandscape::ConvertMapCoordToLandscapePoint(pos, position);
+			object3d->LH3DObject::SetPosition(position, yAngle, scale);
+		}
+	}
+}
+
+float MagicTeleport::Get2DRadius()
+{
+	return TELEPORT_RADIUS;
+}
+
+void MagicTeleport::Draw()
+{
+	float   altitude = Pos.altitude;
+	LHPoint point;
+	point.y = LH3DIsland::GetAltitude(Pos) + altitude;
+	point.x = (float)(long)Pos.WholeX() * TELEPORT_MAP_TO_LANDSCAPE;
+	point.z = (float)(long)Pos.WholeZ() * TELEPORT_MAP_TO_LANDSCAPE;
+	if (Spell != NULL && Spell->SpellSeedLink.Get() != NULL)
+	{
+		GInterface::SendInvisibleDrawCollision(this, &point, TELEPORT_DRAW_COLLISION_RADIUS);
+	}
+	if (PSys != NULL)
+	{
+		PSysProcessInfo info;
+		PSys->Process(info, LH3DTech::g_game_time_inc);
+		PSys->Draw(1.0f, true);
+	}
 }
 
 void GPlayer::ProcessTeleports()

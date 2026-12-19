@@ -17,9 +17,16 @@
 #include "DisplayGesture.h"
 #include "Game.h"
 #include "Audio.h"
+#include "Camera.h"
 #include "ControlHand.h"
 #include "GJUtils.h"
 #include "GJVnoise.h"
+#include "GestureSystem.h"
+#include "GestureSystemResult.h"
+#include <Lionhead/LH3DLib/development/LH3DMath.h>
+#include "Utils.h"
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DMapCoords.h>
 #include "Global.h"
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
 #include "Interface.h"
@@ -35,6 +42,15 @@
 #include "SpriteBank.h"
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
+
+#define GESTURING_SPARKLE_PATH_PERIOD 1.0
+#define FAKE_GESTURE_SAMPLES          0x50
+#define GESTURE_FIT_MAX_PASSES        15
+#define GESTURE_FIT_SCALE_STEP        0.75f
+#define GESTURE_FIT_MAX_ASPECT        2.0f
+#define GESTURE_FIT_MIN_FACING        0.0001f
+#define GESTURE_UNIT_CENTRE           0.5f
+#define GESTURE_FAR_PLANE_DISTANCE    400.0f
 
 #if defined(VERSION_BW1W130)
 #undef ORIGINAL_LINE
@@ -172,26 +188,11 @@ struct GesturePathPoint
 // BW1W120 00687cb0 BW1M119 inlined
 struct GesturePath
 {
-	struct Vector
-	{
-		GesturePathPoint* Data;
-		long              Capacity;
-		long              Size;
-	};
+	float                      Cursor; /* 0x0 */
+	GJVector<GesturePathPoint> Entries;
+	bool                       Dirty; /* 0x18 */
 
-	float    Cursor; /* 0x0 */
-	Vector   Entries;
-	uint32_t field_0x10;
-	uint32_t field_0x14;
-	bool     Dirty; /* 0x18 */
-
-	GesturePath() : Cursor(0.0f), field_0x10(0), field_0x14(0), Dirty(false)
-	{
-		Entries.Data = NULL;
-		Entries.Capacity = 0;
-		Entries.Size = 0;
-	}
-	~GesturePath() { delete[] (char*)Entries.Data; }
+	GesturePath() : Cursor(0.0f), Dirty(true) {}
 
 	// BW1W120 00687cb0 BW1M119 inlined
 	void CalculateDistances()
@@ -791,6 +792,225 @@ void UR_GesturingRecognised::ModifySubCollection(AtomCollection* collection, Ato
 	}
 }
 
+static void SetGesturePathSize(GesturePath& path, long size)
+{
+	path.Entries.Data = (GesturePathPoint*)new char[size * sizeof(GesturePathPoint)];
+	path.Entries.Capacity = size;
+	path.Entries.Size = size;
+}
+
+void UR_GesturingRecognised::FakeGestureOnLandscape(GESTURE_TYPE gesture, const LHPoint& pos, float scale,
+                                                    GInterfaceStatus* status)
+{
+	if (gesture == GESTURE_TYPE_NONE)
+	{
+		return;
+	}
+	AnimatedGesture* animated = AnimatedGestures::GetGesture(gesture);
+	long             count = animated->Points.Size;
+	GJArray<LHPoint> landscape;
+	landscape.SetSize(count);
+	for (long p = 0; p < count; p++)
+	{
+		LHPoint point = animated->Points.Data[p];
+		point.x = point.x * scale + pos.x;
+		point.y = point.y * scale + pos.y;
+		point.z = point.z * scale + pos.z;
+		point.y = LH3DIsland::GetAltitude(LH3DMapCoords(point.x, point.z));
+		landscape.Data[p] = point;
+	}
+	RecognisedGesture* recognised = NEW(624) RecognisedGesture;
+	if (recognised != NULL)
+	{
+		if (status == NULL)
+		{
+			status = GGame::g_game->MyInterface()->GetStatus();
+		}
+		recognised->Status = status;
+		recognised->Position = pos;
+	}
+	recognised->Points.Dirty = true;
+	recognised->Strokes.Dirty = true;
+	SetGesturePathSize(recognised->Strokes, FAKE_GESTURE_SAMPLES);
+	SetGesturePathSize(recognised->Points, FAKE_GESTURE_SAMPLES);
+	float step = 1.0f / (float)(recognised->Strokes.Entries.Size - 1);
+	for (long i = 0; i < recognised->Strokes.Entries.Size; i++)
+	{
+		LHPoint& stroke = recognised->Strokes.Entries.Data[i].Point;
+		float    fraction = (float)i * step;
+		if (fraction == 1.0f)
+		{
+			stroke = landscape.Data[count - 1];
+		}
+		else
+		{
+			float position = fraction * (float)(count - 1);
+			long  index = (long)position;
+			float along = position - (float)index;
+			stroke = landscape.Data[index] + (landscape.Data[index + 1] - landscape.Data[index]) * along;
+		}
+		recognised->Points.Entries.Data[i].Point = stroke;
+	}
+	RecognisedGestures.PushBack(recognised);
+}
+
+// The point of the gesture's unit square, laid over the region the player drew in, that lies on the landscape under
+// the screen position it falls on.
+static void GetLandscapePointFromRegion(const LHRegionF* region, const LHPoint* point, LHPoint* landscape_point)
+{
+	LHCoord screen;
+	screen.x = (long)((region->end.x - region->start.x + 1.0f) * point->x + region->start.x);
+	screen.y = (long)((region->end.y - region->start.y + 1.0f) * point->z + region->start.y);
+	if (LH3DIsland::RayCastFrom2DPoint(screen, &landscape_point->x, &landscape_point->z, false, 0.0f))
+	{
+		landscape_point->y = LH3DIsland::GetAltitude(LH3DMapCoords(landscape_point->x, landscape_point->z));
+	}
+	else
+	{
+		GUtils::SetPointFromScreenPointAndDistance(&screen, GESTURE_FAR_PLANE_DISTANCE, landscape_point);
+	}
+}
+
+void UR_GesturingRecognised::CopyRecSystemDataToPSys()
+{
+	GestureSystem* system = GGame::g_game->gesture_system;
+	if (system->PointCount < 2)
+	{
+		return;
+	}
+	long i;
+	long start;
+	long end;
+	system->CalculateGestureOffsets(GGame::g_game->gesture_system_result, &start, &end);
+	GESTURE_TYPE type = (GESTURE_TYPE)GGame::g_game->gesture_system_result->Gesture;
+	if (type == GESTURE_TYPE_NONE)
+	{
+		return;
+	}
+
+	GJVector<LHPoint> drawn;
+	drawn.Grow(GESTURE_SYSTEM_MAX_SAMPLES);
+	drawn.SetSize(0);
+	GJVector<LHPoint> landscape;
+	landscape.Grow(GESTURE_SYSTEM_MAX_SAMPLES);
+	landscape.SetSize(0);
+
+	system->CalculateTransformedRegion(&TransformedRegion, start, end);
+	for (i = 0; i < system->PointCount; i++)
+	{
+		LHPoint* point = system->GetWorldPoint(i);
+		if (point != NULL && (fabs(point->x) > GESTURE_POSITION_EPSILON || fabs(point->y) > GESTURE_POSITION_EPSILON ||
+		                      fabs(point->z) > GESTURE_POSITION_EPSILON))
+		{
+			drawn.PushBack(*point);
+		}
+	}
+	if (drawn.Size < 2)
+	{
+		return;
+	}
+
+	AnimatedGesture* animated = AnimatedGestures::GetGesture(type);
+	animated->GetUnitSquareRegion(&TransformedRegion);
+
+	LHPoint focus;
+	GGame::g_game->GetCamera()->GetFocusVector(focus);
+	focus.y = 0.0f;
+	if (focus.x * focus.x + focus.z * focus.z < GESTURE_FIT_MIN_FACING)
+	{
+		focus = LHPoint(1.0f, 0.0f, 0.0f);
+	}
+	float   inverseLength = InverseSquareRoot(focus.x * focus.x + focus.y * focus.y + focus.z * focus.z);
+	LHPoint forward(focus.x * inverseLength, focus.y * inverseLength, focus.z * inverseLength);
+	LHPoint right(forward.z, 0.0f, -forward.x);
+
+	float scale = 1.0f;
+	long  pass = 0;
+	float aspect;
+	do
+	{
+		pass++;
+		landscape.SetSize(0);
+		aspect = 1.0f;
+		long count = animated->Points.Size;
+		for (i = 0; i < count; i++)
+		{
+			LHPoint point = animated->Points.Data[i];
+			point.z = (point.z - GESTURE_UNIT_CENTRE) * scale + GESTURE_UNIT_CENTRE;
+			LHPoint onLandscape;
+			GetLandscapePointFromRegion(&TransformedRegion, &point, &onLandscape);
+			landscape.PushBack(onLandscape);
+		}
+
+		float minRight = ANIMATED_GESTURE_BOUNDS_LIMIT;
+		float maxRight = -ANIMATED_GESTURE_BOUNDS_LIMIT;
+		float minForward = ANIMATED_GESTURE_BOUNDS_LIMIT;
+		float maxForward = -ANIMATED_GESTURE_BOUNDS_LIMIT;
+		for (i = 0; i < landscape.Size; i++)
+		{
+			const LHPoint& point = landscape.Data[i];
+			float          across = right.x * point.x + right.z * point.z;
+			float          along = forward.z * point.z + forward.x * point.x + forward.y * point.y;
+			if (across < minRight)
+			{
+				minRight = across;
+			}
+			if (across > maxRight)
+			{
+				maxRight = across;
+			}
+			if (along < minForward)
+			{
+				minForward = along;
+			}
+			if (along > maxForward)
+			{
+				maxForward = along;
+			}
+		}
+		float width = (float)fabs(maxRight - minRight);
+		if (width > 0.0f)
+		{
+			aspect = (float)fabs(maxForward - minForward) / width;
+		}
+		scale *= GESTURE_FIT_SCALE_STEP;
+	} while (pass < GESTURE_FIT_MAX_PASSES && aspect > GESTURE_FIT_MAX_ASPECT);
+
+	RecognisedGesture* recognised = NEW(802) RecognisedGesture;
+	if (recognised != NULL)
+	{
+		GInterfaceStatus* status = GGame::g_game->MyInterface()->status;
+		recognised->Status = status;
+		recognised->Position = status->ReportedHandPos;
+	}
+	recognised->Points.Dirty = true;
+	recognised->Strokes.Dirty = true;
+	recognised->Points.Entries.SetSize(drawn.Size);
+	for (i = 0; i < drawn.Size; i++)
+	{
+		recognised->Points.Entries.Data[i].Point = drawn.Data[i];
+	}
+	recognised->Strokes.Entries.SetSize(recognised->Points.Entries.Size);
+	float step = 1.0f / ((float)recognised->Strokes.Entries.Size - 1.0f);
+	for (i = 0; i < recognised->Strokes.Entries.Size; i++)
+	{
+		LHPoint& stroke = recognised->Strokes.Entries.Data[i].Point;
+		float    fraction = (float)i * step;
+		if (fraction == 1.0f)
+		{
+			stroke = landscape.Data[landscape.Size - 1];
+		}
+		else
+		{
+			float position = fraction * ((float)landscape.Size - 1.0f);
+			long  index = (long)position;
+			float remainder = position - (float)index;
+			stroke = landscape.Data[index] + (landscape.Data[index + 1] - landscape.Data[index]) * remainder;
+		}
+	}
+	RecognisedGestures.PushBack(recognised);
+}
+
 // BW1W120 006884f0 BW1M119 0107ef00
 bool UR_GesturingRecognised::ModifyAtomCollection(AtomCollection* collection) const
 {
@@ -850,7 +1070,7 @@ bool UR_GesturingRecognised::ModifyAtomCollection(AtomCollection* collection) co
 			if (sub->Group == SparkleGroup && data->Initialised)
 			{
 				float age = atom->GetAtomAge() / GESTURING_SPARKLE_AGE_SCALE;
-				float along = (float)pow(age, GESTURING_SPARKLE_PATH_EXPONENT);
+				float along = (float)fmod(age, GESTURING_SPARKLE_PATH_PERIOD);
 				data->Gesture->Strokes.GetPointAtFraction(along, &atom->LocalPos);
 				float remaining = DieAge - atom->GetAtomAge();
 				if (remaining < GESTURING_SPARKLE_FADE_SECONDS)
@@ -906,7 +1126,7 @@ bool UR_GesturingRecognised::ModifyAtomCollection(AtomCollection* collection) co
 
 // BW1W120 0068a290 BW1M119 inlined
 ZR_ChainGesture::AtomData::AtomData(const AtomCollectionModifier* modifier)
-	: BaseAtomModifierData(modifier), field_0x38(0), field_0x3c(0), Mode(1), field_0x45(1)
+	: BaseAtomModifierData(modifier), Progress(0.0f), LinksEmitted(0.0f), Mode(1), FirstUpdate(true)
 {
 }
 
@@ -968,6 +1188,99 @@ bool ZR_ChainGesture::ModifyAtomCollection(AtomCollection* collection) const
 		}
 	}
 	return true;
+}
+
+void ZR_ChainGesture::ModifySubCollection(AtomData* data, AtomCollection* collection, const LHPoint& pos) const
+{
+	if (collection->Atoms.Count == 0)
+	{
+		return;
+	}
+	if (data->FirstUpdate)
+	{
+		data->LinkPosition = pos;
+		data->LastPosition = pos;
+		for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+		{
+			atom->LocalPos = pos;
+			atom->Scale = 0.0f;
+		}
+	}
+	float initialScale = AdjustInitialScale != NULL ? AdjustInitialScale->GetValue() : 1.0f;
+
+	float previousProgress = data->Progress;
+	float maxMoved = (float)collection->Atoms.Count / DieAge * PSysManager::TimeStep;
+	float moved;
+	if (data->LinksEmitted == 0.0f)
+	{
+		moved = 1.0f;
+	}
+	else
+	{
+		float x = data->LinkPosition.x - pos.x;
+		float y = data->LinkPosition.y - pos.y;
+		float z = data->LinkPosition.z - pos.z;
+		moved = (float)sqrt(z * z + y * y + x * x) / MinEmitDist;
+	}
+	if (maxMoved <= moved)
+	{
+		moved = maxMoved;
+	}
+	if (!data->Mode)
+	{
+		moved = 0.0f;
+	}
+	data->Progress = moved + data->Progress;
+	float progress = data->Progress;
+
+	while (progress - 1.0f > data->LinksEmitted)
+	{
+		data->LinksEmitted += 1.0f;
+
+		LHPoint previousPos;
+		float   previousAge;
+		float   previousScale;
+		long    index = 0;
+		for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = atom->Next)
+		{
+			LHPoint atomPos = atom->LocalPos;
+			float   atomAge = atom->GetAtomAge();
+			float   atomScale = atom->BaseScale;
+			if (index != 0)
+			{
+				atom->LocalPos = previousPos;
+				atom->SetAtomAge(previousAge);
+				atom->BaseScale = previousScale;
+			}
+			previousPos = atomPos;
+			previousAge = atomAge;
+			previousScale = atomScale;
+			index++;
+		}
+
+		AtomCore* first = collection->Atoms.First;
+		if (first == NULL)
+		{
+			return;
+		}
+		LHPoint newPos;
+		if (progress == previousProgress)
+		{
+			newPos = pos;
+		}
+		else
+		{
+			float fraction = (data->LinksEmitted - previousProgress) / (progress - previousProgress);
+			newPos = data->LastPosition + (pos - data->LastPosition) * fraction;
+			first->SetAtomAge(PSysManager::TimeStep * fraction);
+		}
+		first->LocalPos = newPos;
+		data->LinkPosition = newPos;
+		first->BaseScale = initialScale;
+		first->Scale = 1.0f;
+	}
+	data->FirstUpdate = false;
+	data->LastPosition = pos;
 }
 
 // A quad over the picture that only writes depth, so that what is behind it does not show through the spell seed
@@ -1370,6 +1683,19 @@ float AnimatedGesture::GetTotalDistance() const
 float AnimatedGestures::RelativeTotalDistance(GESTURE_TYPE type)
 {
 	return GetGesture(type)->GetTotalDistance() / GetGesture(GESTURE_TYPE_CIRCLE)->GetTotalDistance();
+}
+
+void AnimatedGesture::GetUnitSquareRegion(LHRegionF* region)
+{
+	float centreX = (region->start.x + region->end.x) * 0.5f;
+	float halfWidth = (region->end.x - region->start.x) * 0.5f;
+	float centreZ = (region->end.y + region->start.y) * 0.5f;
+	float scaleZ = (region->end.y - region->start.y) * 0.5f / (MaxZ - MinZ);
+	float scaleX = halfWidth / (MaxX - MinX);
+	region->start.x = centreX - scaleX;
+	region->start.y = centreZ - scaleZ;
+	region->end.x = centreX + scaleX;
+	region->end.y = centreZ + scaleZ;
 }
 
 // BW1W120 0068c1d0 BW1M119 0140e130

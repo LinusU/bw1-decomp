@@ -16,7 +16,7 @@ struct MapCoords;
 class GMagicTeleportInfo : public GMagicInfo
 {
 public:
-	uint32_t field_0x58;
+	float field_0x58;
 
 	// Override methods
 

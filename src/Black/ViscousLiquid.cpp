@@ -17,6 +17,17 @@
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) + ((line) < 813 ? 1 : 7))
 #endif
+#include <Lionhead/LH3DLib/development/LH3DAtmos.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
+#include <Lionhead/LH3DLib/development/LH3DSky.h>
+#include <Lionhead/LH3DLib/development/PhysOb.h>
+#include <Lionhead/LH3DLib/development/SnowCover.h>
+#include "Abode.h"
+#include "EditorPhysics.h"
+#include "LiquidParticle.h"
+#include "PhysicsObject.h"
+#include "Rand.h"
+#include "Reaction.h"
 
 bool FragMesh::GetRandomSurfacePos(LHPoint* pos, float (*rand_func)(float))
 {
@@ -161,6 +172,48 @@ bool32_t Fragment::Load(GameOSFile& file)
 	return false;
 }
 
+Object* Fragment::EndPhysics(PhysicsObject* physics_object, bool insert_back_into_map)
+{
+	Reaction::RemoveAllReactionsOfTypeInitiatedByObject(this, REACTION_REACT_TO_FLYING_OBJECT);
+	Object* result = Fixed::EndPhysics(physics_object, insert_back_into_map);
+	if (frag_mesh != NULL)
+	{
+		Abode* owner = (Abode*)Owner;
+		if (Area > FRAGMENT_MERGE_MIN_AREA && owner != NULL && owner->IsAvailable() && owner->DestructionMesh != NULL)
+		{
+			FragMesh* mesh = owner->DestructionMesh;
+			int       count = mesh->NumPrimitives;
+			mesh->NumPrimitives = count + 1;
+			FragPrimitive** primitives = NEW(754) FragPrimitive * [count + 1];
+			FragPrimitive*  primitive = frag_mesh->Primitives[0];
+			primitives[count] = primitive;
+			LHMatrix& matrix = physics_object->Physics.Matrix;
+			for (int i = 0; i < primitive->NumTriangles; i++)
+			{
+				for (int j = 0; j < 3; j++)
+				{
+					LHPoint& pos = primitive->Triangles[i].Vertices[j].Pos;
+					float    x = pos.x;
+					float    y = pos.y;
+					float    z = pos.z;
+					pos.x = x * matrix._11 + z * matrix._31 + y * matrix._21 + matrix._41;
+					pos.y = z * matrix._32 + y * matrix._22 + x * matrix._12 + matrix._42;
+					pos.z = x * matrix._13 + z * matrix._33 + y * matrix._23 + matrix._43;
+				}
+			}
+			memcpy(primitives, mesh->Primitives, count * sizeof(FragPrimitive*));
+			delete mesh->Primitives;
+			mesh->Primitives = primitives;
+			frag_mesh->NumPrimitives = 0;
+			ToBeDeleted(false);
+			return result;
+		}
+		Owner = NULL;
+		frag_mesh->KeepSnowLevel = false;
+	}
+	return result;
+}
+
 uint32_t Fragment::GetSaveType()
 {
 	return GAME_THING_TYPE_FRAGMENT;
@@ -240,3 +293,126 @@ SCRIPT_OBJECT_TYPE Fragment::GetScriptObjectType()
 }
 
 void Fragment::ReactToPhysicsImpact(PhysicsObject*, bool) {}
+
+void Fragment::SetUpPhysOb(PhysOb* phys_ob)
+{
+	LHPoint        points[FRAGMENT_MAX_POINTS];
+	LHPoint        normals[FRAGMENT_MAX_POINTS];
+	FragPrimitive* primitive = frag_mesh->Primitives[0];
+	LHPoint        origin;
+	GLandscape::ConvertMapCoordToLandscapePoint(Pos, origin);
+	int numPoints = 0;
+	Area = 0.0f;
+	for (int i = 0; i < primitive->NumTriangles; i++)
+	{
+		FragTriangle* triangle = &primitive->Triangles[i];
+		LHPoint&      v0 = triangle->Vertices[0].Pos;
+		LHPoint&      v1 = triangle->Vertices[1].Pos;
+		LHPoint&      v2 = triangle->Vertices[2].Pos;
+		LHPoint       edge1(v1.x - v0.x, v1.y - v0.y, v1.z - v0.z);
+		LHPoint       edge2(v2.x - v0.x, v2.y - v0.y, v2.z - v0.z);
+		LHPoint       normal;
+		normal.CrossProduct(edge1, edge2);
+		Area += normal.Normalize() * 0.5f;
+		for (int j = 0; j < 3; j++)
+		{
+			LHPoint& vertex = triangle->Vertices[j].Pos;
+			if (numPoints == 0)
+			{
+				points[0].Set(vertex);
+				normals[0].Set(normal);
+				numPoints = 1;
+				continue;
+			}
+			bool found = false;
+			for (int k = 0; k < numPoints && !found; k++)
+			{
+				if (vertex == points[k])
+				{
+					found = true;
+				}
+			}
+			if (found)
+			{
+				continue;
+			}
+			points[numPoints].Set(vertex);
+			normals[numPoints].Set(normal);
+			numPoints++;
+			LHPoint  pos(origin.x + vertex.x, origin.y + vertex.y, origin.z + vertex.z);
+			LHPoint  velocity((GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE);
+			uint32_t colour = FRAGMENT_PARTICLE_DEFAULT_COLOR;
+			float    size = FRAGMENT_PARTICLE_DEFAULT_SIZE;
+			if (LH3DAtmos::scv != NULL)
+			{
+				int snow = (int)LH3DAtmos::scv->GetDepth(pos);
+				if (snow <= 0)
+				{
+					snow = 0;
+				}
+				else if (snow >= 255)
+				{
+					snow = 255;
+				}
+				uint32_t sky = (LH3DSky::topcol.GetColor() & 0xffffff) | 0x80000000;
+				size = ((float)snow * (1.0f / 255.0f) + 1.0f) * 2.0f;
+				uint32_t green = (((sky & 0xff00) - 0x6000) * snow >> 8) + 0x6000;
+				uint32_t red = (((sky & 0xff0000) - 0x700000) * snow >> 8) + 0x700000;
+				uint32_t blue = (((sky & 0xff) - 0x50) * snow >> 8) + 0x50;
+				colour = (green & 0xff00) | (red & 0xff0000) | (blue & 0xff) | (sky & 0xff000000);
+			}
+			AddLiquidParticle(pos, velocity, colour, size, FRAGMENT_PARTICLE_TYPE);
+		}
+	}
+	float mass = Area * FRAGMENT_MASS_PER_AREA;
+	if (mass < FRAGMENT_MIN_MASS)
+	{
+		mass = FRAGMENT_MIN_MASS;
+	}
+	phys_ob->obj = NULL;
+	phys_ob->SetUpConstants(mass, &EditorPhysics::PhysicsConstants[PHYSICS_CONSTANTS_TYPE_FRAGMENT], true);
+	phys_ob->NumVertices = numPoints * 2;
+	phys_ob->Vertices = NEW(676) IPoint[phys_ob->NumVertices];
+	phys_ob->CentreOfMass.SetNull();
+	phys_ob->Radius = 0.0f;
+	for (int n = 0; n < numPoints; n++)
+	{
+		IPoint* outer = &phys_ob->Vertices[n * 2];
+		IPoint* inner = &phys_ob->Vertices[n * 2 + 1];
+		outer->Clear();
+		outer->Pos.Set(points[n]);
+		phys_ob->Radius = max(phys_ob->Radius, (float)sqrt(outer->Pos.GetNorm()));
+		inner->Clear();
+		LHPoint depth = normals[n] * FRAGMENT_INNER_VERTEX_DEPTH;
+		inner->Pos.Set(points[n].x - depth.x, points[n].y - depth.y, points[n].z - depth.z);
+		phys_ob->Radius = max(phys_ob->Radius, (float)sqrt(inner->Pos.GetNorm()));
+	}
+	float diameter = phys_ob->Radius + phys_ob->Radius;
+	if (diameter * FRAGMENT_THIN_RADIUS_SCALE > Area / diameter)
+	{
+		ToBeDeleted(false);
+	}
+	phys_ob->NumFaces = 0;
+	phys_ob->Faces = NULL;
+	phys_ob->SetUpMoi();
+	phys_ob->WindResist *= 2.0f;
+	GetWorldMatrix(&phys_ob->Matrix);
+	phys_ob->OldMatrix = phys_ob->Matrix;
+	LHMatrix& matrix = phys_ob->Matrix;
+	for (int m = 0; m < phys_ob->NumVertices; m++)
+	{
+		IPoint* vertex = &phys_ob->Vertices[m];
+		vertex->WorldPos.x =
+			vertex->Pos.y * matrix._21 + vertex->Pos.x * matrix._11 + vertex->Pos.z * matrix._31 + matrix._41;
+		vertex->WorldPos.y =
+			matrix._32 * vertex->Pos.z + matrix._22 * vertex->Pos.y + matrix._12 * vertex->Pos.x + matrix._42;
+		vertex->WorldPos.z =
+			matrix._33 * vertex->Pos.z + matrix._23 * vertex->Pos.y + matrix._13 * vertex->Pos.x + matrix._43;
+		vertex->Contact.Set(vertex->WorldPos);
+		vertex->LastCompression = 0.0f;
+		vertex->Compression = 0.0f;
+	}
+	phys_ob->CollideBoxes = NULL;
+}

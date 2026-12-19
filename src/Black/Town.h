@@ -840,4 +840,7 @@ public:
 	float CalculateInfluence(const MapCoords& pos, int param_2);
 };
 
+// BW1W120 00747890 BW1M119 01569620
+void CallAllVillagersToTownEmergency(Town& town);
+
 #endif /* BW1_DECOMP_TOWN_INCLUDED_H */
