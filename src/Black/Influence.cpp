@@ -88,32 +88,32 @@ float Influence::CalculatePlayerRawInfluence(const MapCoords& coords, GPlayer* p
 	}
 	LHPoint point;
 	GLandscape::ConvertMapCoordToLandscapePoint(coords, point);
-	if (!CameraExclusion::InsideInclusion(point, LHPoint(1.0f, 0.0f, 0.0f), NULL, NULL))
+	if (CameraExclusion::InsideInclusion(point, LHPoint(1.0f, 0.0f, 0.0f), NULL, NULL))
 	{
-		return 0.0f;
-	}
-	for (InfluenceRing* ring = GGame::g_game->GameLists.InfluenceRingList.Get(); ring != NULL;)
-	{
-		InfluenceRing*    next = ring->next.Get();
-		GameThingWithPos* thing = ring->GetThing();
-		if (thing == NULL || (thing->Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE) == 0)
+		for (InfluenceRing* ring = GGame::g_game->GameLists.InfluenceRingList.Get(); ring != NULL;)
 		{
-			if (ring->Anti)
+			InfluenceRing*    next = ring->next.Get();
+			GameThingWithPos* thing = ring->GetThing();
+			if (thing == NULL || (thing->Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE) == 0)
 			{
-				if (ring->GetPlayer() == player && ring->IsInInfluence(coords))
+				if (ring->Anti)
 				{
-					return 0.0f;
+					if (ring->GetPlayer() == player && ring->IsInInfluence(coords))
+					{
+						return 0.0f;
+					}
+				}
+				else
+				{
+					influence += ring->CalculateInfluence(coords, player, unused);
 				}
 			}
-			else
-			{
-				influence += ring->CalculateInfluence(coords, player, unused);
-			}
+			ring = next;
 		}
-		ring = next;
+		CLAMP(influence, -1.0f, 1.0f);
+		return influence;
 	}
-	CLAMP(influence, -1.0f, 1.0f);
-	return influence;
+	return 0.0f;
 }
 
 float Influence::CalculateAllyInfluence(const MapCoords& coords, GPlayer* player)
@@ -312,7 +312,9 @@ void RemoveRingsInInfluence(const MapCoords& coords)
 
 bool32_t InfluenceRing::IsInInfluence(const MapCoords& coords) const
 {
-	return GUtils::GetDistanceInMetres(Pos, coords) <= Influence;
+	float distance = GUtils::GetDistanceInMetres(Pos, coords);
+	float radius = Influence;
+	return distance <= radius;
 }
 
 bool32_t InfluenceRing::SaveObject(LHOSFile& file, const MapCoords& coords)
