@@ -396,6 +396,30 @@ void MiniMap::Init()
 	PlayerColourFade = InfluenceFade = MINI_MAP_FULL_VISIBILITY;
 }
 
+LHPoint MiniMap::CalcPoint(float x, float z, float* map_height)
+{
+	float cell_x = x * MINI_MAP_CELLS_PER_LAND;
+	float cell_z = z * MINI_MAP_CELLS_PER_LAND;
+	float map_x = cell_x * Scale - OffsetX * Scale;
+	float map_z = cell_z * Scale - OffsetZ * Scale;
+	int   column = (int)cell_x;
+	int   row = (int)cell_z;
+	float fraction_x = cell_x - column;
+	float fraction_z = cell_z - row;
+	int   altitude = GetAltitude(column, row);
+	int   altitude_right = GetAltitude(column + 1, row);
+	int   altitude_below = GetAltitude(column, row + 1);
+	int   altitude_opposite = GetAltitude(column + 1, row + 1);
+	float near_height = (altitude_right - altitude) * fraction_x + altitude;
+	float far_height = (altitude_opposite - altitude_below) * fraction_x + altitude_below;
+	float height = (far_height - near_height) * fraction_z + near_height;
+	if (map_height != NULL)
+	{
+		*map_height = height;
+	}
+	return LHPoint(map_x, LH3DIsland::g_height_unit * Scale * MINI_MAP_CELLS_PER_LAND * height, map_z);
+}
+
 void MiniMap::CalcPoint(LHPoint& point, float* land_x, float* land_z)
 {
 	float z = (OffsetZ * Scale + point.z) / Scale * MINI_MAP_METRES_PER_CELL;
