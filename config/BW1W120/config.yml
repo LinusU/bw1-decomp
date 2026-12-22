@@ -200,13 +200,21 @@ block_relocations:
 
 # Characters of "chat.log", not an address.
   - source: 0x009D03F8
+# The path "%s\html\%s.html" ends in "tml\0", which reads as an address inside PSysProperties' code.
+  - source: 0x009D048C
 # Text in Creature3D.cpp's .data that reads as code addresses: "tic" of PhysicalActionNames' "StartStatic" and
 # "l3d" of "Data\eyelid.l3d".
   - source: 0x009D077C
   - source: 0x009D1148
+# "... implemented" ends in "ted\0", which reads as an address inside PhysicsObject::AttemptToAddSoundEvent.
+  - source: 0x009D9710
 # ExplorationRegionTypeInfo::Table's "Citadel" ends in "del\0", which reads as 0x006C6564, inside
 # TemplateIntegerArrayProperty<AddSubCollectionsToAtom>::GetAsString.
   - source: 0x00BDF61C
+# An assertion's "Stop" text and the animation names in DanceAnimEntry::Table hold words that read as code addresses.
+  - source: 0x00BE6694
+  - source: 0x00BE75B4
+  - source: 0x00BE81F4
 # UTF-16 text ("Pl", "pl", "tl", "dl") reads as 0x006C00xx, inside PSysProperties'
 # static ModifierCreate_UR_Trail; these words are not pointers.
   - source: 0x00BE8E40
@@ -216,10 +224,89 @@ block_relocations:
   - source: 0x00C27AEC
   - source: 0x00C27BB4
   - source: 0x00C28048
+# CountryCodes' two letter codes read as code addresses.
+  - source: 0x00BEA978
+  - source: 0x00BEA984
+  - source: 0x00BEA990
 # GameInfo's SeasonStartDay entries 79 and 171 read as 0x00AB004F, inside AttributeAbodeType::ValueNames.
   - source: 0x00BEC960
 # Noise::PermTable's permutation values 0x5c, 0x64, 0xf5, 0x00 read as an address inside NewCols.
   - source: 0x00BEFEB0
+# Text of the interface and the weather download (message set names, "Data\CTR\hh.hbn", DLL names) that
+# reads as code addresses.
+  - source: 0x00BF1984
+  - source: 0x00BF1BF4
+  - source: 0x00BF2A1C
+  - source: 0x00BF37D4
+  - source: 0x00BF37E0
+  - source: 0x00BF3898
+# CreatureMeshFiles' names end in "l3d\0" or "L3D\0", which read as addresses inside start_system and
+# GCamera::Save.
+  - source: 0x00BF5154
+  - source: 0x00BF5558
+  - source: 0x00BF5758
+  - source: 0x00BF5958
+  - source: 0x00BF5A58
+  - source: 0x00BF5D4C
+  - source: 0x00BF6650
+  - source: 0x00BF6B50
+  - source: 0x00BF724C
+  - source: 0x00BF774C
+  - source: 0x00BF8054
+  - source: 0x00BF8C4C
+  - source: 0x00BF8D4C
+  - source: 0x00BF8F4C
+  - source: 0x00BF914C
+  - source: 0x00BF924C
+  - source: 0x00BF9758
+  - source: 0x00BF9E54
+  - source: 0x00BFA34C
+  - source: 0x00BFAA4C
+  - source: 0x00BFAF50
+  - source: 0x00BFB050
+  - source: 0x00BFB250
+  - source: 0x00BFB450
+  - source: 0x00BFB550
+  - source: 0x00BFB64C
+  - source: 0x00BFB94C
+  - source: 0x00BFBB4C
+  - source: 0x00BFBC4C
+  - source: 0x00BFBF4C
+# PCInput's and PCMain's message texts read as code addresses.
+  - source: 0x00BFDF94
+  - source: 0x00BFDFE0
+# PSysProperties' particle file names end in "txt\0", which reads as an address inside Town::ProcessTownEmergency.
+  - source: 0x00C02A38
+  - source: 0x00C02DB0
+  - source: 0x00C02F38
+  - source: 0x00C02F6C
+  - source: 0x00C02FD4
+  - source: 0x00C03110
+  - source: 0x00C031F0
+  - source: 0x00C03280
+  - source: 0x00C032E4
+  - source: 0x00C03444
+  - source: 0x00C035AC
+  - source: 0x00C036C0
+  - source: 0x00C037B0
+  - source: 0x00C0384C
+  - source: 0x00C0387C
+  - source: 0x00C038E8
+  - source: 0x00C0397C
+  - source: 0x00C03A54
+  - source: 0x00C03AC8
+  - source: 0x00C03B7C
+  - source: 0x00C03C18
+  - source: 0x00C03C48
+  - source: 0x00C03CE0
+  - source: 0x00C0416C
+  - source: 0x00C041CC
+  - source: 0x00C041FC
+  - source: 0x00C04228
+# A "%s*.txt" pattern, "...StoragePit" and a "%.2f" format read as code addresses.
+  - source: 0x00C09BD4
+  - source: 0x00C0BCF4
+  - source: 0x00C0BE64
 # Script strings whose tails read as .text addresses ("TON\0" ending IS_SKELETON reads as
 # 0x004E4F54): ScriptFind's "Not implemented", the command names after g_scriptFunctionTable
 # and ScriptGFX's model paths.
@@ -235,9 +322,76 @@ block_relocations:
   - source: 0x00C20310
   - source: 0x00C20530
 
+# "data\river2.l3d" and the challenge room's "...challengelo.l3d" end in "l3d\0", which reads as an address
+# inside start_system.
+  - source: 0x00C22A64
+  - source: 0x00C24FD8
+  - source: 0x00C25020
 # Utils' arctangent and sigmoid tables hold 16-bit and float values that read as addresses.
   - source: 0x00C2307C
     end: 0x00C23328
+# The credits' names in wide characters read as code addresses.
+  - source: 0x00C279DC
+  - source: 0x00C279E8
+  - source: 0x00C27A04
+  - source: 0x00C27A0C
+  - source: 0x00C27A34
+  - source: 0x00C27A54
+  - source: 0x00C27A6C
+  - source: 0x00C27A74
+  - source: 0x00C27A7C
+  - source: 0x00C27A80
+  - source: 0x00C27A8C
+  - source: 0x00C27AA8
+  - source: 0x00C27AE4
+  - source: 0x00C27AE8
+  - source: 0x00C27B04
+  - source: 0x00C27B20
+  - source: 0x00C27B38
+  - source: 0x00C27B3C
+  - source: 0x00C27B40
+  - source: 0x00C27B44
+  - source: 0x00C27B58
+  - source: 0x00C27B70
+  - source: 0x00C27B78
+  - source: 0x00C27BA4
+  - source: 0x00C27BAC
+  - source: 0x00C27BC4
+  - source: 0x00C27BCC
+  - source: 0x00C27C04
+  - source: 0x00C27C14
+  - source: 0x00C27C2C
+  - source: 0x00C27C38
+  - source: 0x00C27C4C
+  - source: 0x00C27C80
+  - source: 0x00C27C88
+  - source: 0x00C27C9C
+  - source: 0x00C27CD4
+  - source: 0x00C27CD8
+  - source: 0x00C27D04
+  - source: 0x00C27D40
+  - source: 0x00C27D48
+  - source: 0x00C27D50
+  - source: 0x00C27D54
+  - source: 0x00C27D58
+  - source: 0x00C27D60
+  - source: 0x00C27D6C
+  - source: 0x00C27D70
+  - source: 0x00C27F84
+  - source: 0x00C27F94
+  - source: 0x00C27FB0
+  - source: 0x00C27FC8
+  - source: 0x00C27FCC
+  - source: 0x00C27FD0
+  - source: 0x00C27FE8
+  - source: 0x00C28028
+  - source: 0x00C2802C
+  - source: 0x00C28044
+# Wide character format strings ("$g%d", "$m%d", "$I", "$s") read as code addresses.
+  - source: 0x00C2A2D4
+  - source: 0x00C2A2E0
+  - source: 0x00C2A314
+  - source: 0x00C2A31C
 # The marker that ends LHFileLib's version block, "YyHhTtMM", reads as an address in its last four bytes.
   - source: 0x00C2BF54
 # mbctype's code page table holds 0x005BA2E8, which reads as an address inside HelpDude::UpdateHoverZ.
@@ -247,6 +401,8 @@ block_relocations:
 # LHSystem's IntArcTan2_2048 table holds 16-bit values whose pairs read as code addresses.
   - source: 0x00C30F74
     end: 0x00C31176
+# LHKeyToAsciiTable's backslash entry reads as an address inside HelpDude::CalcHeadPos.
+  - source: 0x00C31280
 # The "hee\0" of LHScreen's "banshee" reads as an address inside CPDesire::GetChildIndex.
   - source: 0x00C3137C
 # The script keyword "..._DEPTH" ends in "PTH\0", which reads as 0x00485450, inside LH3DCreature::StateSwitch.
