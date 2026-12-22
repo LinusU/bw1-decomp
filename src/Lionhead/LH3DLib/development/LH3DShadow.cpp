@@ -150,7 +150,7 @@ void TShadowInfo::Prepare()
 	LightUV.Set((Light.x - MinX) * ScaleU, GroundHeight - Light.y, (Light.z - MinZ) * ScaleV);
 }
 
-void SoftTri::CalcColTab(short start, short count)
+void SoftTri::CalcColTab(short start, short shift)
 {
 	for (int i = 0; i < SOFT_TRI_TABLE_SIZE; i++)
 	{
@@ -160,7 +160,7 @@ void SoftTri::CalcColTab(short start, short count)
 			count++;
 		}
 		uint8_t bits = count;
-		bit2col[i] = (((uint32_t)bits * 8 >> 3) << count) | start;
+		bit2col[i] = (((uint32_t)bits * 8 >> 3) << shift) | start;
 		bit2char[i] = bits * 255 / 8;
 		if (LH3DTexture::g_b_use_low_res)
 		{
