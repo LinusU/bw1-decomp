@@ -204,11 +204,6 @@ ParticleBaseMeshCreator::~ParticleBaseMeshCreator() {}
 ParticleMeshCreator::ParticleMeshCreator(PersistentOwner* owner) : ParticleBaseMeshCreator(owner)
 {
 	field_0x54 = 0;
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	MeshChangeMaterialProps = true;
-	field_0x59 = 1;
 	UseGlobalAlpha = false;
 	NeverClip = false;
 	UseDynamicLighting = false;
@@ -216,6 +211,7 @@ ParticleMeshCreator::ParticleMeshCreator(PersistentOwner* owner) : ParticleBaseM
 	DrawWithLandscapeColor = false;
 	DrawCutByPlane = false;
 	field_0x60 = 0;
+	MaterialProps.ApplyToMesh = true;
 }
 
 // BW1W120 006a8a40 BW1M119 014489a0
@@ -224,14 +220,14 @@ void ParticleMeshCreator::PreLoadData()
 	if (MeshEnum != MSH_INVALID)
 	{
 		Mesh = LH3DMesh::GetPackedMesh(MeshEnum);
-		if (MeshChangeMaterialProps)
+		if (MaterialProps.ApplyToMesh)
 		{
-			GJUtils::SetMaterialProperties(Mesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+			GJUtils::SetMaterialProperties(Mesh, MaterialProps);
 		}
 	}
 	else
 	{
-		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), MaterialProps);
 	}
 }
 
@@ -273,17 +269,13 @@ ParticleMeshCreatorAnimTextured::ParticleMeshCreatorAnimTextured(PersistentOwner
 	: ParticleBaseMeshCreator(owner)
 {
 	field_0x54 = 0;
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	MeshChangeMaterialProps = true;
-	field_0x59 = 1;
 	UseGlobalAlpha = false;
 	field_0x5b = 0;
 	field_0x5c = 0;
 	NeverClip = false;
 	PlayAnim = false;
 	UseDynamicLighting = false;
+	MaterialProps.ApplyToMesh = true;
 	FrameRate = 1.0f;
 	NumFrames = 1;
 	TextureHeight = PARTICLE_MESH_DEFAULT_TEXTURE_SIZE;
@@ -308,14 +300,14 @@ void ParticleMeshCreatorAnimTextured::PreLoadData()
 	if (MeshEnum != MSH_INVALID)
 	{
 		Mesh = LH3DMesh::GetPackedMesh(MeshEnum);
-		if (MeshChangeMaterialProps)
+		if (MaterialProps.ApplyToMesh)
 		{
-			GJUtils::SetMaterialProperties(Mesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+			GJUtils::SetMaterialProperties(Mesh, MaterialProps);
 		}
 	}
 	else
 	{
-		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), MaterialProps);
 	}
 }
 
@@ -325,25 +317,22 @@ static void LoadMeshes(ParticleAnimCreator* creator)
 	if (creator->MeshEnum != MSH_INVALID)
 	{
 		creator->Mesh = LH3DMesh::GetPackedMesh(creator->MeshEnum);
-		if (creator->MeshChangeMaterialProps)
+		if (creator->MaterialProps.ApplyToMesh)
 		{
-			GJUtils::SetMaterialProperties(creator->Mesh, *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+			GJUtils::SetMaterialProperties(creator->Mesh, creator->MaterialProps);
 		}
 	}
 	else if (!creator->MeshFileName.empty())
 	{
-		creator->Mesh = GJUtils::LoadMeshFile(creator->MeshFileName.c_str(),
-		                                      *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+		creator->Mesh = GJUtils::LoadMeshFile(creator->MeshFileName.c_str(), creator->MaterialProps);
 	}
 	if (!creator->MeshFileName1.empty())
 	{
-		creator->Mesh1 = GJUtils::GetSharedMesh(creator->MeshFileName1.c_str(),
-		                                        *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+		creator->Mesh1 = GJUtils::GetSharedMesh(creator->MeshFileName1.c_str(), creator->MaterialProps);
 	}
 	if (!creator->MeshFileName2.empty())
 	{
-		creator->Mesh2 = GJUtils::GetSharedMesh(creator->MeshFileName2.c_str(),
-		                                        *(const MaterialProperties*)&creator->UseAdditiveAlpha);
+		creator->Mesh2 = GJUtils::GetSharedMesh(creator->MeshFileName2.c_str(), creator->MaterialProps);
 	}
 }
 
@@ -423,11 +412,6 @@ RenderParticle* ParticleMeshCreatorAnimTextured::CreateParticle(AtomCore* core)
 ParticleGJMeshCreator::ParticleGJMeshCreator(PersistentOwner* owner) : ParticleCreator(owner)
 {
 	Mesh = NULL;
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	field_0x4b = 1;
-	field_0x4c = 1;
 }
 
 // BW1W120 006a9120 BW1M119 01447750
@@ -438,7 +422,7 @@ RenderParticle* ParticleGJMeshCreator::CreateParticle(AtomCore* core)
 	RenderParticleGJMesh* particle = NEW(410) RenderParticleGJMesh();
 	if (Mesh == NULL)
 	{
-		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+		Mesh = GJUtils::GetSharedMesh(MeshFileName.c_str(), MaterialProps);
 	}
 	if (Mesh != NULL)
 	{
@@ -454,14 +438,10 @@ ParticleAnimCreator::ParticleAnimCreator(PersistentOwner* owner) : ParticleCreat
 	Mesh1 = NULL;
 	Mesh2 = NULL;
 	Anim = NULL;
+	MaterialProps.Additive = false;
 	SpeedUpFactor = 1.0f;
 	MeshEnum = MSH_INVALID;
 	AnimEnum = ANM_INVALID;
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	MeshChangeMaterialProps = true;
-	field_0x94 = 1;
 	FrameToStartBlend = 0.0f;
 	FrameToEndBlend = PARTICLE_ANIM_DEFAULT_FRAME_TO_END_BLEND;
 	UseSuperSortedPolys = false;
@@ -676,11 +656,8 @@ ParticleSpriteCreator::ParticleSpriteCreator(PersistentOwner* owner) : ParticleC
 	Texture = NULL;
 	Material = NULL;
 	NumFrames = 1;
-	UseAdditiveAlpha = true;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	field_0x53 = 1;
-	field_0x54 = 1;
+	MaterialProps.Additive = true;
+	MaterialProps.cull = true;
 	FrameRate = 1.0f;
 	StretchVertically = 1.0f;
 	SpriteOriginX = 0.0f;
@@ -708,7 +685,7 @@ void ParticleSpriteCreator::PreLoadData()
 	{
 		Texture = GJUtils::CreateSharedTexture(TextureFileName.c_str());
 		Material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, Texture);
-		GJUtils::SetMaterialProperties(Material, *(const MaterialProperties*)&UseAdditiveAlpha);
+		GJUtils::SetMaterialProperties(Material, MaterialProps);
 	}
 }
 
@@ -889,12 +866,8 @@ RenderParticleMist* ParticleMistCreator::CreateParticleMist(AtomCore* core)
 // BW1W120 006aa6c0 BW1M119 01444260
 ParticleChainCreator::ParticleChainCreator(PersistentOwner* owner) : ParticleBaseChainCreator(owner)
 {
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	field_0x4f = 1;
-	field_0x50 = 1;
 	UseDynamicLighting = false;
+	MaterialProps.Additive = true;
 	field_0x52 = 0;
 	field_0x53 = 0;
 	FileOffset = 0;
@@ -921,7 +894,7 @@ void ParticleChainCreator::PreLoadData()
 	if (Material == NULL)
 	{
 		Material = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ, Texture);
-		GJUtils::SetMaterialProperties(Material, *(const MaterialProperties*)&UseAdditiveAlpha);
+		GJUtils::SetMaterialProperties(Material, MaterialProps);
 		Material->Flags |= LH3DMaterial::FLAG_NEED_TILLING;
 	}
 }
@@ -994,11 +967,6 @@ ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner)
 {
 	Mesh1 = NULL;
 	Mesh2 = NULL;
-	UseAdditiveAlpha = false;
-	MaterialUpdateZBuffer = false;
-	MaterialSetDoubleSided = true;
-	MeshChangeMaterialProps = true;
-	field_0x60 = 1;
 	PlayAnim = false;
 	FrameRate = 1.0f;
 	NumFrames = 1;
@@ -1007,7 +975,7 @@ ParticleVolBlendMeshCreator::ParticleVolBlendMeshCreator(PersistentOwner* owner)
 // BW1W120 006aacb0 BW1M119 01443650
 void ParticleVolBlendMeshCreator::ForceMeshLoad(std::string file_name, LH3DMesh** mesh)
 {
-	*mesh = GJUtils::GetSharedMesh(file_name.c_str(), *(const MaterialProperties*)&UseAdditiveAlpha);
+	*mesh = GJUtils::GetSharedMesh(file_name.c_str(), MaterialProps);
 }
 
 // BW1W120 006aad00 BW1M119 014432c0
@@ -1029,7 +997,7 @@ RenderParticle* ParticleVolBlendMeshCreator::CreateParticle(AtomCore* core)
 		particle->Mesh1 = Mesh1;
 		particle->Mesh2 = Mesh2;
 		particle->BlendMesh = GJUtils::LoadMeshFile(MeshFileName1.c_str());
-		GJUtils::SetMaterialProperties(particle->BlendMesh, *(const MaterialProperties*)&UseAdditiveAlpha);
+		GJUtils::SetMaterialProperties(particle->BlendMesh, MaterialProps);
 
 		LH3DObject* object = LH3DObject::Create(LH3DObject::STATIC);
 		particle->Object3D = object;

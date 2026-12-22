@@ -1628,7 +1628,7 @@ void DisplayGesture::DrawSpellSeedOrLeash(SPELL_SEED_TYPE spell_seed, LEASH_TYPE
 		if (DisplayGestureBibble == NULL)
 		{
 			DisplayGestureBibble = LH3DObject::Create(LH3DObject::STATIC);
-			MaterialProperties properties = {true, true, false, true, true};
+			MaterialProperties properties(true, true, false, true, true);
 			DisplayGestureBibble->SetMesh(GJUtils::GetSharedMesh(DISPLAY_GESTURE_BIBBLE_MESH, properties), NULL, NULL);
 			DisplayGestureBibble->SetNeedSorting(true);
 			DisplayGestureBibble->SetCastDynamicShadow(false);

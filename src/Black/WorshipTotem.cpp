@@ -194,7 +194,7 @@ void WorshipTotem::TChargingData::Init()
 	PulseObject = LH3DObject::Create(LH3DObject::STATIC);
 	if (PulseObject != NULL)
 	{
-		MaterialProperties props = {true, false, true, true, true};
+		MaterialProperties props(true, false, true, true, true);
 		PulseObject->SetMesh(LH3DMesh::GetPackedMesh(MSH_S_PULSE_OUT), NULL, NULL);
 		GJUtils::SetMaterialProperties(PulseObject->GetMesh(), props);
 		PulseObject->SetDynamicLighting(false);

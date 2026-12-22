@@ -20,6 +20,15 @@ struct MaterialProperties
 	bool cull;
 	bool ApplyToMesh;
 	bool Transparent;
+
+	// BW1W120 inlined BW1M119 inlined
+	MaterialProperties() : Additive(false), AlphaBlend(false), cull(true), ApplyToMesh(true), Transparent(true) {}
+	// BW1W120 inlined BW1M119 inlined
+	MaterialProperties(bool additive, bool alpha_blend, bool double_sided, bool apply_to_mesh, bool transparent)
+		: Additive(additive), AlphaBlend(alpha_blend), cull(double_sided), ApplyToMesh(apply_to_mesh),
+		  Transparent(transparent)
+	{
+	}
 };
 static_assert(sizeof(MaterialProperties) == 0x5, "Data type is of wrong size");
 
