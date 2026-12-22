@@ -6,7 +6,6 @@
 #include "LHPoint.h" /* For struct LHPoint */
 
 #define FLOAT_MANTISSA_BITS            23
-#define FLOAT_EXPONENT_MASK            0xff
 #define FLOAT_SIGN_AND_EXPONENT_MASK   0xff800000
 #define INVERSE_SQRT_EXPONENT_SHIFT    22
 #define INVERSE_SQRT_EXPONENT_BIAS     0x5f000000
@@ -19,14 +18,16 @@ uint8_t (*LH3DMath::g_inverse_sqrt_lookup_table)[0x80];
 
 float __cdecl InverseSquareRoot(float x)
 {
+	float    value = x;
 	uint32_t bits = *(uint32_t*)&x;
-	uint32_t exponent = ((bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_MASK) << INVERSE_SQRT_EXPONENT_SHIFT;
+	uint8_t  exponent = bits >> FLOAT_MANTISSA_BITS;
 	uint32_t table_entry =
 		(*LH3DMath::g_inverse_sqrt_lookup_table)[(bits >> INVERSE_SQRT_TABLE_SHIFT) & INVERSE_SQRT_TABLE_MASK];
-	uint32_t guess_bits = ((INVERSE_SQRT_EXPONENT_BIAS - exponent) & FLOAT_SIGN_AND_EXPONENT_MASK) |
-	                      (table_entry << INVERSE_SQRT_TABLE_ENTRY_SHIFT);
-	float    guess = *(float*)&guess_bits;
-	return (3.0f - x * guess * guess) * guess * 0.5f;
+	uint32_t guess_bits =
+		((INVERSE_SQRT_EXPONENT_BIAS - (exponent << INVERSE_SQRT_EXPONENT_SHIFT)) & FLOAT_SIGN_AND_EXPONENT_MASK) |
+		(table_entry << INVERSE_SQRT_TABLE_ENTRY_SHIFT);
+	float guess = *(float*)&guess_bits;
+	return (3.0f - value * guess * guess) * guess * 0.5f;
 }
 
 // BW1W120 00841230 BW1M119 010609f0 (LHCombined Release)
