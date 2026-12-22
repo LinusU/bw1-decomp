@@ -61,6 +61,16 @@ public:
 	}
 
 	// BW1W120 inlined BW1M119 inlined
+	uint8_t GetAltitude(int x, int z)
+	{
+		if (x < 0 || z < 0 || x > MINI_MAP_SIZE || z > MINI_MAP_SIZE)
+		{
+			return 0;
+		}
+		return Cells[z][x].Altitude;
+	}
+
+	// BW1W120 inlined BW1M119 inlined
 	void ClearCellColour(unsigned long x, unsigned long z)
 	{
 		Cells[z][x].Player = -1;
