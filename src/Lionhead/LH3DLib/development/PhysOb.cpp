@@ -598,8 +598,8 @@ void PhysOb::CheckVFaces(PhysOb* other)
 			bool32_t hit;
 			if (other->CollideBoxes != NULL)
 			{
-				hit = other->CollideBoxes->GetImpactPoint(other->CollideMesh, vertex->WorldPos, direction, impact,
-				                                          normal);
+				hit = other->CollideBoxes->GetNearestImpactPoint(other->CollideMesh, vertex->WorldPos, direction,
+				                                                 impact, normal);
 				if (hit)
 				{
 					float t = ((impact - Matrix.GetPos()) * direction) / vertex->Distance;
@@ -649,7 +649,8 @@ float PhysOb::GetMaxCompression(PhysOb* other, LHPoint& direction)
 		bool32_t hit;
 		if (other->CollideBoxes != NULL)
 		{
-			hit = other->CollideBoxes->GetImpactPoint(other->CollideMesh, vertex->WorldPos, direction, impact, normal);
+			hit = other->CollideBoxes->GetNearestImpactPoint(other->CollideMesh, vertex->WorldPos, direction, impact,
+			                                                 normal);
 		}
 		else
 		{
@@ -775,7 +776,7 @@ int PhysOb::UpdateMotion()
 	float settleSq = settle * settle;
 	if (NumContacts && settle > Speed && settleSq * PHYS_OB_SETTLE_SPIN_SCALE > spinSq)
 	{
-		LHPoint push = TotalForce * (1.0f / (Radius * Radius * Mass));
+		LHPoint push = TotalTorque * (1.0f / (Radius * Radius * Mass));
 		if (settleSq > push.DotProductInline(push))
 		{
 			if (Frozen)
