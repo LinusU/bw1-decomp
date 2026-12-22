@@ -26,7 +26,6 @@
 #define CRECHE_PROMENADE_STEPS              9
 #define CRECHE_PROMENADE_HALF_STEPS         4
 #define CRECHE_PROMENADE_POINT_STRIDE       5
-#define CRECHE_PROMENADE_METRIC_SIZE        10
 #define CRECHE_PROMENADE_JITTER             1.0f
 #define CRECHE_PROMENADE_HALF_JITTER        0.5f
 #define CRECHE_PROMENADE_STATE_SHIFT        16
@@ -217,7 +216,7 @@ void GetNextDstPromemade(Creche* creche, long& state, MapCoords* dst, const MapC
 	{
 		const uint8_t* metrics = mesh->GetEMetricsData();
 		if (metrics != NULL)
-			numPoints = ((const int32_t*)metrics)[1] / CRECHE_PROMENADE_METRIC_SIZE;
+			numPoints = ((const LH3DMeshExtraMetrics*)metrics)->Count / CRECHE_PROMENADE_POINT_STRIDE;
 	}
 
 	if (from == creche->GetDoorPos())
