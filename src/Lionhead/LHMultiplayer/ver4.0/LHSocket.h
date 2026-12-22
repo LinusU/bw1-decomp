@@ -17,7 +17,11 @@ public:
 	// BW1W120 1001fe20 BW1M119 01115440 (LHCombined Release)
 	LHSocket();
 	// BW1W120 1001fe40 BW1M119 011153c0 (LHCombined Release)
+#if defined(BW1_NATIVE) // Clang traps when an abstract class is deleted without a virtual destructor
+	virtual ~LHSocket();
+#else
 	~LHSocket();
+#endif
 
 	// BW1W120 purecall BW1M119 purecall
 	virtual LH_RETURN Connect(LHTransportInfo* transport_info) = 0;
