@@ -1844,7 +1844,7 @@ void Villager::SetScaleForAge(uint32_t age)
 	const GVillagerInfo* villagerInfo = (const GVillagerInfo*)info;
 	if (age < villagerInfo->TeenAge)
 	{
-		float scaleDiff = villagerInfo->ageToScale.values[age + 1] - GetScale();
+		float scaleDiff = villagerInfo->ageToScale.values[age + 2] - GetScale();
 		SetScale(GAME_FLOAT_RAND(2351, scaleDiff * 0.75f) + GetScale());
 	}
 	else
