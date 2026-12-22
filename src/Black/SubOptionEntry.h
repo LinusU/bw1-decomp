@@ -37,7 +37,11 @@ public:
 	SubOptionEntry(OptionCallback set_callback, OptionCallback get_callback, uint8_t sub_mesh, bool32_t toggle,
 	               bool32_t enabled);
 	// BW1W120 0078da70 BW1M119 01119170
+#if defined(BW1_NATIVE) // Clang traps when an abstract class is deleted without a virtual destructor
+	virtual ~SubOptionEntry();
+#else
 	~SubOptionEntry();
+#endif
 };
 
 class SubOptionEntryButton : public SubOptionEntry
