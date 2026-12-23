@@ -227,8 +227,7 @@ void SpecialVillager::Draw()
 		LHPoint position = Game3dObject->matrix.GetPos();
 		position.y += SPECIAL_VILLAGER_SPEECH_ABOVE_HEAD;
 		SpeechBubble->UpdateAndDraw(SpeechBubbleCallbackStub, (unsigned long)this, position, NULL, 0);
-		if (SpeechBubble->DisplayTime <= 0.0f ||
-		    (GameThingWithPos::Flags & GAME_THING_WITH_POS_FLAG_UNAVAILABLE_FOR_STATE_CHANGE))
+		if (SpeechBubble->DisplayTime <= 0.0f || (Flags & VILLAGER_FLAG_AT_HOME))
 		{
 			MakeHimSpeak(NULL);
 		}
