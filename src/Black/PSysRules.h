@@ -4606,8 +4606,9 @@ public:
 	void OffsetVertices(const GJVector<LHPoint>& base_positions, long num_u, long num_v, GJVector<LHPoint>* positions,
 	                    float phase) const;
 	// BW1W120 00685f40 BW1M119 inlined
-	void        OffsetUVs(const GJVector<UVCoord>& base_uvs, long num_u, long num_v, GJVector<UVCoord>* uvs,
-	                      float phase) const;
+	void OffsetUVs(const GJVector<UVCoord>& base_uvs, long num_u, long num_v, GJVector<UVCoord>* uvs,
+	               float phase) const;
+
 	std::string TextureFileName;
 	bool        UseAdditiveAlpha;
 	bool        MaterialUpdateZBuffer;
