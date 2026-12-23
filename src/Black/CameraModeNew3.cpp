@@ -40,6 +40,8 @@
 #include "HelpText.h"
 #include "InterfaceStatus.h"
 #include "SoundGuidance.h" /* For GGuidance::HelpSpritesCreatureFight */
+#include "SpecialVillager.h"
+#include "Temple.h"
 #include <Lionhead/LH3DLib/development/LightSheet.h>
 #include "CameraModeScript.h"
 #include "ControlHand.h"
@@ -3961,6 +3963,9 @@ void ResetCameraModeNew3()
 	Global_00c5b0f0 = 0;
 	CameraGrabZoomer.SetPosition(0.0f);
 	CameraModeNew3::ActiveTricons = 0;
+	SpecialVillager::Speaker = NULL;
+	Temple::UseExitCamera = false;
+	LH3DCreature::SparklingCreature = NULL;
 	memset(Global_00c5b0d8, 0, sizeof(Global_00c5b0d8));
 	CameraModeNew3::RotateTriconAngle = 0.0f;
 }
