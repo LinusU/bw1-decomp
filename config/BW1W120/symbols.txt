@@ -16660,6 +16660,7 @@ _$E_006857C0 = .text:0x006857C0; // type:function size:0x20 scope:local
 ?Eval@TestFunnelSpout@@UBEXMPAM0@Z = .text:0x00686940; // type:function size:0x40 scope:global
 ?SnapMeshToLandscape@@YAXPAULHMatrix@@PAVGJMesh@@@Z = .text:0x00686980; // type:function size:0x410
 ?SplitByPlane@@YAXPAVGJPrimitive@@AAULHPlane@@@Z = .text:0x00686D90; // type:function size:0x8B0
+_$E_00687640 = .text:0x00687640; // type:function size:0x1D scope:local
 ?ModifyAtomCollection@UR_RingSpin@@UBE_NPAVAtomCollection@@@Z = .text:0x00687660; // type:function size:0x340
 ??0CollectionData@UR_RingSpin@@QAE@PBVAtomCollectionModifier@@@Z = .text:0x006879A0; // type:function size:0x30
 ??_GCollectionData@UR_RingSpin@@UAEPAXI@Z = .text:0x006879D0; // type:function size:0x30 scope:global
