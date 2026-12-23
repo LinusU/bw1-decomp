@@ -85,6 +85,8 @@ bool32_t WeatherThing::Process()
 		GClimate::MoveStormByWind(Storm, WEATHER_THING_WIND_STEP);
 	}
 	GLandscape::ConvertLandscapePointToMapCoord(Storm->Info.Pos, Pos);
+	static_cast<GWeather*>(Storm)->ControlledByScript =
+		(Flags >> GAME_THING_WITH_POS_FLAG_CONTROLLED_BY_SCRIPT_BIT) & 1;
 	Info = Storm->Info;
 	return true;
 }
