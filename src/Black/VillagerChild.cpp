@@ -135,23 +135,20 @@ bool32_t Villager::IsMotherAlive()
 // shape) cannot be closed without solving that research idiom. The control-flow structure below
 // is the closest legal void shape (correct edi=this/esi=abode assignment). Cause still unknown --
 // look for a matched neighbour with the identical void-eax shape before attempting again.
-void Villager::MoveVillagerToAbode(Abode* abode)
+bool32_t Villager::MoveVillagerToAbode(Abode* abode)
 {
 	if (IsChild())
 	{
 		if (abode->GetRoomLeftForChildren() <= 0)
-		{
-			return;
-		}
+			return false;
 	}
 	else
 	{
 		if (abode->GetRoomLeftForAdults() <= 0)
-		{
-			return;
-		}
+			return false;
 	}
 	ForceMoveVillagerToAbode(abode);
+	return true;
 }
 
 // BW1W120 007580d0 BW1M119 0157b7a0
@@ -322,29 +319,26 @@ bool32_t Villager::ChildAtCreche()
 
 bool32_t Villager::CheckNeedNewAbode()
 {
-	if (IsChild())
-		return false;
-	Abode* current = GetAbode();
-	if (current != NULL && !current->IsTooCrowded())
-		return false;
-	if (GetTown() == NULL)
+	if (!IsChild() && (GetAbode() == NULL || GetAbode()->IsTooCrowded()))
 	{
+		if (GetTown() != NULL)
+		{
+			float score = 0.0f;
+			if (GetAbode() != NULL)
+				score = GetAbode()->CalculateScoreForAddingVillagerToAbode(this);
+			Abode* found = GetTown()->FindAbodeWithSpaceInTown(this, score);
+			if (found != NULL && MoveVillagerToAbode(found) == true)
+			{
+				if (IsVillagerAvailable())
+					SetTopState(VILLAGER_STATE_GO_HOME);
+				return true;
+			}
+			if (!GetTown()->IsVillagerInHomelessList(this))
+				MakeHomeless();
+			return true;
+		}
 		VagrantStart();
 		return true;
 	}
-	float  score = current != NULL ? current->CalculateScoreForAddingVillagerToAbode(this) : 0.0f;
-	Abode* found = GetTown()->FindAbodeWithSpaceInTown(this, score);
-	if (found != NULL)
-	{
-		MoveVillagerToAbode(found);
-		if (GetAbode() == found)
-		{
-			if (IsVillagerAvailable())
-				SetTopState(VILLAGER_STATE_GO_HOME);
-			return true;
-		}
-	}
-	if (!GetTown()->IsVillagerInHomelessList(this))
-		MakeHomeless();
-	return true;
+	return false;
 }
