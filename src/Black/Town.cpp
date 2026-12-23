@@ -2309,7 +2309,7 @@ Dance* Town::GetPlaytimeDance(PLAYTIME_INFO type)
 {
 	if (playtime != NULL)
 	{
-		return playtime->Elements[type].CurrentDance;
+		return playtime->Elements[type].CurrentDance.Get();
 	}
 	return NULL;
 }
