@@ -326,8 +326,8 @@ bool32_t GInterface::InterfaceActionStateWaitForApplyRelease()
 				if (speedSq > PhysOb::MaximumVelocity * PhysOb::MaximumVelocity)
 					PhysicsObject::PredictionPhysOb.Velocity.SetLength(PhysOb::MaximumVelocity);
 				bool moving = speedSq > 1.0f;
-				bool onlyDown = !held->IsAnyKindOfTree() && !moving;
-				PhysicsObject::PredictionPhysOb.AdjustToGroundLevel(true, onlyDown);
+				bool align = !held->IsAnyKindOfTree() && !moving;
+				PhysicsObject::PredictionPhysOb.AdjustToGroundLevel(true, align);
 				PhysicsObject::UpdateFakeObject(min((long)(PacketLatency / 100), 5));
 				HandPhysicsInfo info;
 				LHMatrix        matrix;
