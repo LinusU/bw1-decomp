@@ -240,7 +240,18 @@ void LH3DWay::GetPosAtTime(long time, LHPoint* point)
 void LH3DWay::GetPosAtSegment(long segment, float t, LHPoint* point)
 {
 	BezierLine line(Points[segment], GetListExtra(segment)[0], GetListExtra(segment)[1], Points[segment + 1]);
-	line.GetPoint(point, t);
+	float      u2 = (1.0f - t) * (1.0f - t);
+	float      t2 = t * t;
+	float      b0 = (1.0f - t) * u2;
+	float      b1 = 3.0f * u2 * t;
+	float      b2 = 3.0f * (1.0f - t) * t2;
+	float      b3 = t2 * t;
+	float      x = (line.P2.x * b2 + line.P1.x * b1) + line.P3.x * b3 + line.P0.x * b0;
+	float      y = line.P0.y * b0 + line.P1.y * b1 + line.P2.y * b2 + line.P3.y * b3;
+	float      z = line.P0.z * b0 + line.P1.z * b1 + line.P2.z * b2 + line.P3.z * b3;
+	point->x = x;
+	point->y = y;
+	point->z = z;
 }
 
 void LH3DWay::DrawDisturb(long segment)
