@@ -29,6 +29,7 @@
 #include "PSysUtilityPSys.h"      /* For PSysUtilityPSys */
 #include "SpellPointInf.h"
 #include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
+#include <Lionhead/LH3DLib/development/LH3DMath.h> /* For FloatToInt */
 #include <Lionhead/LH3DLib/development/LH3DStorm.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LHVideoPlayer.h>
@@ -272,7 +273,8 @@ GJPSysInterface* GJPSysInterface::Create(Spell* spell, PARTICLE_TYPE particle_ty
 // BW1W120 0068f400 BW1M119 01418cd0
 void PSysGlobal::StartCameraShake(LHPoint pos, float radius, float amplitude, float duration)
 {
-	LH3DCameraChecker::Create(radius, pos, amplitude, (long)(duration * CAMERA_SHAKE_MILLISECONDS_PER_SECOND), false);
+	LH3DCameraChecker::Create(radius, pos, amplitude, FloatToInt(duration * CAMERA_SHAKE_MILLISECONDS_PER_SECOND),
+	                          false);
 }
 
 // BW1W120 0068f450 BW1M119 01418b70
