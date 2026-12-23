@@ -4,37 +4,22 @@
 #include <windows.h> /* For min */
 
 #include "Abode.h"
+#include "Player.h"
 #include "StoragePit.h"
 #include "Town.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
 #include "VillagerStateTableInfo.h"
 
-#define VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD 1.0f
+#define VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD 1.0
 #define VILLAGER_HUNGER_DEATH_LIFE            0.0f
 
 // BW1W120 0075b940 BW1M119 01583810
-// TODO: 46% — blocked on a cross-unit Rule 2 (hidden-retbuf) signature fix I can't make.
-// The true structure (from the target asm) is:
-//     if (Flags & 4) {
-//         MapCoords pos = FindPosOutsideAbode(NULL);           // hidden retbuf + Abode*=NULL
-//         SetupMoveToWithHug(pos, VILLAGER_STATE_SHOW_POISONED);
-//     }
-//     PlayAnimThenSetState(0xa3, 1);   // runs on BOTH paths (if-block FALLS THROUGH, no return)
-//     return true;
-// FindPosOutsideAbode's call site pushes TWO stack args — a NULL Abode* and the address of a
-// 12-byte MapCoords local (the retbuf `lea eax,[esp+8]; push eax`) — so per AGENTS.md Rule 2 its
-// real signature is `MapCoords FindPosOutsideAbode(Abode*)` (returns MapCoords by value), NOT the
-// current `void FindPosOutsideAbode(Abode*)`. Fixing that needs edits to Villager.h AND the stub
-// definition in Villager.cpp:678 (`void Villager::FindPosOutsideAbode(Abode*) {}`), which is
-// ANOTHER unit — dispatcher-owned. Once FindPosOutsideAbode returns MapCoords, the body above
-// should match. Left as-is (early-return in the if-block) until then to keep it compiling.
 bool32_t Villager::ShowPoisoned()
 {
-	if (Flags & 4)
+	if (Flags & VILLAGER_FLAG_AT_HOME)
 	{
-		FindPosOutsideAbode(NULL);
-		return true; // placeholder - real target falls through to PlayAnimThenSetState
+		SetupMoveToWithHug(FindPosOutsideAbode(NULL), VILLAGER_STATE_SHOW_POISONED);
 	}
 	PlayAnimThenSetState(0xa3, 1);
 	return true;
@@ -257,53 +242,56 @@ bool32_t Villager::HomelessEatDinner()
 
 bool32_t Villager::CheckHungry()
 {
-	bool32_t changed_state = false;
+	bool32_t changedState = false;
 	uint32_t turns = GetGameTurnsSinceLastChecked();
-	if (turns == 0)
-		return changed_state;
-	const GVillagerInfo* villager_info = GetInfo();
-	float                consumption = (float)turns * villager_info->GameTurnReducesFoodInBellyBy;
-	float                speed_ratio = (float)speed / (float)villager_info->speed;
-	// The original also divides the consumption by a per-player float (GPlayer + 0x74) when the
-	// villager has a player; treated as 1.
-	if (speed_ratio > VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD && IsMoving())
-		consumption *= speed_ratio;
-	food -= consumption;
-	if (food < 0.0f)
-		food = 0.0f;
-	bool32_t hungry = food < villager_info->HungryForFood;
-	if (hungry || IsPoisoned())
+	if (turns != 0)
 	{
-		float hunger = 1.0f - food / villager_info->HungryForFood;
-		if (hunger > 1.0f)
-			hunger = 1.0f;
-		ReduceLife(hunger * villager_info->HungerToLifeMultiplier, NULL);
-		if (hungry)
+		float consumption = turns * GetInfo()->GameTurnReducesFoodInBellyBy;
+		float speedRatio = (float)speed / GetInfo()->speed;
+		if (GetPlayer() != NULL)
 		{
-			const GVillagerStateTableInfo* state_info = &GVillagerStateTableInfo::GetInfo()[GetFinalState()];
-			if (state_info->field_0xe0 != 0 &&
-			    (!(Flags & VILLAGER_FLAG_DISCIPLE) ||
-			     GVillagerInfo::DiscipleInfos[DiscipleType].UsesNothingToDoState != true))
+			consumption /= GetPlayer()->TribalPower[TRIBE_TYPE_JAPANESE];
+		}
+		if (speedRatio > VILLAGER_HUNGRY_SPEED_RATIO_THRESHOLD && IsMoving())
+		{
+			consumption *= speedRatio;
+		}
+		food -= consumption;
+		food = max(0.0f, food);
+		bool32_t hungry = food < GetInfo()->HungryForFood;
+		if (hungry || IsPoisoned())
+		{
+			ReduceLife(max(1.0f - food / GetInfo()->HungryForFood, 1.0f) * GetInfo()->HungerToLifeMultiplier, NULL);
+			if (hungry)
 			{
-				changed_state = ChangeStateToFindFoodToEat();
-			}
-			if (food < villager_info->StarvingForFood && state_info->field_0xe4 != 0 && !changed_state)
-				changed_state = ChangeStateToFindFoodToEat();
-			if (GetLife() <= VILLAGER_HUNGER_DEATH_LIFE)
-			{
-				uint8_t      final_state = GetFinalState();
-				DEATH_REASON reason = DEATH_REASON_STARVING;
-				if (final_state == VILLAGER_STATE_GO_HOME_FROM_WORSHIP ||
-				    final_state == VILLAGER_STATE_ARRIVES_HOME_FROM_WORSHIP ||
-				    final_state == VILLAGER_STATE_SLEEP_IN_TENT_FROM_WORSHIP || (Flags & VILLAGER_FLAG_AT_WORSHIP_SITE))
+				uint32_t state = GetFinalState();
+				if (GVillagerStateTableInfo::Infos[state].field_0xe0 != 0 &&
+				    (!IsDisciple() || GVillagerInfo::DiscipleInfos[DiscipleType].UsesNothingToDoState != true))
 				{
-					reason = DEATH_REASON_CHANT;
+					changedState = ChangeStateToFindFoodToEat();
 				}
-				VillagerDead(reason, GetPlayer(), GetLife(), true);
-				changed_state = true;
+				if (food < GetInfo()->StarvingForFood && GVillagerStateTableInfo::Infos[state].field_0xe4 != 0 &&
+				    !changedState)
+				{
+					changedState = ChangeStateToFindFoodToEat();
+				}
+				if (GetLife() <= VILLAGER_HUNGER_DEATH_LIFE)
+				{
+					uint8_t      finalState = GetFinalState();
+					DEATH_REASON reason = DEATH_REASON_STARVING;
+					if (finalState == VILLAGER_STATE_GO_HOME_FROM_WORSHIP ||
+					    finalState == VILLAGER_STATE_ARRIVES_HOME_FROM_WORSHIP ||
+					    finalState == VILLAGER_STATE_SLEEP_IN_TENT_FROM_WORSHIP ||
+					    (Flags & VILLAGER_FLAG_AT_WORSHIP_SITE))
+					{
+						reason = DEATH_REASON_CHANT;
+					}
+					VillagerDead(reason, GetPlayer(), GetLife(), true);
+					changedState = true;
+				}
 			}
 		}
+		SetGameTurnLastChecked();
 	}
-	SetGameTurnLastChecked();
-	return changed_state;
+	return changedState;
 }
