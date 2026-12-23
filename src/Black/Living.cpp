@@ -679,15 +679,17 @@ bool32_t Living::LookAtPos(const MapCoords& pos, unsigned long speed)
 		break;
 	}
 	int32_t angle = GUtils::GetAngleFromXZ(Pos, pos);
-	int32_t diff = (angle - GameAngle) & 0x7ff;
-	if (diff > 0x400)
-		diff -= 0x800;
-	if (diff < step && diff > -step)
+	int32_t diff = angle - GameAngle;
+	int32_t size = abs(diff);
+	if (size < step)
 	{
 		SetGameAngle((uint16_t)angle);
 		return true;
 	}
-	SetGameAngle((GameAngle + (diff > 0 ? step : -step)) & 0x7ff);
+	if (diff > 0 ? diff < 0x400 : size >= 0x400)
+		SetGameAngle((GameAngle + step) & 0x7ff);
+	else
+		SetGameAngle((GameAngle - step) & 0x7ff);
 	return false;
 }
 
