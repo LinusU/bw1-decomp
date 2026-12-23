@@ -34,6 +34,13 @@ PSysSound::PSysSound() : Previous(NULL), Next(NULL)
 	AddToList();
 }
 
+PSysSound::PSysSound(AtomCore* core, const PSysSoundAction& action)
+	: Previous(NULL), Next(NULL), SoundAction(action), SampleStarted(false)
+{
+	AddToList();
+	Core = core;
+}
+
 PSysSound::~PSysSound()
 {
 	PSysSoundCount--;
