@@ -51,8 +51,7 @@ GSpecialVillagerInfo* GSpecialVillagerInfo::InfoList;
 // BW1W120 00d9c368
 static Bubble* SpeechBubble;
 
-// BW1W120 00d9c36c
-static SpecialVillager* Speaker;
+SpecialVillager* SpecialVillager::Speaker;
 
 // BW1W120 00d9a954
 static wchar_t SpeechText[SPECIAL_VILLAGER_SPEECH_LENGTH];
@@ -263,7 +262,7 @@ GSpecialVillagerInfo* GSpecialVillagerInfo::GetRandomName(SEX_TYPE sex, VILLAGER
 	{
 		GSpecialVillagerInfo* candidate = &InfoList[index];
 		bool                  sex_matches = (int)sex == -1 || (int)sex == (int)candidate->field_0x44;
-		bool                  job_matches = (int)job == 0 || (int)job == (int)candidate->field_0x48 || candidate->field_0x48 == 0;
+		bool job_matches = (int)job == 0 || (int)job == (int)candidate->field_0x48 || candidate->field_0x48 == 0;
 		if (sex_matches && job_matches && candidate->UseCount == 0 && candidate->name[0] != '\0')
 		{
 			return candidate;
