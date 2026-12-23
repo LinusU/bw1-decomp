@@ -162,7 +162,7 @@ struct PhysOb
 	// BW1W120 007fb730 BW1M119 01086550 (LHCombined Release)
 	void DeInitialise();
 	// BW1W120 007fcb80 BW1M119 01084aa0 (LHCombined Release)
-	void AdjustToGroundLevel(bool align, bool only_down);
+	void AdjustToGroundLevel(bool only_down, bool align);
 	// BW1W120 007fd200 BW1M119 01084250 (LHCombined Release)
 	void ZeroForces();
 	// BW1W120 007fd4a0 BW1M119 010841e0 (LHCombined Release)
