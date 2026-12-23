@@ -273,6 +273,14 @@ void Temple::Update()
 		InnerCamera* camera = ActiveRoom->camera;
 		if (camera->State == INNER_CAMERA_STATE_THROUGH_DOOR)
 		{
+			if (CurrentRoom != TEMPLE_ROOM_COUNT)
+			{
+				FadeLevel = 0.0f;
+				FadeTarget = 1.0f;
+				FadeColour = TEMPLE_FADE_BLACK;
+				FadeCount = 0;
+				LeaveCitadel = 1;
+			}
 			switch (camera->ExitMode)
 			{
 			case INNER_CAMERA_EXIT_MODE_TO_ROOM:
@@ -328,7 +336,6 @@ void Temple::Update()
 				}
 				else if (camera->TargetRoom == TEMPLE_ROOM_COUNT)
 				{
-					FadeCount = 0;
 					LeaveCitadel = 1;
 				}
 				else
@@ -364,7 +371,7 @@ void Temple::Update()
 		}
 		else
 		{
-			SetSelectedRoom(TEMPLE_ROOM_WORLD);
+			SetSelectedRoom(TEMPLE_ROOM_COUNT);
 		}
 	}
 	if (ActiveRoom == NULL)
