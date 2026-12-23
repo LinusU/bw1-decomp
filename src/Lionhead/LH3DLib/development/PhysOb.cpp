@@ -1,3 +1,4 @@
+#define BW1_DECOMP_LH_MATRIX_VECTOR_METHODS /* For LHMatrix::TransformVector to another vector */
 #include "PhysOb.h"
 
 #include <windows.h> /* For max */
@@ -12,14 +13,6 @@
 #include "LH3DSubMesh.h"               /* For struct LH3DSubMesh */
 
 float PhysOb::MaximumVelocity = PHYS_OB_MAXIMUM_VELOCITY;
-
-// BW1W120 inlined BW1M119 inlined
-inline void __fastcall InverseTransformVector(const LHMatrix& matrix, LHPoint& result, const LHPoint& vector)
-{
-	result.x = vector.x * matrix.m[0] + vector.y * matrix.m[1] + vector.z * matrix.m[2];
-	result.y = vector.x * matrix.m[3] + vector.y * matrix.m[4] + vector.z * matrix.m[5];
-	result.z = vector.x * matrix.m[6] + vector.y * matrix.m[7] + vector.z * matrix.m[8];
-}
 
 void PhysOb::DeInitialise()
 {
@@ -92,11 +85,11 @@ void PhysOb::SetUpMoi()
 			InertiaTensor.m[1] -= p.x * p.y * massPerVertex;
 			InertiaTensor.m[3] -= p.x * p.y * massPerVertex;
 			InertiaTensor.m[4] += (p.x * p.x + p.z * p.z) * massPerVertex;
-			InertiaTensor.m[2] -= p.x * p.z * massPerVertex;
-			InertiaTensor.m[6] -= p.x * p.z * massPerVertex;
+			InertiaTensor.m[2] -= (p.x * p.z) * massPerVertex;
+			InertiaTensor.m[6] -= (p.x * p.z) * massPerVertex;
 			InertiaTensor.m[8] += (p.x * p.x + p.y * p.y) * massPerVertex;
-			InertiaTensor.m[5] -= p.x * p.z * massPerVertex;
-			InertiaTensor.m[7] -= p.y * p.z * massPerVertex;
+			InertiaTensor.m[5] -= (p.x * p.z) * massPerVertex;
+			InertiaTensor.m[7] -= massPerVertex * (p.y * p.z);
 			v++;
 		}
 		InverseInertiaTensor.SetInverse(InertiaTensor);
@@ -241,7 +234,8 @@ bool32_t PhysOb::GetImpactPoint(LHPoint& start, LHPoint& direction, float max_di
 	for (int i = 0; i < NumFaces; face++, i++)
 	{
 		LHPoint& faceNormal = face->WorldNormal;
-		float    facing = direction * face->WorldNormal;
+		float    facing =
+			(face->WorldNormal.x * direction.x + face->WorldNormal.z * direction.z) + face->WorldNormal.y * direction.y;
 		if (facing < -PHYS_OB_FACING_EPSILON)
 		{
 			LHPoint& p0 = Vertices[face->Indices[0]].WorldPos;
@@ -306,16 +300,16 @@ void PhysOb::SetUpPos()
 	int i;
 	Matrix = obj->matrix;
 	LHPoint centre;
-	TransformVector(Matrix, centre, CentreOfMass);
+	Matrix.TransformVector(centre, CentreOfMass);
 	Matrix.GetVectorX().Normalize();
 	Matrix.GetVectorY().Normalize();
 	Matrix.GetVectorZ().Normalize();
 	Matrix.GetPos() += centre;
 	OldMatrix = Matrix;
 	IPoint* vertex = Vertices;
-	for (i = 0; i < NumVertices; i++, vertex++)
+	for (i = 0; i < NumVertices; vertex++, i++)
 	{
-		TransformPoint(vertex->WorldPos, vertex->Pos, Matrix);
+		Matrix.TransformPoint(vertex->WorldPos, vertex->Pos);
 		vertex->Contact = vertex->WorldPos;
 		vertex->LastCompression = 0.0f;
 		vertex->Compression = 0.0f;
@@ -323,13 +317,13 @@ void PhysOb::SetUpPos()
 	CollideBoxes = NULL;
 	NumContacts = 0;
 	PTri* face = Faces;
-	for (i = 0; i < NumFaces; i++, face++)
+	for (i = 0; i < NumFaces; face++, i++)
 	{
 		LHPoint edge1 = Vertices[face->Indices[1]].Pos - Vertices[face->Indices[0]].Pos;
 		LHPoint edge2 = Vertices[face->Indices[2]].Pos - Vertices[face->Indices[0]].Pos;
 		face->Normal = edge1 ^ edge2;
 		face->Normal.Normalize();
-		TransformVector(Matrix, face->WorldNormal, face->Normal);
+		Matrix.TransformVector(face->WorldNormal, face->Normal);
 	}
 }
 
@@ -349,7 +343,15 @@ void PhysOb::AdjustToGroundLevel(bool only_down, bool align)
 	for (int i = 0; i < NumVertices; i++)
 	{
 		LHPoint world;
-		TransformPoint(world, Vertices[i].Pos, Matrix);
+		world.x =
+			(Vertices[i].Pos.x * Matrix.m[0] + (Vertices[i].Pos.y * Matrix.m[3] + Vertices[i].Pos.z * Matrix.m[6])) +
+			Matrix.m[9];
+		world.y =
+			((Vertices[i].Pos.x * Matrix.m[1] + Vertices[i].Pos.y * Matrix.m[4]) + Vertices[i].Pos.z * Matrix.m[7]) +
+			Matrix.m[10];
+		world.z =
+			((Vertices[i].Pos.x * Matrix.m[2] + Vertices[i].Pos.z * Matrix.m[8]) + Vertices[i].Pos.y * Matrix.m[5]) +
+			Matrix.m[11];
 		float height = world.y - LH3DIsland::GetAltitude(world);
 		if (height < lowest)
 		{
@@ -386,7 +388,9 @@ void PhysOb::PrepareForDraw(LH3DObject* object, float blend)
 		matrix.m[i] *= Scale;
 	}
 	LHPoint centre;
-	TransformVector(matrix, centre, CentreOfMass);
+	centre.x = CentreOfMass.x * matrix.m[0] + (CentreOfMass.y * matrix.m[3] + CentreOfMass.z * matrix.m[6]);
+	centre.y = CentreOfMass.x * matrix.m[1] + (CentreOfMass.y * matrix.m[4] + CentreOfMass.z * matrix.m[7]);
+	centre.z = CentreOfMass.x * matrix.m[2] + (CentreOfMass.y * matrix.m[5] + CentreOfMass.z * matrix.m[8]);
 	matrix.GetPos() -= centre;
 	if (Shadow != NULL)
 	{
@@ -402,7 +406,9 @@ void PhysOb::FillPositionMatrixGameFriendly(LHMatrix& matrix)
 		matrix.m[i] *= Scale;
 	}
 	LHPoint centre;
-	TransformVector(matrix, centre, CentreOfMass);
+	centre.x = CentreOfMass.x * matrix.m[0] + CentreOfMass.y * matrix.m[3] + CentreOfMass.z * matrix.m[6];
+	centre.y = CentreOfMass.y * matrix.m[4] + (CentreOfMass.x * matrix.m[1] + CentreOfMass.z * matrix.m[7]);
+	centre.z = CentreOfMass.y * matrix.m[5] + (CentreOfMass.x * matrix.m[2] + CentreOfMass.z * matrix.m[8]);
 	matrix.GetPos() -= centre;
 }
 
@@ -414,9 +420,17 @@ void PhysOb::ZeroForces()
 	{
 		LHPoint step = Velocity * PHYS_OB_PREDICTION_TIME;
 		IPoint* vertex = Vertices;
-		for (i = 0; i < NumVertices; i++, vertex++)
+		for (i = 0; i < NumVertices; vertex++, i++)
 		{
-			TransformPoint(vertex->WorldPos, vertex->Pos, Matrix);
+			vertex->WorldPos.x =
+				((vertex->Pos.x * Matrix.m[0] + vertex->Pos.y * Matrix.m[3]) + vertex->Pos.z * Matrix.m[6]) +
+				Matrix.m[9];
+			vertex->WorldPos.y =
+				((vertex->Pos.x * Matrix.m[1] + vertex->Pos.y * Matrix.m[4]) + vertex->Pos.z * Matrix.m[7]) +
+				Matrix.m[10];
+			vertex->WorldPos.z =
+				((vertex->Pos.x * Matrix.m[2] + vertex->Pos.y * Matrix.m[5]) + vertex->Pos.z * Matrix.m[8]) +
+				Matrix.m[11];
 			vertex->WorldPos += step;
 			vertex->Distance = vertex->WorldPos.GetRange(Matrix.GetPos());
 			if (vertex->Distance < PHYS_OB_MIN_DISTANCE)
@@ -426,9 +440,14 @@ void PhysOb::ZeroForces()
 		}
 		PredictedPos = Matrix.GetPos() + step;
 		PTri* face = Faces;
-		for (i = 0; i < NumFaces; i++, face++)
+		for (i = 0; i < NumFaces; face++, i++)
 		{
-			TransformVector(Matrix, face->WorldNormal, face->Normal);
+			face->WorldNormal.x =
+				face->Normal.x * Matrix.m[0] + (face->Normal.y * Matrix.m[3] + face->Normal.z * Matrix.m[6]);
+			face->WorldNormal.y =
+				(face->Normal.x * Matrix.m[1] + face->Normal.y * Matrix.m[4]) + face->Normal.z * Matrix.m[7];
+			face->WorldNormal.z =
+				(face->Normal.x * Matrix.m[2] + face->Normal.y * Matrix.m[5]) + face->Normal.z * Matrix.m[8];
 		}
 		TotalForce = Force;
 		TotalTorque = Torque;
@@ -745,16 +764,16 @@ int PhysOb::UpdateMotion()
 	AngularVelocity += TotalTorque * PHYS_OB_TIME_STEP;
 	AngularVelocity *= RotDamp;
 	LHPoint local;
-	InverseTransformVector(Matrix, local, AngularVelocity);
+	Matrix.InverseTransformVector(local, AngularVelocity);
 	LHPoint spin;
-	TransformVector(InverseInertiaTensor, spin, local);
+	InverseInertiaTensor.TransformVector(spin, local);
 	float spinSq = spin.GetNormeSq();
 	if (spinSq > MaximumAngularVelocitySq && (spin.x || spin.y || spin.z))
 	{
 		spin *= MaximumAngularVelocity / (float)sqrt(spinSq);
 	}
 	LHPoint world;
-	TransformVector(Matrix, world, spin);
+	Matrix.TransformVector(world, spin);
 	Velocity += TotalForce * (1.0f / Mass) * PHYS_OB_TIME_STEP;
 	Speed = Velocity.GetNorme();
 	if (Speed > MaximumVelocity)
