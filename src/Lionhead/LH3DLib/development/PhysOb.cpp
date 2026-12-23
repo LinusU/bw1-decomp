@@ -333,7 +333,7 @@ void PhysOb::SetUpPos()
 	}
 }
 
-void PhysOb::AdjustToGroundLevel(bool align, bool only_down)
+void PhysOb::AdjustToGroundLevel(bool only_down, bool align)
 {
 	float lowest = PHYS_OB_GROUND_SEARCH_HEIGHT;
 	if (align)
