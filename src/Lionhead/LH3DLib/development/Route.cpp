@@ -9,7 +9,6 @@
 #define RPHOLDER_BUCKET_COUNT           0x1000
 #define RPHOLDER_BUCKET_SIZE            8
 #define RPHOLDER_NO_NODE                0xffff
-#define RPHOLDER_METRES_PER_BUCKET      80.0f
 #define RPHOLDER_MIN_RAY_LENGTH_SQ      0.0001f
 #define RPHOLDER_MIN_MARGIN_LENGTH      0.001f
 #define RPHOLDER_END_BACKOFF            0.005f
@@ -22,6 +21,8 @@
 #define RPHOLDER_MIN_CENTRE_DISTANCE_SQ 0.0001f
 #define RPHOLDER_MIN_CIRCLE_DISTANCE_SQ 0.000001f
 #define RPHOLDER_INSIDE_SLACK           0.001f
+
+const float RP_BUCKET_SIZE = 80.0f;
 
 namespace
 {
@@ -97,13 +98,23 @@ bool32_t RPHolder::SquareDoesNotContain(int object_id, int x, int z)
 
 void RPHolder::AddObject(int object_id, const Point2D& point, float radius, int update)
 {
-	if (IgnoredDest != NULL && IgnoredDest->GetRange(point) < radius)
+	if (IgnoredDest != NULL)
 	{
-		return;
+		float dx = IgnoredDest->x - point.x;
+		float dy = IgnoredDest->y - point.y;
+		if (radius * radius > dx * dx + dy * dy)
+		{
+			return;
+		}
 	}
-	if (IgnoredStart != NULL && IgnoredStart->GetRange(point) < radius)
+	if (IgnoredStart != NULL)
 	{
-		return;
+		float dx = IgnoredStart->x - point.x;
+		float dy = IgnoredStart->y - point.y;
+		if (radius * radius > dx * dx + dy * dy)
+		{
+			return;
+		}
 	}
 	if (AvoidCount >= RPHOLDER_MAX_AVOIDS)
 	{
@@ -121,10 +132,10 @@ void RPHolder::AddObject(int object_id, const Point2D& point, float radius, int 
 			radius = range;
 		}
 	}
-	int first_x = (int)((point.x - radius) / RPHOLDER_METRES_PER_BUCKET);
-	int last_x = (int)((radius + point.x) / RPHOLDER_METRES_PER_BUCKET);
-	int first_z = (int)((point.y - radius) / RPHOLDER_METRES_PER_BUCKET);
-	int last_z = (int)((radius + point.y) / RPHOLDER_METRES_PER_BUCKET);
+	int first_x = (int)((point.x - radius) / RP_BUCKET_SIZE);
+	int last_x = (int)((radius + point.x) / RP_BUCKET_SIZE);
+	int first_z = (int)((point.y - radius) / RP_BUCKET_SIZE);
+	int last_z = (int)((radius + point.y) / RP_BUCKET_SIZE);
 	if ((last_z - first_z + 1) * (last_x - first_x + 1) + (int)field_0x64028 > RPHOLDER_MAX_NODES)
 	{
 		return;
@@ -171,10 +182,10 @@ void RPHolder::AddObject(int object_id, const Point2D& point, float radius, int 
 
 void RPHolder::RegisterOnMapSquares(RPAvoid* avoid, int index)
 {
-	int first_x = (int)((avoid->Centre.x - avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
-	int last_x = (int)((avoid->Radius + avoid->Centre.x) / RPHOLDER_METRES_PER_BUCKET);
-	int first_z = (int)((avoid->Centre.y - avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
-	int last_z = (int)((avoid->Centre.y + avoid->Radius) / RPHOLDER_METRES_PER_BUCKET);
+	int first_x = (int)((avoid->Centre.x - avoid->Radius) / RP_BUCKET_SIZE);
+	int last_x = (int)((avoid->Radius + avoid->Centre.x) / RP_BUCKET_SIZE);
+	int first_z = (int)((avoid->Centre.y - avoid->Radius) / RP_BUCKET_SIZE);
+	int last_z = (int)((avoid->Centre.y + avoid->Radius) / RP_BUCKET_SIZE);
 	for (int z = first_z; z <= last_z; z++)
 	{
 		for (int x = first_x; x <= last_x; x++)
@@ -214,6 +225,10 @@ bool32_t RPHolder::GetSidePointOfStartObject(int avoid, const Point2D& from, Poi
 	// The tangent leaves `from` at an angle of asin(radius / distance) from the line to the centre, and touches the
 	// circle at cos(angle) of the distance; sin_cos and cos_sq are the parts of that for the direction vector.
 	float tan_sq = radius_sq / (distance_sq - radius_sq);
+	if (tan_sq <= 0.0f)
+	{
+		tan_sq = 0.0f;
+	}
 	float cos_sq = 1.0f / (tan_sq + 1.0f);
 	float sin_cos = (float)sqrt(tan_sq) * cos_sq;
 	if (side == ROUTE_NODE_SIDE_ANTICLOCKWISE)
@@ -288,10 +303,10 @@ int RPHolder::GetFirstObject(const Point2D& start, Point2D& end, int ignore_avoi
 	int     found = ROUTE_NODE_NO_AVOID;
 	float   found_distance = 0.0f;
 
-	int     bucket_x = (int)(start.x / RPHOLDER_METRES_PER_BUCKET);
-	int     bucket_z = (int)(start.y / RPHOLDER_METRES_PER_BUCKET);
-	int     end_bucket_x = (int)(end.x / RPHOLDER_METRES_PER_BUCKET);
-	int     end_bucket_z = (int)(end.y / RPHOLDER_METRES_PER_BUCKET);
+	int     bucket_x = (int)(start.x / RP_BUCKET_SIZE);
+	int     bucket_z = (int)(start.y / RP_BUCKET_SIZE);
+	int     end_bucket_x = (int)(end.x / RP_BUCKET_SIZE);
+	int     end_bucket_z = (int)(end.y / RP_BUCKET_SIZE);
 	int     step_x = Sign(end_bucket_x - bucket_x);
 	int     step_z = Sign(end_bucket_z - bucket_z);
 	Point2D position = start;
@@ -317,7 +332,7 @@ int RPHolder::GetFirstObject(const Point2D& start, Point2D& end, int ignore_avoi
 			{
 				continue;
 			}
-			float across = normal.x * to_centre.y + to_centre.x * normal.y;
+			float across = normal.y * to_centre.y + to_centre.x * normal.x;
 			float reduced_radius = avoid->Radius - RPHOLDER_RADIUS_SLACK;
 			if (!(-reduced_radius < across && across < reduced_radius))
 			{
@@ -364,8 +379,8 @@ int RPHolder::GetFirstObject(const Point2D& start, Point2D& end, int ignore_avoi
 		}
 		else
 		{
-			float boundary_x = (step_x > 0 ? bucket_x + 1 : bucket_x) * RPHOLDER_METRES_PER_BUCKET;
-			float boundary_z = (step_z > 0 ? bucket_z + 1 : bucket_z) * RPHOLDER_METRES_PER_BUCKET;
+			float boundary_x = (step_x > 0 ? bucket_x + 1 : bucket_x) * RP_BUCKET_SIZE;
+			float boundary_z = (step_z > 0 ? bucket_z + 1 : bucket_z) * RP_BUCKET_SIZE;
 			float x_distance = (boundary_x - position.x) / direction.x;
 			float z_distance = (boundary_z - position.y) / direction.y;
 			if (x_distance <= z_distance)
@@ -393,10 +408,10 @@ bool32_t RPHolder::GetNearestPossiblePointRoundObjectToPoint(int avoid, int side
 	Point2D  point_offset(point.x - object->Centre.x, point.y - object->Centre.y);
 	Point2D  from_offset(from.x - object->Centre.x, from.y - object->Centre.y);
 	bool32_t found = false;
-	int      first_x = (int)((object->Centre.x - object->Radius) / RPHOLDER_METRES_PER_BUCKET);
-	int      last_x = (int)((object->Radius + object->Centre.x) / RPHOLDER_METRES_PER_BUCKET);
-	int      first_z = (int)((object->Centre.y - object->Radius) / RPHOLDER_METRES_PER_BUCKET);
-	int      last_z = (int)((object->Radius + object->Centre.y) / RPHOLDER_METRES_PER_BUCKET);
+	int      first_x = (int)((object->Centre.x - object->Radius) / RP_BUCKET_SIZE);
+	int      last_x = (int)((object->Radius + object->Centre.x) / RP_BUCKET_SIZE);
+	int      first_z = (int)((object->Centre.y - object->Radius) / RP_BUCKET_SIZE);
+	int      last_z = (int)((object->Radius + object->Centre.y) / RP_BUCKET_SIZE);
 	for (int z = first_z; z <= last_z; z++)
 	{
 		for (int x = first_x; x <= last_x; x++)
@@ -465,13 +480,19 @@ bool32_t RPHolder::GetNearestPossiblePointRoundObjectToPoint(int avoid, int side
 				}
 				float radius_sq = object->Radius * object->Radius;
 				float distance = (float)sqrt(distance_sq);
-				float along = (radius_sq + distance_sq - other->Radius * other->Radius) / (distance * 2.0f);
-				float half_chord_sq = radius_sq - along * along;
+				float radius_difference_sq = other->Radius * other->Radius - radius_sq;
+				float cos_angle = (radius_difference_sq - distance_sq) / (distance * object->Radius * 2.0f);
+				float half_chord_sq = (1.0f - cos_angle * cos_angle) * radius_sq;
 				if (half_chord_sq <= 0.0f)
 				{
 					return false;
 				}
 				float half_chord = (float)sqrt(half_chord_sq);
+				float along = (float)sqrt(radius_sq - half_chord_sq);
+				if (distance_sq < radius_difference_sq)
+				{
+					along = -along;
+				}
 				float along_scale = along / distance;
 				float chord_scale = (clockwise ? half_chord : -half_chord) / distance;
 				point_offset.x = to_other.x * along_scale - to_other.y * chord_scale;
