@@ -544,8 +544,8 @@ void TempleRoom::OnEnterRoom()
 {
 	GScript::StopHelpScripts();
 	HelpSystem* help = GGame::g_game->help_system;
-	if (help != NULL && GGame::g_game->players[GGame::g_game->PlayerIndex].GetCitadel() == NULL && help->HelpSystemOn &&
-	    help->WideScreen && HelpScriptName[0] != '\0')
+	if (help != NULL && GGame::g_game->temple->HelpSuppressed == 0 && help->HelpSystemOn && help->GetHelpLevel() != 0 &&
+	    HelpScriptName[0] != '\0')
 	{
 		Temple::StartTempleScript(HelpScriptName);
 	}
