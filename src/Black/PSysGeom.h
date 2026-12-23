@@ -8,10 +8,22 @@
 // Forward Declares
 
 template <class T> class GJVector;
+class GJMesh;
+class GJPrimitive;
+struct LH3DColor;
+struct LHMatrix;
+struct LHPlane;
 struct UVCoord;
 
+// BW1W120 006858f0 BW1M119 inlined
+void CreateSurfaceRevolution(GJMesh* mesh, long num_u, long num_v, const FuncT& profile, bool fade_alphas,
+                             float fade_in, float fade_out, bool change_spec_colour, const LH3DColor& colour);
 // BW1W120 00685f00 BW1M119 inlined
 void ScaleUVs(GJVector<UVCoord>* uvs, float scale_u, float scale_v);
+// BW1W120 00686980 BW1M119 0140bb70
+void SplitTrianglesByLandscapeTriangles(const LHMatrix& matrix, GJMesh* mesh);
+// BW1W120 00686d90 BW1M119 inlined
+void SplitByPlane(GJPrimitive* primitive, LHPlane& plane);
 
 class TestDisk : public FuncT
 {
