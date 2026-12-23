@@ -273,6 +273,9 @@ void PSysUtilityPSys::CreatePickupPSys(PSysGlobal::PICKUP_TYPE type)
 	case PSysGlobal::PICKUP_TYPE_WOOD:
 		particle_type = PARTICLE_TYPE_WOOD_PICKUP;
 		break;
+	case PSysGlobal::PICKUP_TYPE_FOOD_FISH:
+		particle_type = PARTICLE_TYPE_FOOD_PICKUP_FISH;
+		break;
 	default:
 		particle_type = PARTICLE_TYPE_FOOD_PICKUP;
 		break;
