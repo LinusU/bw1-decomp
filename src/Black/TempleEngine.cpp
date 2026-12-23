@@ -456,9 +456,9 @@ void InnerCamera::FocusOnSubMesh(LH3DMesh* mesh, int sub_mesh, float offset_x, f
 	ZoomFocus = centre;
 	if (State != INNER_CAMERA_STATE_FOCUSED)
 	{
-		GGlobal::Global.audio->PlaySoundEffect(NULL,
-		                                       INNER_CAMERA_FOCUS_SOUND + (GetTickCount() % INNER_CAMERA_FOCUS_SOUNDS),
-		                                       LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
+		GGlobal::Global.audio->PlaySoundEffect(
+			NULL, INNER_CAMERA_FOCUS_SOUND + (GetTickCount() % INNER_CAMERA_FOCUS_SOUNDS), LH_SAMPLE_PLAY_TYPE_RESTART,
+			0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
 	}
 }
 
