@@ -1543,10 +1543,10 @@ float Town::CalculateDesireForCivicBuildings()
 		{
 			continue;
 		}
-		need = (((float)(int)(population - population_when_needed) + DESIRE_RATIO_EPSILON) /
-		        ((float)population_when_needed + DESIRE_RATIO_EPSILON)) *
-		           CIVIC_BUILDING_DESIRE_WEIGHT +
-		       need + CIVIC_BUILDING_DESIRE_WEIGHT;
+		need += (((float)(int)(population - population_when_needed) + DESIRE_RATIO_EPSILON) /
+		         ((float)population_when_needed + DESIRE_RATIO_EPSILON)) *
+		        CIVIC_BUILDING_DESIRE_WEIGHT;
+		need += CIVIC_BUILDING_DESIRE_WEIGHT;
 	}
 	if (need < 1.0f)
 	{
