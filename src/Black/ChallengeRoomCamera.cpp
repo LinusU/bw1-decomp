@@ -618,7 +618,7 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 	{
 		Temple*     temple = GGame::g_game->temple;
 		TempleRoom* universe = temple->rooms[TEMPLE_ROOM_UNIVERSE];
-		if (temple->ActiveRoom == universe && static_cast<UniverseRoom*>(universe)->LeaveRoom)
+		if (temple->ActiveRoom == universe && static_cast<UniverseRoom*>(universe)->ShowHelpText)
 		{
 			spin = Clamp(IntroTime, 0.0f, 1.0f);
 			IntroTime += delta_time;
