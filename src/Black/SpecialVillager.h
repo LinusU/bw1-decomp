@@ -55,6 +55,9 @@ public:
 	// BW1W120 0071f240 BW1M119 0106b580
 	virtual bool DrawVillagerInfo();
 
+	// BW1W120 00d9c36c BW1M119 01a6986c
+	static SpecialVillager* Speaker;
+
 	// BW1W120 inlined BW1M119 inlined
 	SpecialVillager() {}
 	// BW1W120 0071f0e0 BW1M119 0114f640
