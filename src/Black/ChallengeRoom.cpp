@@ -115,7 +115,7 @@ ChallengeRoom::ChallengeRoom() : PictureRoomBase("Challenge Room")
 	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\challengefloorlo.l3d"
 	                                                           : "data\\citadel\\engine\\challengefloor.l3d";
 	ExtraMeshName = NULL;
-	RoomType = TEMPLE_ROOM_CHALLENGE;
+	RoomType = WORLD_ROOM_DOOR_CHALLENGE;
 	strcpy(HelpScriptName, "CitadelChallengeRoomHelp");
 }
 
