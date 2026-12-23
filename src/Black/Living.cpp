@@ -770,7 +770,7 @@ bool32_t Living::Dead()
 		smoke = TurnsUntilNextStateChange-- == 0;
 	if (!smoke && GetDeathReason() != (DEATH_REASON)7)
 		return true;
-	CreateSmokyStuff(-1, 1.0f, LH3DColor(0));
+	CreateSmokyStuff(0, 1.0f, LH3DColor(0xffffffff));
 	ToBeDeleted(0);
 	return 5;
 }
