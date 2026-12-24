@@ -2392,6 +2392,11 @@ add_relocations:
     type: x86_abs32
     target: '?getline@std@@YAAAV?$basic_istream@DU?$char_traits@D@std@@@1@AAV21@AAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@1@D@Z'
     addend: 0x226
+# ResetScrollTexture compares the blue channel pointer against the end of the pixel array.
+  - source: 0x0079F313
+    type: x86_abs32
+    target: '?ScrollTexturePixels@TempleRoom@@2PAY02EA'
+    addend: 0x30002
 # UniverseRoom::~UniverseRoom's jump to PictureRoomBase::~PictureRoomBase (dtk leaves it unrelocated).
   - source: 0x007A1EA7
     type: x86_rel32

@@ -2729,6 +2729,11 @@ add_relocations:
     type: x86_abs32
     target: '?g_circle@GWater@@2PAUCircle@1@A'
     addend: 0xE00C
+# ResetScrollTexture compares the blue channel pointer against the end of the pixel array.
+  - source: 0x00720BF3
+    type: x86_abs32
+    target: '?ScrollTexturePixels@TempleRoom@@2PAY02EA'
+    addend: 0x30002
 # libcpmt's string.obj: the fs:[0] stores of its EH functions, which dtk's split leaves without __except_list.
   - source: 0x00729250
     type: x86_abs32
