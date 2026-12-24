@@ -9,6 +9,7 @@
 #include "GJUtils.h"
 #include "GJVnoise.h"
 #include "GLightSheet.h"
+#include "Camera.h"
 #include "Game.h"
 #include "Game3DObject.h"
 #include "Landscape.h"
@@ -343,19 +344,21 @@ void TownCentre::DrawPSys()
 	GPlayer* player = GetPlayer();
 	if (player != NULL && InfluenceCircle::g_b_valid[player->GetPlayerNumber()])
 	{
-		GGame::g_game->GetCamera();
-		LHPoint cameraPos = LH3DTech::g_camera.pos;
+		LHPoint cameraPos;
+		GGame::g_game->GetCamera()->GetPosition(cameraPos);
 		LHPoint centre = Game3dObject->GetMesh()->BoundingBox.centre;
 		Game3dObject->matrix.TransformPoint(centre);
-		float    angle = (float)atan2(cameraPos.z - centre.z, cameraPos.x - centre.x) + HALF_PI_F;
+		LHPoint direction = cameraPos - centre;
+		float   angle = (float)atan2(direction.z, direction.x);
+		angle += HALF_PI_F;
 		LHMatrix matrix;
 		matrix.SetRotationY(angle);
 		matrix.PreScale(1.0f, TOWN_BELIEF_INFLUENCE_SCALE, 1.0f);
 		matrix.SetTranslateOnly(centre);
 		GameObject->matrix = matrix;
 		GameObject->scale = TOWN_BELIEF_INFLUENCE_SCALE;
-		unsigned long colour = player->GetPlayerColour();
-		GameObject->SetColorSpecular((colour & LH3D_COLOR_RGB_MASK) | TOWN_BELIEF_INFLUENCE_ALPHA, 0);
+		unsigned long colour = (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK) | TOWN_BELIEF_INFLUENCE_ALPHA;
+		GameObject->SetColorSpecular(colour, 0);
 		GameObject->SetDrawWithGlobalAlpha(true);
 		GameObject->AddDrawing();
 	}
