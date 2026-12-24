@@ -21657,6 +21657,7 @@ _$E_00735F20 = .text:0x00735F20; // type:function size:0x20 scope:local
 ?SetToZero@FireGraphic@@QAEXXZ = .text:0x00736240; // type:function size:0x76
 ?PlaySteamSound@FireGraphic@@QAEXXZ = .text:0x007362C0; // type:function size:0x79
 ?Update@FireGraphic@@QAEXPAVFireEffect@@M@Z = .text:0x00736340; // type:function size:0x282
+?$_Mpunct_G_std_vfunc10 = .text:0x00736579; // type:label
 ?UpdateFlames@FireGraphic@@QAEXPAVFireEffect@@M@Z = .text:0x007365D0; // type:function size:0x292
 ??_GSpritePos@FireGraphic@@UAEPAXI@Z = .text:0x00736870; // type:function size:0x20 scope:global
 ?UpdateSteam@FireGraphic@@QAEXPAVFireEffect@@M@Z = .text:0x00736890; // type:function size:0x392
