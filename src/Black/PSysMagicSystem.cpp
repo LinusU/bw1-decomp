@@ -123,7 +123,8 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 	SpellTargets& targets = collection->Manager->Targets;
 	while (targets.GetNumObjects() > 0)
 	{
-		SpellPointInf* inf = dynamic_cast<SpellPointInf*>(targets.TakeTargetGameThing());
+		GameThing*     target = targets.TakeTargetGameThing();
+		SpellPointInf* inf = dynamic_cast<SpellPointInf*>(target);
 		if (inf != NULL)
 		{
 			if (collection->Atoms.GetCount() < MANA_PATH_MAX_ATOMS)
@@ -139,14 +140,15 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 				LH3DColor colour = inf->Colour;
 				atom->Colour =
 					(atom->Colour.GetColor() & LH3D_COLOR_ALPHA_MASK) | (((colour.r << 8) | colour.g) << 8) | colour.b;
-				Point2D direction(data->End.x - data->Start.x, data->End.z - data->Start.z);
+				LHPoint direction = data->End - data->Start;
+				direction.y = 0.0f;
 				data->Distance = direction.Normalize();
-				data->Side = LHPoint(direction.y, 0.0f, -direction.x);
+				data->Side = LHPoint(direction.z, 0.0f, -direction.x);
 				LHPoint tangent = data->End - data->Start;
 				tangent.SetSize(TimeToTravel * GlowPosSpeed);
 				data->Path.InitParams(data->Start, data->End, tangent, tangent);
-				atom->SetAngleY((float)atan2(direction.y, direction.x) + HALF_PI_F);
-				if (fabs(data->Distance) < MANA_PATH_MIN_DISTANCE)
+				atom->SetAngleY((float)atan2(direction.z, direction.x) + HALF_PI_F);
+				if ((float)fabs(data->Distance) < MANA_PATH_MIN_DISTANCE)
 				{
 					collection->DeleteFromAtomList(atom);
 				}
@@ -154,20 +156,22 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 			delete inf;
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->PathFraction > 1.0f)
 		{
-			collection->DeleteFromAtomList(atom);
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
 		else
 		{
-			UpdatePos(atom, data);
+			UpdatePos(atom.GetRef(), data);
 		}
+		atom = next;
 	}
 	return true;
 }
