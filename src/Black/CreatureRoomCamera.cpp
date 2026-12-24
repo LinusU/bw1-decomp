@@ -10,6 +10,7 @@
 #include "CreatureRoom.h"      /* For class CreatureRoom */
 #include "GameTimeConstants.h" /* For SecondsPerYear */
 
+// BW1W120 00c27838 BW1M119 01967a6c
 bool32_t (*CreatureRoom::ControlSetCallbacks[CREATURE_ROOM_CONTROL_COUNT])(CallbackData& data) = {
 	CreatureRoom::CreatureScrollCreatureSet, //
 	CreatureRoom::CreatureScrollFightSet,    //
@@ -17,6 +18,7 @@ bool32_t (*CreatureRoom::ControlSetCallbacks[CREATURE_ROOM_CONTROL_COUNT])(Callb
 	CreatureRoom::CreatureScrollMagicSet,    //
 };
 
+// BW1W120 00c27848 BW1M119 01967a7c
 bool32_t (*CreatureRoom::ControlGetCallbacks[CREATURE_ROOM_CONTROL_COUNT])(CallbackData& data) = {
 	CreatureRoom::CreatureScrollCreatureGet, //
 	CreatureRoom::CreatureScrollFightGet,    //
@@ -24,6 +26,7 @@ bool32_t (*CreatureRoom::ControlGetCallbacks[CREATURE_ROOM_CONTROL_COUNT])(Callb
 	CreatureRoom::CreatureScrollMagicGet,    //
 };
 
+// BW1W120 00c27858 BW1M119 01967a8c
 ControlDescriptionData CreatureRoom::Controls[CREATURE_ROOM_CONTROL_COUNT] = {
 	{"LH_SCROLL_CREATURE"}, //
 	{"LH_SCROLL_FIGHT"},    //
@@ -51,14 +54,14 @@ void CreatureRoomCamera::Close()
 	InnerCamera::Close();
 }
 
-void CreatureRoomCamera::Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
-                                bool mouse_down)
+int CreatureRoomCamera::Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
+                               bool mouse_down)
 {
-	InnerCamera::Update(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
+	return InnerCamera::Update(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
 }
 
-void CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y,
-                                     const LHCoord& coord, bool mouse_down)
+int CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y,
+                                    const LHCoord& coord, bool mouse_down)
 {
 	if (NextState != State)
 	{
@@ -83,7 +86,7 @@ void CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mous
 			break;
 		}
 	}
-	InnerCamera::UpdateState(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
+	return InnerCamera::UpdateState(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
 }
 
 void CreatureRoomCamera::CalcPosFoc(LHPoint* pos, LHPoint* foc, InnerRoom* room)

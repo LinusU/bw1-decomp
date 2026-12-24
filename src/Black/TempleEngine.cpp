@@ -1,7 +1,8 @@
-#include <stddef.h> /* For NULL */
-#include <stdint.h> /* For uint32_t */
-#include <math.h>   /* For cos */
-#include <string.h> /* For memset */
+#include <stddef.h>  /* For NULL */
+#include <stdint.h>  /* For uint32_t */
+#include <math.h>    /* For cos */
+#include <string.h>  /* For memset */
+#include <windows.h> /* For GetTickCount */
 
 #include <chlasm/LHSample.h> /* For enum LH_SAMPLE */
 
@@ -19,6 +20,7 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>          /* For struct LH3DTech */
 #include <Lionhead/LH3DLib/development/LH3DTexture.h>       /* For struct LH3DTexture */
 #include <Lionhead/LHFile/ver3.0/LHOSFile.h>                /* For LHFileLength, LHLoadData */
+#include <Lionhead/LHLib/ver5.0/LHSystem.h>                 /* For struct LHSystem */
 
 #include "Audio.h"       /* For class GAudio */
 #include "Global.h"      /* For struct GGlobal */
@@ -26,6 +28,11 @@
 #include "MiniMap.h"     /* For class MiniMap */
 #include "Temple.h"      /* For struct Temple */
 #include "TempleRoom.h"  /* For struct InnerRoom */
+
+#if defined(VERSION_BW1W130)
+#include <P5/P5dll.h>  /* For P5_MIDDLE */
+#include <P5/P5Bend.h> /* For nP5ClickEdge */
+#endif
 
 #define INNER_CAMERA_HIT_NEAR_DISTANCE  16.0f
 #define INNER_CAMERA_DOOR_MIN_HEIGHT    7.0f
@@ -277,6 +284,33 @@ void InnerRoom::DrawGlow(bool reflection)
 	}
 }
 
+void InnerCamera::FocusOnSubMesh(LH3DMesh* mesh, int sub_mesh, float offset_x, float offset_y, float offset_z)
+{
+	ClickedDoor = sub_mesh;
+	if (sub_mesh >= 0)
+	{
+		SubmeshNameData* subMeshNames = reinterpret_cast<SubmeshNameData*>(mesh->GetNameData());
+		if (subMeshNames != NULL)
+		{
+			SubmeshName& subMesh = subMeshNames->Names[sub_mesh];
+			LHPoint      focus = (subMesh.BoxMin + subMesh.BoxMax) * 0.5f;
+			LHPoint      offset;
+			offset.Set(offset_x, offset_y, offset_z);
+			LHPoint position = focus + offset;
+			subMesh.Transform.TransformPoint(position);
+			subMesh.Transform.TransformPoint(focus);
+			ZoomPosition = position;
+			ZoomFocus = focus;
+			if (State != INNER_CAMERA_STATE_FOCUSED)
+			{
+				GGlobal::Global.audio->PlaySoundEffect(
+					NULL, LH_SAMPLE_G_WOOSH_01 + GetTickCount() % INNER_CAMERA_WOOSH_COUNT, LH_SAMPLE_PLAY_TYPE_RESTART,
+					0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
+			}
+		}
+	}
+}
+
 void InnerCamera::TriggerIntro(bool snap, Zoomer3d* position, Zoomer3d* focus)
 {
 	State = INNER_CAMERA_STATE_INTRO;
@@ -298,6 +332,137 @@ void InnerCamera::TriggerIntro(bool snap, Zoomer3d* position, Zoomer3d* focus)
 			ZoomerFoc = *focus;
 		}
 	}
+}
+
+bool InnerCamera::RayCast(int x, int y, InnerRoom* room, float* distance, float* angle, float* height, bool* on_floor,
+                          LHPoint* point)
+{
+	LHPoint origin;
+	LHPoint direction;
+	LH3DTech::Get3DPointFromScreen(LHCoord(x, y), direction, 0.0f);
+	origin = LH3DTech::GetCameraPosition();
+	direction -= room->Position;
+	origin -= room->Position;
+	direction -= origin;
+
+	bool  floorHit = false;
+	bool  wallHit = false;
+	float floorTime;
+	float wallTime;
+	if (room->HasFloor && fabs(direction.y) > INNER_CAMERA_FLOOR_EPSILON)
+	{
+		floorTime = -origin.y / direction.y;
+		if (floorTime > 0.0f)
+		{
+			floorHit = true;
+		}
+	}
+
+	LHPoint flatOrigin = origin;
+	LHPoint flatDirection = direction;
+	flatOrigin.y = 0.0f;
+	flatDirection.y = 0.0f;
+	float a = flatDirection * flatDirection;
+	float b = 2.0f * (flatDirection * flatOrigin);
+	float c = flatOrigin * flatOrigin - room->Radius * room->Radius;
+	float discriminant = b * b - 4.0f * a * c;
+	if (discriminant > 0.0f)
+	{
+		if (c < 0.0f)
+		{
+			wallTime = (-b + sqrt(discriminant)) / (2.0f * a);
+		}
+		else
+		{
+			wallTime = (-b - sqrt(discriminant)) / (2.0f * a);
+		}
+		if (wallTime > 0.0f)
+		{
+			wallHit = true;
+		}
+	}
+	if (!wallHit && !floorHit)
+	{
+		return false;
+	}
+	if (wallHit == true && floorHit == true && wallTime < floorTime)
+	{
+		floorHit = false;
+	}
+
+	float time;
+	if (floorHit)
+	{
+		if (on_floor != NULL)
+		{
+			*on_floor = true;
+		}
+		time = floorTime;
+		HitNormal = LHPoint(0.0f, 1.0f, 0.0f);
+	}
+	else
+	{
+		if (on_floor != NULL)
+		{
+			*on_floor = false;
+		}
+		time = wallTime;
+		HitNormal = direction * -1.0f;
+		HitNormal.Normalize();
+	}
+
+	LHPoint hit = origin + direction * time;
+	if (distance != NULL)
+	{
+		*distance = sqrt(hit.x * hit.x + hit.z * hit.z);
+	}
+	if (angle != NULL)
+	{
+		*angle = atan2(hit.z, hit.x);
+	}
+	hit += room->Position;
+	if (point != NULL)
+	{
+		*point = hit;
+	}
+	if (height != NULL)
+	{
+		*height = hit.y;
+	}
+	return true;
+}
+
+int InnerCamera::UpdateState(InnerRoom* room, float delta_time, int button_state, int right_button,
+                             const LHCoord& coord, bool pressed_outside_control)
+{
+	if (NextState != State)
+	{
+		switch (NextState)
+		{
+		case INNER_CAMERA_STATE_INTRO:
+			StateTime = 0.0f;
+			IntroTime = 0.0f;
+			State = NextState;
+			break;
+		case INNER_CAMERA_STATE_FREE:
+			NextState = INNER_CAMERA_STATE_FLY;
+		case INNER_CAMERA_STATE_FLY:
+			Rotation = Velocity = LHPoint(0.0f, 0.0f, 0.0f);
+			State = NextState;
+			break;
+		case INNER_CAMERA_STATE_THROUGH_DOOR:
+			StateTime = 0.0f;
+			ExitMode = INNER_CAMERA_EXIT_MODE_NONE;
+			current_pos = DoorCameraPosition;
+			CurrentFoc = DoorCameraFocus;
+			ZoomerPos.SetDestinationWithTime(current_pos, INNER_CAMERA_DOOR_ZOOM_TIME);
+			ZoomerFoc.SetDestinationWithTime(CurrentFoc, INNER_CAMERA_DOOR_ZOOM_TIME);
+			BlendToCurrent = false;
+			State = NextState;
+			break;
+		}
+	}
+	return -1;
 }
 
 void InnerCamera::PreDraw()
@@ -347,6 +512,78 @@ uint32_t InnerCamera::CalcDoorHit(InnerRoom* room, LHCoord coord, float radius, 
 	room->Position = savedPosition;
 	room->Radius = savedRadius;
 	return door;
+}
+
+int InnerCamera::Update(InnerRoom* room, float delta_time, int button_state, int right_button, const LHCoord& coord,
+                        bool pressed_outside_control)
+{
+#if defined(VERSION_BW1W130)
+	if (LHSystem::GloveActive)
+	{
+		right_button = nP5ClickEdge[P5_MIDDLE] != 0;
+	}
+	else
+#endif
+	{
+		right_button = LHSys.mouse.Buttons & LH_MOUSE_BUTTON_RIGHT_DOWN;
+	}
+	if ((!pressed_outside_control || Temple::FadeLevel > INNER_CAMERA_FADE_CLICK_LEVEL) &&
+	    button_state == INNER_CAMERA_BUTTON_HELD)
+	{
+		button_state = INNER_CAMERA_BUTTON_UP;
+	}
+	PreDraw();
+	ZoomScale.y = ZoomScale.x = INNER_CAMERA_ZOOM_TIME;
+	BlendToCurrent = true;
+	MouseHitType = INNER_CAMERA_HIT_NONE;
+	if (RayCast(coord.X(), coord.Y(), room, &MouseHitDistance, &MouseHitAngle, &MouseHitHeight, &MouseOnFloor,
+	            &MouseHitPos))
+	{
+		if (MouseHitDistance < INNER_CAMERA_HIT_NEAR_DISTANCE)
+		{
+			MouseHitType = INNER_CAMERA_HIT_NEAR;
+		}
+		else
+		{
+			MouseHitType = MouseOnFloor ? INNER_CAMERA_HIT_FLOOR : INNER_CAMERA_HIT_WALL;
+		}
+	}
+	int halfWidth = LHSystem::GetScreen().Width() / 2;
+	MouseOffsetX = (float)coord.X() / halfWidth - 1.0f;
+	int halfHeight = LHSystem::GetScreen().Height() / 2;
+	MouseOffsetY = (float)coord.Y() / halfHeight - 1.0f;
+	if (button_state != INNER_CAMERA_BUTTON_UP && PrevMouseMessage == INNER_CAMERA_BUTTON_UP)
+	{
+		ClickHitType = MouseHitType;
+		ClickHitDistance = MouseHitDistance;
+		ClickHitAngle = MouseHitAngle;
+		ClickHitHeight = MouseHitHeight;
+		ClickHitPos = MouseHitPos;
+		LastCoordX = coord.X();
+		LastCoordY = coord.Y();
+	}
+	if (right_button != 0 && PrevMouseMessage == INNER_CAMERA_BUTTON_UP && RightButtonDown == 0)
+	{
+		ClickHitType = MouseHitType;
+		ClickHitDistance = MouseHitDistance;
+		ClickHitAngle = MouseHitAngle;
+		ClickHitHeight = MouseHitHeight;
+		ClickHitPos = MouseHitPos;
+		LastCoordX = coord.X();
+		LastCoordY = coord.Y();
+	}
+	UpdateMain(room, delta_time, button_state, right_button, coord, pressed_outside_control);
+	int result = UpdateState(room, delta_time, button_state, right_button, coord, pressed_outside_control);
+	if (BlendToCurrent)
+	{
+		ZoomerPos.SetDestinationWithTime(current_pos, ZoomScale.x);
+		ZoomerFoc.SetDestinationWithTime(CurrentFoc, ZoomScale.y);
+	}
+	ZoomerPos.Update(delta_time);
+	ZoomerFoc.Update(delta_time);
+	PrevMouseMessage = button_state;
+	RightButtonDown = right_button;
+	return result;
 }
 
 void InnerCamera::ReloadCamera(char* file_name)

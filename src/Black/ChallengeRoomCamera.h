@@ -28,14 +28,14 @@ struct ChallengeRoomCamera : public InnerCamera
 	// BW1W120 007854c0 BW1M119 011bf840
 	virtual void Close();
 	// BW1W120 007854d0 BW1M119 011bf7d0
-	virtual void Update(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
-	                    bool param_6);
+	virtual int Update(InnerRoom* room, float delta_time, int button_state, int right_button, const LHCoord& coord,
+	                   bool pressed_outside_control);
 	// BW1W120 007859d0 BW1M119 011be730
 	virtual void UpdateMain(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
 	                        bool param_6);
 	// BW1W120 00785500 BW1M119 011bf700
-	virtual void UpdateState(InnerRoom* param_1, float param_2, int param_3, int param_4, const LHCoord& param_5,
-	                         bool param_6);
+	virtual int UpdateState(InnerRoom* room, float delta_time, int button_state, int right_button, const LHCoord& coord,
+	                        bool pressed_outside_control);
 };
 
 static_assert(sizeof(ChallengeRoomCamera) == 0x55c, "Data type is of wrong size");
