@@ -40,12 +40,12 @@ int      Bookmark::CurrentBookmark = 0;
 int      Bookmark::FollowBookmark = BOOKMARK_INDEX_NONE;
 bool32_t Bookmark::ShowBookmarks = true;
 int      Bookmark::FocusTownID = BOOKMARK_INDEX_NONE;
-// BW1W120 009cd38c
+// BW1W120 009cd38c BW1M119 null
 static float CreatureCameraHeight = 5.0f;
 
-// BW1W120 00c58b24
+// BW1W120 00c58b24 BW1M119 016d4488
 static float PulseWidth;
-// BW1W120 00c58b20
+// BW1W120 00c58b20 BW1M119 016d4484
 static float PulseHeight;
 
 void Bookmark::DrawAll()
@@ -395,6 +395,7 @@ void BookmarkGraphic::Draw()
 
 void BookmarkGraphic::DrawLoopUpdate()
 {
+	// BW1W120 00c58cc8 BW1M119 016d4480
 	static int pulseTime = 0;
 	pulseTime += LH3DTech::g_game_time_inc;
 	if (pulseTime > BOOKMARK_PULSE_PERIOD)

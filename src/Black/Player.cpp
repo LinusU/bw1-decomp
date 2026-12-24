@@ -106,6 +106,7 @@ static inline void PingLobbyServer()
 }
 #endif
 
+// BW1W120 00932be0 BW1M119 null
 const float PlayerUnknownThousand = 1000.0f;
 
 #define ISLAND_CENTRE_ZOOM_DISTANCE 2200.0f
@@ -115,6 +116,7 @@ inline float GetPlayerUnknownThousand()
 	return PlayerUnknownThousand;
 }
 
+// BW1W120 00d47a18 BW1M119 016d4e60
 static float OneOverLogHalf = 1.0f / (float)log(0.5);
 
 GPlayerInfo GPlayerInfo::Info;

@@ -77,7 +77,7 @@ enum NEAREST_TOWN
 
 struct MapCellNeighbours
 {
-	// BW1W120 00930060
+	// BW1W120 00930060 BW1M119 null
 	static const float Offsets[4][2];
 };
 
@@ -87,6 +87,7 @@ const float MapCellNeighbours::Offsets[4][2] = {
 	{0.0f, 9.9999f},  //
 	{0.0f, -9.9999f}, //
 };
+// BW1W120 00930080 BW1M119 015f8d94
 const float DefaultTemperature = 24.7f;
 
 #ifdef VERSION_BW1WCI
@@ -338,6 +339,7 @@ void MapCoords::ShowMapCell(LH3DColor* colour) const
 
 void MapCoords::ShowMeshFootprint(MESH_LIST mesh, int, float y_angle, float scale, int, LH3DColor* colour) const
 {
+	// BW1W120 00d3832c BW1M119 null
 	static Game3DObject* object = NULL;
 	MapCoords            coords = *this;
 	if (object == NULL)
@@ -883,6 +885,7 @@ bool32_t MapCoords::IsSuitableForFixedAbodeInTown(MESH_LIST mesh, const Town* to
 
 bool32_t MapCoords::IsSuitableForFixed(MESH_LIST mesh, float y_angle, float scale) const
 {
+	// BW1W120 00d38330 BW1M119 016d445c
 	static Game3DObject* object = NULL;
 	MapCoords            coords = *this;
 	if (object == NULL)
@@ -903,6 +906,7 @@ bool32_t MapCoords::IsSuitableForFixed(MESH_LIST mesh, float y_angle, float scal
 
 bool32_t MapCoords::IsSuitableForPlannedFixed(MESH_LIST mesh, float y_angle, float scale) const
 {
+	// BW1W120 00d38334 BW1M119 null
 	static Game3DObject* object = NULL;
 	MapCoords            coords = *this;
 	if (object == NULL)
@@ -1707,6 +1711,7 @@ bool32_t MapCoords::GetClearAreaForActivity(Creature* creature, MapCoords* resul
 	return false;
 }
 
+// BW1W120 00d38338 BW1M119 019f757c
 bool32_t UseFightCheckForActivity = false;
 
 // Inliner IL size: 66

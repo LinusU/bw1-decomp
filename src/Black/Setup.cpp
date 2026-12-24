@@ -163,7 +163,7 @@ float      GSetup::LoadedMapVersion;
 char       GSetup::CommandText[500];
 GameThing* GSetup::LastObject;
 Object*    GSetup::LastDebugObject;
-// BW1W120 00d99720
+// BW1W120 00d99720 BW1M119 null
 int              SetupUnused = 0;
 const MapCoords* GSetup::ScriptPosOffset = NULL;
 

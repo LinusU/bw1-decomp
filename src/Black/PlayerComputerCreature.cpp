@@ -30,9 +30,12 @@
 #include "Utils.h"
 #include "WorshipSpellIcon.h"
 
+// BW1W120 00932d3c BW1M119 01657634
 const float PlayfullyCastSpellAtCreatureDesire = 0.33f * 0.33f * 0.33f;
+// BW1W120 00932d40 BW1M119 0165760c
 const float MaxDistanceToThrowObjectToImpressTown = 700.0f;
 
+// BW1W120 00d47ff8 BW1M119 null
 static uint32_t UnusedStatic = 0;
 
 Creature* GComputerPlayer::GetMyCreature(CPDesireNode& node)
@@ -751,6 +754,7 @@ bool32_t GComputerPlayer::RestoreMyCreatureFromIllness(CPDesireNode& node)
 bool32_t GComputerPlayer::AddSubActionsToTeachCreature(Creature* creature, GameThingWithPos* object,
                                                        CREATURE_ACTION_LEARNING_TYPE type, unsigned long action)
 {
+	// BW1W120 00d47ffc BW1M119 01999cf0
 	static bool32_t (GComputerPlayer::* AddSubActionsFunctions[CREATURE_ACTION_LEARNING_TYPE_LAST])(
 		Creature* creature, GameThingWithPos* object, unsigned long action) = {
 		&GComputerPlayer::AddSubActionsToTeachCreatureNormalAction, //
@@ -768,6 +772,7 @@ bool32_t GComputerPlayer::AddSubActionsToTeachCreature(Creature* creature, GameT
 bool32_t GComputerPlayer::AddSubActionsToTeachCreatureNormalAction(Creature* creature, GameThingWithPos* object,
                                                                    unsigned long action)
 {
+	// BW1W120 00d4801c BW1M119 01999d14
 	static bool32_t (GComputerPlayer::* AddSubActionsFunctions[CREATURE_ACTION_KNOWN_ABOUT_LAST])(
 		Creature* creature) = {
 		NULL,                                                     //
