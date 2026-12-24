@@ -69,10 +69,18 @@ struct LHPoint;
 struct SubMeshDrawData;
 struct TShadowInfo;
 
+enum SUBMESH_NAME_FLAG
+{
+	SUBMESH_NAME_FLAG_VOLUME_LIGHT = 0x1,
+};
+
 struct SubmeshName
 {
-	char     Name[0x20];
-	uint8_t  field_0x20[0x38];
+	char     Name[0x40];
+	uint32_t Flags; /* 0x40 */
+	uint32_t field_0x44;
+	LHPoint  LightPosition; /* 0x48 */
+	float    LightLength;
 	LHPoint  Pivot; /* 0x58 */
 	int      Bone;
 	LHMatrix Transform;        /* 0x68 */
@@ -234,7 +242,7 @@ struct LH3DMesh
 	void AddReference() { size++; }
 	// BW1W120 00533bb0 BW1M119 0102dc80
 	LH3DBoundingBox& GetBoundingBox() { return BoundingBox; }
-	// BW1W120 inlined BW1M119 0112d9b0 (LHCombined Release)
+	// BW1W120 0083d730 BW1M119 0112d9b0 (LHCombined Release)
 	LH3DSubMesh** GetListPtrSubmesh() { return submeshes; }
 	// BW1W120 inlined BW1M119 inlined
 	int GetSubmeshCount() { return SubmeshCount; }
