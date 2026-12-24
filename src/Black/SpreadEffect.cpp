@@ -1,33 +1,33 @@
 #include "GameTimeConstants.h"
 #include "FireEffect.h"
 
-#include <chlasm/LHSample.h> /* For LH_SAMPLE_G_FIRE_01 */
-#include <Lionhead/LH3DLib/development/LH3DAnim.h>
-#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
-#include <Lionhead/LH3DLib/development/LH3DMesh.h>
-#include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech::GetGameTimeInc */
-#include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For LH3DMaterial */
-#include <Lionhead/LH3DLib/development/LH3DRender.h>   /* For LH3DRender::CreateMaterial */
-#include <Lionhead/LH3DLib/development/LH3DSprite.h>   /* For LH3DSprite::Create */
-#include <Lionhead/LH3DLib/development/LH3DZSorter.h>  /* For LH3DZSorter::NewZObject */
-#include <Lionhead/LHLib/ver5.0/LHWin.h>               /* For NEW */
+#include <chlasm/LHSample.h>                                /* For LH_SAMPLE_G_FIRE_01 */
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>          /* For LH3DAnim::SetTransform */
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h> /* For LH3DComplexObject */
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>          /* For LH3DMesh */
+#include <Lionhead/LH3DLib/development/LH3DTech.h>          /* For LH3DTech::GetGameTimeInc */
+#include <Lionhead/LH3DLib/development/LH3DMaterial.h>      /* For LH3DMaterial */
+#include <Lionhead/LH3DLib/development/LH3DRender.h>        /* For LH3DRender::CreateMaterial */
+#include <Lionhead/LH3DLib/development/LH3DSprite.h>        /* For LH3DSprite::Create */
+#include <Lionhead/LH3DLib/development/LH3DZSorter.h>       /* For LH3DZSorter::NewZObject */
+#include <Lionhead/LHLib/ver5.0/LHWin.h>                    /* For NEW */
 
 #include "Audio.h"
-#include "Camera.h"          /* For class GCamera */
-#include "Climate.h"         /* For GClimate::GetMaxRainingOrSnowing */
-#include "ColourConstants.h" /* For White */
-#include "Creature.h"        /* For CREATURE_CUT_AREA_SCALE */
-#include "Creature3D.h"      /* For class LH3DCreature */
-#include "EffectValues.h"    /* For class EffectValues */
-#include "FireGraphic.h"     /* For class FireGraphic */
-#include "GJBaseUtils.h"     /* For class GJArray */
-#include "GJUtils.h"         /* For boundf */
-#include "GJVnoise.h"        /* For Noise::VLNoise1To1 */
-#include "GJBitmap.h"        /* For class GJBitmap */
-#include "GameInfo.h"        /* For GGameInfo::Info */
-#include "PSysLightMaps.h"   /* For PSysLightMaps::List */
-#include "Game.h"            /* For GGame */
-#include "GameOSFile.h"
+#include "Camera.h"               /* For class GCamera */
+#include "Climate.h"              /* For GClimate::GetMaxRainingOrSnowing */
+#include "ColourConstants.h"      /* For White */
+#include "Creature.h"             /* For CREATURE_CUT_AREA_SCALE */
+#include "Creature3D.h"           /* For class LH3DCreature */
+#include "EffectValues.h"         /* For class EffectValues */
+#include "FireGraphic.h"          /* For class FireGraphic */
+#include "GJBaseUtils.h"          /* For class GJArray */
+#include "GJUtils.h"              /* For boundf */
+#include "GJVnoise.h"             /* For Noise::VLNoise1To1 */
+#include "GJBitmap.h"             /* For class GJBitmap */
+#include "GameInfo.h"             /* For GGameInfo::Info */
+#include "PSysLightMaps.h"        /* For PSysLightMaps::List */
+#include "Game.h"                 /* For GGame */
+#include "GameOSFile.h"           /* For GameOSFile */
 #include "Game3DObject.h"         /* For class Game3DObject */
 #include "Global.h"               /* For GGlobal */
 #include "HalfLifeConstants.h"    /* For OneOverLogHalf */
@@ -38,7 +38,7 @@
 #include "Reaction.h"             /* For Reaction::RemoveAllReactionsOfTypeInitiatedByObject */
 #include "SpellStormAndTornado.h" /* For SpellStormAndTornado::CreatePuttingOutFireReactionAtPosIfNecessary */
 #include "Utils.h"                /* For GUtils::GetDistanceInMetres */
-#include "Villager.h"
+#include "Villager.h"             /* For Villager */
 
 #ifdef VERSION_BW1WCI
 #undef ORIGINAL_LINE
@@ -1379,16 +1379,11 @@ void FireEffect::ResolveLoad()
 #endif
 }
 
-// BW1W120 00da0960 BW1M119 01a6abc0
 GJBitmap FireGraphic::LightMapBitmap;
 
-// BW1W120 00da09e8 BW1M119 01a6abf8
-LH3DSprite* FireGraphic::FireSprite = NULL;
-// BW1W120 00da09ec BW1M119 01a6abf4
+LH3DSprite*   FireGraphic::FireSprite = NULL;
 LH3DMaterial* FireGraphic::FlameMaterial = NULL;
-// BW1W120 00da09f0 BW1M119 01a6abf0
 LH3DMaterial* FireGraphic::SteamMaterial = NULL;
-// BW1W120 00da09f4 BW1M119 01a6abec
 LH3DMaterial* FireGraphic::SmokeMaterial = NULL;
 
 FireGraphic* FireGraphic::Create(FireEffect* fire)

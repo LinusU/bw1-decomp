@@ -8,10 +8,10 @@
 #include <Lionhead/LH3DLib/development/LHMatrix.h> /* For struct LHMatrix */
 #include <Lionhead/LH3DLib/development/LHPoint.h>  /* For struct LHPoint */
 
-#include "DrawingObject.h"
-#include "GJBaseUtils.h"  /* For class GJDoubleLinkList */
-#include "PSysBase.h"     /* For struct PSysBase */
-#include "PSysLightMap.h" /* For class PSysLightMap */
+#include "DrawingObject.h" /* For class DrawingObject */
+#include "GJBaseUtils.h"   /* For class GJDoubleLinkList */
+#include "PSysBase.h"      /* For struct PSysBase */
+#include "PSysLightMap.h"  /* For class PSysLightMap */
 
 // Forward Declares
 
@@ -55,11 +55,18 @@ public:
 		float      Scale;
 	};
 
-	static LH3DSprite*   FireSprite;
+	// Static data
+
+	// BW1W120 00da09e8 BW1M119 01a6abf8
+	static LH3DSprite* FireSprite;
+	// BW1W120 00da09ec BW1M119 01a6abf4
 	static LH3DMaterial* FlameMaterial;
+	// BW1W120 00da09f0 BW1M119 01a6abf0
 	static LH3DMaterial* SteamMaterial;
+	// BW1W120 00da09f4 BW1M119 01a6abec
 	static LH3DMaterial* SmokeMaterial;
-	static GJBitmap      LightMapBitmap;
+	// BW1W120 00da0960 BW1M119 01a6abc0
+	static GJBitmap LightMapBitmap;
 
 	PSysLightMap                LightMap;
 	FireEffect*                 Fire;
