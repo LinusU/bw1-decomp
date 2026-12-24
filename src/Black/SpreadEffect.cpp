@@ -1041,10 +1041,7 @@ float FireEffect::GetHighestPriorityValueOfBurningObjects()
 		if (fire->BurningObject != NULL)
 		{
 			float priority = fire->BurningObject->info->BurningPriority;
-			if (priority > highest)
-			{
-				highest = priority;
-			}
+			highest = max(priority, highest);
 		}
 	}
 	return highest;
