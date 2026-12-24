@@ -49,7 +49,7 @@
 #define TOWN_BELIEF_ATOM_SCALE         1.5f
 #define TOWN_BELIEF_INFLUENCE_SCALE    3.0f
 #define TOWN_BELIEF_INFLUENCE_ALPHA    0x14000000
-#define VOL_FX_SECONDS_PER_MILLISECOND 0.001f
+#define PSYS_SECONDS_PER_MILLISECOND   0.001f
 #define LIGHT_SHEET_WAVE_HEIGHT        10.0f
 #define LIGHT_SHEET_SCALE_FACTOR       1.1f
 #define LIGHT_SHEET_NUM_SAMPLES        32
@@ -78,15 +78,14 @@ static uint8_t AnimVolFXSpecular;
 // BW1W120 00d4ed30 BW1M119 01b42a60
 static long NumBeliefSprites;
 
-// BW1W120 00936fd4
+// BW1W120 00936fd4 BW1M119 01651738
 static const float TownBeliefMaxViewScale = 10.0f;
-// BW1W120 00936fdc
+// BW1W120 00936fdc BW1M119 01651778
 static const float ManaPathNoiseFadeOut = 0.8f;
-// BW1W120 00936fe0
+// BW1W120 00936fe0 BW1M119 0165176c
 static const float BeliefSpriteScalePhase = 0.23f;
-// BW1W120 00936fe4
-static const float BeliefSpriteRiseVariation = 0.0249f;
-// BW1W120 00936fe8
+static const float BeliefSpriteRiseVariation = BELIEF_SPRITE_SEED_SCALE * 0.083f;
+// BW1W120 00936fe8 BW1M119 01651754
 static const float TownBeliefAngleSpeedScale = 0.846f;
 
 // BW1W120 00d4ece0 BW1M119 01b42a18
@@ -655,7 +654,7 @@ void UR_VolFXOnObject::DrawVolFXs()
 		LH3DGJAnimVolFX* volFX = data->VolFX;
 		if (volFX != NULL)
 		{
-			volFX->Update(LH3DTech::GetGameTimeInc() * VOL_FX_SECONDS_PER_MILLISECOND);
+			volFX->Update(LH3DTech::GetGameTimeInc() * PSYS_SECONDS_PER_MILLISECOND);
 			volFX->AddDrawing();
 		}
 	}
@@ -825,7 +824,7 @@ void GJAnimVolFX::Draw()
 		VolFX->SetTextureFracV(AnimVolFXTextureFracV);
 		VolFX->SetColorSpecular(AnimVolFXAlpha << 24 | LH3D_COLOR_RGB_MASK,
 		                        LH3D_BLEND_COLOR(0, LH3D_COLOR_RGB_MASK, AnimVolFXSpecular));
-		VolFX->Update(LH3DTech::GetGameTimeInc() * VOL_FX_SECONDS_PER_MILLISECOND);
+		VolFX->Update(LH3DTech::GetGameTimeInc() * PSYS_SECONDS_PER_MILLISECOND);
 		VolFX->AddDrawing();
 	}
 }
@@ -863,10 +862,10 @@ void GJAnimVolFX::Create(Object* object)
 	}
 }
 
-// BW1W120 00937534
-static const float PlayerSymbolGlowFrameSpeed = 0.023f;
-// BW1W120 00937538
-static const float PlayerSymbolHaloFrameSpeed = 0.02f;
+// BW1W120 00937534 BW1M119 01651714
+static const float PlayerSymbolGlowFrameSpeed = 23.0f * PSYS_SECONDS_PER_MILLISECOND;
+// BW1W120 00937538 BW1M119 0165170c
+static const float PlayerSymbolHaloFrameSpeed = 20.0f * PSYS_SECONDS_PER_MILLISECOND;
 
 PlayerSymbolSprite* PlayerSymbolSprite::Create(uint8_t player_number)
 {
