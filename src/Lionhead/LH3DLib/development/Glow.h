@@ -3,16 +3,60 @@
 
 #include <stdint.h> /* For uint32_t, uint8_t */
 
-#include "LHPoint.h" /* For struct LHPoint */
+#include "LH3DMaterial.h" /* For struct LH3DMaterial */
+#include "LHMatrix.h"     /* For struct LHMatrix */
+#include "LHPoint.h"      /* For struct LHPoint */
 
 // Forward Declares
 
 class LH3DObject;
 struct LH3DColor;
-struct LH3DMaterial;
 struct LH3DOrientSprite;
+struct LH3DSubMesh;
 
+#define GLOW_SPRITE_FRAME     22
 #define GLOW_CORE_SIZE_FACTOR 2.0f
+#define GLOW_HALO_SIZE_FACTOR 1.2f
+#define GLOW_SHAFT_SIDES      8
+
+// Halves each colour channel and adds half of white.
+#define GLOW_HALO_COLOUR(colour) ((((colour) >> 1) & 0x7f7f7f) + 0xff808080)
+
+#define WHITE_GLOW_QUADS 8
+
+#define AE_CHURCH_LIGHT_EDGE_SLOTS      0x4000
+#define AE_CHURCH_LIGHT_QUADS_PER_BATCH 64
+
+#define VOL_LIGHT_COLOUR       0x80808080
+#define VOL_LIGHT_LENGTH_SCALE 0.55f
+
+enum GLOW_TYPE
+{
+	GLOW_TYPE_SPOT = 1,
+};
+
+enum GLOW_FLAG
+{
+	GLOW_FLAG_SHAFT = 0x1,
+	GLOW_FLAG_ORIENTED = 0x8,
+};
+
+// A light as saved in the file that GlowManager::Load reads; the number of lights ends the file.
+struct Glow
+{
+	uint32_t Size; /* 0x0 */
+	int      Type;
+	LHPoint  Colour;
+	LHPoint  Position; /* 0x14 */
+	uint8_t  field_0x20[0x18];
+	LHMatrix Orientation; /* 0x38 */
+	float    ShaftLength; /* 0x68 */
+	uint32_t Flags;
+	float    ConeAngle; /* 0x70 */
+	uint8_t  field_0x74[0x4c];
+	float    Intensity; /* 0xc0 */
+};
+static_assert(sizeof(Glow) == 0xc4, "Data type is of wrong size");
 
 class GlowManager
 {
@@ -24,34 +68,57 @@ public:
 	long              NumVertices; /* 0x10 */
 	long              NumIndices;
 	LH3DOrientSprite* Sprite; /* 0x18 */
-	uint32_t          NumGlows;
-	uint8_t*          Data;
+	int               NumGlows;
+	uint8_t*          Data; /* 0x20 */
 	float             Time;
+
+	// Constructors
+
+	// BW1W120 0083d750 BW1M119 010cf0d0 (LHCombined Release)
+	GlowManager();
+	// BW1W120 0083d7b0 BW1M119 010cf040 (LHCombined Release)
+	~GlowManager();
 
 	// Non-virtual methods
 
-	// BW1W120 0083d8d0 BW1M119 010ce370 (LHCombined Release)
-	void Draw(LH3DObject* object, float scale, bool volumetric);
+	// BW1W120 0083d7d0 BW1M119 010cedf0 (LHCombined Release)
+	void Load(char* file_name);
+	// BW1W120 0083d820 BW1M119 010ced90 (LHCombined Release)
+	int clip256(float channel);
+	// BW1W120 0083d850 BW1M119 010ced30 (LHCombined Release)
+	static float GetWibble(float phase);
 	// BW1W120 0083d860 BW1M119 010cec40 (LHCombined Release)
 	void DrawGlowAtPoint(LHPoint& point, LH3DColor& colour, float size);
+	// BW1W120 0083d8d0 BW1M119 010ce370 (LHCombined Release)
+	void Draw(LH3DObject* object, float scale, bool volumetric);
+	// BW1W120 0083de50 BW1M119 010ce130 (LHCombined Release)
+	void DrawWhiteScreen(unsigned long left_colour, unsigned long right_colour);
 	// BW1W120 0083dfe0 BW1M119 010cdc10 (LHCombined Release)
 	void DrawWhiteGlow(LHPoint start, LHPoint end, float start_height, float end_height, float start_radius,
 	                   float end_radius, unsigned long colour);
+	// BW1W120 0083e4e0 BW1M119 010cdbb0 (LHCombined Release)
+	void DrawFogLayer(LHPoint, LHPoint, int, int, float, unsigned long, LH3DMaterial*);
 };
 
 struct AEChurchLight
 {
-	int           NumQuads;
+	struct Edge
+	{
+		int First; /* 0x0 */
+		int Second;
+	};
+
+	int           NumQuads; /* 0x0 */
 	LHPoint       Position;
-	float         Radius;
+	float         Length; /* 0x10 */
 	LH3DMaterial* Material;
 	int           QuadsPerBatch;
 	LH3DColor*    Colours;
-	LHPoint*      Points;
+	LHPoint*      Points; /* 0x20 */
 	long*         Indices;
 	float*        UVs;
 	int           NumVertices;
-	int           NumIndices;
+	int           NumIndices; /* 0x30 */
 	int           NumVertexPairs;
 
 	// Constructors
@@ -59,12 +126,27 @@ struct AEChurchLight
 	// BW1W120 0083d740 BW1M119 010cf560 (LHCombined Release)
 	AEChurchLight();
 	// BW1W120 0083c8d0 BW1M119 010cf420 (LHCombined Release)
-	~AEChurchLight();
+	~AEChurchLight()
+	{
+		delete[] Colours;
+		delete[] Points;
+		delete[] Indices;
+		delete[] UVs;
+		delete Material;
+	}
 
 	// Non-virtual methods
 
 	// BW1W120 inlined BW1M119 015444d0
 	void Draw() { DrawLight(); }
+	// BW1W120 0083ce00 BW1M119 010cfee0 (LHCombined Release)
+	int AddEdge(char* used, Edge* edges, int count, int first, int second);
+	// BW1W120 0083ce80 BW1M119 010cf890 (LHCombined Release)
+	void Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long colour, LHPoint position, float length);
+	// BW1W120 0083d380 BW1M119 010cf820 (LHCombined Release)
+	void FlipYs(float height);
+	// BW1W120 0083d3c0 BW1M119 010cf6c0 (LHCombined Release)
+	void CalcLighting(float length, LHPoint* position);
 	// BW1W120 0083d4b0 BW1M119 010cf5d0 (LHCombined Release)
 	void DrawLight();
 };
@@ -72,11 +154,13 @@ struct AEChurchLight
 class VolLightManager
 {
 public:
-	int            NumLights;
+	int            NumLights; /* 0x0 */
 	AEChurchLight* Lights;
 
 	// Non-virtual methods
 
+	// BW1W120 0083d520 BW1M119 010cf1c0 (LHCombined Release)
+	void Init(LH3DObject* object, float scale);
 	// BW1W120 inlined BW1M119 inlined
 	void Draw()
 	{
