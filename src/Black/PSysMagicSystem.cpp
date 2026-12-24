@@ -421,29 +421,30 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		return true;
 	}
 	LHPoint pos;
-	if (statue->Object::Game3dObject == NULL)
+	if (statue->Object::Game3dObject != NULL)
 	{
-		GLandscape::ConvertMapCoordToLandscapePoint(statue->Pos, pos);
+		pos = statue->Object::Game3dObject->matrix.GetPos();
 	}
 	else
 	{
-		pos = statue->Object::Game3dObject->matrix.GetPos();
+		GLandscape::ConvertMapCoordToLandscapePoint(statue->Pos, pos);
 	}
 	pos.y += statue->GetHeight() + HeightAt1;
 	float viewScale = 1.0f;
 	if (UseFixedScale)
 	{
 		viewScale = (LH3DTech::g_camera.pos - pos).GetNormSq() * FixedScale;
-		viewScale = CLAMPED(viewScale, 1.0f, TownBeliefMaxViewScale);
+		viewScale = boundf(1.0f, viewScale, TownBeliefMaxViewScale);
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		float belief = town->GetBeliefInPlayer(GGame::g_game->GetPlayer((uint32_t)data->PlayerNumber));
-		belief = CLAMPED(belief, 0.0f, 1.0f);
+		belief = boundf(0.0f, belief, 1.0f);
 		int   order = town->GetBeliefOrderForPlayer(data->PlayerNumber);
 		float fight = 0.0f;
 		float radius;
@@ -475,19 +476,19 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 						data->FightAge = 0.0f;
 					}
 					float fraction = data->FightAge / data->FightDuration;
-					fraction = CLAMPED(fraction, 0.0f, 1.0f) * 2.0f - 1.0f;
+					fraction = boundf(0.0f, fraction, 1.0f) * 2.0f - 1.0f;
 					fight = 1.0f - fraction * fraction;
 				}
 				else
 				{
 					data->TimeToNextFight -= PSysManager::TimeStep;
 				}
-				speed *= (SpeedUpDuringFight - 1.0f) * fight + 1.0f;
+				speed *= GJUtils::Linterp(1.0f, SpeedUpDuringFight, fight);
 			}
 		}
 		float height = order * HeightPerLevel;
 		data->SpeedPhase = (float)fmod(PSysManager::TimeStep * AngleSpeedPhaseSpeed + data->SpeedPhase, TWO_PI);
-		float angleSpeed = (((float)cos(data->SpeedPhase) + 1.0f) * 0.25f + 0.5f) * speed;
+		float angleSpeed = GJUtils::Linterp(0.5f, 1.0f, ((float)cos(data->SpeedPhase) + 1.0f) * 0.5f) * speed;
 		data->Angle = (float)fmod(angleSpeed * PSysManager::TimeStep * TownBeliefAngleSpeedScale + data->Angle, TWO_PI);
 		data->Tilt = (float)fmod(speed * PSysManager::TimeStep + data->Tilt, TWO_PI);
 		float   cosAngle = (float)cos(data->Angle);
@@ -495,17 +496,18 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		                  (float)sin(data->Tilt) * cosAngle);
 		LHPoint offset = direction * radius;
 		offset.y += (1.0f - fight) * height;
-		atom->LocalPos = offset * viewScale + pos;
-		atom->Scale = scale;
-		for (AtomCollection* child = atom->SubCollections.First; child != NULL; child = child->Next)
+		atom->SetLocalPos(offset * viewScale + pos);
+		atom->SetScale(scale);
+		for (GJDoubleLinkList<AtomCollection>::Iterator child(atom->SubCollections); !child.IsFinished(); child++)
 		{
 			if (child->Group == GroupFightSparkle)
 			{
-				float fraction = CLAMPED(fight, 0.0f, 1.0f) * 2.0f - 1.0f;
+				float fraction = boundf(0.0f, fight, 1.0f) * 2.0f - 1.0f;
 				child->Alpha = (uint8_t)((1.0f - fraction * fraction) * LH3D_COLOR_CHANNEL_MAX);
 				child->ShouldBeEmitting = fight > FightFracWhenEmitting;
 			}
 		}
+		atom = next;
 	}
 	return true;
 }
