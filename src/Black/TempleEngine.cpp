@@ -58,17 +58,6 @@
 #define MINI_MAP_TEXTURE_ID      0xffffffff
 #define MINI_MAP_FULL_VISIBILITY 0xff
 
-inline void PlayDoorSound(unsigned long sample)
-{
-	GGlobal::Global.audio->PlaySoundEffect(NULL, sample, LH_SAMPLE_PLAY_TYPE_ONCE, 0, false, false,
-	                                       AUDIO_SFX_BANK_TYPE_IN_GAME);
-}
-
-inline void MirrorObject(LH3DObject* object)
-{
-	object->matrix.PreScale(1.0f, -1.0f, 1.0f);
-}
-
 // BW1W120 00c2a18c BW1M119 019bb0b0
 int InnerRoom::CurrentDoor = -1;
 
@@ -83,7 +72,8 @@ void InnerRoom::UpdateDoorState(float delta_time)
 			bool isClosed = Temple::DoorPosition <= 0.0f;
 			if (wasClosed != isClosed && wasClosed)
 			{
-				PlayDoorSound(LH_SAMPLE_G_CITADELDOOROPEN_01);
+				GGlobal::Global.audio->PlaySoundEffect(NULL, LH_SAMPLE_G_CITADELDOOROPEN_01, LH_SAMPLE_PLAY_TYPE_ONCE,
+				                                       0, false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
 			}
 			if (Temple::DoorPosition > INNER_ROOM_DOOR_OPEN_POSITION)
 			{
@@ -149,7 +139,8 @@ void InnerRoom::FastCloseDoor()
 {
 	if (CurrentDoor >= 0)
 	{
-		PlayDoorSound(LH_SAMPLE_G_CITADELDOORCLOSE_02);
+		GGlobal::Global.audio->PlaySoundEffect(NULL, LH_SAMPLE_G_CITADELDOORCLOSE_02, LH_SAMPLE_PLAY_TYPE_ONCE, 0,
+		                                       false, false, AUDIO_SFX_BANK_TYPE_IN_GAME);
 		Temple::DoorPosition = INNER_ROOM_DOOR_END_POSITION;
 		Temple::DoorSpeed = INNER_ROOM_DOOR_FAST_SPEED;
 	}
@@ -230,14 +221,14 @@ int InnerRoom::Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub
 	int result = -1;
 	if (FloorObject != NULL && reflection)
 	{
-		MirrorObject(Object);
+		Object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 		Object->SetNeedClipping(true);
 		static_cast<LH3DStaticObject*>(Object)->DrawLightMap(
 			sub_mesh_data, num_sub_meshes,
 			LH3DLevelOfDetail::g_citadellod.Lightmaps ? LH3D_2ND_TEX_MODE_MODULATE_2X : LH3D_2ND_TEX_MODE_OFF,
 			LH3D_2ND_TEX_MODE_MODULATE, true, false);
 		Object->SetColorSpecular(Temple::CitadelColour.GetColor(), Temple::CitadelSpecular.GetColor());
-		MirrorObject(Object);
+		Object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 	}
 	if (!reflection)
 	{
@@ -275,9 +266,9 @@ void InnerRoom::DrawGlow(bool reflection)
 	}
 	if (FloorObject != NULL && reflection)
 	{
-		MirrorObject(Object);
+		Object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 		Glow->Draw(Object, 1.0f, false);
-		MirrorObject(Object);
+		Object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 	}
 	if (!reflection && LH3DLevelOfDetail::g_citadellod.VolumeLight)
 	{
