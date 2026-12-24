@@ -590,24 +590,31 @@ bool UR_LightSheetOnObject::ModifyAtomCollection(AtomCollection* collection) con
 				(player != NULL ? player->GetPlayer3DColor() : LH3DColor(LIGHT_SHEET_NEUTRAL_COLOUR)).GetColor();
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->Sheet == NULL)
 		{
 			float radius = RadiusFP != NULL ? RadiusFP->Value : DefaultRadius;
 			data->Sheet =
-				NEW(654) GLightSheet(LHPoint(atom->LocalPos), radius, LH3DColor(0xff, 0xff, 0xff, 0xff),
+				NEW(654) GLightSheet(LHPoint(atom->GetLocalPos()), radius, LH3DColor(0xff, 0xff, 0xff, 0xff),
 			                         LIGHT_SHEET_WAVE_HEIGHT, LIGHT_SHEET_SCALE_FACTOR, LIGHT_SHEET_NUM_SAMPLES);
 		}
 		if (data->Sheet != NULL)
 		{
-			uint32_t alpha = atom->GetAlpha();
-			data->Sheet->SetColour(GJUtils::ModulateColor(data->Colour, LH3D_PACK_COLOR(alpha, alpha, alpha, alpha)));
+			uint8_t  alpha = atom->GetAlpha();
+			uint32_t colour = data->Colour;
+			uint32_t a = (colour >> 24) * alpha >> 8;
+			uint32_t r = ((colour >> 16) & LH3D_COLOR_CHANNEL_MAX) * alpha >> 8;
+			uint32_t g = ((colour >> 8) & LH3D_COLOR_CHANNEL_MAX) * alpha >> 8;
+			uint32_t b = (colour & LH3D_COLOR_CHANNEL_MAX) * alpha >> 8;
+			data->Sheet->SetColour((a << 24) | (r << 16) | (g << 8) | b);
 		}
+		atom = next;
 	}
 	return true;
 }
