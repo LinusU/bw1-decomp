@@ -1879,6 +1879,11 @@ add_relocations:
   - source: 0x0072B558
     type: x86_abs32
     target: '?g_game@GGame@@2PAV1@A'
+# CMP is the end of GVillagerInfo::InfoList for Town::PopulateTown's loop over the villager types.
+  - source: 0x0072E0E9
+    type: x86_abs32
+    target: '?InfoList@GVillagerInfo@@2PAV1@A'
+    addend: 0x133EC
 # CMP is the end of GMagicInfo::Infos for Town::SaveObject's loop over the town's magic types.
   - source: 0x00730128
     type: x86_abs32
