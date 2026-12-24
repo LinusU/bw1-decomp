@@ -4,6 +4,7 @@
 #include <chlasm/LHSample.h> /* For LH_SAMPLE_G_FIRE_01 */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech::GetGameTimeInc */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For LH3DMaterial */
@@ -72,6 +73,8 @@ const float FireSizeScale = 1.25f;
 const float FireDamageScale = 0.1f;
 // BW1W120 00999634 BW1M119 01612ecc
 const float MinCombustionTemperature = 40.0f;
+// BW1W120 00999638 BW1M119 01612eb0
+const float MinSteamTemperature = 75.0f;
 // BW1W120 0099963c BW1M119 01612ed4
 const float MaxReactionTemperature = 100.0f;
 // BW1W120 00999640 BW1M119 01612ec8
@@ -88,12 +91,36 @@ const float CharingDecrease = 0.02f;
 const float CharingIncrease = 0.04f;
 // BW1W120 00999658 BW1M119 01612ec4
 const float CharingLifeThreshold = 0.6f;
+// BW1W120 00999660 BW1M119 01612e6c
+const float FlameFadeInTime = 1.0f;
 // BW1W120 00999664 BW1M119 01612eb4
 const float FlameLifetime = 4.3f;
 // BW1W120 00999668 BW1M119 01612e94
 const float FlameFrameRate = -25.0f;
 // BW1W120 0099966c BW1M119 01612e90
 const float SteamFrameRate = 25.0f;
+// BW1W120 00999670 BW1M119 01612ea0
+const float SteamEmissionRate = 4.0f;
+// BW1W120 00999674 BW1M119 01612e84
+const float WindScale = 0.5f;
+// BW1W120 00999678 BW1M119 01612eac
+const float WindDrag = 0.1f;
+// BW1W120 0099967c BW1M119 01612e6c
+const float SteamRise = 1.0f;
+// BW1W120 00999680 BW1M119 01612e78
+const float SteamLifetime = 3.0f;
+// BW1W120 00999684 BW1M119 016d464c
+const float SteamStartSize = 0.2f;
+// BW1W120 00999688 BW1M119 016d4650
+const float SteamEndSize = 2.6f;
+// BW1W120 0099968c BW1M119 016d4658
+const float SteamEndAlpha = 0.0f;
+// BW1W120 00999690 BW1M119 016d4654
+const float SteamStartAlpha = 100.0f;
+// BW1W120 00999694 BW1M119 01612e9c
+const float SteamDuration = 30.0f;
+// BW1W120 00999698 BW1M119 01612e6c
+const float InitialVelocityScale = 1.0f;
 // BW1W120 009996bc BW1M119 01612e84
 const float LargeObjectFlameScale = 0.5f;
 // BW1W120 009996c0 BW1M119 01612e84
@@ -1356,17 +1383,17 @@ void FireEffect::ResolveLoad()
 #endif
 }
 
-// BW1W120 00da0960 BW1M119 null
-static GJBitmap LightMapBitmap;
+// BW1W120 00da0960 BW1M119 01a6abc0
+GJBitmap FireGraphic::LightMapBitmap;
 
-// BW1W120 00da09e8 BW1M119 null
-static LH3DSprite* FireSprite = NULL;
-// BW1W120 00da09ec BW1M119 null
-static LH3DMaterial* FlameMaterial = NULL;
-// BW1W120 00da09f0 BW1M119 null
-static LH3DMaterial* SteamMaterial = NULL;
-// BW1W120 00da09f4 BW1M119 null
-static LH3DMaterial* SmokeMaterial = NULL;
+// BW1W120 00da09e8 BW1M119 01a6abf8
+LH3DSprite* FireGraphic::FireSprite = NULL;
+// BW1W120 00da09ec BW1M119 01a6abf4
+LH3DMaterial* FireGraphic::FlameMaterial = NULL;
+// BW1W120 00da09f0 BW1M119 01a6abf0
+LH3DMaterial* FireGraphic::SteamMaterial = NULL;
+// BW1W120 00da09f4 BW1M119 01a6abec
+LH3DMaterial* FireGraphic::SmokeMaterial = NULL;
 
 FireGraphic* FireGraphic::Create(FireEffect* fire)
 {
@@ -1424,6 +1451,13 @@ FireGraphic::FireGraphic(FireEffect* fire) : Fire(fire)
 		SmokeMaterial = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA_NZ,
 		                                           GJUtils::CreateSharedTexture(FIRE_STEAM_SMOKE_TEXTURE_PATH));
 	}
+}
+
+FireGraphic::~FireGraphic()
+{
+	Flames.DeleteAll();
+	Steam.DeleteAll();
+	Smoke.DeleteAll();
 }
 
 void FireGraphic::SetToZero()
@@ -1515,6 +1549,122 @@ void FireGraphic::Update(FireEffect* fire, float dt)
 	LastFireFraction = fireFraction;
 }
 
+void FireGraphic::UpdateFlames(FireEffect* fire, float dt)
+{
+	Object* object = fire->BurningObject;
+	float   fraction = fire->GetFireFraction();
+	if (fraction != 0.0f)
+	{
+		FlamesToEmit += MaxFlames / FlameLifetime * fraction * dt;
+		if (fire->Exploding && !ExplosionStarted)
+		{
+			ExplosionStarted = true;
+			FlamesToEmit += MaxFlames;
+		}
+		if (fire->Ignited)
+		{
+			FlamesToEmit += (MaxFlames + 1) / 2;
+		}
+	}
+	while (FlamesEmitted < FlamesToEmit)
+	{
+		FlamesEmitted++;
+		LHPoint pos;
+		int     boneIndex;
+		if (object->GetPSysFireLocalRndFlamePos(&pos, &boneIndex))
+		{
+			Flames.InsertIntoList(NEW(1949) SpritePos(pos, boneIndex));
+		}
+	}
+	float                                 fadeIn = 1.0f / FlameFadeInTime;
+	float                                 fadeOut = 1.0f / (FlameLifetime - FlameFadeInTime);
+	GJDoubleLinkList<SpritePos>::Iterator sprite(Flames.Head());
+	while (!sprite.IsFinished())
+	{
+		GJDoubleLinkList<SpritePos>::Iterator next = sprite.GetNext();
+		sprite->Age += dt;
+		if (sprite->Age > FlameLifetime)
+		{
+			Flames.DeleteFromList(sprite.GetRef());
+		}
+		else
+		{
+			float size = (fraction + 1.0f) * 0.5f;
+			sprite->Size = size * FlameScale;
+			float alpha =
+				sprite->Age < FlameFadeInTime ? sprite->Age * fadeIn : 1.0f - (sprite->Age - FlameFadeInTime) * fadeOut;
+			alpha = boundf(0.0f, alpha, 1.0f);
+			sprite->Alpha = (uint8_t)boundf(0.0f, alpha * FIRE_FLAME_MAX_ALPHA, 255.0f);
+		}
+		sprite = next;
+	}
+}
+
+void FireGraphic::UpdateSteam(FireEffect* fire, float dt)
+{
+	Object* object = fire->BurningObject;
+	if (SteamStartTurn == 0 && fire->Steaming && fire->Temperature > MinSteamTemperature &&
+	    fire->Temperature > SteamStartTemperature)
+	{
+		SteamStartTurn = GGame::g_game->GetGameTurn();
+		SteamEmitted = 0;
+		SteamToEmit = 0.0f;
+		SteamStartTemperature = fire->Temperature;
+		PlaySteamSound();
+	}
+	else if (SteamStartTurn != 0)
+	{
+		if (GGame::g_game->GetGameTurn() > SteamStartTurn + SteamDuration)
+		{
+			SteamStartTurn = 0;
+		}
+		else
+		{
+			SteamToEmit += SteamEmissionRate * dt;
+			while (SteamToEmit > SteamEmitted)
+			{
+				SteamEmitted++;
+				LHPoint pos;
+				int     boneIndex;
+				if (!object->GetPSysFireLocalRndFlamePos(&pos, &boneIndex))
+				{
+					continue;
+				}
+				object->GetPSysFireWorldFlamePos(pos, boneIndex, &pos);
+				SpritePos* sprite = NEW(2018) SpritePos(pos, boneIndex);
+				Steam.InsertIntoList(sprite);
+				float scale = FlameScale * Scale;
+				sprite->Scale = scale;
+				sprite->Velocity =
+					LHPoint(GRand::LocalFloatRand(2.0f) - 1.0f, 0.0f, GRand::LocalFloatRand(2.0f) - 1.0f) *
+					InitialVelocityScale;
+			}
+		}
+	}
+	float                                 invLifetime = 1.0f / SteamLifetime;
+	LHPoint                               wind = GClimate::GetWindAtPoint(&Matrix.GetPos(), true);
+	GJDoubleLinkList<SpritePos>::Iterator it(Steam.Head());
+	while (!it.IsFinished())
+	{
+		GJDoubleLinkList<SpritePos>::Iterator next = it.GetNext();
+		it->Age += dt;
+		if (it->Age > SteamLifetime)
+		{
+			Steam.DeleteFromList(it.GetRef());
+		}
+		else
+		{
+			float fraction = it->Age * invLifetime;
+			it->Size = GJUtils::Linterp(SteamStartSize, SteamEndSize, fraction) * it->Scale;
+			it->Alpha = FloatToInt(GJUtils::Linterp(SteamStartAlpha, SteamEndAlpha, fraction));
+			it->Velocity += (wind * WindScale - it->Velocity) * WindDrag * dt;
+			it->Velocity.y += SteamRise * dt;
+			it->Pos += it->Velocity * (dt * it->Scale);
+		}
+		it = next;
+	}
+}
+
 long FireGraphic::FireGetOffsetFromAge(float age)
 {
 	return (long)((float)fmod(FlameFrameRate * age, FIRE_ANIMATION_FRAMES) + (float)FIRE_ANIMATION_FRAMES);
@@ -1530,6 +1680,68 @@ void FireGraphic::Draw()
 	DrawFlames();
 	DrawSteam();
 	DrawSmoke();
+}
+
+void FireGraphic::DrawFlames()
+{
+	if (Flames.GetCount() == 0 || Fire->BurningObject == NULL)
+	{
+		return;
+	}
+	LH3DRender::SetMaterial(FlameMaterial, 0);
+	float altitude = MorphWithLand ? LH3DIsland::GetAltitude(Matrix.GetPos()) : 0.0f;
+	for (GJDoubleLinkList<SpritePos>::Iterator it(Flames.Head()); !it.IsFinished(); it++)
+	{
+		Fire->BurningObject->GetPSysFireWorldFlamePos(it->Pos, it->BoneIndex, &FireSprite->pos);
+		if (MorphWithLand)
+		{
+			FireSprite->pos.y += LH3DIsland::GetAltitude(FireSprite->pos) - altitude;
+		}
+		float size = it->Size;
+		FireSprite->Size = size * Scale;
+		LH3DSprite* sprite = FireSprite;
+		sprite->OffsetX = 0.0f;
+		sprite->OffsetY = -1.0f * sprite->Aspect * sprite->Size;
+		FireSprite->colour = LH3DColor(FIRE_FLAME_RGB | (it->Alpha << 24));
+		FireSprite->SetOffset(FireGetOffsetFromAge(it->Age));
+		FireSprite->Draw();
+	}
+}
+
+void FireGraphic::DrawSteam()
+{
+	if (Steam.GetCount() == 0)
+	{
+		return;
+	}
+	LH3DRender::SetMaterial(SteamMaterial, 0);
+	for (GJDoubleLinkList<SpritePos>::Iterator it(Steam.Head()); !it.IsFinished(); it++)
+	{
+		FireSprite->pos = it->Pos;
+		float size = it->Size;
+		FireSprite->Size = size;
+		FireSprite->colour = LH3DColor(LH3D_COLOR_RGB_MASK | (it->Alpha << 24));
+		FireSprite->SetOffset(SteamGetOffsetFromAge(it->Age));
+		FireSprite->Draw();
+	}
+}
+
+void FireGraphic::DrawSmoke()
+{
+	if (Smoke.GetCount() == 0)
+	{
+		return;
+	}
+	LH3DRender::SetMaterial(SmokeMaterial, 0);
+	for (GJDoubleLinkList<SpritePos>::Iterator it(Smoke.Head()); !it.IsFinished(); it++)
+	{
+		FireSprite->pos = it->Pos;
+		float size = it->Size;
+		FireSprite->Size = size;
+		FireSprite->colour = LH3DColor(FIRE_SMOKE_RGB | (it->Alpha << 24));
+		FireSprite->SetOffset(SteamGetOffsetFromAge(it->Age));
+		FireSprite->Draw();
+	}
 }
 
 void FireGraphic::AddDrawing()

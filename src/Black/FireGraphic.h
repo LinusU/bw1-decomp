@@ -8,6 +8,7 @@
 #include <Lionhead/LH3DLib/development/LHMatrix.h> /* For struct LHMatrix */
 #include <Lionhead/LH3DLib/development/LHPoint.h>  /* For struct LHPoint */
 
+#include "DrawingObject.h"
 #include "GJBaseUtils.h"  /* For class GJDoubleLinkList */
 #include "PSysBase.h"     /* For struct PSysBase */
 #include "PSysLightMap.h" /* For class PSysLightMap */
@@ -17,23 +18,31 @@
 class Base;
 class FireEffect;
 class GameThing;
+class GJBitmap;
+struct LH3DMaterial;
+struct LH3DSprite;
 
 #define FIRE_LIGHT_MAP_PATH           ".\\data\\spells\\lightmaps\\S_LMFireBall.raw"
 #define FIRE_FLAME_TEXTURE_PATH       ".\\data\\textures\\S_Fire.raw"
 #define FIRE_STEAM_SMOKE_TEXTURE_PATH ".\\data\\textures\\S_SpriteSheet3.raw"
 
+#define FIRE_FLAME_MAX_ALPHA 250.0f
+#define FIRE_FLAME_RGB       0xff713c
+#define FIRE_SMOKE_RGB       0x707070
+
 #define FIRE_GRAPHIC_NEVER_UPDATED 0xffffffff
 
-class FireGraphic : public PSysBase
+class FireGraphic : public PSysBase, private DrawingObject
 {
 public:
 	class SpritePos : public PSysBase
 	{
 	public:
-		// Override methods
-
-		// BW1W120 00731a90 BW1M119 01158ae0
-		virtual ~SpritePos();
+		// BW1W120 inlined BW1M119 inlined
+		SpritePos(const LHPoint& pos, int bone_index)
+			: Previous(NULL), Next(NULL), Pos(pos), Size(1.0f), Age(0.0f), Alpha(255), BoneIndex(bone_index)
+		{
+		}
 
 		SpritePos* Previous;
 		SpritePos* Next;
@@ -45,6 +54,12 @@ public:
 		LHPoint    Velocity; /* 0x38 */
 		float      Scale;
 	};
+
+	static LH3DSprite*   FireSprite;
+	static LH3DMaterial* FlameMaterial;
+	static LH3DMaterial* SteamMaterial;
+	static LH3DMaterial* SmokeMaterial;
+	static GJBitmap      LightMapBitmap;
 
 	PSysLightMap                LightMap;
 	FireEffect*                 Fire;
