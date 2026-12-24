@@ -374,8 +374,10 @@ block_relocations:
   - source: 0x00742676
 # HulaHoopVis::Draw's 0x00ffffff colour mask is an immediate, not a pointer into NewCols.
   - source: 0x0074A934
-# SpreadEffect: the 0x00FF0000 immediate in FireEffect::GetFireEffectSpecularColor read as addresses inside NewCols.
+# SpreadEffect: the colour constants in GetFireEffectSpecularColor, DrawFlames and DrawSteam fall inside NewCols.
   - source: 0x0074CE9B
+  - source: 0x0074ED05
+  - source: 0x0074EE05
 # Tree: the 0x00FF0000 immediate in Tree::Draw, Tree::DrawOutOfMap read as addresses inside NewCols.
   - source: 0x007679E7
   - source: 0x007679FB
