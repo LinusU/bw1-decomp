@@ -288,3 +288,13 @@ template <class T> inline void GJDoubleLinkList<T>::DeleteFromList(T* item)
 	RemoveFromList(item);
 	delete item;
 }
+
+template <class T> inline void GJDoubleLinkList<T>::DeleteAll()
+{
+	T* item = Head();
+	while (item != NULL)
+	{
+		DeleteFromList(item);
+		item = Head();
+	}
+}
