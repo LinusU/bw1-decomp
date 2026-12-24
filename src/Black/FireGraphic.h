@@ -39,7 +39,8 @@ public:
 	public:
 		// BW1W120 inlined BW1M119 inlined
 		SpritePos(const LHPoint& pos, int bone_index)
-			: Previous(NULL), Next(NULL), Pos(pos), Size(1.0f), Age(0.0f), Alpha(255), BoneIndex(bone_index)
+			: Previous(NULL), Next(NULL), Pos(pos), Size(1.0f), Age(0.0f), Alpha(LH3D_COLOR_OPAQUE),
+			  BoneIndex(bone_index)
 		{
 		}
 

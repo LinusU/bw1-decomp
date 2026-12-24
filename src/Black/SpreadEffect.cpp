@@ -1100,12 +1100,12 @@ uint32_t FireEffect::GetFireEffectSpecularColor()
 	              (int)((uint32_t)this & FIRE_FLICKER_PHASE_MASK);
 	intensity *= Noise::VLNoise1To1(phase) * SpecularFlickerAmount + 1.0f;
 	intensity = boundf(0.0f, intensity, 1.0f);
-	return LH3D_SCALE_COLOR(FIRE_SPECULAR_COLOR, (uint8_t)(intensity * (1.0f - Charing) * 255.0f));
+	return LH3D_SCALE_COLOR(FIRE_SPECULAR_COLOR, (uint8_t)(intensity * (1.0f - Charing) * LH3D_COLOR_CHANNEL_MAX));
 }
 
 uint32_t FireEffect::GetFireEffectCharingColor()
 {
-	return LH3D_BLEND_COLOR(LH3D_COLOR_WHITE, FIRE_CHARING_COLOR, (uint8_t)(Charing * 255.0f));
+	return LH3D_BLEND_COLOR(LH3D_COLOR_WHITE, FIRE_CHARING_COLOR, (uint8_t)(Charing * LH3D_COLOR_CHANNEL_MAX));
 }
 
 Object* FireEffect::GetObjectA()
@@ -1590,7 +1590,7 @@ void FireGraphic::UpdateFlames(FireEffect* fire, float dt)
 			float alpha =
 				sprite->Age < FlameFadeInTime ? sprite->Age * fadeIn : 1.0f - (sprite->Age - FlameFadeInTime) * fadeOut;
 			alpha = boundf(0.0f, alpha, 1.0f);
-			sprite->Alpha = (uint8_t)boundf(0.0f, alpha * FIRE_FLAME_MAX_ALPHA, 255.0f);
+			sprite->Alpha = (uint8_t)boundf(0.0f, alpha * FIRE_FLAME_MAX_ALPHA, LH3D_COLOR_CHANNEL_MAX);
 		}
 		sprite = next;
 	}
