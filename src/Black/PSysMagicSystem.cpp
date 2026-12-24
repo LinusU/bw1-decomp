@@ -219,7 +219,7 @@ void PSysGlobal::CreateBeliefSprite(GameThingWithPos* thing, const LHPoint& poin
 	if (ProcessBeliefSprites == true && NumBeliefSprites < BELIEF_SPRITE_MAX_COUNT)
 	{
 		UR_BeliefSprite::BeliefSpriteInf sprite;
-		sprite.Position = point;
+		sprite.Position.Set(point);
 		sprite.Value = value;
 		sprite.Colour = color;
 		UR_BeliefSprite::BeliefSprites.PushBack(sprite);
