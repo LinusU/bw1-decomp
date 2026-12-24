@@ -34632,6 +34632,7 @@ lbl_0098F1D4 = .rdata:0x0098F1D4; // type:object size:0x4
 ??_7AtomData@UR_LightningStrike@@6B@ = .rdata:0x0098F448; // type:object size:0x10C
 _NumDaysInYear = .rdata:0x0098F554; // type:object size:0x4 scope:local
 _SecondsInDay = .rdata:0x0098F558; // type:object size:0x4 scope:local
+_OneOverAtomRandomSeedCount = .rdata:0x0098F55C; // type:object size:0x4 scope:local data:float
 _NumDaysInYear = .rdata:0x0098F560; // type:object size:0x4 scope:local
 _SecondsInDay = .rdata:0x0098F564; // type:object size:0x4 scope:local
 lbl_0098F568 = .rdata:0x0098F568; // type:object size:0x4

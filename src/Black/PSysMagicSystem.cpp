@@ -84,6 +84,8 @@ static uint8_t AnimVolFXSpecular;
 // BW1W120 00d4ed30 BW1M119 01b42a60
 static long NumBeliefSprites;
 
+// BW1W120 00936fc4 BW1M119 01651770
+static const float OneOverAtomRandomSeedCount = 1.0f / ATOM_CORE_RANDOM_SEED_COUNT;
 // BW1W120 00936fd4 BW1M119 01651738
 static const float TownBeliefMaxViewScale = 10.0f;
 // BW1W120 00936fdc BW1M119 01651778
@@ -254,59 +256,66 @@ bool UR_BeliefSprite::ModifyAtomCollection(AtomCollection* collection) const
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		data->Origin = sprite.Position;
-		float fraction = (float)(sprite.Value - ValueAlphaMin) / (float)(ValueAlphaMax - ValueAlphaMin);
-		fraction = CLAMPED(fraction, 0.0f, 1.0f);
-		data->Alpha = (uint8_t)FloatToInt(GJUtils::Linterp((float)AlphaMin, (float)AlphaMax, fraction));
-		atom->LocalPos = sprite.Position;
+		data->Alpha = (uint8_t)FloatToInt(GJUtils::Linterp(
+			(float)AlphaMin, (float)AlphaMax,
+			boundf(0.0f, (float)(sprite.Value - ValueAlphaMin) / (float)(ValueAlphaMax - ValueAlphaMin), 1.0f)));
+		atom->SetScale(1.0f);
 		atom->Colour = (atom->Colour.GetColor() & LH3D_COLOR_ALPHA_MASK) | (sprite.Colour & LH3D_COLOR_RGB_MASK);
-		atom->Scale = 1.0f;
+		atom->SetLocalPos(sprite.Position);
 		if (sprite.Value > ValueAlphaMin)
 		{
 			atom->StartSound(SoundOfBelief);
 		}
 	}
-	float     oneOverAgeAtMaxOffset = 1.0f / AgeAtMaxOffset;
-	float     oneOverFadeTime = 1.0f / (FadeTimeEnd - FadeTimeStart);
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	float oneOverAgeAtMaxOffset = 1.0f / AgeAtMaxOffset;
+	float oneOverFadeTime = 1.0f / (FadeTimeEnd - FadeTimeStart);
+
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
-		float age = atom->GetAtomAge();
-		float time = age * NoiseFreq;
-		float seed = atom->RandomSeed;
-		float doubleTime = time + time;
-		float noiseX = Noise::VSNoise1To1(doubleTime + seed) * 0.5f;
-		noiseX += Noise::VSNoise1To1(seed + time);
-		float seedZ = seed * BELIEF_SPRITE_SEED_SCALE;
-		float noiseZ = Noise::VSNoise1To1(seedZ + doubleTime) * 0.5f;
-		noiseZ += Noise::VSNoise1To1(seedZ + time);
-		float   offsetFraction = age * oneOverAgeAtMaxOffset;
-		float   offset = CLAMPED(offsetFraction, 0.0f, 1.0f) * MaxWiggleOffset;
-		LHPoint wiggle(noiseX * offset, 0.0f, noiseZ * offset);
-		float   riseSpeed =
+		float   age = atom->GetAtomAge();
+		float   time = age * NoiseFreq;
+		float   x1 = time + atom->RandomSeed;
+		float   x2 = time * 2.0f + atom->RandomSeed;
+		float   xHigh = Noise::VSNoise1To1(x2);
+		float   noiseX = Noise::VSNoise1To1(x1) + xHigh * 0.5f;
+		float   z1 = time + atom->RandomSeed * BELIEF_SPRITE_SEED_SCALE;
+		float   z2 = time * 2.0f + atom->RandomSeed * BELIEF_SPRITE_SEED_SCALE;
+		float   zHigh = Noise::VSNoise1To1(z2);
+		float   noiseZ = Noise::VSNoise1To1(z1) + zHigh * 0.5f;
+		LHPoint wiggle(noiseX, 0.0f, noiseZ);
+		wiggle *= GJUtils::Linterp(0.0f, MaxWiggleOffset, boundf(0.0f, age * oneOverAgeAtMaxOffset, 1.0f));
+		float riseSpeed =
 			((float)(atom->RandomSeed % BELIEF_SPRITE_RISE_VARIATIONS) * BeliefSpriteRiseVariation + 1.0f) * RiseSpeed;
-		LHPoint rise(0.0f, riseSpeed * age, 0.0f);
-		atom->LocalPos = rise + data->Origin + wiggle;
-		float fade = 0.0f;
+		atom->SetLocalPos(LHPoint(0.0f, riseSpeed, 0.0f) * age + data->Origin + wiggle);
+		float fade;
 		if (age > FadeTimeStart)
 		{
-			fade = (age - FadeTimeStart) * oneOverFadeTime;
-			fade = CLAMPED(fade, 0.0f, 1.0f);
+			fade = boundf(0.0f, (age - FadeTimeStart) * oneOverFadeTime, 1.0f);
+		}
+		else
+		{
+			fade = 0.0f;
 		}
 		atom->SetAlpha(FloatToInt(GJUtils::Linterp((float)data->Alpha, 0.0f, fade)));
 		if (atom->Particle->IsParticle3DSprite() != NULL)
 		{
 			float scaleSeed = atom->RandomSeed;
 			float angle = scaleSeed * BeliefSpriteScalePhase +
-			              ((scaleSeed / 256.0f) * BELIEF_SPRITE_SEED_SCALE + 1.0f) * atom->GetAtomAge() * ScaleFreq;
-			atom->StretchHeight = GJUtils::Linterp(ScaleMin, ScaleMax, (float)sin(angle) * 0.5f + 1.0f);
+			              (scaleSeed * OneOverAtomRandomSeedCount * BELIEF_SPRITE_SEED_SCALE + 1.0f) *
+			                  atom->GetAtomAge() * ScaleFreq;
+			float wave = (float)sin(angle);
+			atom->SetStretchHeight(GJUtils::Linterp(ScaleMin, ScaleMax, wave * 0.5f + 1.0f));
 		}
 		if (atom->GetAtomAge() > FadeTimeEnd + BELIEF_SPRITE_REMOVE_DELAY)
 		{
-			collection->DeleteFromAtomList(atom);
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
+		atom = next;
 	}
 	return true;
 }
