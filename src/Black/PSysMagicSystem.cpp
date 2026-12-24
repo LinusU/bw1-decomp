@@ -202,7 +202,8 @@ void UR_ManaPathNew::UpdatePos(AtomCore* core, AtomData* data) const
 	}
 	if (PSysGlobal::ApplyManaPathNoise)
 	{
-		float noise = Noise::VSNoise1To1(data->NoiseFrequency * data->Distance * fraction + data->NoiseOffset);
+		float noisePos = data->NoiseFrequency * data->Distance * fraction + data->NoiseOffset;
+		float noise = Noise::VSNoise1To1(noisePos);
 		if (fraction < MANA_PATH_NOISE_FADE_IN)
 		{
 			noise *= LinterpRange(fraction, 0.0f, MANA_PATH_NOISE_FADE_IN, 0.0f, 1.0f);
@@ -215,7 +216,7 @@ void UR_ManaPathNew::UpdatePos(AtomCore* core, AtomData* data) const
 		pos += data->Side * noise;
 		pos.y = LH3DIsland::GetAltitude(pos) + Height;
 	}
-	core->LocalPos = pos;
+	core->SetLocalPos(pos);
 }
 
 GJVector<UR_BeliefSprite::BeliefSpriteInf> UR_BeliefSprite::BeliefSprites;
