@@ -714,6 +714,18 @@ inline bool CanStackOn(HanoiBlock* block, HanoiBlock* base)
 	return false;
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline float GetGridX(PuzzleGame* game, const float& dx, const float& dz, int scaled_one)
+{
+	return (game->ScaledCos * dx - game->ScaledSin * dz) / (game->Scale * game->Scale * scaled_one * scaled_one);
+}
+
+// BW1W120 inlined BW1M119 inlined
+static inline float GetGridZ(PuzzleGame* game, const float& dx, const float& dz, int scaled_one)
+{
+	return (game->ScaledSin * dx + game->ScaledCos * dz) / (game->Scale * game->Scale * scaled_one * scaled_one);
+}
+
 void PuzzleGame::Process()
 {
 	int i;
@@ -940,7 +952,9 @@ void PuzzleGame::Process()
 						Blocks[i]->BlockBelow = found;
 						found->BlockAbove = Blocks[i];
 						Blocks[i]->RestPos = found->RestPos;
-						Blocks[i]->RestPos.altitude += found->GetHanoiHeight();
+						float      height = found->GetHanoiHeight();
+						MapCoords& restPos = Blocks[i]->RestPos;
+						restPos.SetAltitude(restPos.altitude + height);
 						placed = true;
 						GameBegun = true;
 					}
@@ -1188,12 +1202,10 @@ void PuzzleGame::Process()
 			{
 				if (Way == PUZZLE_WAY_EVIL)
 				{
-					float dx = (int)(Lions[i]->Pos.x - Pos.x);
-					float dz = (int)(Lions[i]->Pos.z - Pos.z);
-					int   x = roundNice((ScaledCos * dx - ScaledSin * dz) /
-					                    (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE));
-					int   z = roundNice((ScaledCos * dz + ScaledSin * dx) /
-					                    (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE));
+					int dx = Lions[i]->Pos.x - Pos.x;
+					int dz = Lions[i]->Pos.z - Pos.z;
+					int x = roundNice(GetGridX(this, dx, dz, PUZZLE_CHESS_SCALED_ONE));
+					int z = roundNice(GetGridZ(this, dx, dz, PUZZLE_CHESS_SCALED_ONE));
 					if (x / 2 == i && z / 2 >= 0 && z / 2 < GetGridSize() - ArmyPositions[PUZZLE_ARMY_SHEEP][i] - 1)
 					{
 						if (ArmyPositions[PUZZLE_ARMY_LION][i] != z / 2)
@@ -1210,12 +1222,10 @@ void PuzzleGame::Process()
 			{
 				if (Way == PUZZLE_WAY_GOOD)
 				{
-					float dx = (int)(Sheep[i]->Pos.x - Pos.x);
-					float dz = (int)(Sheep[i]->Pos.z - Pos.z);
-					int   x = roundNice((ScaledCos * dx - ScaledSin * dz) /
-					                    (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE));
-					int   z = roundNice((ScaledCos * dz + ScaledSin * dx) /
-					                    (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE));
+					int dx = Sheep[i]->Pos.x - Pos.x;
+					int dz = Sheep[i]->Pos.z - Pos.z;
+					int x = roundNice(GetGridX(this, dx, dz, PUZZLE_CHESS_SCALED_ONE));
+					int z = roundNice(GetGridZ(this, dx, dz, PUZZLE_CHESS_SCALED_ONE));
 					if (x / 2 == i)
 					{
 						int position = GetGridSize() - z / 2 - 1;
@@ -1383,14 +1393,8 @@ void PuzzleGame::ProcessTheSius()
 			return;
 		float dx = (int)(AppliedMapPos.x - Pos.x);
 		float dz = (int)(AppliedMapPos.z - Pos.z);
-		int   x = (long)((ScaledCos * dx - ScaledSin * dz) /
-		                 (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE)) /
-		              2 * 2 +
-		          1;
-		int   z = (long)((ScaledSin * dx + ScaledCos * dz) /
-		                 (Scale * Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE)) /
-		              2 * 2 +
-		          1;
+		int   x = (long)GetGridX(this, dx, dz, PUZZLE_CHESS_SCALED_ONE) / 2 * 2 + 1;
+		int   z = (long)GetGridZ(this, dx, dz, PUZZLE_CHESS_SCALED_ONE) / 2 * 2 + 1;
 		if (SpotVisual != NULL)
 		{
 			SpotVisual->ToBeDeleted(false);
@@ -1735,10 +1739,10 @@ void PuzzleGame::CreateImmersionMushroomRing(int index)
 	static float sizeVariation = 0.4f;
 
 	unsigned long seed = index * PUZZLE_IMMERSION_SEED_MULTIPLIER;
-	float scale = sizeVariation -
-	              LHRand(sizeVariation * 2 * PUZZLE_IMMERSION_RAND_RANGE, seed) * (1.0f / PUZZLE_IMMERSION_RAND_RANGE);
-	float yAngle = LHRand(PUZZLE_IMMERSION_ANGLE_RANGE, seed) * (1.0f / PUZZLE_IMMERSION_RAND_RANGE);
-	scale += Scale;
+	float         variation = sizeVariation - LHRand(sizeVariation * 2 * PUZZLE_IMMERSION_RAND_RANGE, seed) *
+	                                              (1.0f / PUZZLE_IMMERSION_RAND_RANGE);
+	float         yAngle = LHRand(PUZZLE_IMMERSION_ANGLE_RANGE, seed) * (1.0f / PUZZLE_IMMERSION_RAND_RANGE);
+	float         scale = Scale + variation;
 	if (ImmersionSlots[index] != NULL)
 	{
 		GoolooGooloo(ImmersionSlots[index]);
@@ -1785,20 +1789,6 @@ MapCoords PuzzleGame::GetImmersionMushroomPos(int index)
 	return pos;
 }
 
-// BW1W120 inlined BW1M119 inlined
-static inline int GetGridX(PuzzleGame* game, float dx, float dz)
-{
-	return roundNice((game->ScaledCos * dx - game->ScaledSin * dz) /
-	                 (game->Scale * game->Scale * LH_SIN_TABLE_ONE * LH_SIN_TABLE_ONE / 4));
-}
-
-// BW1W120 inlined BW1M119 inlined
-static inline int GetGridZ(PuzzleGame* game, float dx, float dz)
-{
-	return roundNice((game->ScaledSin * dx + game->ScaledCos * dz) /
-	                 (game->Scale * game->Scale * LH_SIN_TABLE_ONE * LH_SIN_TABLE_ONE / 4));
-}
-
 void PuzzleGame::ProcessImmersion()
 {
 	int i;
@@ -1830,8 +1820,8 @@ void PuzzleGame::ProcessImmersion()
 		{
 			int dx = ImmersionSlots[i]->Pos.x - Pos.x;
 			int dz = ImmersionSlots[i]->Pos.z - Pos.z;
-			int x = GetGridX(this, dx, dz);
-			int z = GetGridZ(this, dx, dz);
+			int x = roundNice(GetGridX(this, dx, dz, PUZZLE_IMMERSION_SCALED_ONE));
+			int z = roundNice(GetGridZ(this, dx, dz, PUZZLE_IMMERSION_SCALED_ONE));
 			GameBegun = true;
 			if (x == 0 && z == 0)
 			{
@@ -1891,8 +1881,8 @@ void PuzzleGame::ProcessImmersion2()
 		{
 			int dx = Immersion2Slots[i]->Pos.x - Pos.x;
 			int dz = Immersion2Slots[i]->Pos.z - Pos.z;
-			int x = GetGridX(this, dx, dz);
-			int z = GetGridZ(this, dx, dz);
+			int x = roundNice(GetGridX(this, dx, dz, PUZZLE_IMMERSION_SCALED_ONE));
+			int z = roundNice(GetGridZ(this, dx, dz, PUZZLE_IMMERSION_SCALED_ONE));
 			GameBegun = true;
 			for (int j = 0; j < PUZZLE_IMMERSION2_ITEM_COUNT; j++)
 			{
@@ -3385,18 +3375,12 @@ bool32_t PuzzleGame::InterfaceClickForChess(const MapCoords& coords)
 		return true;
 	}
 
-	long  clickX = coords.x;
-	long  originX = Chess::Game->GetPosForObject(0, 0).x;
-	long  clickZ = coords.z;
-	long  originZ = Chess::Game->GetPosForObject(0, 0).z;
-	float dz = (int)(clickZ - originZ);
-	float dx = (int)(clickX - originX);
-	long  x = (long)((Chess::Game->ScaledCos * dx - Chess::Game->ScaledSin * dz) /
-	                 (Chess::Game->Scale * Chess::Game->Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE)) /
-	          2;
-	long  z = (long)((Chess::Game->ScaledSin * dx + Chess::Game->ScaledCos * dz) /
-	                 (Chess::Game->Scale * Chess::Game->Scale * PUZZLE_CHESS_SCALED_ONE * PUZZLE_CHESS_SCALED_ONE)) /
-	          2;
+	long  x = coords.WholeX() - Chess::Game->GetPosForObject(0, 0).WholeX();
+	long  z = coords.WholeZ() - Chess::Game->GetPosForObject(0, 0).WholeZ();
+	float dx = x;
+	float dz = z;
+	x = (long)GetGridX(Chess::Game, dx, dz, PUZZLE_CHESS_SCALED_ONE) / 2;
+	z = (long)GetGridZ(Chess::Game, dx, dz, PUZZLE_CHESS_SCALED_ONE) / 2;
 
 	LHLinkedNode<Living*>* node;
 	Living*                piece = NULL;
