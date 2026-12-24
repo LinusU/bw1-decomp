@@ -36,6 +36,11 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 
+#ifdef VERSION_BW1WCI
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) >= 999 ? (line) + 1 : (line))
+#endif
+
 #define MANA_PATH_MAX_ATOMS        100
 #define MANA_PATH_MIN_DISTANCE     0.01f
 #define MANA_PATH_NOISE_RANGE      0.8f
