@@ -268,9 +268,9 @@ public:
 	// BW1W120 00732630 BW1M119 01151a40
 	virtual bool GetPSysFireFlameMatrix(LHMatrix* matrix);
 	// BW1W120 00732770 BW1M119 01151590
-	virtual bool GetPSysFireLocalRndFlamePos(LHPoint* point, int* param_2);
+	virtual bool GetPSysFireLocalRndFlamePos(LHPoint* point, int* bone_index);
 	// BW1W120 00732660 BW1M119 01151880
-	virtual bool GetPSysFireWorldFlamePos(const LHPoint& param_1, int param_2, LHPoint* param_3);
+	virtual bool GetPSysFireWorldFlamePos(const LHPoint& pos, int bone_index, LHPoint* world_pos);
 	// BW1W120 00732950 BW1M119 01151430
 	virtual float GetPSysFireLocalFlameScale();
 	// BW1W120 00732a30 BW1M119 01151330

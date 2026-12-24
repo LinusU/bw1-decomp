@@ -1,7 +1,10 @@
 #include "GameTimeConstants.h"
 #include "FireEffect.h"
 
-#include <chlasm/LHSample.h>                           /* For LH_SAMPLE_G_FIRE_01 */
+#include <chlasm/LHSample.h> /* For LH_SAMPLE_G_FIRE_01 */
+#include <Lionhead/LH3DLib/development/LH3DAnim.h>
+#include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
+#include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech::GetGameTimeInc */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DRender.h>   /* For LH3DRender::CreateMaterial */
@@ -1543,6 +1546,85 @@ bool Object::GetPSysFireFlameMatrix(LHMatrix* matrix)
 	}
 	*matrix = Game3dObject->matrix;
 	return true;
+}
+
+bool Object::GetPSysFireWorldFlamePos(const LHPoint& pos, int bone_index, LHPoint* world_pos)
+{
+	if (Game3dObject == NULL)
+	{
+		*world_pos = pos;
+		return false;
+	}
+	if (Game3dObject->IsComplex())
+	{
+		if (Game3dObject->GetMesh() == NULL)
+		{
+			return false;
+		}
+		LH3DComplexObject* complex = (LH3DComplexObject*)Game3dObject;
+		if (complex != NULL && complex->BoneMatrices != NULL)
+		{
+			LHPoint bonePos = complex->BoneMatrices[bone_index].GetPos();
+			*world_pos = bonePos;
+			return true;
+		}
+		return false;
+	}
+	else
+	{
+		Game3dObject->matrix.TransformPoint(*world_pos, pos);
+		return true;
+	}
+}
+
+bool Object::GetPSysFireLocalRndFlamePos(LHPoint* point, int* bone_index)
+{
+	if (Game3dObject == NULL)
+	{
+		*bone_index = 0;
+		return false;
+	}
+	LH3DMesh* mesh = Game3dObject->GetMesh();
+	if (mesh == NULL)
+	{
+		return false;
+	}
+	if (Game3dObject->IsAnimated())
+	{
+		LHMatrix identity;
+		identity.SetIdentity();
+		LH3DAnim::SetTransform(LH3DMesh::GetListMatrix(), mesh, identity);
+		int boneCount = mesh->flags & LH3D_MESH_FLAGS_BONE_COUNT_MASK;
+		*bone_index = GRand::LocalRand(boneCount);
+		LHMatrix bone = LH3DMesh::GetListMatrix()[*bone_index];
+		*point = bone.GetPos();
+		return true;
+	}
+	else if (Game3dObject->IsComplex())
+	{
+		LH3DComplexObject* complex = (LH3DComplexObject*)Game3dObject;
+		if (complex != NULL)
+		{
+			LHMatrix* matrices = complex->BoneMatrices;
+			if (matrices != NULL)
+			{
+				*bone_index = GRand::LocalRand(mesh->flags & LH3D_MESH_FLAGS_BONE_COUNT_MASK);
+				LHMatrix bone = matrices[*bone_index];
+				*point = bone.GetPos();
+				return true;
+			}
+		}
+		return false;
+	}
+	else
+	{
+		GJUtils::GetRandomLocalSurfacePos(mesh, point, NULL);
+		if (IsAnyKindOfTree())
+		{
+			*point *= 0.5f;
+		}
+		return true;
+	}
 }
 
 float Object::GetPSysFireLocalFlameScale()
