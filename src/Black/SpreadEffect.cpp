@@ -37,6 +37,11 @@
 #include "Utils.h"                /* For GUtils::GetDistanceInMetres */
 #include "Villager.h"
 
+#ifdef VERSION_BW1WCI
+#undef ORIGINAL_LINE
+#define ORIGINAL_LINE(line) ((line) >= 1717 ? (line) + 13 : (line))
+#endif
+
 #define BURN_SOUND_COUNT         2
 #define FIRE_SPREAD_SPIRAL_STEPS 99999
 #define SECONDS_PER_MILLISECOND  0.001f
@@ -442,12 +447,20 @@ void FireEffect::Process()
 		}
 		if (life > 0.0f)
 		{
+#ifdef VERSION_BW1WCI
+			life = BurningObject->ReduceLifeDueToBurning(damage, Player);
+#else
 			BurningObject->ReduceLifeDueToBurning(damage, Player);
+#endif
 			if (BurningObject == NULL)
 			{
 				return;
 			}
+#ifdef VERSION_BW1WCI
+			if (!BurningObject->IsAvailable() || life <= 0.0f)
+#else
 			if (!BurningObject->IsAvailable() || BurningObject->GetLife() <= 0.0f)
+#endif
 			{
 				if (!BurningObject->IsCreature())
 				{
@@ -470,6 +483,19 @@ void FireEffect::Process()
 			float maxCharing = max(0.0f, (CharingLifeThreshold - life) * OneOverCharingLifeThreshold);
 			Charing = min(Charing, maxCharing);
 		}
+#ifdef VERSION_BW1WCI
+		if (life <= 0.0f)
+		{
+			if (!BurningObject->IsCreature())
+			{
+				BurningObject->DestroyedByEffect(GetPlayer(), 0.0f);
+			}
+			if (GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE)
+			{
+				return;
+			}
+		}
+#endif
 	}
 	float     radius = GetFireRadius();
 	LHPoint   wind = GClimate::GetWindAtPoint(&pos.GetLHPoint(), false);
@@ -1106,6 +1132,20 @@ void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues
 		((Villager*)object)->SetupOnFire(NULL);
 	}
 }
+
+#ifdef VERSION_BW1WCI
+void FireEffect::RemoveFiresInRadius(LHPoint pos, float radius)
+{
+	FOREACH_LH_LIST_HEAD_SAFE(FireEffect, fire, GGame::g_game->GameLists.FireEffects)
+	{
+		Object* object = fire->GetObjectA();
+		if (object != NULL && GUtils::GetDistance(pos, object->Pos.Get3DPoint()) < radius)
+		{
+			fire->ToBeDeleted(false);
+		}
+	}
+}
+#endif
 
 void FireEffect::ProcessList()
 {
