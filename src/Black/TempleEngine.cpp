@@ -60,6 +60,7 @@ inline void MirrorObject(LH3DObject* object)
 	object->matrix.PreScale(1.0f, -1.0f, 1.0f);
 }
 
+// BW1W120 00c2a18c BW1M119 019bb0b0
 int InnerRoom::CurrentDoor = -1;
 
 void InnerRoom::UpdateDoorState(float delta_time)
@@ -154,6 +155,65 @@ InnerRoom::InnerRoom()
 	Object = FloorObject = NULL;
 	Glow = NULL;
 	VolLights = NULL;
+}
+
+InnerRoom::~InnerRoom()
+{
+	CloseLights();
+	CloseMesh();
+}
+
+void InnerRoom::CloseLights()
+{
+	delete Glow;
+	VolLightManager* lights = VolLights;
+	if (lights != NULL)
+	{
+		delete[] lights->Lights;
+		delete lights;
+	}
+	Glow = NULL;
+	VolLights = NULL;
+}
+
+void InnerRoom::InitMesh(const LHPoint& position, char* mesh_name, char* floor_mesh_name)
+{
+	CloseMesh();
+	Mesh = LH3DMesh::CreateFromHD(mesh_name, false);
+	Object = LH3DObject::Create(LH3DObject::STATIC);
+	Object->SetMesh(Mesh, NULL, NULL);
+	Object->SetDynamicLighting(false);
+	Object->SetPosition(position, 0.0f, 1.0f);
+	if (floor_mesh_name != NULL)
+	{
+		FloorMesh = LH3DMesh::CreateFromHD(floor_mesh_name, false);
+		FloorObject = LH3DObject::Create(LH3DObject::STATIC);
+		FloorObject->SetMesh(FloorMesh, NULL, NULL);
+		FloorObject->SetDynamicLighting(false);
+		FloorObject->SetPosition(position, 0.0f, 1.0f);
+	}
+}
+
+void InnerRoom::CloseMesh()
+{
+	if (Mesh != NULL)
+	{
+		Mesh->Release();
+	}
+	if (Object != NULL)
+	{
+		Object->Release();
+	}
+	if (FloorMesh != NULL)
+	{
+		FloorMesh->Release();
+	}
+	if (FloorObject != NULL)
+	{
+		FloorObject->Release();
+	}
+	Mesh = FloorMesh = NULL;
+	Object = FloorObject = NULL;
 }
 
 int InnerRoom::Draw(bool reflection, SubMeshDrawData* sub_mesh_data, int num_sub_meshes)
