@@ -54533,6 +54533,7 @@ _SecondsPerYear = .data:0x00EBEA14; // type:object size:0x4 scope:local
 _ScrollOffset = .data:0x00EBEA34; // type:object size:0x4 scope:local
 ?PressedControl@TempleRoom@@2HA = .data:0x00EBEA38; // type:object size:0x4 scope:global
 ?DrawHandPending@TempleRoom@@2_NA = .data:0x00EBEA3C; // type:object size:0x1 scope:global
+?RotateNameScrolls@TempleRoom@@2HA = .data:0x00EBEA40; // type:object size:0x4 scope:global
 _ScrollTextureLoaded = .data:0x00EBEA44; // type:object size:0x4 scope:local
 _field_0xe36128 = .data:0x00EBEA48; // type:object size:0x4 scope:local
 _ScrollLineCounter = .data:0x00EBEA4C; // type:object size:0x4 scope:local
