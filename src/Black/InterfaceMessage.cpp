@@ -80,12 +80,12 @@ bool32_t GInterface::MessageSetApply()
 
 bool32_t GInterface::MessageSetDoubleApply()
 {
-	if (!flags.IsLocked() || flags.IsLandscapeLocked())
+	if (!flags.LockFlags || flags.LandscapeLocked)
 	{
-		flags.DoubleApply = 1;
-		if (!flags.IsLocked() || flags.IsLandscapeLocked())
+		flags.DoubleApply = true;
+		if (!flags.LockFlags || flags.LandscapeLocked)
 		{
-			flags.Apply = 1;
+			flags.Apply = true;
 		}
 		flags.SetZoom();
 	}
