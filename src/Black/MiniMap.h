@@ -15,15 +15,17 @@ struct LH3DTexture;
 
 struct MiniMapCell
 {
-	uint32_t field_0x0;
-	int      Player;
-	int      Influence;
+	uint8_t Altitude;
+	int     Player;
+	int     Influence;
 };
 static_assert(sizeof(MiniMapCell) == 0xc, "Data type is of wrong size");
 
-#define MINI_MAP_SIZE 64
+#define MINI_MAP_SIZE            64
+#define MINI_MAP_IN_BOUNDS(x, z) ((x) >= 0 && (z) >= 0 && (x) <= MINI_MAP_SIZE && (z) <= MINI_MAP_SIZE)
 
 #define MINI_MAP_METRES_PER_CELL 80.0f
+#define MINI_MAP_CELLS_PER_METRE 0.0125f
 
 class MiniMap
 {

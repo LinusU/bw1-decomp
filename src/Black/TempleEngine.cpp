@@ -9,6 +9,7 @@
 #include <Lionhead/LH3DLib/development/Glow.h>              /* For class GlowManager, class VolLightManager */
 #include <Lionhead/LH3DLib/development/LH3DCamera.h>        /* For struct LH3DCamera */
 #include <Lionhead/LH3DLib/development/LH3DColor.h>         /* For LH3D_COLOR_RGB_MASK */
+#include <Lionhead/LH3DLib/development/LH3DIsland.h>        /* For struct LH3DIsland */
 #include <Lionhead/LH3DLib/development/LH3DLevelOfDetail.h> /* For struct LH3DLevelOfDetail */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h>      /* For struct LH3DMaterial */
 #include <Lionhead/LH3DLib/development/LH3DMath.h>          /* For PI_F, TWO_PI, HALF_PI_F */
@@ -23,6 +24,7 @@
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>                 /* For struct LHSystem */
 
 #include "Audio.h"       /* For class GAudio */
+#include "GJUtils.h"     /* For GJUtils::Linterp */
 #include "Global.h"      /* For struct GGlobal */
 #include "InnerCamera.h" /* For struct InnerCamera */
 #include "MiniMap.h"     /* For class MiniMap */
@@ -644,6 +646,34 @@ void MiniMap::Init()
 	Material->Flags &= ~LH3DMaterial::FLAG_DOUBLE_SIDED;
 	Material->Flags &= ~LH3DMaterial::FLAG_NEED_TILLING;
 	PlayerColourFade = InfluenceFade = MINI_MAP_FULL_VISIBILITY;
+}
+
+LHPoint MiniMap::CalcPoint(float x, float z, float* map_height)
+{
+	x *= MINI_MAP_CELLS_PER_METRE;
+	z *= MINI_MAP_CELLS_PER_METRE;
+	LHPoint result;
+	result.x = x * Scale - OffsetX * Scale;
+	result.z = z * Scale - OffsetZ * Scale;
+	int     ix = (int)x;
+	int     iz = (int)z;
+	float   fx = x - ix;
+	float   fz = z - iz;
+	uint8_t h00 = MINI_MAP_IN_BOUNDS(ix, iz) ? Cells[iz][ix].Altitude : 0;
+	int     nextX = ix + 1;
+	uint8_t h10 = MINI_MAP_IN_BOUNDS(nextX, iz) ? Cells[iz][nextX].Altitude : 0;
+	int     nextZ = iz + 1;
+	uint8_t h01 = MINI_MAP_IN_BOUNDS(ix, nextZ) ? Cells[nextZ][ix].Altitude : 0;
+	uint8_t h11 = MINI_MAP_IN_BOUNDS(nextX, nextZ) ? Cells[nextZ][nextX].Altitude : 0;
+	float   top = h00 + (h10 - h00) * fx;
+	float   bottom = h01 + (h11 - h01) * fx;
+	float   height = GJUtils::Linterp(top, bottom, fz);
+	if (map_height != NULL)
+	{
+		*map_height = height;
+	}
+	result.y = height * (LH3DIsland::g_height_unit * Scale * MINI_MAP_CELLS_PER_METRE);
+	return result;
 }
 
 void MiniMap::CalcPoint(LHPoint& point, float* land_x, float* land_z)
