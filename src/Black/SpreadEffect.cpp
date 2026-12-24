@@ -4,7 +4,6 @@
 #include <chlasm/LHSample.h> /* For LH_SAMPLE_G_FIRE_01 */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h>
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
-#include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>     /* For LH3DTech::GetGameTimeInc */
 #include <Lionhead/LH3DLib/development/LH3DMaterial.h> /* For LH3DMaterial */
@@ -1575,11 +1574,11 @@ void FireGraphic::UpdateFlames(FireEffect* fire, float dt)
 	}
 	float                                 fadeIn = 1.0f / FlameFadeInTime;
 	float                                 fadeOut = 1.0f / (FlameLifetime - FlameFadeInTime);
-	GJDoubleLinkList<SpritePos>::Iterator sprite(Flames.Head());
+	GJDoubleLinkList<SpritePos>::Iterator sprite(Flames);
 	while (!sprite.IsFinished())
 	{
 		GJDoubleLinkList<SpritePos>::Iterator next = sprite.GetNext();
-		sprite->Age += dt;
+		sprite->Age = sprite->Age + dt;
 		if (sprite->Age > FlameLifetime)
 		{
 			Flames.DeleteFromList(sprite.GetRef());
@@ -1640,7 +1639,7 @@ void FireGraphic::UpdateSteam(FireEffect* fire, float dt)
 	}
 	float                                 invLifetime = 1.0f / SteamLifetime;
 	LHPoint                               wind = GClimate::GetWindAtPoint(&Matrix.GetPos(), true);
-	GJDoubleLinkList<SpritePos>::Iterator it(Steam.Head());
+	GJDoubleLinkList<SpritePos>::Iterator it(Steam);
 	while (!it.IsFinished())
 	{
 		GJDoubleLinkList<SpritePos>::Iterator next = it.GetNext();
@@ -1679,32 +1678,6 @@ void FireGraphic::Draw()
 	DrawSmoke();
 }
 
-void FireGraphic::DrawFlames()
-{
-	if (Flames.GetCount() == 0 || Fire->BurningObject == NULL)
-	{
-		return;
-	}
-	LH3DRender::SetMaterial(FlameMaterial, 0);
-	float altitude = MorphWithLand ? LH3DIsland::GetAltitude(Matrix.GetPos()) : 0.0f;
-	for (GJDoubleLinkList<SpritePos>::Iterator it(Flames.Head()); !it.IsFinished(); it++)
-	{
-		Fire->BurningObject->GetPSysFireWorldFlamePos(it->Pos, it->BoneIndex, &FireSprite->pos);
-		if (MorphWithLand)
-		{
-			FireSprite->pos.y += LH3DIsland::GetAltitude(FireSprite->pos) - altitude;
-		}
-		float size = it->Size;
-		FireSprite->Size = size * Scale;
-		LH3DSprite* sprite = FireSprite;
-		sprite->OffsetX = 0.0f;
-		sprite->OffsetY = -1.0f * sprite->Aspect * sprite->Size;
-		FireSprite->colour = LH3DColor(FIRE_FLAME_RGB | (it->Alpha << 24));
-		FireSprite->SetOffset(FireGetOffsetFromAge(it->Age));
-		FireSprite->Draw();
-	}
-}
-
 void FireGraphic::DrawSteam()
 {
 	if (Steam.GetCount() == 0)
@@ -1712,7 +1685,7 @@ void FireGraphic::DrawSteam()
 		return;
 	}
 	LH3DRender::SetMaterial(SteamMaterial, 0);
-	for (GJDoubleLinkList<SpritePos>::Iterator it(Steam.Head()); !it.IsFinished(); it++)
+	for (GJDoubleLinkList<SpritePos>::Iterator it(Steam); !it.IsFinished(); it++)
 	{
 		FireSprite->pos = it->Pos;
 		float size = it->Size;
@@ -1730,7 +1703,7 @@ void FireGraphic::DrawSmoke()
 		return;
 	}
 	LH3DRender::SetMaterial(SmokeMaterial, 0);
-	for (GJDoubleLinkList<SpritePos>::Iterator it(Smoke.Head()); !it.IsFinished(); it++)
+	for (GJDoubleLinkList<SpritePos>::Iterator it(Smoke); !it.IsFinished(); it++)
 	{
 		FireSprite->pos = it->Pos;
 		float size = it->Size;

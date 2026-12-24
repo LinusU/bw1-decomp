@@ -251,8 +251,6 @@ public:
 	public:
 		// BW1W120 inlined BW1M119 013e9400
 		Iterator(GJDoubleLinkList<T>& list) : Current(list.First) {}
-		// BW1W120 inlined BW1M119 inlined
-		Iterator(T* item) : Current(item) {}
 		// BW1W120 inlined BW1M119 01054290
 		Iterator(const Iterator& other) : Current(other.Current) {}
 
@@ -270,7 +268,12 @@ public:
 		// BW1W120 inlined BW1M119 0148ced0
 		T*& GetRef() { return Current; }
 		// BW1W120 inlined BW1M119 01152a20
-		Iterator GetNext() { return Iterator(Current->Next); }
+		Iterator GetNext()
+		{
+			Iterator next(*this);
+			next.Current = Current->Next;
+			return next;
+		}
 
 		T* Current;
 	};

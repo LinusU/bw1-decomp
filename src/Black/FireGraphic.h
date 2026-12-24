@@ -27,7 +27,6 @@ struct LH3DSprite;
 #define FIRE_STEAM_SMOKE_TEXTURE_PATH ".\\data\\textures\\S_SpriteSheet3.raw"
 
 #define FIRE_FLAME_MAX_ALPHA 250.0f
-#define FIRE_FLAME_RGB       0xff713c
 #define FIRE_SMOKE_RGB       0x707070
 
 #define FIRE_GRAPHIC_NEVER_UPDATED 0xffffffff
