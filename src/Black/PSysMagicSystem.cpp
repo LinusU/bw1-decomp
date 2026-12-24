@@ -711,48 +711,52 @@ bool UR_VolFXOnObject::ModifyAtomCollection(AtomCollection* collection) const
 			newData->VolFX = CreateVolFX(object3D);
 		}
 	}
-	AtomCore* next;
-	for (AtomCore* atom = collection->Atoms.First; atom != NULL; atom = next)
+	GJDoubleLinkList<AtomCore>::Iterator atom(collection->Atoms);
+	while (!atom.IsFinished())
 	{
-		next = atom->Next;
+		GJDoubleLinkList<AtomCore>::Iterator next(atom);
+		next++;
 		AtomData* data;
 		atom->GetModifierData(this, data);
 		if (data->Target.Get() == NULL || !data->Target.IsValid())
 		{
-			collection->DeleteFromAtomList(atom);
-			continue;
+			collection->DeleteFromAtomList(atom.GetRef());
 		}
-		if (data->VolFX == NULL)
+		else
 		{
-			data->VolFX = CreateVolFX(data->Target->Game3dObject);
+			if (data->VolFX == NULL)
+			{
+				data->VolFX = CreateVolFX(data->Target.Get()->Game3dObject);
+			}
+			LH3DGJAnimVolFX* volFX = data->VolFX;
+			if (volFX != NULL)
+			{
+				float         strength = boundf(0.0f, collection->Manager->ProcessInfo.Strength, 1.0f);
+				unsigned long alpha = Alpha;
+				if (SetAlphaFromStrength)
+				{
+					alpha = (unsigned long)(alpha * strength);
+				}
+				else
+				{
+					volFX->SetIntensity(GJUtils::Linterp(ZoomProportionMin, ZoomProportionMax, strength) *
+					                    atom->GetScale());
+				}
+				GPlayer*      player;
+				unsigned long colour;
+				if (UsePlayerColor && (player = collection->Manager->GetPlayer()) != NULL)
+				{
+					colour = (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK) |
+					         (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24;
+				}
+				else
+				{
+					colour = (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24 | LH3D_COLOR_RGB_MASK;
+				}
+				volFX->SetColorSpecular(colour, atom->Specular);
+			}
 		}
-		LH3DGJAnimVolFX* volFX = data->VolFX;
-		if (volFX != NULL)
-		{
-			float strength = collection->Manager->ProcessInfo.Strength;
-			strength = CLAMPED(strength, 0.0f, 1.0f);
-			unsigned long alpha = Alpha;
-			if (SetAlphaFromStrength)
-			{
-				alpha = (unsigned long)(alpha * strength);
-			}
-			else
-			{
-				volFX->Intensity = GJUtils::Linterp(ZoomProportionMin, ZoomProportionMax, strength) * atom->Scale;
-			}
-			GPlayer*      player;
-			unsigned long colour;
-			if (UsePlayerColor && (player = collection->Manager->GetPlayer()) != NULL)
-			{
-				colour = (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK) |
-				         (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24;
-			}
-			else
-			{
-				colour = (collection->Alpha * alpha / LH3D_COLOR_CHANNEL_MAX) << 24 | LH3D_COLOR_RGB_MASK;
-			}
-			volFX->SetColorSpecular(colour, atom->Specular);
-		}
+		atom = next;
 	}
 	return true;
 }
