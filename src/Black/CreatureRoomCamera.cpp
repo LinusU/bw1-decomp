@@ -51,13 +51,13 @@ void CreatureRoomCamera::Close()
 	InnerCamera::Close();
 }
 
-void CreatureRoomCamera::Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
+int CreatureRoomCamera::Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
                                 bool mouse_down)
 {
-	InnerCamera::Update(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
+	return InnerCamera::Update(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
 }
 
-void CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y,
+int CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y,
                                      const LHCoord& coord, bool mouse_down)
 {
 	if (NextState != State)
@@ -83,7 +83,7 @@ void CreatureRoomCamera::UpdateState(InnerRoom* room, float delta_time, int mous
 			break;
 		}
 	}
-	InnerCamera::UpdateState(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
+	return InnerCamera::UpdateState(room, delta_time, mouse_message, mouse_y, coord, mouse_down);
 }
 
 void CreatureRoomCamera::CalcPosFoc(LHPoint* pos, LHPoint* foc, InnerRoom* room)

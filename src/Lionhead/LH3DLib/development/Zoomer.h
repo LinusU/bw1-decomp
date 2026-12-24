@@ -82,18 +82,9 @@ struct Zoomer
 	// BW1W120 00441ac0 BW1M119 01550e10
 	void SetPosition(float position)
 	{
-		destination = position;
-		CurrentValue = position;
-		StartValue = position;
-		duration = 0.0f;
-		CurrentTime = 0.0f;
-		NonLinearAcceleration.z = 0.0f;
-		NonLinearAcceleration.y = 0.0f;
-		TimeM2 = 0.0f;
-		NonLinearAcceleration.x = 0.0f;
-		CurrentSpeed = 0.0f;
-		StartSpeed = 0.0f;
-		DestinationSpeed = 0.0f;
+		StartValue = CurrentValue = destination = position;
+		DestinationSpeed = StartSpeed = CurrentSpeed = NonLinearAcceleration.x = TimeM2 = NonLinearAcceleration.y =
+			NonLinearAcceleration.z = CurrentTime = duration = 0.0f;
 	}
 	// BW1W120 inlined BW1M119 inlined
 	float GetCurrentTime() { return CurrentTime; }

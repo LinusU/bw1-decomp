@@ -267,11 +267,12 @@ struct LH3DMesh
 	// BW1W120 00403730 BW1M119 0107dcb0 (LHCombined Release)
 	uint8_t* GetFootprintData()
 	{
-		if (IsContainsLandscapeFeature())
-		{
-			return (uint8_t*)FootprintData;
-		}
-		return NULL;
+		uint8_t* data;
+		if (!IsContainsLandscapeFeature())
+			data = NULL;
+		else
+			data = (uint8_t*)FootprintData;
+		return data;
 	}
 	// BW1W120 00403b90 BW1M119 01010f40
 	uint32_t GetSizeFootprintData()

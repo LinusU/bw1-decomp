@@ -53,13 +53,13 @@ public:
 	// BW1W120 00789e00 BW1M119 0128caf0
 	virtual void Close();
 	// BW1W120 00789e10 BW1M119 0128ca80
-	virtual void Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
+	virtual int Update(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
 	                    bool mouse_down);
 	// BW1W120 0078a3e0 BW1M119 0128b7f0
 	virtual void UpdateMain(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
 	                        bool mouse_down);
 	// BW1W120 00789e40 BW1M119 0128c910
-	virtual void UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
+	virtual int UpdateState(InnerRoom* room, float delta_time, int mouse_message, int mouse_y, const LHCoord& coord,
 	                         bool mouse_down);
 
 	// BW1W120 00789fa0 BW1M119 0128c770

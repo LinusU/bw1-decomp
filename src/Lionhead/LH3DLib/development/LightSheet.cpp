@@ -33,21 +33,6 @@ inline void AllocateChurchLight()
 {
 	new AEChurchLight[1];
 }
-
-inline AEChurchLight::~AEChurchLight()
-{
-	operator delete(Colours);
-	operator delete(Points);
-	operator delete(Indices);
-	operator delete(UVs);
-	LH3DMaterial* material = Material;
-	if (material != NULL)
-	{
-		LH3DMaterial::g_count--;
-		material->texture = NULL;
-		operator delete(material);
-	}
-}
 #endif
 
 LH3DOrientSprite* __fastcall LH3DOrientSprite::Create(long count, bool32_t use_material)
