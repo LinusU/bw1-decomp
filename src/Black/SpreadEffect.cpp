@@ -34,6 +34,7 @@
 #include "Reaction.h"             /* For Reaction::RemoveAllReactionsOfTypeInitiatedByObject */
 #include "SpellStormAndTornado.h" /* For SpellStormAndTornado::CreatePuttingOutFireReactionAtPosIfNecessary */
 #include "Utils.h"                /* For GUtils::GetDistanceInMetres */
+#include "Villager.h"
 
 #define BURN_SOUND_COUNT         2
 #define FIRE_SPREAD_SPIRAL_STEPS 99999
@@ -50,25 +51,49 @@
 #define FIRE_SMALL_OBJECT_MAX_FLAMES 2
 #define FIRE_FLICKER_PHASE_MASK      0xffff
 
+// BW1W120 0099961c BW1M119 01612ed4
 const float HeatValueScale = 100.0f;
+// BW1W120 00999620 BW1M119 01612e6c
 const float TemperatureScale = 1.0f;
+// BW1W120 00999624 BW1M119 01612eac
 const float TemperatureChangeRate = 0.1f;
+// BW1W120 00999628 BW1M119 01612ee0
 const float FireSizeScale = 1.25f;
+// BW1W120 00999630 BW1M119 01612eac
 const float FireDamageScale = 0.1f;
+// BW1W120 00999634 BW1M119 01612ecc
 const float MinCombustionTemperature = 40.0f;
+// BW1W120 0099963c BW1M119 01612ed4
 const float MaxReactionTemperature = 100.0f;
+// BW1W120 00999640 BW1M119 01612ec8
+const float SpecularTemperatureScale = 0.001f;
+// BW1W120 00999644 BW1M119 01612ec4
 const float FireFlickerRate = 0.6f;
+// BW1W120 00999648 BW1M119 01612e7c
+const float SpecularFlickerAmount = 0.2f;
+// BW1W120 0099964c BW1M119 01612e7c
 const float LightFlickerAmount = 0.2f;
+// BW1W120 00999650 BW1M119 01612f04
 const float CharingDecrease = 0.02f;
+// BW1W120 00999654 BW1M119 01612efc
 const float CharingIncrease = 0.04f;
+// BW1W120 00999658 BW1M119 01612ec4
 const float CharingLifeThreshold = 0.6f;
+// BW1W120 00999664 BW1M119 01612eb4
 const float FlameLifetime = 4.3f;
+// BW1W120 00999668 BW1M119 01612e94
 const float FlameFrameRate = -25.0f;
+// BW1W120 0099966c BW1M119 01612e90
 const float SteamFrameRate = 25.0f;
+// BW1W120 009996bc BW1M119 01612e84
 const float LargeObjectFlameScale = 0.5f;
+// BW1W120 009996c0 BW1M119 01612e84
 const float SmallObjectFlameScale = 0.5f;
+// BW1W120 009996c4 BW1M119 01612e80
 const float ComplexObjectFlameScale = 0.3f;
+// BW1W120 009996c8 BW1M119 01612e80
 const float CitadelPartFlameScale = 0.3f;
+// BW1W120 009996cc BW1M119 01612e7c
 const float TreeFlameScale = 0.2f;
 
 class BurnSFX
@@ -102,15 +127,18 @@ public:
 	}
 };
 
+// BW1W120 00da09c8 BW1M119 01a6ac4c
 static TBurnSounds BurnSounds;
 
+// BW1W120 00da09c0 BW1M119 01612f00
 static float OneOverCharingLifeThreshold = 1.0f / CharingLifeThreshold;
 
+// BW1W120 00da0980 BW1M119 01a6ac00
 static EffectValues BurnValues(EFFECT_TYPE_BURN, 100.0f, NULL, 1.0f, NULL);
 
-// BW1W120 00da09e4 BW1M119 null
+// BW1W120 00da09e4 BW1M119 01a6abfd
 static uint8_t CurrentProcessSlot = 0;
-// BW1W120 00da09e5 BW1M119 null
+// BW1W120 00da09e5 BW1M119 01a6abfc
 static uint8_t NextProcessSlot = 0;
 
 FireEffect::FireEffect()
@@ -1012,6 +1040,21 @@ float FireEffect::GetFireFraction()
 	return boundf(0.0f, fraction, 1.0f);
 }
 
+uint32_t FireEffect::GetFireEffectSpecularColor()
+{
+	float intensity = Temperature * SpecularTemperatureScale;
+	float phase = (GGame::g_game->GetGameTurn() + GGame::g_game->TurnFraction) * FireFlickerRate +
+	              (int)((uint32_t)this & FIRE_FLICKER_PHASE_MASK);
+	intensity *= Noise::VLNoise1To1(phase) * SpecularFlickerAmount + 1.0f;
+	intensity = boundf(0.0f, intensity, 1.0f);
+	return LH3D_SCALE_COLOR(FIRE_SPECULAR_COLOR, (uint8_t)(intensity * (1.0f - Charing) * 255.0f));
+}
+
+uint32_t FireEffect::GetFireEffectCharingColor()
+{
+	return LH3D_BLEND_COLOR(LH3D_COLOR_WHITE, FIRE_CHARING_COLOR, (uint8_t)(Charing * 255.0f));
+}
+
 Object* FireEffect::GetObjectA()
 {
 	return BurningObject;
@@ -1030,6 +1073,37 @@ void FireEffect::AddHeat(float heat, float max_change)
 		change = max_change;
 	}
 	Temperature += change;
+}
+
+void FireEffect::ApplyEffectToFireEffectIfNecessary(Object* object, EffectValues& values)
+{
+	object = (Object*)object->GetActualObjectToEffect(values.GetCausedPlayer(), true);
+	if (object == NULL)
+	{
+		return;
+	}
+	float temperature = ConvertToTemperature(values);
+	if (temperature == 0.0f)
+	{
+		return;
+	}
+	FireEffect* fire = object->GetFireEffect();
+	if (fire == NULL && temperature > 0.0f)
+	{
+		GameThing* source = values.AppliedBy;
+		fire = Create(object, values.GetPlayer(), source);
+	}
+	if (fire == NULL)
+	{
+		return;
+	}
+	float difference = fire->GetObjectMapTemperature() + temperature - fire->GetObjectTemperature();
+	float heat = ConvertTempDiffToHeatValue(difference);
+	fire->AddHeat(heat, difference);
+	if (object->IsVillager(NULL) && ((Villager*)object)->GetFinalState() != VILLAGER_STATE_ON_FIRE)
+	{
+		((Villager*)object)->SetupOnFire(NULL);
+	}
 }
 
 void FireEffect::ProcessList()
@@ -1083,6 +1157,31 @@ void FireEffect::CheckToSeeIfObjectIsNearOnFireObject(Object* object)
 			other->GetFireEffect()->ApplyHeatToCloseObject(object);
 		}
 	}
+}
+
+void FireEffect::CopyFromObjectToObject(Object* from, Object* to)
+{
+	if (from == NULL || to == NULL)
+	{
+		return;
+	}
+	FireEffect* fire = from->GetFireEffect();
+	if (fire == NULL)
+	{
+		return;
+	}
+	FireEffect* copy = to->GetFireEffect();
+	if (copy == NULL)
+	{
+		GameThing* source = fire->Source;
+		copy = Create(to, fire->GetPlayer(), source);
+	}
+	if (copy == NULL)
+	{
+		return;
+	}
+	fire->AddToMyFireGroup(copy);
+	copy->Temperature = copy->PreviousTemperature = max(fire->Temperature, copy->Temperature);
 }
 
 void FireEffect::MoveFromObjectToObject(Object* from, Object* to)

@@ -8,6 +8,9 @@
 
 #include "GameThing.h" /* For struct GameThing */
 
+#define FIRE_SPECULAR_COLOR 0xffb43c00
+#define FIRE_CHARING_COLOR  0xff505050
+
 // Forward Declares
 
 class Villager;
