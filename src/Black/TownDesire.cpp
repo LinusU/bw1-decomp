@@ -656,10 +656,10 @@ uint32_t Town::CalculateActualNumberOfBuildings()
 #if !defined(VERSION_BW1W100)
 uint32_t Town::CalculateDesiredNumberOfBuildings()
 {
-	if (NearestTown != NULL)
+	if (NearestTown.Get() != NULL)
 	{
 		uint32_t actualBuildings = CalculateActualNumberOfBuildings();
-		uint32_t neighborBuildings = static_cast<Town*>(NearestTown)->CalculateActualNumberOfBuildings();
+		uint32_t neighborBuildings = NearestTown->CalculateActualNumberOfBuildings();
 		if (neighborBuildings > actualBuildings)
 		{
 			return neighborBuildings;

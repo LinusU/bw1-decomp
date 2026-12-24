@@ -398,7 +398,7 @@ void GPlayer::ClaimTown(Town* town)
 	town->AddTownToPlayer(this);
 	int population = town->GetPopulation();
 	GetStats()->TotalPeopleConverted += population;
-	TownCentre* centre = town->town_centre;
+	TownCentre* centre = town->GetTownCentre();
 	if (centre != NULL)
 	{
 		Reaction::CreateReaction(centre, 0x1f, town->GetPlayer(), 0);
@@ -410,9 +410,9 @@ void GPlayer::ClaimTown(Town* town)
 	if (this != GGame::g_game->GetNeutralPlayer())
 	{
 		MapCoords pos = town->Pos;
-		if (town->town_centre != NULL)
+		if (town->GetTownCentre() != NULL)
 		{
-			pos = town->town_centre->Pos;
+			pos = town->GetTownCentre()->Pos;
 		}
 		GParticleContainer::CreateSpotVisual(pos, (SPOT_VISUAL_TYPE)6, 1.0f, NULL);
 		GParticleContainer* visual = GParticleContainer::CreateSpotVisual(pos, (SPOT_VISUAL_TYPE)0x1f, 1.0f, NULL);
@@ -1179,9 +1179,9 @@ void GPlayer::ReflectCreatureInTowns()
 {
 	for (Town* town = towns.head; town != NULL; town = town->next)
 	{
-		if (town->town_centre != NULL)
+		if (town->GetTownCentre() != NULL)
 		{
-			town->town_centre->SetPlayersCreature();
+			town->GetTownCentre()->SetPlayersCreature();
 		}
 	}
 }
