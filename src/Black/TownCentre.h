@@ -142,7 +142,7 @@ public:
 	// BW1W120 00743da0 BW1M119 015649b0
 	bool CreateTotemIfNecessary();
 	// BW1W120 00743f20 BW1M119 015646c0
-	MapCoords* GetTotemPos(MapCoords* coords);
+	MapCoords GetTotemPos();
 	// BW1W120 00743fa0 BW1M119 015645f0
 	TownCentreSpellIcon* FindSpellIcon(SPELL_SEED_TYPE type);
 	// BW1W120 00743ff0 BW1M119 01564520
