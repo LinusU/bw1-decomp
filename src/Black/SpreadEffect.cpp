@@ -10,20 +10,21 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>               /* For NEW */
 
 #include "Audio.h"
-#include "Camera.h"               /* For class GCamera */
-#include "Climate.h"              /* For GClimate::GetMaxRainingOrSnowing */
-#include "ColourConstants.h"      /* For White */
-#include "Creature.h"             /* For CREATURE_CUT_AREA_SCALE */
-#include "Creature3D.h"           /* For class LH3DCreature */
-#include "EffectValues.h"         /* For class EffectValues */
-#include "FireGraphic.h"          /* For class FireGraphic */
-#include "GJBaseUtils.h"          /* For class GJArray */
-#include "GJUtils.h"              /* For boundf */
-#include "GJVnoise.h"             /* For Noise::VLNoise1To1 */
-#include "GJBitmap.h"             /* For class GJBitmap */
-#include "GameInfo.h"             /* For GGameInfo::Info */
-#include "PSysLightMaps.h"        /* For PSysLightMaps::List */
-#include "Game.h"                 /* For GGame */
+#include "Camera.h"          /* For class GCamera */
+#include "Climate.h"         /* For GClimate::GetMaxRainingOrSnowing */
+#include "ColourConstants.h" /* For White */
+#include "Creature.h"        /* For CREATURE_CUT_AREA_SCALE */
+#include "Creature3D.h"      /* For class LH3DCreature */
+#include "EffectValues.h"    /* For class EffectValues */
+#include "FireGraphic.h"     /* For class FireGraphic */
+#include "GJBaseUtils.h"     /* For class GJArray */
+#include "GJUtils.h"         /* For boundf */
+#include "GJVnoise.h"        /* For Noise::VLNoise1To1 */
+#include "GJBitmap.h"        /* For class GJBitmap */
+#include "GameInfo.h"        /* For GGameInfo::Info */
+#include "PSysLightMaps.h"   /* For PSysLightMaps::List */
+#include "Game.h"            /* For GGame */
+#include "GameOSFile.h"
 #include "Game3DObject.h"         /* For class Game3DObject */
 #include "Global.h"               /* For GGlobal */
 #include "HalfLifeConstants.h"    /* For OneOverLogHalf */
@@ -1248,6 +1249,60 @@ FireGraphic* FireEffect::CreateSprites()
 	}
 	Graphic = FireGraphic::Create(this);
 	return Graphic;
+}
+
+bool32_t FireEffect::Save(GameOSFile& file)
+{
+	if (GameThing::Save(file))
+	{
+		file.WriteIt(Charing);
+		file.WriteSafe(CurrentProcessSlot);
+		file.WriteSafe(ProcessSlot);
+		file.WriteSafe(NextProcessSlot);
+		file.WriteIt(Temperature);
+		file.WriteIt(PreviousTemperature);
+		file.WritePtr(BurningObject);
+		file.WritePtr(Source);
+		file.WritePtr(Player);
+		file.WritePtr(FireReaction);
+		file.WriteSafe(FireFlags);
+		file.WritePtr(NextCaused);
+		file.WritePtr(FirstCaused);
+		if (file.WriteSafe(Firemen))
+		{
+			file.WriteSafe(CurrentProcessSlot);
+			file.WriteSafe(NextProcessSlot);
+		}
+		return true;
+	}
+	return false;
+}
+
+bool32_t FireEffect::Load(GameOSFile& file)
+{
+	if (GameThing::Load(file))
+	{
+		file.ReadIt(Charing);
+		file.ReadSafe(CurrentProcessSlot);
+		file.ReadSafe(ProcessSlot);
+		file.ReadSafe(NextProcessSlot);
+		file.ReadIt(Temperature);
+		file.ReadIt(PreviousTemperature);
+		file.ReadPtr((GameThing**)&BurningObject);
+		file.ReadPtr(&Source);
+		file.ReadPtr((GameThing**)&Player);
+		file.ReadPtr((GameThing**)&FireReaction);
+		file.ReadSafe(FireFlags);
+		file.ReadPtr((GameThing**)&NextCaused);
+		file.ReadPtr((GameThing**)&FirstCaused);
+		if (file.ReadSafe(Firemen))
+		{
+			file.ReadSafe(CurrentProcessSlot);
+			file.ReadSafe(NextProcessSlot);
+		}
+		return true;
+	}
+	return false;
 }
 
 void FireEffect::ResolveLoad()
