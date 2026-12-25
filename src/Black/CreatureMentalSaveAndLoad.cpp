@@ -389,7 +389,8 @@ bool32_t Creature::Load(GameOSFile& file)
 
 void Creature::ResolveLoad()
 {
-	uint32_t length = (uint32_t)arena;
+	GArena*  savedArena = arena;
+	uint32_t length;
 	GPlayer* player = NULL;
 	if (SavedPlayerNumber != NO_SAVED_PLAYER)
 	{
@@ -455,7 +456,7 @@ void Creature::ResolveLoad()
 			plan.ObjectToUse = mind->AddBeliefAboutObject(this, SavedObjectToUse);
 		}
 		mind->agenda.CurrentPlan = plan;
-		arena = (GArena*)length;
+		arena = savedArena;
 		mind->agenda.CommandState.Commanded = true;
 		mind->agenda.SubActionAgenda = SubActionAgenda;
 	}
