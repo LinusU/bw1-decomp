@@ -1857,6 +1857,48 @@ void GCameraEditor::LoadCameraFromHD(long index, CameraBin& bin)
 	}
 }
 
+#if defined(BW1_NATIVE)
+// A camera track stores a Win32 header followed by contiguous point, tangent,
+// time and speed arrays. The four saved pointers are rebuilt by AdjustPtr.
+static LH3DWay* ReadCameraWay(const uint8_t*& buffer, size_t& remaining)
+{
+	struct SavedWay
+	{
+		uint16_t Size;
+		uint8_t  Type;
+		uint8_t  Reserved;
+		int32_t  NumPoints;
+		float    Tension;
+		float    Length;
+		int32_t  NumFrames;
+		uint32_t Points, ListExtra, Times, Speeds;
+	};
+	SavedWay saved;
+	if (remaining < sizeof(saved))
+	{
+		fprintf(stderr, "Truncated camera track header\n");
+		abort();
+	}
+	memcpy(&saved, buffer, sizeof(saved));
+	const size_t arrays = saved.NumPoints * (3 * sizeof(LHPoint) + 2 * sizeof(float));
+	if (saved.NumPoints < 2 || saved.Size > remaining || sizeof(saved) + arrays != saved.Size)
+	{
+		fprintf(stderr, "Invalid camera track size %u for %d points\n", saved.Size, saved.NumPoints);
+		abort();
+	}
+	LH3DWay* way = LH3DWay::Create(saved.NumPoints);
+	way->Type = saved.Type;
+	way->field_0x3 = saved.Reserved;
+	way->Tension = saved.Tension;
+	way->NumFrames = saved.NumFrames;
+	memcpy(way->Points, buffer + sizeof(saved), arrays);
+	way->AdjustPtr();
+	buffer += saved.Size;
+	remaining -= saved.Size;
+	return way;
+}
+#endif
+
 ScriptedCamera* ScriptedCamera::Create(long path)
 {
 	GCameraEditor::CreateSegFile();
@@ -1874,6 +1916,21 @@ ScriptedCamera* ScriptedCamera::Create(long path)
 		sprintf(text, "Cannot load track No %d", path);
 		return NULL;
 	}
+#if defined(BW1_NATIVE)
+	if (segment.Size < sizeof(int32_t))
+	{
+		fprintf(stderr, "Truncated camera track %s\n", name);
+		abort();
+	}
+	const uint8_t* buffer = (const uint8_t*)segment.Data;
+	int32_t        time;
+	memcpy(&time, buffer, sizeof(time));
+	camera->Time = time;
+	buffer += sizeof(time);
+	size_t remaining = segment.Size - sizeof(time);
+	camera->PositionRunning = NEW(1962) LH3DWay::Running(ReadCameraWay(buffer, remaining));
+	camera->FocusRunning = NEW(1968) LH3DWay::Running(ReadCameraWay(buffer, remaining));
+#else
 	int* time = (int*)segment.Data;
 	camera->Time = *time;
 	uint8_t* buffer = (uint8_t*)time;
@@ -1887,6 +1944,7 @@ ScriptedCamera* ScriptedCamera::Create(long path)
 	memcpy(way, buffer, ((LH3DWay*)buffer)->Size);
 	way->AdjustPtr();
 	camera->FocusRunning = NEW(1968) LH3DWay::Running(way);
+#endif
 	GCameraEditor::SegFile->FreeLastSeg();
 	return camera;
 }
