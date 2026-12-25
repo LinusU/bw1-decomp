@@ -108,7 +108,17 @@ void TempleChallenge::LoadChallenge(GameOSFile& file)
 	file.ReadIt(StartTurn);
 	file.ReadIt(CompletedTurn);
 	file.ReadIt(NumValues);
+#if defined(BW1_NATIVE)
+	// Script values occupy one 32-bit VM slot in the save file.
+	uint32_t words[CHALLENGE_ROOM_MAX_SCRIPT_VALUES] = {};
+	file.ReadArray(words);
+	for (int i = 0; i < NumValues; ++i)
+	{
+		Values[i] = reinterpret_cast<void*>(static_cast<uintptr_t>(words[i]));
+	}
+#else
 	file.ReadArray(Values);
+#endif
 	file.ReadArray(Types);
 	file.ReadIt(Quest);
 }
@@ -126,7 +136,16 @@ void TempleChallenge::SaveChallenge(GameOSFile& file)
 	file.WriteIt(StartTurn);
 	file.WriteIt(CompletedTurn);
 	file.WriteIt(NumValues);
+#if defined(BW1_NATIVE)
+	uint32_t words[CHALLENGE_ROOM_MAX_SCRIPT_VALUES];
+	for (int i = 0; i < NumValues; ++i)
+	{
+		words[i] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(Values[i]));
+	}
+	file.WriteArray(words, NumValues);
+#else
 	file.WriteArray(Values, NumValues);
+#endif
 	file.WriteArray(Types, NumValues);
 	file.WriteIt(Quest);
 }
@@ -350,7 +369,7 @@ void ChallengeRoom::InitEngine()
 		return;
 	}
 	PictureRoomBase::InitEngine();
-	ScrollTexture = LH3DTexture::Create(CHALLENGE_ROOM_SCROLL_TEXTURE_PATH,
+	ScrollTexture = LH3DTexture::Create((void*)CHALLENGE_ROOM_SCROLL_TEXTURE_PATH,
 	                                    LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	ScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, ScrollTexture);
