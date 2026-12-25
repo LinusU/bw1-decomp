@@ -767,7 +767,13 @@ void TempleRoom::SetCameraToLookAtSubMesh(uint32_t sub_mesh, float pitch, float 
 
 void TempleRoom::ClearText(wchar_t* text)
 {
+#if defined(BW1_NATIVE)
+	// UNICODE_sprintf reads %s as UTF-16. The narrow empty literal has
+	// only one zero byte, so this can copy unrelated data past the buffer.
+	text[0] = L'\0';
+#else
 	UNICODE_sprintf(text, L"%s", "");
+#endif
 }
 
 void TempleRoom::EndText(wchar_t* text)
