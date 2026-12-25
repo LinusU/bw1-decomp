@@ -76,7 +76,7 @@ uint32_t CreaturePen::SaveObject(LHOSFile& file, const MapCoords* coords)
 	if (saved)
 	{
 		MapCoords relative = (coords != NULL) ? (Pos - *coords) : Pos;
-		char*     playerName =
+		const char* playerName =
 			(GetPlayer() != NULL) ? GPlayer::PlayerNameText[GetPlayer()->GetPlayerNumber()] : "No player";
 		float scale = GetScale();
 		float yAngle = GetYAngle();
