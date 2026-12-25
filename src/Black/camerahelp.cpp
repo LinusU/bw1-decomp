@@ -342,7 +342,7 @@ void CameraHelp::DrawMouse(CH_CLICKTYPE click_type, CH_MOUSETYPE mouse_type, CH_
 	{
 		if (!MouseHelpMaterial)
 		{
-			MouseHelpTexture = LH3DTexture::Create(CAMERA_HELP_TEXTURE_PATH "mousehelp.raw",
+			MouseHelpTexture = LH3DTexture::Create((void*)CAMERA_HELP_TEXTURE_PATH "mousehelp.raw",
 			                                       LH3D_TEXTURE_TYPE_FILE | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 			MouseHelpMaterial = LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA,
 			                                               MouseHelpTexture);
