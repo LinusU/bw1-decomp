@@ -59,7 +59,7 @@ struct LH3DAnimDisk
 {
 	char     name[0x20];    /* 0x00 */
 	int32_t  Duration;      /* 0x20 */
-	float    field_0x24;    /* 0x24 */
+	float    UnusedSavedValue; /* 0x24 */
 	float    Distance;      /* 0x28 */
 	float    Movement[3];   /* 0x2c */
 	int32_t  NumFrames;     /* 0x38 */
@@ -97,7 +97,7 @@ static void AnimFromDisk(LH3DAnim* anim, const uint8_t* header)
 	memset((void*)anim, 0, sizeof(*anim));
 	memcpy(anim->name, disk.name, sizeof(anim->name));
 	anim->Duration = disk.Duration;
-	anim->field_0x24 = disk.field_0x24;
+	anim->UnusedSavedValue = disk.UnusedSavedValue;
 	anim->Distance = disk.Distance;
 	anim->Movement.x = disk.Movement[0];
 	anim->Movement.y = disk.Movement[1];
