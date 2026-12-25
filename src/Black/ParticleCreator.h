@@ -3,7 +3,11 @@
 
 #include <assert.h> /* For static_assert */
 #include <stdint.h> /* For uint32_t */
-#include <xstring>  /* For std::string */
+#if defined(BW1_NATIVE)
+#include <string> /* For std::string */
+#else
+#include <xstring>
+#endif
 
 #include <chlasm/AllMeshes.h> /* For enum MESH_LIST */
 #include <re_common.h>        /* For bool32_t */
