@@ -260,6 +260,8 @@ public:
 	// BW1W120 inlined BW1M119 014f6790
 	static bool32_t IsImmersionInstalled() { return IMouse != NULL; }
 
+	// BW1W120 00d17d10
+	static bool ForceGestureTrail;
 	// BW1W120 00d18588 BW1M119 01b1d9e8
 	static CImmMouse* IMouse;
 	// BW1W120 00d18584 BW1M119 01b1d9e4

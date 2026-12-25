@@ -418,7 +418,7 @@ void PSysUtilityPSys::DrawGesturePSys()
 		{
 			bool previous = LocalGestureActive;
 			bool active = iface->flags.RSystemInProgress || SpellSeedInHandReady(iface) ||
-			              SpellSeedInHandApplying(iface) || HandReadyForObject(iface);
+			              SpellSeedInHandApplying(iface) || GInterface::ForceGestureTrail || HandReadyForObject(iface);
 			if (!active)
 			{
 				Object* held = iface->status->GetFirstObjectInCurrentHand();
