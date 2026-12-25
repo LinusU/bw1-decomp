@@ -954,7 +954,11 @@ void ControlMap::GetTextForAction(BINDABLE_ACTIONS action, wchar_t* out_text)
 	}
 	else
 	{
+#if defined(BW1_NATIVE)
+		UNICODE_sprintf(out_text, L"%s", L"NO KEY ASSIGNED!");
+#else
 		UNICODE_sprintf(out_text, L"%s", "NO KEY ASSIGNED!");
+#endif
 	}
 }
 
@@ -968,7 +972,11 @@ void ControlMap::GetKeyTextForAction(BINDABLE_ACTIONS action, wchar_t* out_text)
 	}
 	else
 	{
+#if defined(BW1_NATIVE)
+		UNICODE_sprintf(out_text, L"%s", L"NO KEY ASSIGNED!");
+#else
 		UNICODE_sprintf(out_text, L"%s", "NO KEY ASSIGNED!");
+#endif
 	}
 }
 
@@ -982,7 +990,11 @@ void ControlMap::GetMouseTextForAction(BINDABLE_ACTIONS action, wchar_t* out_tex
 	}
 	else
 	{
+#if defined(BW1_NATIVE)
+		UNICODE_sprintf(out_text, L"%s", L"NO KEY ASSIGNED!");
+#else
 		UNICODE_sprintf(out_text, L"%s", "NO KEY ASSIGNED!");
+#endif
 	}
 }
 
