@@ -293,7 +293,20 @@ bool32_t GStream::Load(GameOSFile& file)
 {
 	if (GameThing::Load(file))
 	{
+#if defined(BW1_NATIVE)
+		uint32_t count = 0;
+		file.ReadIt(count);
+		for (uint32_t i = 0; i < count; ++i)
+		{
+			LHPoint  pos;
+			uint32_t link;
+			file.ReadIt(pos);
+			file.ReadIt(link);
+			AddPoint(pos);
+		}
+#else
 		file.ReadSafeElements(Points);
+#endif
 		file.ReadSafe(ID);
 		file.ReadSafe(NumSegments);
 		return true;
