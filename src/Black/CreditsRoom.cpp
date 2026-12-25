@@ -871,19 +871,19 @@ void CreditsRoom::InitEngine()
 	}
 	PictureRoomBase::InitEngine();
 	HistoryPage = 0;
-	CreditsScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	CreditsScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                           LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	NavigationScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	NavigationScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                              LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	CreatureScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	CreatureScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                            LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	HistoryScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	HistoryScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                           LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	VillageLifeScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	VillageLifeScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                               LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	MiraclesScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	MiraclesScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                            LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
-	MiscScrollTexture = LH3DTexture::Create(CREDITS_ROOM_SCROLL_TEXTURE_PATH,
+	MiscScrollTexture = LH3DTexture::Create((void*)CREDITS_ROOM_SCROLL_TEXTURE_PATH,
 	                                        LH3D_TEXTURE_TYPE_SYSTEM_MEMORY | LH3D_TEXTURE_FLAGS_ALPHA, 0, NULL);
 	CreditsScrollMaterial =
 		LH3DRender::CreateMaterial(LH3DMaterial::LH3D_MATERIAL_RENDER_MODE_ALPHA_TEXTURED_ALPHA, CreditsScrollTexture);
