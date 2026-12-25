@@ -699,7 +699,11 @@ static inline void WriteSafe(GameOSFile& file, LHDynamicStack<Living*>& stack)
 		int      written = 0;
 		uint32_t count = stack.GetSize();
 		file.WriteIt(stack.GetSizeRef());
+#if defined(BW1_NATIVE)
+		for (int32_t i = static_cast<int32_t>(count) - 1; i >= 0; --i)
+#else
 		for (long i = stack.GetSize() - 1; i >= 0; i--)
+#endif
 		{
 			if (++written > (int)count)
 			{
