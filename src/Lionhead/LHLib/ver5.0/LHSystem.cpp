@@ -392,7 +392,9 @@ void* operator new(size_t size, const char* file_name, uint32_t line)
 	return calloc(size, 1);
 }
 
+#if !defined(BW1_NATIVE)
 void operator delete(void* block, const char* file_name, uint32_t line)
 {
 	free(block);
 }
+#endif
