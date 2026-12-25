@@ -11,6 +11,9 @@
 #include <Lionhead/LH3DLib/development/LH3DMesh.h>      /* For LH3DMesh::GetPackedMesh */
 #include <Lionhead/LH3DLib/development/EvilOrAngel.h>   /* For EvilOrAngel */
 #include <Lionhead/LH3DLib/development/LHPoint.h>       /* For struct LHPoint */
+#if defined(BW1_NATIVE)
+#include <Lionhead/LHLib/ver5.0/LHHeap2.h> /* For UniqueKeyHeap::IsAddressInMemoryPool */
+#endif
 
 #include "chlasm/Enum.h"
 
@@ -774,7 +777,13 @@ bool32_t Villager::ExitSex(unsigned char state)
 	{
 		Villager* partner = Partner.Get();
 		Partner = NULL;
+#if defined(BW1_NATIVE)
+		// The heap descriptor and its memory pool are separate allocations.
+		// Their relative addresses must not determine when the partner leaves this state.
+		if (partner != NULL && Base::ObjectHeap->IsAddressInMemoryPool(partner) &&
+#else
 		if (partner != NULL && (void*)partner > (void*)Base::ObjectHeap &&
+#endif
 		    partner->action.states[LIVING_ACTION_INDEX_TOP] == action.states[LIVING_ACTION_INDEX_TOP])
 		{
 			partner->Partner = NULL;
