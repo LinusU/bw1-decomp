@@ -878,8 +878,8 @@ void GPacket::ProcessPacket(uint8_t player_number)
 			creature->AlwaysCatch = !creature->AlwaysCatch;
 			if (player_interface == GGame::g_game->MyInterface())
 			{
-				GGlobal::Global.AddPlayerTextMessage(-1,
-				                                     creature->AlwaysCatch ? "Always Catch On" : "Always Catch Off");
+				GGlobal::Global.AddPlayerTextMessage(
+					-1, (char*)(creature->AlwaysCatch ? "Always Catch On" : "Always Catch Off"));
 			}
 		}
 		break;
