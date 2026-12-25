@@ -40,7 +40,10 @@ void ScanParameters();
 // BW1W120 00641c60 BW1M119 0115ab10
 int pc_main(int argc, char* argv[]);
 // BW1W120 007dee50 BW1M119 inlined
-int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* lpCmdLine, int nShowCmd);
+#if defined(BW1_NATIVE)
+extern "C"
+#endif
+	int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* lpCmdLine, int nShowCmd);
 // BW1W120 00642610 BW1M119 0137a330
 void Good_sleep_us(long us);
 // BW1W120 00642950 BW1M119 0153d320
