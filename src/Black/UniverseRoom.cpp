@@ -23,13 +23,13 @@ extern TempleRoomsEnum CurrentRoom;
 UniverseRoom::UniverseRoom() : PictureRoomBase("Universe Room")
 {
 	RoomPosition = LHPoint(-87.0f, 0.0f, 87.0f);
-	MeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\multilo.l3d"
-	                                                      : "data\\citadel\\engine\\multi.l3d";
+	MeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\multilo.l3d"
+	                                                              : "data\\citadel\\engine\\multi.l3d");
 	LightsName = "data\\citadel\\engine\\multi.glw";
 	CameraName = "data\\citadel\\engine\\multi.cam";
 	DomeMeshName = "data\\citadel\\engine\\multidome.l3d";
-	FloorMeshName = !LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\multifloorlo.l3d"
-	                                                           : "data\\citadel\\engine\\multifloor.l3d";
+	FloorMeshName = (char*)(!LH3DLevelOfDetail::g_citadellod.Lightmaps ? "data\\citadel\\engine\\multifloorlo.l3d"
+	                                                                   : "data\\citadel\\engine\\multifloor.l3d");
 	ExtraMeshName = NULL;
 	RoomType = TEMPLE_ROOM_UNIVERSE;
 	CameraZoomMax = 30.0f;
