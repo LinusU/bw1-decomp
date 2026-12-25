@@ -1116,7 +1116,7 @@ LH3DMesh* LoadNative(void* buf, bool32_t dont_care_about_texture)
 			p->NumTriangles = (int)prim.triangle_count;
 			p->Triangles = prim.triangle_count ? (LH3DTriangle*)(blob + prim.triangles) : NULL;
 			p->NumVertexGroups = (int)prim.vertex_group_count;
-			p->VertexGroups = prim.vertex_group_count ? (LH3DVertexGroup*)(blob + prim.vertex_groups) : NULL;
+			p->VertexGroups = prim.vertex_group_count ? (LH3DGroup*)(blob + prim.vertex_groups) : NULL;
 			p->NumBlends = (int)prim.blend_count;
 			p->Blends = prim.blend_count ? (LH3DVertexBlending*)(blob + prim.blends) : NULL;
 		}
