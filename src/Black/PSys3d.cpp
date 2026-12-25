@@ -873,13 +873,7 @@ void SpellTargets::TakeTarget(LHPoint* point)
 // BW1W120 00671030 BW1M119 013e7960
 GameThingWithPos* SpellTargets::TakeTargetObject()
 {
-	GameThing* object = NULL;
-	if (Objects.GetSize() > 0)
-	{
-		object = Objects[Objects.GetSize() - 1].Pointer;
-		Objects.Size--;
-	}
-	return dynamic_cast<GameThingWithPos*>(object);
+	return dynamic_cast<GameThingWithPos*>(TakeTargetGameThing());
 }
 
 GameThing* SpellTargets::TakeTargetGameThing()
