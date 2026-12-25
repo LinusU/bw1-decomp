@@ -46,7 +46,6 @@
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) < 1452 ? (line) : (line) - 1)
 #endif
-#define COMPUTER_PLAYER_DISTANCE_SIGMOID_THRESHOLD     (-0.9f)
 #define COMPUTER_PLAYER_MIN_FIELD_DESIRE               0.1f
 #define COMPUTER_PLAYER_FOOD_RATIO_BIAS                0.001f
 #define COMPUTER_PLAYER_NEAR_RESOURCE_DISTANCE         250.0f
@@ -78,23 +77,6 @@
 #define COMPUTER_PLAYER_TAKE_OVER_INFLUENCE_SCALE  0.85
 #define COMPUTER_PLAYER_TAKE_OVER_NEARNESS_SCALE   0.5f
 #define COMPUTER_PLAYER_TAKE_OVER_NEARNESS_BASE    0.5
-
-static uint32_t UnusedStatic = 0;
-
-float GComputerPlayer::GetDesireDistanceModifier(float distance, float max_distance)
-{
-	return GUtils::SigmoidThreshold(COMPUTER_PLAYER_DISTANCE_SIGMOID_THRESHOLD, -(distance / max_distance));
-}
-
-float GComputerPlayer::GetDesireDistanceModifier(GameThingWithPos* object)
-{
-	return GetDesireDistanceModifier(GetHandPos().GetDistance(object->Pos), GetMaxDistance());
-}
-
-float GComputerPlayer::GetMaxDistance()
-{
-	return GetPlayer()->InfluencePower;
-}
 
 float GComputerPlayer::FindTownThatHasBeedAttacked(GPlayer** attacker, Town** town)
 {
