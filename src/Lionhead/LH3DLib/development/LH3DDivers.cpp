@@ -4296,6 +4296,15 @@ static inline void FindInfluenceContainingPosition(const LHPoint& position, bool
 void TouchMyEdge::Check(LHPoint& pos)
 {
 	g_b_collide = false;
+#if defined(BW1_NATIVE)
+	// A non-finite hand position cannot define an edge crossing. It would
+	// also prevent the recursive distance test in GetIntersect from succeeding.
+	if (!isfinite(pos.x) || !isfinite(pos.z))
+	{
+		g_b_init = false;
+		return;
+	}
+#endif
 	LHPoint position = pos;
 	position.y = 0.0f;
 	bool32_t inside[INFLUENCE_CIRCLE_PLAYER_COUNT];
