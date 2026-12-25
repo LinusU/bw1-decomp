@@ -54675,6 +54675,7 @@ _PauseTextFade = .data:0x00D17CB4; // type:object size:0x4 scope:local
 ?Info@GInfluenceInfo@@2V1@A = .data:0x00D17CC0; // type:object size:0x1C scope:global
 _SecondsPerYear = .data:0x00D17CDC; // type:object size:0x4 scope:local
 _SecondsPerYear = .data:0x00D17D08; // type:object size:0x4 scope:local
+?ForceGestureTrail@GInterface@@2_NA = .data:0x00D17D10; // type:object size:0x1 scope:global
 _LastThrowSpinX = .data:0x00D17D20; // type:object size:0x4 scope:local
 _LastThrowSpinZ = .data:0x00D17D24; // type:object size:0x4 scope:local
 _LastThrowHandPos = .data:0x00D17D28; // type:object size:0xC scope:local
