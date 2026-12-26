@@ -227,14 +227,29 @@ bool32_t Villager::DoGoingHome(VILLAGER_STATES arrive_state, VILLAGER_STATES ten
 		}
 		else
 		{
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float nearDistance = GAME_FLOAT_RAND(300, TOWN_NEAR_WANDER_DISTANCE) + TOWN_NEAR_MIN_DISTANCE;
+			float nearAngle = GAME_FLOAT_RAND(300, TWO_PI);
+			pos += GUtils::GetPosFromAngle(nearAngle, nearDistance);
+#else
 			pos += GUtils::GetPosFromAngle(GAME_FLOAT_RAND(300, TWO_PI),
 			                               GAME_FLOAT_RAND(300, TOWN_NEAR_WANDER_DISTANCE) + TOWN_NEAR_MIN_DISTANCE);
+#endif
 			if (!GetTentPos(pos))
 			{
 				endState = action.states[LIVING_ACTION_INDEX_TOP];
+#if defined(BW1_NATIVE)
+				// The original evaluates arguments from right to left.
+				float tentlessDistance =
+					GAME_FLOAT_RAND(304, TOWN_TENTLESS_WANDER_DISTANCE) + TOWN_TENTLESS_MIN_DISTANCE;
+				float tentlessAngle = GAME_FLOAT_RAND(304, TWO_PI);
+				pos += GUtils::GetPosFromAngle(tentlessAngle, tentlessDistance);
+#else
 				pos += GUtils::GetPosFromAngle(GAME_FLOAT_RAND(304, TWO_PI),
 				                               GAME_FLOAT_RAND(304, TOWN_TENTLESS_WANDER_DISTANCE) +
 				                                   TOWN_TENTLESS_MIN_DISTANCE);
+#endif
 			}
 			else
 			{
@@ -290,8 +305,15 @@ bool32_t Villager::GetTentPos(MapCoords& coords)
 				return true;
 			}
 		}
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float distance = GAME_FLOAT_RAND(365, TENT_RETRY_DISTANCE) + TENT_RETRY_MIN_DISTANCE;
+		float angle = GAME_FLOAT_RAND(365, TWO_PI);
+		pos += GUtils::GetPosFromAngle(angle, distance);
+#else
 		pos += GUtils::GetPosFromAngle(GAME_FLOAT_RAND(365, TWO_PI),
 		                               GAME_FLOAT_RAND(365, TENT_RETRY_DISTANCE) + TENT_RETRY_MIN_DISTANCE);
+#endif
 	}
 	return false;
 }
