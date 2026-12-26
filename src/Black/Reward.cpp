@@ -192,7 +192,15 @@ void Reward::CallVirtualFunctionsForCreation(const MapCoords& coords)
 		for (int i = 0; i < REWARD_DUST_SPRITE_COUNT; i++)
 		{
 			LH3DSprite* sprite = &DustSprites[i];
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float z = Random(-2.0f, 2.0f);
+			float y = Random(0.0f, 2.0f);
+			float x = Random(-2.0f, 2.0f);
+			sprite->pos.Set(x, y, z);
+#else
 			sprite->pos.Set(Random(-2.0f, 2.0f), Random(0.0f, 2.0f), Random(-2.0f, 2.0f));
+#endif
 			sprite->pos += Game3dObject->matrix.GetPos();
 			sprite->SetMaterial(g_smoke_mat);
 			sprite->SetOffset((int)Random(0.0f, 15.0f));
