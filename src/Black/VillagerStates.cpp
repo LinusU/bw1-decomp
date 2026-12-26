@@ -381,9 +381,16 @@ bool32_t Villager::SetupBreederDisciple()
 		if (closestAbode == NULL)
 		{
 			destination = GetResourceDropoffPos(RESOURCE_TYPE_FOOD);
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float distance = GAME_FLOAT_RAND(345, VILLAGER_BREEDER_NO_ABODE_RANGE) + VILLAGER_BREEDER_NO_ABODE_MIN;
+			float angle = GAME_FLOAT_RAND(345, TWO_PI);
+			destination = destination + GUtils::GetPosFromAngle(angle, distance);
+#else
 			destination = destination + GUtils::GetPosFromAngle(GAME_FLOAT_RAND(345, TWO_PI),
 			                                                    GAME_FLOAT_RAND(345, VILLAGER_BREEDER_NO_ABODE_RANGE) +
 			                                                        VILLAGER_BREEDER_NO_ABODE_MIN);
+#endif
 			SetupMoveToPos(destination, VILLAGER_STATE_BREEDER_DISCIPLE);
 		}
 		else
@@ -658,8 +665,15 @@ bool32_t Villager::VagrantStart()
 	}
 	if (GetLife() < GetInfo()->DamageThresholdToGoHome)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float     distance = GAME_FLOAT_RAND(639, VILLAGER_VAGRANT_TENT_DISTANCE);
+		float     angle = GAME_FLOAT_RAND(639, TWO_PI);
+		MapCoords tentPos = Pos + GUtils::GetPosFromAngle(angle, distance);
+#else
 		MapCoords tentPos = Pos + GUtils::GetPosFromAngle(GAME_FLOAT_RAND(639, TWO_PI),
 		                                                  GAME_FLOAT_RAND(639, VILLAGER_VAGRANT_TENT_DISTANCE));
+#endif
 		if (GetTentPos(tentPos))
 		{
 			SetupMoveToWithHug(tentPos, VILLAGER_STATE_SLEEP_IN_TENT);
