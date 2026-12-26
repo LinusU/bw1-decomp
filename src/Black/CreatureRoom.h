@@ -114,10 +114,10 @@
 #define CREATURE_ROOM_FIRE_SMOKE_SPREAD         1.0f
 #define CREATURE_ROOM_FIRE_SMOKE_HEIGHT         2.0f
 #define CREATURE_ROOM_FIRE_SMOKE_SCALE          2.0f
-#define CREATURE_ROOM_MIST_X                    -30.0f
+#define CREATURE_ROOM_MIST_X                    160.0f
 #define CREATURE_ROOM_MIST_Y                    -45.0f
 #define CREATURE_ROOM_MIST_Y_SPREAD             8.0f
-#define CREATURE_ROOM_MIST_Z                    160.0f
+#define CREATURE_ROOM_MIST_Z                    -30.0f
 #define CREATURE_ROOM_MIST_SPREAD               1.0f
 #define CREATURE_ROOM_MIST_FIRST_SIZE           10
 #define CREATURE_ROOM_MIST_SIZE_STEP            0.5f
