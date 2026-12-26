@@ -172,8 +172,15 @@ Tree* Forest::TryToCreateTreeAt(Tree* tree)
 			if (Tree::IsOkToCreateAtPos(newPos))
 			{
 				LastTreeCreatedTurn = GGame::g_game->GetGameTurn();
+#if defined(BW1_NATIVE)
+				// The original evaluates arguments from right to left.
+				float yAngle = GAME_FLOAT_RAND(222, TWO_PI);
+				float targetScale = GAME_FLOAT_RAND(222, 0.4f) + 0.8f;
+				return Tree::Create(newPos, tree->GetInfo(), this, targetScale, yAngle, 0.1f);
+#else
 				return Tree::Create(newPos, tree->GetInfo(), this, GAME_FLOAT_RAND(222, 0.4f) + 0.8f,
 				                    GAME_FLOAT_RAND(222, TWO_PI), 0.1f);
+#endif
 			}
 			distance = (distance + 2) % 10;
 		}
