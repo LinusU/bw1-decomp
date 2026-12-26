@@ -131,7 +131,14 @@ void GetNextDstPromemade(Creche* creche, long& state, MapCoords* dst, const MapC
 	{
 		LHPoint point;
 		creche->Game3dObject->GetExtraPos(index, &point);
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = GAME_FLOAT_RAND(144, 1.0f) - 0.5f;
+		float x = GAME_FLOAT_RAND(144, 1.0f) - 0.5f;
+		point.Add(x, 0.0f, z);
+#else
 		point.Add(GAME_FLOAT_RAND(144, 1.0f) - 0.5f, 0.0f, GAME_FLOAT_RAND(144, 1.0f) - 0.5f);
+#endif
 		*dst = MapCoords(point);
 	}
 	else
