@@ -339,10 +339,18 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 			points[numPoints].Set(vertex);
 			normals[numPoints].Set(normal);
 			numPoints++;
-			LHPoint  pos(origin.x + vertex.x, origin.y + vertex.y, origin.z + vertex.z);
-			LHPoint  velocity((GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE);
+			LHPoint pos(origin.x + vertex.x, origin.y + vertex.y, origin.z + vertex.z);
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float   z = (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			float   y = (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			float   x = (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			LHPoint velocity(x, y, z);
+#else
+			LHPoint velocity((GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                 (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                 (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE);
+#endif
 			uint32_t colour = FRAGMENT_PARTICLE_DEFAULT_COLOR;
 			float    size = FRAGMENT_PARTICLE_DEFAULT_SIZE;
 			if (LH3DAtmos::scv != NULL)
