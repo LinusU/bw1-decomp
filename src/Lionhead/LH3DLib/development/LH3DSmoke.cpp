@@ -105,12 +105,26 @@ void LH3DSmoke::Draw()
 			}
 			else
 			{
+#if defined(BW1_NATIVE)
+				// The original evaluates arguments from right to left.
+				float z = Random(-3.0f, 3.0f);
+				float x = Random(-3.0f, 3.0f);
+				wind.Set(x, 0.0f, z);
+#else
 				wind.Set(Random(-3.0f, 3.0f), 0.0f, Random(-3.0f, 3.0f));
+#endif
 			}
 		}
 		else
 		{
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float z = Random(-3.0f, 3.0f);
+			float x = Random(-3.0f, 3.0f);
+			wind.Set(x, 0.0f, z);
+#else
 			wind.Set(Random(-3.0f, 3.0f), 0.0f, Random(-3.0f, 3.0f));
+#endif
 		}
 	}
 	if (Turbulent)
@@ -152,7 +166,15 @@ void LH3DSmoke::Draw()
 			PuffFinished[i] = fading;
 			if (Turbulent)
 			{
+#if defined(BW1_NATIVE)
+				// The original evaluates arguments from right to left.
+				float z = Random(-4.0f, 4.0f);
+				float y = Random(3.0f, 4.0f);
+				float x = Random(-4.0f, 4.0f);
+				PuffVelocity[i].Set(x, y, z);
+#else
 				PuffVelocity[i].Set(Random(-4.0f, 4.0f), Random(3.0f, 4.0f), Random(-4.0f, 4.0f));
+#endif
 			}
 			else
 			{
