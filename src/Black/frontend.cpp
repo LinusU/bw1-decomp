@@ -454,8 +454,20 @@ void Plasma::Init()
 	}
 	for (int wave = 0; wave < PLASMA_NUM_WAVES; wave++)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float speedZ = Random(-1.0f, 1.0f);
+		float speedY = Random(-1.0f, 1.0f);
+		float speedX = Random(-1.0f, 1.0f);
+		Speeds[wave].Set(speedX, speedY, speedZ);
+		float phaseZ = Random(-8.0f, 8.0f);
+		float phaseY = Random(-8.0f, 8.0f);
+		float phaseX = Random(-8.0f, 8.0f);
+		Phases[wave].Set(phaseX, phaseY, phaseZ);
+#else
 		Speeds[wave].Set(Random(-1.0f, 1.0f), Random(-1.0f, 1.0f), Random(-1.0f, 1.0f));
 		Phases[wave].Set(Random(-8.0f, 8.0f), Random(-8.0f, 8.0f), Random(-8.0f, 8.0f));
+#endif
 	}
 }
 
