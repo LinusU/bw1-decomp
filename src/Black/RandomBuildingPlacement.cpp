@@ -601,9 +601,18 @@ void RandomBuildingPlacement::CreateRocksBelowSlopes()
 					    GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_BOULDER1_SAND].IsOkToCreateAtPos(neighbour,
 					                                                                                     0.0f, 1.0f))
 					{
+#if defined(BW1_NATIVE)
+						// The original evaluates arguments from right to left.
+						float scale = GAME_FLOAT_RAND(637, 0.2f) + 0.9f;
+						float yAngle = GAME_FLOAT_RAND(637, TWO_PI);
+						NEW(637)
+						Rock(neighbour, &GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_BOULDER1_SAND], NULL, NULL,
+						     yAngle, scale);
+#else
 						NEW(637)
 						Rock(neighbour, &GMobileStaticInfo::GetInfo()[MOBILE_STATIC_INFO_BOULDER1_SAND], NULL, NULL,
 						     GAME_FLOAT_RAND(637, TWO_PI), GAME_FLOAT_RAND(637, 0.2f) + 0.9f);
+#endif
 						break;
 					}
 				}
