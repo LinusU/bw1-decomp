@@ -2037,7 +2037,14 @@ void PuzzleGame::InitTrees()
 	}
 	for (i = 0; i < PUZZLE_TREE_SHUFFLE_COUNT; i++)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		int z = GAME_RAND(1675, PUZZLE_TREE_GRID_SIZE);
+		int x = GAME_RAND(1675, PUZZLE_TREE_GRID_SIZE);
+		ChangePt(x, z);
+#else
 		ChangePt(GAME_RAND(1675, PUZZLE_TREE_GRID_SIZE), GAME_RAND(1675, PUZZLE_TREE_GRID_SIZE));
+#endif
 	}
 	SideLanterns[0] =
 		GStreetLantern::Create(GetPosForObject(-1, -1), &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_STREET_LANTERN]);
