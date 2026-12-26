@@ -3685,7 +3685,14 @@ MapCoords Town::GetCongregationPos()
 				centre = buildings.Pop();
 			}
 			pos = centre->Pos;
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float distance = GAME_FLOAT_RAND(4588, 10.0f) + 10.0f;
+			float angle = GAME_FLOAT_RAND(4588, TWO_PI);
+			pos += GUtils::GetPosFromAngle(angle, distance);
+#else
 			pos += GUtils::GetPosFromAngle(GAME_FLOAT_RAND(4588, TWO_PI), GAME_FLOAT_RAND(4588, 10.0f) + 10.0f);
+#endif
 		}
 		CongregationPos.Set(pos);
 	}
