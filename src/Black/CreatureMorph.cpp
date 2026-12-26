@@ -902,8 +902,16 @@ void LH3DCreature::AddFootstepPuffs(long count)
 	float scale = Size1 * LH3D_CREATURE_FOOTSTEP_PUFF_SPEED_SCALE;
 	for (long i = 0; i < count; i++)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float   z = (float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale;
+		float   y = (float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale;
+		float   x = (float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale;
+		LHPoint velocity(x, y, z);
+#else
 		LHPoint velocity((float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale, (float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale,
 		                 (float)FOOTSTEP_PUFF_RANDOM_OFFSET * scale);
+#endif
 		AddLiquidParticle(position, velocity, MixWithSnowColour(LH3D_CREATURE_FOOTSTEP_PUFF_COLOUR, position),
 		                  Size1 * LH3D_CREATURE_FOOTSTEP_PUFF_SIZE_SCALE, LIQUID_PARTICLE_TYPE_PUFF);
 	}
