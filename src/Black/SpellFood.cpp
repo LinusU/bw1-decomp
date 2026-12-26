@@ -174,8 +174,15 @@ uint32_t SpellWater::Process()
 				0xffb9ca86, //
 				0xffbd9c8a, //
 			};
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			unsigned long colour = colours[GAME_RAND(209, SPELL_WATER_RIPPLE_COLOUR_COUNT)];
+			float         angle = GAME_FLOAT_RAND(209, TWO_PI);
+			GWater::AddCircle(pos, GetMagicInfo()->GetSplashScale(), angle, colour);
+#else
 			GWater::AddCircle(pos, GetMagicInfo()->GetSplashScale(), GAME_FLOAT_RAND(209, TWO_PI),
 			                  colours[GAME_RAND(209, SPELL_WATER_RIPPLE_COLOUR_COUNT)]);
+#endif
 		}
 	}
 	return result;
