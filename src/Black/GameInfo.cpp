@@ -97,11 +97,24 @@ void GGameInfo::SetStartTime(long hour, long minute, long second)
 	CalcStartTurn();
 }
 
+#if defined(BW1_NATIVE)
+BW1_X87_DOUBLE_PRECISION
+#endif
 void GGameInfo::CalcStartTurn()
 {
+#if defined(BW1_NATIVE)
+	BW1_X87_DOUBLE_EXPRESSIONS
+	// The original keeps these two in registers, so the first division uses them unrounded.
+	double turnsPerDay = TurnsPerYear / NumDaysInYear;
+	double secondsPerTurn = SecondsInDay / turnsPerDay;
+	TurnsPerDay = turnsPerDay;
+	SecondsPerTurn = secondsPerTurn;
+	StartTurn = StartYear * SecondsPerYear / secondsPerTurn;
+#else
 	TurnsPerDay = TurnsPerYear / NumDaysInYear;
 	SecondsPerTurn = SecondsInDay / TurnsPerDay;
 	StartTurn = StartYear * SecondsPerYear / SecondsPerTurn;
+#endif
 	if (StartMonth > 1)
 	{
 		StartTurn += MonthEndDay[StartMonth - 2] * SecondsInDay / SecondsPerTurn;
