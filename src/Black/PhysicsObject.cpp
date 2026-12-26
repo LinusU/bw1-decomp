@@ -839,12 +839,23 @@ void PhysicsObject::AttemptToAddSoundEvent(PhysicsObject* physics_object, LHPoin
 			LHPoint point;
 			point.Set(physics_object->Physics.Matrix.GetPos());
 			point.y = LH3DIsland::GetAltitude(point);
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float   z = ((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
+			            PHYSICS_PARTICLE_SPEED_DIVISOR;
+			float   y = ((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
+			            PHYSICS_PARTICLE_SPEED_DIVISOR;
+			float   x = ((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
+			            PHYSICS_PARTICLE_SPEED_DIVISOR;
+			LHPoint velocity(x, y, z);
+#else
 			LHPoint velocity(((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
 			                     PHYSICS_PARTICLE_SPEED_DIVISOR,
 			                 ((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
 			                     PHYSICS_PARTICLE_SPEED_DIVISOR,
 			                 ((long)GRand::LocalRand(PHYSICS_PARTICLE_RANGE * 2 + 1) - PHYSICS_PARTICLE_RANGE) /
 			                     PHYSICS_PARTICLE_SPEED_DIVISOR);
+#endif
 			AddLiquidParticle(point, velocity, MixWithSnowColour(colour, point), size, LIQUID_PARTICLE_TYPE_PUFF);
 		}
 	}
