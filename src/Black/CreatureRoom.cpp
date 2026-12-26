@@ -303,11 +303,21 @@ void CreatureRoom::Draw()
 
 	for (int smoke = 0; smoke < CREATURE_ROOM_NUM_SMOKES; smoke++)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_Z_SPREAD) + CREATURE_ROOM_SMOKE_Z -
+		          CREATURE_ROOM_SMOKE_Z_SPREAD / 2;
+		float y = CREATURE_ROOM_SMOKE_Y - GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_Y_SPREAD);
+		float x = CREATURE_ROOM_SMOKE_X + (GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_X_SPREAD)) -
+		          CREATURE_ROOM_SMOKE_X_SPREAD / 2;
+		Smokes[smoke]->pos = LHPoint(x, y, z);
+#else
 		Smokes[smoke]->pos = LHPoint(CREATURE_ROOM_SMOKE_X + (GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_X_SPREAD)) -
 		                                 CREATURE_ROOM_SMOKE_X_SPREAD / 2,
 		                             CREATURE_ROOM_SMOKE_Y - GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_Y_SPREAD),
 		                             GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_Z_SPREAD) + CREATURE_ROOM_SMOKE_Z -
 		                                 CREATURE_ROOM_SMOKE_Z_SPREAD / 2);
+#endif
 		Smokes[smoke]->Draw();
 	}
 	for (int fireSmoke = 0; fireSmoke < CREATURE_ROOM_NUM_FIRE_SMOKES; fireSmoke++)
@@ -794,10 +804,18 @@ void CreatureRoom::InitEngine()
 	{
 		Sparkles[sparkle].SetMaterial(SparkleMaterial);
 		Sparkles[sparkle].colour = LH3DColor(CREATURE_ROOM_SPARKLE_COLOUR);
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = Random(-CREATURE_ROOM_SPARKLE_SPREAD, CREATURE_ROOM_SPARKLE_SPREAD);
+		float y = Random(CREATURE_ROOM_SPARKLE_MIN_HEIGHT, CREATURE_ROOM_SPARKLE_MAX_HEIGHT);
+		float x = Random(-CREATURE_ROOM_SPARKLE_SPREAD, CREATURE_ROOM_SPARKLE_SPREAD);
+		Sparkles[sparkle].pos = CPController::MovementMatrices[1].GetPos() + LHPoint(x, y, z);
+#else
 		Sparkles[sparkle].pos = CPController::MovementMatrices[1].GetPos() +
 		                        LHPoint(Random(-CREATURE_ROOM_SPARKLE_SPREAD, CREATURE_ROOM_SPARKLE_SPREAD),
 		                                Random(CREATURE_ROOM_SPARKLE_MIN_HEIGHT, CREATURE_ROOM_SPARKLE_MAX_HEIGHT),
 		                                Random(-CREATURE_ROOM_SPARKLE_SPREAD, CREATURE_ROOM_SPARKLE_SPREAD));
+#endif
 		Sparkles[sparkle].SetSize(Random(CREATURE_ROOM_SPARKLE_MIN_SIZE, CREATURE_ROOM_SPARKLE_MAX_SIZE) +
 		                          sparkle * CREATURE_ROOM_SPARKLE_SIZE_STEP + CREATURE_ROOM_SPARKLE_BASE_SIZE);
 		Sparkles[sparkle].FramesPerRow = LH3D_SPRITE_DEFAULT_FRAMES_PER_ROW;
@@ -866,6 +884,19 @@ void CreatureRoom::InitEngine()
 		Smokes[smoke]->color =
 			LH3DColor(LH3D_BLEND_COLOR(CREATURE_ROOM_SMOKE_START_COLOUR, CREATURE_ROOM_SMOKE_END_COLOUR,
 		                               smoke * LH3D_COLOR_CHANNEL_MAX / CREATURE_ROOM_NUM_SMOKES));
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float startZ = CREATURE_ROOM_SMOKE_START_Z + GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_START_SPREAD) -
+		               CREATURE_ROOM_SMOKE_START_SPREAD / 2;
+		float startY = CREATURE_ROOM_SMOKE_START_Y - GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_START_Y_SPREAD);
+		float startX = CREATURE_ROOM_SMOKE_START_X + GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_START_SPREAD) -
+		               CREATURE_ROOM_SMOKE_START_SPREAD / 2;
+		Smokes[smoke]->pos = LHPoint(startX, startY, startZ);
+		float driftZ = GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT) - CREATURE_ROOM_SMOKE_DRIFT / 2;
+		float driftY = GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT);
+		float driftX = GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT) - CREATURE_ROOM_SMOKE_DRIFT / 2;
+		Smokes[smoke]->SetOffset(LHPoint(driftX, driftY, driftZ));
+#else
 		Smokes[smoke]->pos =
 			LHPoint(CREATURE_ROOM_SMOKE_START_X + GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_START_SPREAD) -
 		                CREATURE_ROOM_SMOKE_START_SPREAD / 2,
@@ -876,6 +907,7 @@ void CreatureRoom::InitEngine()
 			LHPoint(GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT) - CREATURE_ROOM_SMOKE_DRIFT / 2,
 		            GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT),
 		            GRand::LocalFloatRand(CREATURE_ROOM_SMOKE_DRIFT) - CREATURE_ROOM_SMOKE_DRIFT / 2));
+#endif
 		Smokes[smoke]->IgnoreWind = true;
 		Smokes[smoke]->Turbulent = true;
 		Smokes[smoke]->Scale = CREATURE_ROOM_SMOKE_SCALE;
