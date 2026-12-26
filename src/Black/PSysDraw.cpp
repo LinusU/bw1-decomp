@@ -217,8 +217,16 @@ void ParticleChainJoint::DrawAt(const DrawData& data)
 	ParentChain->JointsUpdated = true;
 	if (JitterEnabled)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = GRand::LocalFloatRand(RandJitter);
+		float y = GRand::LocalFloatRand(RandJitter);
+		float x = GRand::LocalFloatRand(RandJitter);
+		joint->Position += LHPoint(x, y, z);
+#else
 		joint->Position += LHPoint((GRand::LocalFloatRand(RandJitter)), (GRand::LocalFloatRand(RandJitter)),
 		                           (GRand::LocalFloatRand(RandJitter)));
+#endif
 	}
 }
 
@@ -620,8 +628,16 @@ void ParticleLightMap::DrawAt(const DrawData& data)
 	LightMap.Intensity = data.Colour.a * OneOverMaxAlpha;
 	if (UseRandJitter)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = GRand::LocalFloatRand(RandJitter);
+		float y = GRand::LocalFloatRand(RandJitter);
+		float x = GRand::LocalFloatRand(RandJitter);
+		LightMap.Position += LHPoint(x, y, z);
+#else
 		LightMap.Position += LHPoint((GRand::LocalFloatRand(RandJitter)), (GRand::LocalFloatRand(RandJitter)),
 		                             (GRand::LocalFloatRand(RandJitter)));
+#endif
 	}
 	if (LightMap.Bitmap != NULL && LightMap.Bitmap->Data != NULL)
 	{
