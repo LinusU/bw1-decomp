@@ -171,7 +171,14 @@ void RainCell::Draw()
 	unsigned long color = (splashAlpha << 24) + RGBA_TORGB(LandCell::g_darkness_to_color[200]);
 	for (unsigned long i = 0; i < LH3DLevelOfDetail::g_num_rainsplash; i++)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float   posZ = Random(0.0f, 160.0f) + z - 80.0f;
+		float   posX = Random(0.0f, 160.0f) + x - 80.0f;
+		LHPoint pos(posX, 0.0f, posZ);
+#else
 		LHPoint pos(Random(0.0f, 160.0f) + x - 80.0f, 0.0f, Random(0.0f, 160.0f) + z - 80.0f);
+#endif
 		pos.y = LH3DIsland::GetAltitude(LH3DMapCoords(pos.x, pos.z));
 		pos.y += 1.0f;
 		if (g_water_drop_cb != NULL)
@@ -309,13 +316,33 @@ void Snowflake::Create(const LHPoint& pos)
 	SwaySpeed = Random(0.0f, 10.0f) - 5.0f;
 	Heading = Random(0.0f, TWO_PI);
 	SwayAngle = Random(0.0f, PI_F);
+#if defined(BW1_NATIVE)
+	// The original evaluates arguments from right to left.
+	float rotationZ = Random(0.0f, TWO_PI);
+	float rotationY = Random(0.0f, TWO_PI);
+	float rotationX = Random(0.0f, TWO_PI);
+	Rotation = LHPoint(rotationX, rotationY, rotationZ);
+	float speedZ = Random(0.0f, HALF_PI_F);
+	float speedY = Random(0.0f, HALF_PI_F);
+	float speedX = Random(0.0f, HALF_PI_F);
+	RotationSpeed = LHPoint(speedX, speedY, speedZ);
+#else
 	Rotation = LHPoint(Random(0.0f, TWO_PI), Random(0.0f, TWO_PI), Random(0.0f, TWO_PI));
 	RotationSpeed = LHPoint(Random(0.0f, HALF_PI_F), Random(0.0f, HALF_PI_F), Random(0.0f, HALF_PI_F));
+#endif
 }
 
 void Snowflake::Create()
 {
+#if defined(BW1_NATIVE)
+	// The original evaluates arguments from right to left.
+	float z = Random(-80.0f, 80.0f) * 0.5f;
+	float y = Random(0.0f, LH3DAtmos::cloudheight);
+	float x = Random(-80.0f, 80.0f) * 0.5f;
+	Create(LHPoint(x, y, z));
+#else
 	Create(LHPoint(Random(-80.0f, 80.0f) * 0.5f, Random(0.0f, LH3DAtmos::cloudheight), Random(-80.0f, 80.0f) * 0.5f));
+#endif
 }
 
 void Snowflake::Update(float time)
