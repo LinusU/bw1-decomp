@@ -3835,8 +3835,16 @@ void LH3DCreature::DoStaticAction()
 					float   half = size * 0.5f;
 					for (int i = 0; i < 15; i++)
 					{
+#if defined(BW1_NATIVE)
+						// The original evaluates arguments from right to left.
+						float   z = GAME_FLOAT_RAND(4850, size) - half;
+						float   y = GAME_FLOAT_RAND(4850, size) - half;
+						float   x = GAME_FLOAT_RAND(4850, size) - half;
+						LHPoint spread(x, y, z);
+#else
 						LHPoint spread(GAME_FLOAT_RAND(4850, size) - half, GAME_FLOAT_RAND(4850, size) - half,
 						               GAME_FLOAT_RAND(4850, size) - half);
+#endif
 						LHPoint pos = offset + spread;
 						AddLiquidParticle(position, pos, 0x40808080, Size1 * 4.0f, 4);
 					}
@@ -3896,8 +3904,16 @@ void LH3DCreature::DoStaticAction()
 		specular = LH3DIsland::GetFogValue(objectPos, specular, (LH3DColorWord*)&colour);
 		for (int i = 0; i < 12; i++)
 		{
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float   z = GRand::LocalRand(100) * spread - offset;
+			float   y = -(GRand::LocalRand(100) * spread);
+			float   x = GRand::LocalRand(100) * spread - offset;
+			LHPoint velocity(x, y, z);
+#else
 			LHPoint   velocity(GRand::LocalRand(100) * spread - offset, -(GRand::LocalRand(100) * spread),
 			                   GRand::LocalRand(100) * spread - offset);
+#endif
 			long      red = GRand::LocalRand(100) + 80;
 			long      green = GRand::LocalRand(80) + 60;
 			long      blue = GRand::LocalRand(30) + 20;
@@ -5250,9 +5266,17 @@ void LH3DCreature::DoFightActionAction()
 				{
 					for (int i = 0; i < 40; i++)
 					{
+#if defined(BW1_NATIVE)
+						// The original evaluates arguments from right to left.
+						float   z = cutDir.z + spread * (int)(GRand::LocalRand(51) - 25);
+						float   y = cutDir.y + spread * (int)(GRand::LocalRand(51) - 25);
+						float   x = cutDir.x + spread * (int)(GRand::LocalRand(51) - 25);
+						LHPoint blood(x, y, z);
+#else
 						LHPoint blood(cutDir.x + spread * (int)(GRand::LocalRand(51) - 25),
 						              cutDir.y + spread * (int)(GRand::LocalRand(51) - 25),
 						              cutDir.z + spread * (int)(GRand::LocalRand(51) - 25));
+#endif
 						AddLiquidParticle(hitPos, blood, BloodColours[GRand::LocalRand(3)].GetColor(),
 						                  FightCreature->Size1 * 0.1f, 0);
 					}
@@ -5261,9 +5285,17 @@ void LH3DCreature::DoFightActionAction()
 				spread *= 0.6f;
 				for (int i = 0; i < 8; i++)
 				{
+#if defined(BW1_NATIVE)
+					// The original evaluates arguments from right to left.
+					float   z = cutDir.z + spread * (int)(GRand::LocalRand(51) - 25);
+					float   y = cutDir.y + spread * (int)(GRand::LocalRand(51) - 25);
+					float   x = cutDir.x + spread * (int)(GRand::LocalRand(51) - 25);
+					LHPoint spark(x, y, z);
+#else
 					LHPoint spark(cutDir.x + spread * (int)(GRand::LocalRand(51) - 25),
 					              cutDir.y + spread * (int)(GRand::LocalRand(51) - 25),
 					              cutDir.z + spread * (int)(GRand::LocalRand(51) - 25));
+#endif
 					AddLiquidParticle(hitPos, spark, 0x30f0c070, Size1 * 7.0f, 4);
 				}
 				float strength = (WeakStrong + 3.0f) / (FightCreature->WeakStrong + 3.0f) *
