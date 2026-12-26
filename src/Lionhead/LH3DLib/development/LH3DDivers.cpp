@@ -1492,8 +1492,20 @@ void LH3DCameraChecker::AdjustCameraPosTarget(LHPoint* pos, LHPoint* target)
 	}
 	else
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float posZ = Random(-amplitude, amplitude);
+		float posY = Random(-amplitude, amplitude);
+		float posX = Random(-amplitude, amplitude);
+		*pos += LHPoint(posX, posY, posZ);
+		float targetZ = Random(-amplitude, amplitude);
+		float targetY = Random(-amplitude, amplitude);
+		float targetX = Random(-amplitude, amplitude);
+		*target += LHPoint(targetX, targetY, targetZ);
+#else
 		*pos += LHPoint(Random(-amplitude, amplitude), Random(-amplitude, amplitude), Random(-amplitude, amplitude));
 		*target += LHPoint(Random(-amplitude, amplitude), Random(-amplitude, amplitude), Random(-amplitude, amplitude));
+#endif
 	}
 }
 
@@ -2858,9 +2870,24 @@ SmokyStuff* SmokyStuff::Create(const LHPoint* pos, long type, float size, LH3DCo
 		LH3DSprite* sprite = &smoke->Sprites[puffIndex];
 		sprite->material = g_smoke_mat;
 		sprite->Frame = SMOKY_STUFF_FRAME;
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float z = Random(-size, size);
+		float y = Random(-size, size);
+		float x = Random(-size, size);
+		sprite->pos.Set(x, y, z);
+#else
 		sprite->pos.Set(Random(-size, size), Random(-size, size), Random(-size, size));
+#endif
 		sprite->SetRotation(Random(0.0f, TWO_PI));
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float directionZ = Random(-size, size);
+		float directionX = Random(-size, size);
+		smoke->Directions[puffIndex].Set(directionX, size, directionZ);
+#else
 		smoke->Directions[puffIndex].Set(Random(-size, size), size, Random(-size, size));
+#endif
 		if (smoke->Type != 0)
 		{
 			smoke->Directions[puffIndex].SetSize(size * SMOKY_STUFF_BURST_SPEED);
@@ -3135,7 +3162,15 @@ Fish::Fish(LHPoint* pos)
 	Sprite->angle = Random(0.0f, PI_F);
 	Sprite->Horizontal = true;
 	Frame = Random(0.0f, FISH_FRAMES);
+#if defined(BW1_NATIVE)
+	// The original evaluates arguments from right to left.
+	float z = Random(-FISH_SPREAD, FISH_SPREAD);
+	float y = Random(-FISH_DEPTH, 0.0f);
+	float x = Random(-FISH_SPREAD, FISH_SPREAD);
+	Pos.Set(x, y, z);
+#else
 	Pos.Set(Random(-FISH_SPREAD, FISH_SPREAD), Random(-FISH_DEPTH, 0.0f), Random(-FISH_SPREAD, FISH_SPREAD));
+#endif
 	Pos += LHPoint(pos);
 	Sprite->pos = Pos;
 	Angle = Random(-PI_F, PI_F);
@@ -3331,7 +3366,14 @@ long FishRush::Draw()
 	TargetTime -= LH3DTech::GetGameTimeInc() / LH3D_MILLISECONDS_PER_SECOND;
 	if (TargetTime < 0.0f)
 	{
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float   z = Random(-Radius, Radius);
+		float   x = Random(-Radius, Radius);
+		LHPoint target(x, 0.0f, z);
+#else
 		LHPoint target(Random(-Radius, Radius), 0.0f, Random(-Radius, Radius));
+#endif
 		target += Center;
 		TargetTime = LH3DMath::GetDistance(&Target, &target) * FISH_RUSH_TARGET_TIME;
 		Target = target;
