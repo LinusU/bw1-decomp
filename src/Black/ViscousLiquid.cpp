@@ -258,9 +258,17 @@ void FragMesh::SplitUnconnectedGroups(bool split, Object* object, LHPoint& offse
 			mesh->KeepSnowLevel = true;
 
 			LHPoint velocity(0.0f, 0.0f, 0.0f);
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float   spinZ = ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN;
+			float   spinY = ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN;
+			float   spinX = ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN;
+			LHPoint spin(spinX, spinY, spinZ);
+#else
 			LHPoint spin(((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN,
 			             ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN,
 			             ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN);
+#endif
 			PhysicsObject* physics = fragment->InitialisePhysics(velocity, spin, object, true, NULL).Physics;
 			if (physics != NULL)
 			{
@@ -344,14 +352,30 @@ int FragPrimitive::Impact(LHPoint* pos, LHPoint* velocity, float radius, FragPri
 		newPos.SetAltitude(centre.y - LH3DIsland::GetAltitude(centre));
 		fragment->ActualMoveMapObject(newPos);
 
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float speedZ = ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER;
+		float speedY = ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER;
+		float speedX = ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER;
+		LHPoint speed = LHPoint(speedX, speedY, speedZ) + *velocity;
+#else
 		LHPoint speed =
 			LHPoint(((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER,
 		            ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER,
 		            ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER) +
 			*velocity;
+#endif
+#if defined(BW1_NATIVE)
+		// The original evaluates arguments from right to left.
+		float   spinZ = ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN;
+		float   spinY = ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN;
+		float   spinX = ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN;
+		LHPoint spin(spinX, spinY, spinZ);
+#else
 		LHPoint spin(((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN,
 		             ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN,
 		             ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN);
+#endif
 		PhysicsObject* physics = fragment->InitialisePhysics(speed, spin, object, true, NULL).Physics;
 		if (physics != NULL)
 		{
@@ -599,14 +623,25 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 			points[numPoints] = vertex;
 			normals[numPoints] = normal;
 			numPoints++;
-			float    size = FRAGMENT_PARTICLE_DEFAULT_SIZE;
-			LHPoint  pos = origin + points[numPoints - 1];
-			LHPoint  velocity(((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
-			                      FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
-			                      FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
-			                      FRAGMENT_PARTICLE_VELOCITY_SCALE);
+			float   size = FRAGMENT_PARTICLE_DEFAULT_SIZE;
+			LHPoint pos = origin + points[numPoints - 1];
+#if defined(BW1_NATIVE)
+			// The original evaluates arguments from right to left.
+			float   z = ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			            FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			float   y = ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			            FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			float   x = ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			            FRAGMENT_PARTICLE_VELOCITY_SCALE;
+			LHPoint velocity(x, y, z);
+#else
+			LHPoint velocity(((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                     FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                 ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                     FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                 ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                     FRAGMENT_PARTICLE_VELOCITY_SCALE);
+#endif
 			uint32_t colour = FRAGMENT_PARTICLE_DEFAULT_COLOR;
 			if (LH3DAtmos::scv != NULL)
 			{
