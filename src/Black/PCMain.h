@@ -6,6 +6,9 @@
 
 #include <re_common.h> /* For bool32_t */
 
+#define PC_MAIN_LOGO_CD_PATH    "%c:\\logo"
+#define PC_MAIN_LOGO_LOCAL_PATH ".\\data\\logo"
+
 // BW1W120 00d019c5
 extern bool AssertionKeyCapture;
 // BW1W120 00d019c8

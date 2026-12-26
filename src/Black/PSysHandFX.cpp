@@ -1,14 +1,16 @@
 #include "GameTimeConstants.h"
+#include "ParticleConstants.h"
 #include "PSysHandFX.h"
 
 #include <Lionhead/LH3DLib/development/LH3DGJAnimVolFX.h> /* For LH3DGJAnimVolFX::Release */
 #include <Lionhead/LH3DLib/development/LH3DObject.h>      /* For LH3DObject::Release */
 #include <Lionhead/LH3DLib/development/LH3DComplexObject.h>
 #include <Lionhead/LH3DLib/development/LH3DRender.h>
-#include <Lionhead/LH3DLib/development/LH3DSubMesh.h>
+#include <Lionhead/LH3DLib/development/LH3DMeshVertices.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h> /* For LH3DTech::g_game_time_inc */
 
 #include "ColourConstants.h" /* For White */
+#include "HalfLifeConstants.h"
 #include "Audio.h"
 #include "ControlHand.h"
 #include "Creature3D.h"
@@ -257,54 +259,58 @@ void PHandFX::RemoveAllPermBands()
 
 void PHandFX::Draw(float time)
 {
-	GInterface*       my_interface = GGame::g_game->MyInterface();
-	GInterfaceStatus* status = my_interface->status;
-	CHand*            hand = my_interface->hand.Get();
-	GPlayer*          player = status->GetPlayer();
-	LHMatrix          handMatrix = hand->TransformedMatrices[0];
+	GInterface* gameInterface = GGame::g_game->MyInterface();
+	CHand*      hand = gameInterface->hand.Get();
+	GPlayer*    player = gameInterface->status->GetPlayer();
+	LHMatrix    handMatrix = hand->TransformedMatrices[0];
+	player->GetPlayerColour();
 
-	HandGlowAmount = 0.0f;
-	if (status->HandHoldingSomething)
+	bool holdingMagic = false;
+	if (gameInterface->status->HandHoldingSomething)
 	{
-		Object* object = status->GetFirstObjectInCurrentHand();
+		Object* object = gameInterface->status->GetFirstObjectInCurrentHand();
 		if (object->info->type == OBJECT_TYPE_MAGIC || object->info->type == OBJECT_TYPE_MAGIC_LIVING ||
 		    object->IsSpellSeed() != NULL)
 		{
-			HandGlowAmount = HAND_FX_HELD_OBJECT_GLOW;
+			holdingMagic = true;
 		}
+	}
+	if (holdingMagic)
+	{
+		HandGlowAmount = HAND_FX_HELD_OBJECT_GLOW;
+	}
+	else
+	{
+		HandGlowAmount = 0.0f;
 	}
 
 	WasCharging = IsCharging;
-	IsCharging = player->GetHasSpellCharging(status);
+	IsCharging = player->GetHasSpellCharging(gameInterface->status);
 	bool startedCharging = false;
-	if (!WasCharging && IsCharging)
+	if (WasCharging == false && IsCharging == true)
 	{
 		startedCharging = true;
 	}
-	else if (WasCharging && !IsCharging)
+	else if (WasCharging == true && IsCharging == false)
 	{
-		my_interface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
+		gameInterface->StopImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART);
 	}
 
 	if (IsCharging)
 	{
 		ChargeTimer += time;
-		float fraction = player->GetSpellChargingFraction(status);
+		float fraction = player->GetSpellChargingFraction(gameInterface->status);
 		fraction = CLAMPED(fraction, 0.0f, 1.0f);
 		if (startedCharging || (ChargeIntervalFull - ChargeIntervalWeak) * fraction + ChargeIntervalWeak < ChargeTimer)
 		{
 			ChargeTimer = 0.0f;
 			AddChargeBand(fraction);
 		}
-		if (!my_interface->IsImmersionPlaying(IMMERSION_EFFECT_TYPE_MISC_HEART))
+		if (!gameInterface->IsImmersionPlaying(IMMERSION_EFFECT_TYPE_MISC_HEART))
 		{
-			float heart = fraction - HAND_FX_HEART_THRESHOLD;
-			if (heart < 0.0f)
-			{
-				heart = 0.0f;
-			}
-			my_interface->SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE_MISC_HEART, heart);
-			my_interface->StartImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART, 1);
+			float heart = max(0.0f, fraction - HAND_FX_HEART_THRESHOLD);
+			gameInterface->SetPeriodAndDurationKeepingRatio(IMMERSION_EFFECT_TYPE_MISC_HEART, heart);
+			gameInterface->StartImmersion(IMMERSION_EFFECT_TYPE_MISC_HEART, 1);
 		}
 	}
 
@@ -339,19 +345,10 @@ void PHandFX::Draw(float time)
 		LH3DComplexObject*       handObject = hand->DynamicShadow;
 		LH3DMesh*                mesh = handObject->GetMesh();
 		static GJVector<UVCoord> savedUVs;
-		long                     vertexTotal = 0;
-		for (int i = 0; i < mesh->SubmeshCount; i++)
-		{
-			LH3DSubMesh* submesh = mesh->submeshes[i];
-			for (int j = 0; j < submesh->NumPrimitives; j++)
-			{
-				vertexTotal += submesh->primitives_[j]->NumVertices;
-			}
-		}
-		savedUVs.SetSize(vertexTotal);
+		savedUVs.SetSize(mesh->GetVerticesCount());
 
 		long saved = 0;
-		for (i = 0; i < mesh->SubmeshCount; i++)
+		for (int i = 0; i < mesh->SubmeshCount; i++)
 		{
 			LH3DSubMesh* submesh = mesh->submeshes[i];
 			for (int j = 0; j < submesh->NumPrimitives; j++)
@@ -370,8 +367,8 @@ void PHandFX::Draw(float time)
 		}
 
 		uint32_t savedColour = handObject->color;
-		handObject->color = ((uint32_t)(long)(HandGlowAmount * HAND_FX_COLOUR_MAX) & 0xff) << 24 |
-		                    (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK);
+		long     alpha = (long)(HandGlowAmount * HAND_FX_COLOUR_MAX);
+		handObject->color = ((alpha & 0xff) << 24) | (player->GetPlayerColour() & LH3D_COLOR_RGB_MASK);
 		LH3DRender::SetMaterial(GlowMaterial, 0);
 		LH3DRender::g_b_do_update_material = false;
 		handObject->Draw();

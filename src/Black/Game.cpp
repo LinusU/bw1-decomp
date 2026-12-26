@@ -124,6 +124,9 @@ char* const GGame::NetworkPassword = "Password";
 #include "HelpText.h"
 #include "Interface.h"
 #include "LandBalance.h"
+#ifdef VERSION_BW1WCI
+#include "Balance.h"
+#endif
 #include "LandAlignement.h"
 #include "Living.h"
 #include "LHNetBase.h"
@@ -204,6 +207,7 @@ char* const GGame::NetworkPassword = "Password";
 #include <P5/P5dll.h>
 #include <P5/P5Bend.h>
 #include <P5/P5Motion.h>
+#include "SpinningSprite.h"
 #endif
 
 #if defined(VERSION_BW1W100)
@@ -385,6 +389,9 @@ HeapStore*       Base::ObjectHeapStore;
 UniqueKeyHeap*   LocalObjectHeap;
 FallingSpell*    GGame::FallingSpellVideo;
 CRITICAL_SECTION GGame::VideoTimerSection;
+#ifdef VERSION_BW1W130
+SpinningSprite* SpinningSprite::Glove;
+#endif
 
 static bool       TurnOffMouseMove = false;
 bool              GGame::ScriptRebootRequested = false;
@@ -672,8 +679,10 @@ void UninitialiseLiquidParticles();
 void InitialiseLiquidParticles();
 // BW1W120 0062d030 BW1M119 013aa010
 extern "C" unsigned __int64 GetCreatureFileChecksum();
+#ifndef VERSION_BW1WCI
 // BW1W120 0042b460 BW1M119 0118ad30
 void load_variables();
+#endif
 // BW1W120 0054b190 BW1M119 null
 void fn_0054B190();
 // BW1W120 0054b180 BW1M119 null
@@ -919,6 +928,13 @@ void GGame::ClearVariables()
 
 void GGame::ToBeDeleted(int delete_now)
 {
+#ifdef VERSION_BW1W130
+	if (SpinningSprite::Glove)
+	{
+		delete SpinningSprite::Glove;
+		SpinningSprite::Glove = NULL;
+	}
+#endif
 	DanceLight::CloseBitmaps();
 	delete gesture_system_data_list;
 	delete gesture_system_data;
@@ -1714,6 +1730,7 @@ void GGame::FinishedVideo()
 
 void GGame::PlayIntro(char* video_path, char* sound_path)
 {
+#ifndef VERSION_BW1WCI
 	ClearTipVideo();
 	field_0x250530 = 0;
 	EnterVideoSection();
@@ -1736,6 +1753,7 @@ void GGame::PlayIntro(char* video_path, char* sound_path)
 		help_system->SetWideScreen(!help_system->WideScreen, 0);
 	}
 	help_system->SetWideScreenTrasitionOff();
+#endif
 }
 
 void GGame::CancelIntro()
@@ -1775,14 +1793,17 @@ void GGame::Process3dEngine()
 	}
 	LH3DRender::StartFrame();
 	EnterVideoSection();
+#ifndef VERSION_BW1WCI
 	if (g_game->VideoPlayer && g_game->VideoPlayer->Bink)
 	{
 		BinkService(g_game->VideoPlayer->Bink);
 	}
+#endif
 	if (VideoFinished)
 	{
 		FinishedVideo();
 	}
+#ifndef VERSION_BW1WCI
 	if (VideoPlayer)
 	{
 		VideoFade = 1.0f;
@@ -1842,6 +1863,7 @@ void GGame::Process3dEngine()
 			}
 		}
 	}
+#endif
 	bool videoOnly = VideoPlayer && VideoFade == 1.0f;
 	if (FallingSpellVideo)
 		videoOnly = false;
@@ -2025,6 +2047,12 @@ void GGame::Process3dEngine()
 	else if (ViewMode != GAME_VIEW_MODE_FALLING_SPELL_VIDEO && dynamic_cast<class WorldRoom*>(temple->ActiveRoom) &&
 	         WorldRoom::ShowInfluence)
 		InfluenceCircle::Draw(0);
+#ifdef VERSION_BW1W130
+	if (LHSystem::GloveActive)
+	{
+		SpinningSprite::Glove->Draw();
+	}
+#endif
 	LH3DRender::FinishFrame();
 	VillagerNameBlock::DeleteAll();
 	LHResetFPU();
@@ -2428,7 +2456,12 @@ bool32_t GGame::InitOneTimeOnly()
 	LHResetFPU();
 	RenderLoadingFrame("Loading variables...");
 	Report3D("load_variables\n");
+#ifdef VERSION_BW1WCI
+	GBalance balance;
+	balance.LoadVariables(GameLists.BaseInfos);
+#else
 	load_variables();
+#endif
 	LHResetFPU();
 	LHResetFPU();
 	RenderLoadingFrame(true);
@@ -2549,6 +2582,13 @@ bool32_t GGame::Init()
 	script->Reset(1);
 #ifndef VERSION_BW1W100
 	FootballEnabled = BWCheckFeatureIsEnabled("football") != 0;
+#ifdef VERSION_BW1W130
+	if (LHSystem::GloveActive)
+	{
+		SpinningSprite::Glove = NEW(4368) SpinningSprite;
+		SpinningSprite::Glove->Init();
+	}
+#endif
 	MusicMoodController::CreatureMusicMoodEnabled = BWCheckFeatureIsEnabled("CreatureMusicMood");
 	if (BWCheckFeatureIsEnabled("CreatureDanceLineIn") && CreatureDanceLineIn == NULL)
 	{

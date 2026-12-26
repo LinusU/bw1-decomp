@@ -45,20 +45,14 @@
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/Zoomer.h>
+#include <Lionhead/LHLog/ver4.0/LHSPrintf.h>
 
 #include "AbodeInfo.h"
 #include "Alignment.h"
 #include "BuildingSite.h"
+#include "Creature3D.h"
 #include "Football.h"
 #include "Global.h"
-
-#ifndef BW1_UNIMPLEMENTED
-#define BW1_UNIMPLEMENTED(what)                                                                                        \
-	do                                                                                                                 \
-	{                                                                                                                  \
-		__asm { int 3}                                                                                                   \
-	} while (0)
-#endif
 
 #define TOWN_DESIRE_FLAG_SNOW_LEVEL           45
 #define TOWN_DESIRE_FLAG_MAX_DESIRE           1.0f
@@ -1281,7 +1275,34 @@ void TownDesire::LogDesiresForNetworkDebug()
 	{
 		return;
 	}
-	BW1_UNIMPLEMENTED("logging the town desires for network debugging");
+	fprintf(GGame::g_game->TownDesireLogFile,
+	        LHSPrintf("DESIRES: on game turn %d\n", GGame::g_game->data.GetGameTurn()).Text);
+#define LOG_DESIRE_ARRAY(prefix, name)                                                                                 \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (GGlobal::Global.debug.LogTownDesire)                                                                       \
+		{                                                                                                              \
+			fprintf(GGame::g_game->TownDesireLogFile, prefix #name ": ");                                              \
+		}                                                                                                              \
+		for (int i = 0; i < TOWN_DESIRE_INFO_LAST; ++i)                                                                \
+		{                                                                                                              \
+			if (GGlobal::Global.debug.LogTownDesire)                                                                   \
+			{                                                                                                          \
+				fprintf(GGame::g_game->TownDesireLogFile, LHSPrintf("%x ", getint(name[i])).Text);                     \
+			}                                                                                                          \
+		}                                                                                                              \
+	} while (0)
+	LOG_DESIRE_ARRAY("", DesireCheat);
+	LOG_DESIRE_ARRAY("\n", DesireBoost);
+	LOG_DESIRE_ARRAY("\n", Desire);
+	LOG_DESIRE_ARRAY("\n", RawDesire);
+	LOG_DESIRE_ARRAY("\n", VillagerStateAmount);
+	LOG_DESIRE_ARRAY("\n", VillagerStateCount);
+#undef LOG_DESIRE_ARRAY
+	if (GGlobal::Global.debug.LogTownDesire)
+	{
+		fprintf(GGame::g_game->TownDesireLogFile, "\n");
+	}
 }
 
 bool32_t TownDesire::CheckVillagerNeededForTownDesire(Villager* villager, float trigger)

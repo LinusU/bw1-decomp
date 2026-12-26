@@ -16,8 +16,9 @@
 
 #include <re_common.h> /* For CLAMPED */
 
-#include "Game.h"       /* For GGame::g_game */
-#include "GameOSFile.h" /* For class GameOSFile */
+#include "CameraExclusion.h" /* For CAMERA_EXCLUSION_SEGMENT_NAME */
+#include "Game.h"            /* For GGame::g_game */
+#include "GameOSFile.h"      /* For class GameOSFile */
 
 #define SPOT_VISUAL_TEXTURE_PATH "data\\textures\\hula.raw"
 
@@ -183,7 +184,7 @@ void FenceVis::SetFromFile(LHFile* file, bool32_t fit_to_ground)
 		long  useMaxDistance;
 		float maxHeight;
 		float maxDistance;
-		file->OpenSegment("cameraexc");
+		file->OpenSegment(CAMERA_EXCLUSION_SEGMENT_NAME);
 		file->GetSegmentData(&version, sizeof(version), -1);
 		file->GetSegmentData(&useExclusions, sizeof(useExclusions), -1);
 		file->GetSegmentData(&drawForceField, sizeof(drawForceField), -1);

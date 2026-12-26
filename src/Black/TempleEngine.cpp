@@ -625,8 +625,8 @@ void InnerCamera::UpdateState(InnerRoom* room, float delta_time, int click, int 
 		State = NextState;
 		return;
 	case INNER_CAMERA_STATE_THROUGH_DOOR:
-		current_pos = Pos0x39c;
-		CurrentFoc = Foc0x3a8;
+		current_pos = DoorPosition;
+		CurrentFoc = DoorFocus;
 		StateTime = 0.0f;
 		ExitMode = INNER_CAMERA_EXIT_MODE_NONE;
 		ZoomerPos.SetDestinationWithSpeedAndTime(current_pos, 0.0f, INNER_CAMERA_DOOR_ZOOM_TIME);

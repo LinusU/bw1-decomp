@@ -2039,7 +2039,7 @@ def generate_build_ninja(
                         outputs=[kept, moved],
                         rule="equivalent",
                         inputs=[Path(obj_path), built_obj_path],
-                        implicit=[Path("tools/equivalent-link.py"), symbols],
+                        implicit=[Path("tools/equivalent-link.py"), Path("tools/decomp_binary.py"), symbols],
                         variables={"symbols": serialize_path(symbols)},
                     )
                     link_step.add(kept, **entry)

@@ -2003,6 +2003,13 @@ bool32_t LH3DCreature::IsDestinationValid(const LHPoint* pos)
 	return ValidPosGivenRadiusToEncloseSquare(pos, 7.1f);
 }
 
+#if defined(VERSION_BW1WCI)
+bool LH3DCreature::IsDestinationValidForTeleport(const LHPoint* pos)
+{
+	return ValidPosGivenRadiusToEncloseSquare(pos, LH3D_CREATURE_TELEPORT_CLEARANCE) != false;
+}
+#endif
+
 bool32_t LH3DCreature::IsDestinationValidForCreature(const LHPoint* pos)
 {
 	return ValidPosGivenRadiusToEncloseSquare(pos, 7.05f);

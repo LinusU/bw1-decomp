@@ -43,21 +43,24 @@ void CameraModeFree::Update()
 	GCamera::GetHeadingAndPitchFromPoints(focus, pos, &heading, &pitch);
 
 	LHPoint dir = focus - pos;
-	dir.FastNormalizeInline();
 	LHPoint up(0.0f, 1.0f, 0.0f);
+	dir.FastNormalizeInline();
 	LHPoint side;
 	side.CrossProduct(up, dir);
 	side.FastNormalizeInline();
 	up.CrossProduct(dir, side);
 	up.FastNormalizeInline();
 
-	float dt = (int)LH3DTech::g_delta_time * 0.001f;
+	float dt = LH3DTech::g_delta_time * 0.001f;
 	Speed *= exp(dt * -5.0f);
-	LHCoord mouse = LHSys.mouse.Pos();
-	if (GGame::g_game->MyInterface()->HandState.hand_state == HAND_STATE_GRIP_LANDSCAPE)
+	LHCoord  mouse = LHSys.mouse.Pos();
+	bool32_t grabbing = GGame::g_game->MyInterface()->GetHandState() == HAND_STATE_GRIP_LANDSCAPE;
+	float    mouseX = (float)mouse.x / LHSys.screen.width - 0.5f;
+	float    mouseY = (float)mouse.y / LHSys.screen.height - 0.5f;
+	if (grabbing)
 	{
-		heading += ((float)mouse.x / LHSys.screen.width - 0.5f) * dt * 1.1f;
-		pitch -= ((float)mouse.y / LHSys.screen.height - 0.5f) * dt * 1.1f;
+		heading += mouseX * dt * 1.1f;
+		pitch -= mouseY * dt * 1.1f;
 		Speed += dt;
 	}
 
@@ -68,20 +71,19 @@ void CameraModeFree::Update()
 	if (KeyModifiers & LH_MOD_CTRL)
 	{
 		LHPoint delta = side * (float)KeyMoveX - up * (float)KeyMoveY;
-		delta.Mul(0.05f);
+		delta *= 0.05f;
 		pos += delta;
 		focus += delta;
 	}
 	else if (KeyModifiers & LH_MOD_SHIFT)
 	{
 		heading -= KeyMoveX * -PI_F / LHSys.screen.width;
-		float newPitch = pitch - KeyMoveY * CameraFollowKeySpeed;
-		pitch = newPitch > -3.0f ? (newPitch < 3.0f ? newPitch : 3.0f) : -3.0f;
+		pitch = CLAMPED(pitch - KeyMoveY * CameraFollowKeySpeed, -3.0f, 3.0f);
 	}
 	else
 	{
 		LHPoint delta = side * (float)KeyMoveX - dir * (float)KeyMoveY;
-		delta.Mul(0.05f);
+		delta *= 0.05f;
 		pos += delta;
 		focus += delta;
 	}
@@ -134,3 +136,83 @@ void CameraModeFree::Load(GameOSFile* file)
 	file->ReadIt(KeyMoveY);
 	file->ReadIt(KeyModifiers);
 }
+
+#ifdef VERSION_BW1WCI
+
+#include "GameTimeConstants.h"
+#include "ColourConstants.h"
+#include "CameraModeJoyPad.h"
+#include "Creature.h"
+#include "Creature3D.h"
+#include "CreaturePhysical.h"
+#include "CreatureStatsDisplay.h"
+#include "Joypad.h"
+
+CameraModeJoyPad::CameraModeJoyPad(GCamera* camera, GameThingWithPos* target) : CameraMode(camera)
+{
+	if (camera->CantExitCurrentMode())
+	{
+		delete this;
+		return;
+	}
+	Target = target;
+	this->camera->SwitchToViewMode(this);
+}
+
+void CameraModeJoyPad::Validate()
+{
+	if (Target && !Target->IsAvailable())
+	{
+		Target = NULL;
+	}
+}
+
+void CameraModeJoyPad::Update()
+{
+	if (Target && Target->IsCreature())
+	{
+		Creature* creature = (Creature*)Target;
+		CreatureStatsDisplay::Interacting = false;
+		CreatureStatsDisplay::Alpha = LH3D_COLOR_OPAQUE;
+		CreatureStatsDisplay::LifeLoss = 1.0f - creature->GetLife();
+		CreatureStatsDisplay::EnergyLoss = 1.0f - creature->physical->GetEnergy();
+		CreatureStatsDisplay::Exhaustion = creature->physical->GetExhaustion();
+	}
+
+	LHPoint focus;
+	GGame::g_game->GetCamera()->GetFocus(focus);
+	LHPoint   origin;
+	Object*   object = dynamic_cast<Object*>(Target);
+	Creature* creature = dynamic_cast<Creature*>(Target);
+	if (creature)
+	{
+		LH3DCreature* model = creature->GetCreature3D();
+		if (g_joypad.Pad->Buttons[JOYPAD_CAMERA_HEAD_BUTTON])
+		{
+			LHMatrix head = model->GetMatrixBuffer()[model->GetHeadBone()];
+			origin = LHPoint(head.GetPos());
+			focus = model->LookPoint;
+		}
+		else
+		{
+			focus = model->GetPos();
+			GCamera::SetPointFromPointDistanceHeadingAndPitch(&origin, focus, JOYPAD_CAMERA_DISTANCE,
+			                                                  -model->GetHeading(), JOYPAD_CAMERA_PITCH);
+		}
+	}
+	else
+	{
+		GCamera::SetPointFromPointDistanceHeadingAndPitch(&origin, focus, JOYPAD_CAMERA_DISTANCE, object->GetYAngle(),
+		                                                  JOYPAD_CAMERA_PITCH);
+	}
+	camera->CameraOriginZoomer.SetDestinationWithTime(origin, JOYPAD_CAMERA_TIME);
+	camera->CameraHeadingZoomer.SetDestinationWithTime(focus, JOYPAD_CAMERA_TIME);
+}
+
+void CameraModeJoyPad::ProcessKeyMovement(uint16_t key) {}
+
+void CameraModeJoyPad::Load(GameOSFile* file) {}
+
+void CameraModeJoyPad::Save(GameOSFile* file) {}
+
+#endif

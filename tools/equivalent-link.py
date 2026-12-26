@@ -19,7 +19,7 @@ pointer the split missed), which then points at the wrong bytes. Instead both ob
   - Data stays the split's copy at its original address, which the compiled code uses.
 - The compiled unit's dynamic initializers run from the split's .CRT$XCU slots, which reach them
   as functions like any other, and the compiled object's own .CRT$XCU is dropped (adding slots
-  would grow .data). A compiled initializer with no slot in the split stops the build.
+  would grow .data). A nonempty compiled initializer with no slot in the split stops the build.
 
 Usage: equivalent-link.py SPLIT.o COMPILED.o OUT_SPLIT.o OUT_COMPILED.o --symbols SYMBOLS.txt
 """
@@ -69,7 +69,8 @@ class Symbol:
 class CoffObject:
     def __init__(self, path: str) -> None:
         self.path = path
-        self.data = bytearray(open(path, "rb").read())
+        with open(path, "rb") as f:
+            self.data = bytearray(f.read())
         (_, section_count, _, self.symbol_table, self.symbol_count, optional_size, _) = struct.unpack_from(
             "<HHIIIHH", self.data, 0
         )
@@ -217,8 +218,42 @@ def is_shared_variable(obj: CoffObject, symbol: Symbol, image_comdats: Set[str])
     )
 
 
-def is_initializer(obj: CoffObject, symbol: Symbol) -> bool:
-    return symbol.name.startswith(INITIALIZER_PREFIX) and is_code(obj, symbol)
+def empty_initializer(coff, index: int) -> bool:
+    """Recognize the MSVC stub that jumps directly to an empty local function."""
+    stub = coff.symbols[index]
+    if stub.storage != IMAGE_SYM_CLASS_STATIC or stub.section <= 0:
+        return False
+    section = coff.section(stub.section)
+    if stub.value + 5 > section.size or coff.bytes(stub.section, stub.value, 5) != b"\xe9\0\0\0\0":
+        return False
+    relocs = [r for r in section.relocations if stub.value <= r.offset < stub.value + 5]
+    if len(relocs) != 1 or relocs[0].offset != stub.value + 1 or relocs[0].name != "IMAGE_REL_I386_REL32":
+        return False
+    body = coff.symbols[relocs[0].symbol_index]
+    return (
+        body.storage == IMAGE_SYM_CLASS_STATIC
+        and body.section > 0
+        and body.name.startswith(INITIALIZER_PREFIX)
+        and body.type & 0x20
+        and body.value < coff.section(body.section).size
+        and coff.bytes(body.section, body.value, 1) == b"\xc3"
+    )
+
+
+def unpaired_initializers(compiled: CoffObject, paired: Set[int]) -> List[str]:
+    # MSVC also gives _$E names to helpers and local static destructors. Those
+    # are called by other compiled code and need no startup slot of their own.
+    candidates = {
+        s.index for s in compiled.symbols
+        if s.name.startswith(INITIALIZER_PREFIX) and is_code(compiled, s) and s.index not in paired
+    }
+    if not candidates:
+        return []
+    from decomp_binary import Coff
+
+    coff = Coff.read(compiled.path)
+    roots = {r.symbol_index for sec in coff.sections if sec.name == INITIALIZER_SECTION for r in sec.relocations}
+    return sorted(coff.symbols[i].name for i in candidates & roots if not empty_initializer(coff, i))
 
 
 def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Set[str], image_comdats: Set[str]) -> List[str]:
@@ -306,7 +341,7 @@ def prepare(split: CoffObject, compiled: CoffObject, tag: str, image_symbols: Se
                 compiled.redirect(symbol, symbol.name)
             compiled.rename_symbol(symbol, symbol.name + local)
 
-    lost = sorted(s.name for s in compiled.symbols if is_initializer(compiled, s) and s.index not in paired)
+    lost = unpaired_initializers(compiled, paired)
 
     for section in compiled.sections:
         if section.name == INITIALIZER_SECTION:

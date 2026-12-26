@@ -1,6 +1,10 @@
 #include "MagicTeleport.h"
+#if defined(VERSION_BW1WCI)
+#include "Creature3D.h"
+#endif
 #include "GameOSFile.h" /* For class GameOSFile */
 #include "Game3DObject.h"
+#include "HalfLifeConstants.h"
 #include "Interface.h"
 #include "InterfaceStatus.h"
 #include "LH3DIsland.h"
@@ -8,7 +12,6 @@
 #include "Living.h"
 #include "Landscape.h"
 #include "MagicTeleportInfo.h"
-#include "MapCoordsMeters.h"
 #include "MobileStaticInfo.h"
 #include "ParticleContainer.h"
 #include "Player.h"
@@ -20,48 +23,43 @@
 #include "Utils.h"
 #include "Villager.h"
 #include "GameReturns.h"
-#include "HalfLifeConstants.h"
 
 #if defined(VERSION_BW1WCI)
 #undef ORIGINAL_LINE
 #define ORIGINAL_LINE(line) ((line) + ((line) < 100 ? 1 : 8))
 #endif
-#include "Game.h"
-#include "GJUtils.h"
-#include <Lionhead/LH3DLib/development/LH3DIsland.h>
-#include <Lionhead/LH3DLib/development/LH3DTech.h>
 
-#define TELEPORT_RADIUS                6.0f
-#define TELEPORT_DRAW_COLLISION_RADIUS 3.0f
-#define TELEPORT_REACT_DISTANCE_MARGIN 1.2f
-#define TELEPORT_SCALE_PER_RADIUS      0.01f
-#define TELEPORT_COST_PER_METRE        0.001f
-#define TELEPORT_UNFORCED_MIN_GAIN     0.0f
-#define TELEPORT_FORCED_MIN_GAIN       (-1000000.0f)
-#define TELEPORT_MAP_TO_LANDSCAPE      (10.0f / 65536.0f)
+// BW1W120 0092c108 BW1M119 inlined
+static const float MagicTeleportRadius = 6.0f;
+// BW1W120 00d381fc BW1M119 null
+static uint32_t MagicTeleportSpare[2] = {0};
+
+// BW1W120 005fbe90 BW1M119 013b9730
+static bool32_t __cdecl NoGoodForTeleports(Object* object);
 
 Spell* GMagicTeleportInfo::AllocSpell(GameThing* caster) const
 {
 	return NEW(27) SpellTeleport(GetMagicType(), caster);
 }
 
-MagicTeleport::MagicTeleport() : next(NULL), TeleportReaction(NULL), Spell(NULL), Player(NULL)
+bool32_t GMagicTeleportInfo::CanCast(const MapCoords& coords, GameThing* caster) const
 {
-	PSys = NULL;
+	if (coords.FindObject(NoGoodForTeleports, GetRadius(), NULL) != NULL)
+	{
+		return false;
+	}
+#if defined(VERSION_BW1WCI)
+	if (!LH3DCreature::IsDestinationValidForTeleport(&coords.GetLHPoint()))
+	{
+		return false;
+	}
+#endif
+	return GMagicInfo::CanCast(coords, caster);
 }
 
-MagicTeleport::MagicTeleport(const MapCoords& coords, SpellTeleport* spell)
-	: MobileStatic(coords, &GMobileStaticInfo::Infos[MOBILE_STATIC_INFO_TELEPORT], NULL, 0.0f, 1.0f), next(NULL),
-	  TeleportReaction(NULL), Spell(NULL), Player(NULL)
+static bool32_t __cdecl NoGoodForTeleports(Object* object)
 {
-	PSys = NULL;
-	Spell = spell;
-	Player = Spell->GetPlayer();
-	if (Player != NULL)
-	{
-		Player->teleports.AddToFirst(this);
-		TeleportReaction = Reaction::CreateReaction(this, REACTION_REACT_TO_TELEPORT, GetPlayer(), 0);
-	}
+	return object->AsMultiMapFixed() != NULL;
 }
 
 bool32_t SpellTeleport::InitWithPos(GameThing* creator, const MapCoords& pos, SpellCastData* cast_data,
@@ -106,72 +104,30 @@ bool32_t MagicTeleport::Save(GameOSFile& file)
 {
 	if (MobileStatic::Save(file))
 	{
-		file.WritePtr(TeleportReaction);
-		file.WritePtr(Spell);
-		file.WritePtr(Player);
+		file.WritePtr(TeleportReaction.Get());
+		file.WritePtr(Spell.Get());
+		file.WritePtr(Player.Get());
 		return true;
 	}
 	return false;
 }
 
-bool32_t MagicTeleport::CanBePickedUpByCreature(Creature* creature)
+MagicTeleport::MagicTeleport()
 {
-	return false;
+	SetToZero();
 }
 
-bool32_t MagicTeleport::CanBeSetOnFire(Creature* creature)
+MagicTeleport::MagicTeleport(const MapCoords& pos, SpellTeleport* spell)
+	: MobileStatic(pos, GetMobileStaticInfo(), NULL, 0.0f, 1.0f)
 {
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeStompedOnByCreature(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeThrownByCreature(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBePutInAStoragePit(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeDestroyedByStoning(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeStonedAndEatenByCreature(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeExaminedByCreature(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanBeFoughtByCreature(Creature* creature)
-{
-	return false;
-}
-
-bool32_t MagicTeleport::CanActAsAContainer(Creature* creature)
-{
-	return false;
-}
-
-uint32_t MagicTeleport::GetSaveType()
-{
-	return GAME_THING_TYPE_MAGIC_TELEPORT;
-}
-
-char* MagicTeleport::GetDebugText()
-{
-	return "MagicTeleport:";
+	SetToZero();
+	Spell = spell;
+	Player = spell->GetPlayer();
+	if (Player.Get() != NULL)
+	{
+		Player->teleports.AddToFirst(this);
+		TeleportReaction = Reaction::CreateReaction(this, REACTION_REACT_TO_TELEPORT, GetPlayer(), false);
+	}
 }
 
 void MagicTeleport::SetToZero()
@@ -185,7 +141,7 @@ MagicTeleport* MagicTeleport::Create(const MapCoords& pos, SpellTeleport* spell)
 	if (teleport != NULL)
 	{
 		teleport->CallVirtualFunctionsForCreation(pos);
-		teleport->SetScale(teleport->GetScale() * 1.18f);
+		teleport->SetScale(teleport->GetScale() * MAGIC_TELEPORT_SCALE);
 	}
 	return teleport;
 }
@@ -208,52 +164,25 @@ void MagicTeleport::CallVirtualFunctionsForCreation(const MapCoords& coords)
 
 MagicTeleport::~MagicTeleport() {}
 
-// Forgets every pair that was recorded for the living thing.
-static void RemovePairsOfLiving(LHLinkedList<LivingDestPosPair>& pairs, Living* living)
+void MagicTeleport::ToBeDeleted(bool32_t delete_now)
 {
-	LHLinkedNode<LivingDestPosPair>* previous = NULL;
-	LHLinkedNode<LivingDestPosPair>* node = pairs.GetStart();
-	while (node != NULL)
+	Reaction::RemoveAllReactionsInitiatedByObject(this);
+	if (PSys != NULL)
 	{
-		LHLinkedNode<LivingDestPosPair>* next = node->next.Get();
-		if (node->payload.LivingThing == living)
-		{
-			if (previous == NULL)
-			{
-				pairs.head.Set(next);
-			}
-			else
-			{
-				previous->next.Set(next);
-			}
-			pairs.count--;
-			delete node;
-		}
-		else
-		{
-			previous = node;
-		}
-		node = next;
+		delete PSys;
+		PSys = NULL;
 	}
-}
-
-// Drops the living things that are gone or no longer under this teleport's reaction.
-// BW1W120 005fcba0 BW1M119 null
-static void ForgetStaleLivings(MagicTeleport* teleport)
-{
-	LHLinkedList<LivingDestPosPair>& pairs = teleport->LivingMapCoordsPairs;
-	LHLinkedNode<LivingDestPosPair>* node = pairs.GetStart();
-	while (node != NULL)
+	if (!(GameThing::Flags & GAME_THING_FLAG_UNAVAILABLE))
 	{
-		Living* living = node->payload.LivingThing;
-		if (living != NULL && living->IsAvailable() == 1 && living->GetReaction() == teleport->TeleportReaction)
+		GPlayer* player = GetPlayer();
+		if (player == NULL)
 		{
-			node = node->next.Get();
-			continue;
+			return;
 		}
-		RemovePairsOfLiving(pairs, living);
-		node = pairs.GetStart();
+		player->teleports.Remove(this);
+		LivingMapCoordsPairs.RemoveAll();
 	}
+	MobileStatic::ToBeDeleted(delete_now);
 }
 
 GMobileStaticInfo* MagicTeleport::GetMobileStaticInfo()
@@ -263,12 +192,12 @@ GMobileStaticInfo* MagicTeleport::GetMobileStaticInfo()
 
 GPlayer* MagicTeleport::GetPlayer()
 {
-	return Player;
+	return Player.Get();
 }
 
 bool32_t MagicTeleport::ValidForPlaceInHand(GInterfaceStatus* status)
 {
-	if (Spell != NULL && Spell->SpellSeedLink.Get() != NULL)
+	if (Spell.Get() != NULL && Spell->SpellSeedLink.Get() != NULL)
 	{
 		return Spell->SpellSeedLink.Get()->ValidForPlaceInHand(status);
 	}
@@ -277,7 +206,7 @@ bool32_t MagicTeleport::ValidForPlaceInHand(GInterfaceStatus* status)
 
 bool32_t MagicTeleport::InterfaceSetInMagicHand(GInterfaceStatus* status)
 {
-	if (Spell != NULL && Spell->SpellSeedLink.Get() != NULL)
+	if (Spell.Get() != NULL && Spell->SpellSeedLink.Get() != NULL)
 	{
 		status->PlaceObjectInMagicHand(Spell->SpellSeedLink.Get());
 	}
@@ -295,7 +224,15 @@ bool32_t MagicTeleport::ValidToApplyVillagerDirectlyToTeleport(GInterfaceStatus*
 	{
 		return false;
 	}
+#if defined(VERSION_BW1WCI)
+	if (GetPlayer()->teleports.count == 1)
+	{
+		return false;
+	}
+	return !villager->IsDead();
+#else
 	return GetPlayer()->teleports.count != 1;
+#endif
 }
 
 bool32_t MagicTeleport::ApplyVillagerDirectlyToTeleport(GInterfaceStatus* status, Villager* villager)
@@ -337,7 +274,7 @@ bool MagicTeleport::ShouldLivingThingReact(Living* living)
 		}
 		uint32_t distanceToDest = GUtils::FastDistance(living->Pos, dest);
 		uint32_t distanceViaOther = GUtils::FastDistance(teleport->Pos, dest) + GUtils::FastDistance(living->Pos, Pos);
-		if (distanceToDest > distanceViaOther * 1.2f)
+		if (distanceToDest > distanceViaOther * MAGIC_TELEPORT_REACT_DISTANCE_MARGIN)
 		{
 			result = true;
 			break;
@@ -348,116 +285,64 @@ bool MagicTeleport::ShouldLivingThingReact(Living* living)
 
 void MagicTeleport::AddLivingMapCoordsPair(Living* living, const MapCoords& pos)
 {
-	MapCoords                        position = pos;
-	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.GetStart();
-	if (node != NULL)
+	LivingDestPosPair pair(living, pos);
+	if (LivingMapCoordsPairs.Find(pair) != NULL)
 	{
-		while (node->payload.LivingThing != living)
-		{
-			node = node->next.Get();
-			if (node == NULL)
-			{
-				break;
-			}
-		}
-		if (node != NULL)
-		{
-			node = LivingMapCoordsPairs.GetStart();
-			LHLinkedNode<LivingDestPosPair>* previous = NULL;
-			while (node != NULL)
-			{
-				LHLinkedNode<LivingDestPosPair>* following = node->next.Get();
-				if (node->payload.LivingThing == living)
-				{
-					if (node == LivingMapCoordsPairs.GetStart())
-					{
-						LivingMapCoordsPairs.head.Set(following);
-					}
-					else
-					{
-						previous->next.Set(following);
-					}
-					LivingMapCoordsPairs.count--;
-					delete node;
-				}
-				else
-				{
-					previous = node;
-				}
-				node = following;
-			}
-		}
+		LivingMapCoordsPairs.Remove(pair);
 	}
-	if (living != NULL)
-	{
-		LivingDestPosPair pair;
-		pair.LivingThing = living;
-		pair.Pos = position;
-		LHLinkedNode<LivingDestPosPair>* added =
-			new LHLinkedNode<LivingDestPosPair>(pair, LivingMapCoordsPairs.GetStart());
-		if (added != NULL)
-		{
-			LivingMapCoordsPairs.head.Set(added);
-			LivingMapCoordsPairs.count++;
-		}
-	}
+	LivingMapCoordsPairs.Add(pair);
 }
 
 int MagicTeleport::DoTeleport(Living* living, bool force)
 {
-	GPlayer* owner = GetPlayer();
-	if (owner == NULL)
+	GPlayer* player = GetPlayer();
+	if (player == NULL)
 	{
 		return false;
 	}
-	LivingDestPosPair pair;
-	pair.LivingThing = living;
-	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.GetStart();
-	while (node != NULL && node->payload.LivingThing != pair.LivingThing)
+	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.Find(LivingDestPosPair(living));
+	if (node != NULL)
 	{
-		node = node->next.Get();
-	}
-	if (node == NULL)
-	{
-		return false;
-	}
-	MapCoords* from = &node->payload.Pos;
-	float      bestGain = TELEPORT_UNFORCED_MIN_GAIN;
-	if (force)
-	{
-		bestGain = TELEPORT_FORCED_MIN_GAIN;
-	}
-	MagicTeleport* best = NULL;
-	for (MagicTeleport* other = owner->teleports.head; other != NULL; other = other->next)
-	{
-		if (other != this)
+		const MapCoords& dest = node->payload.Pos;
+		float            bestSaving = 0.0f;
+		if (force)
 		{
-			float gain =
-				GUtils::GetDistanceInMetres(from, &living->Pos) - GUtils::GetDistanceInMetres(from, &other->Pos);
-			if (gain > bestGain)
+			bestSaving = MAGIC_TELEPORT_FORCED_MIN_SAVING;
+		}
+		MagicTeleport* best = NULL;
+		for (MagicTeleport* teleport = player->teleports.head; teleport != NULL; teleport = teleport->next)
+		{
+			if (teleport != this)
 			{
-				bestGain = gain;
-				best = other;
+				float distance = GUtils::GetDistanceInMetres(&dest, &living->Pos);
+				float saving = GUtils::GetDistanceInMetres(&dest, &teleport->Pos);
+				if (distance - saving > bestSaving)
+				{
+					bestSaving = distance - saving;
+					best = teleport;
+				}
 			}
 		}
+		if (best != NULL)
+		{
+			if (Spell.Get() != NULL)
+			{
+				LHPoint point;
+				point.x = Pos.WholeX() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
+				point.z = Pos.WholeZ() * (MAP_COORDS_METRES_PER_CELL / MAP_COORDS_UNITS_PER_CELL);
+				point.y = Pos.Altitude();
+				Spell->SpellEvent(SpellEventInfo(SPELL_EVENT_TYPE_ATOM, point));
+				bestSaving = -bestSaving;
+				float cost = bestSaving * Spell->GetMagicInfo()->CostPerKilometre * MAGIC_TELEPORT_KILOMETRES_PER_METRE;
+				Spell->PayForTeleport(cost);
+			}
+			GParticleContainer::CreateSpotVisual(living->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
+			GParticleContainer::CreateSpotVisual(best->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
+			living->MoveByTeleport(MapCoords(best->Pos));
+			return true;
+		}
 	}
-	if (best == NULL)
-	{
-		return false;
-	}
-	if (Spell != NULL)
-	{
-		Spell->SpellEvent(SpellEventInfo(SPELL_EVENT_TYPE_ATOM,
-		                                 LHPoint((float)(long)Pos.WholeX() * TELEPORT_MAP_TO_LANDSCAPE, Pos.altitude,
-		                                         (float)(long)Pos.WholeZ() * TELEPORT_MAP_TO_LANDSCAPE)));
-		GMagicTeleportInfo* teleportInfo = dynamic_cast<GMagicTeleportInfo*>(Spell->GetMagicInfo());
-		Spell->PayFor(-bestGain * teleportInfo->field_0x58 * TELEPORT_COST_PER_METRE, true);
-	}
-	GParticleContainer::CreateSpotVisual(living->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
-	GParticleContainer::CreateSpotVisual(best->Pos, SPOT_VISUAL_VILLAGER_TELEPORT, 1.0f, NULL);
-	MapCoords destination = best->Pos;
-	living->MoveByTeleport(destination);
-	return true;
+	return false;
 }
 
 void MagicTeleport::ActualMoveMapObject(const MapCoords& coords)
@@ -468,37 +353,29 @@ void MagicTeleport::ActualMoveMapObject(const MapCoords& coords)
 		float            scale = GetScale();
 		float            yAngle = GetYAngle();
 		const MapCoords& pos = Pos;
-		LH3DObject*      object3d = Game3dObject;
+		LH3DObject*      object = Game3dObject;
 		{
-			LHPoint position;
-			GLandscape::ConvertMapCoordToLandscapePoint(pos, position);
-			object3d->LH3DObject::SetPosition(position, yAngle, scale);
+			LHPoint point;
+			GLandscape::ConvertMapCoordToLandscapePoint(pos, point);
+			object->LH3DObject::SetPosition(point, yAngle, scale);
 		}
 	}
 }
 
-float MagicTeleport::Get2DRadius()
+bool32_t MagicTeleport::ProcessTeleport()
 {
-	return TELEPORT_RADIUS;
-}
-
-void MagicTeleport::Draw()
-{
-	float   altitude = Pos.altitude;
-	LHPoint point;
-	point.y = LH3DIsland::GetAltitude(Pos) + altitude;
-	point.x = (float)(long)Pos.WholeX() * TELEPORT_MAP_TO_LANDSCAPE;
-	point.z = (float)(long)Pos.WholeZ() * TELEPORT_MAP_TO_LANDSCAPE;
-	if (Spell != NULL && Spell->SpellSeedLink.Get() != NULL)
+	LHLinkedNode<LivingDestPosPair>* node = LivingMapCoordsPairs.GetStart();
+	while (node != NULL)
 	{
-		GInterface::SendInvisibleDrawCollision(this, &point, TELEPORT_DRAW_COLLISION_RADIUS);
+		LHLinkedNode<LivingDestPosPair>* next = node->next.Get();
+		if (node->payload.LivingThing == NULL || node->payload.LivingThing->IsAvailable() != true ||
+		    node->payload.LivingThing->GetReaction() != TeleportReaction.Get())
+		{
+			LivingMapCoordsPairs.Remove(node->payload);
+		}
+		node = next;
 	}
-	if (PSys != NULL)
-	{
-		PSysProcessInfo info;
-		PSys->Process(info, LH3DTech::g_game_time_inc);
-		PSys->Draw(1.0f, true);
-	}
+	return true;
 }
 
 void GPlayer::ProcessTeleports()
@@ -512,34 +389,31 @@ void GPlayer::ProcessTeleports()
 	}
 }
 
-// BW1W120 005fc310 BW1M119 013b8630
-void MagicTeleport::ToBeDeleted(int delete_now)
+float GMagicTeleportInfo::GetRadius()
 {
-	Reaction::RemoveAllReactionsInitiatedByObject(this);
-	if (TeleportReaction != NULL)
-	{
-		delete TeleportReaction;
-		TeleportReaction = NULL;
-	}
-	if (!(Flags & GAME_THING_FLAG_UNAVAILABLE))
-	{
-		GPlayer* owner = GetPlayer();
-		if (owner == NULL)
-		{
-			return;
-		}
-		owner->teleports.Remove(this);
-		while (LivingMapCoordsPairs.GetStart() != NULL)
-		{
-			RemovePairsOfLiving(LivingMapCoordsPairs, LivingMapCoordsPairs.GetStart()->payload.LivingThing);
-		}
-	}
-	MobileStatic::ToBeDeleted(delete_now);
+	return MagicTeleportRadius;
 }
 
-float GMagicTeleportInfo::GetRadius() const
+float MagicTeleport::Get2DRadius()
 {
-	return MAGIC_TELEPORT_RADIUS_METRES;
+	return GMagicTeleportInfo::GetRadius();
+}
+
+void MagicTeleport::Draw()
+{
+	LHPoint point;
+	GLandscape::ConvertMapCoordToLandscapePoint(Pos, point);
+	if (Spell.Get() != NULL && Spell->SpellSeedLink.Get() != NULL)
+	{
+		GInterface::SendInvisibleDrawCollision(this, &point, MAGIC_TELEPORT_COLLISION_RADIUS);
+	}
+	if (PSys != NULL)
+	{
+		PSysProcessInfo info;
+		info.Strength = 1.0f;
+		PSys->Process(info, LH3DTech::g_game_time_inc);
+		PSys->Draw(1.0f, true);
+	}
 }
 
 bool MagicTeleport::InteractsWithPhysicsObjects()

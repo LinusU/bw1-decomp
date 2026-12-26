@@ -29,6 +29,11 @@
 #include <Black/PCMain.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h>
 
+// BW1W120 007db410 BW1M119 01160890 (LHCombined Release)
+void getargs(int* argc, char*** argv);
+// BW1W120 007dbc30 BW1M119 null
+int __stdcall jmp_addr_0x007dbc30(HINSTANCE hInstance, HINSTANCE prev_instance, char* cmd_line, int cmd_show);
+
 long LHSinTable[2560] = {
 	0,      201,    402,    603,    804,    1005,   1206,   1407,   1608,   1809,   2010,   2211,   2412,   2613,
 	2814,   3014,   3215,   3416,   3617,   3818,   4018,   4219,   4420,   4620,   4821,   5021,   5222,   5422,

@@ -27,6 +27,7 @@
 #include "PSysRules.h"            /* For UR_GesturingRecognised, UR_LightSheetOnObject, UR_VolFXOnObject */
 #include "PSysSound.h"            /* For PSysSoundsInterface */
 #include "PSysUtilityPSys.h"      /* For PSysUtilityPSys */
+#include "Spell.h"
 #include "SpellPointInf.h"
 #include <Lionhead/LH3DLib/development/LH3DCameraChecker.h>
 #include <Lionhead/LH3DLib/development/LH3DMath.h> /* For FloatToInt */

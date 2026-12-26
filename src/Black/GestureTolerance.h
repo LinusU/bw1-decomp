@@ -1,7 +1,7 @@
 #ifndef BW1_DECOMP_GESTURE_TOLERANCE_INCLUDED_H
 #define BW1_DECOMP_GESTURE_TOLERANCE_INCLUDED_H
 
-static float GS_TOLERANCE;
+#include "GestureMatchTolerance.h"
 static float GS_SPARE;
 
 #endif /* BW1_DECOMP_GESTURE_TOLERANCE_INCLUDED_H */

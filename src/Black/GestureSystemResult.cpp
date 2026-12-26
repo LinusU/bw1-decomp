@@ -14,6 +14,7 @@
 #include "GestureSystemData.h"
 #include "GestureSystemDataList.h"
 
+#include "GestureMatchTolerance.h"
 #include "GestureConstants.h"
 #include "PSysModifiers.h" /* For the rule base classes */
 #include "PSysRules.h"     /* For UR_GesturingRecognised::TransformedRegion */

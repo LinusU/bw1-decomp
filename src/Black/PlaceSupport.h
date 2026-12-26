@@ -5,11 +5,56 @@
 
 #include <re_common.h>                              /* For bool32_t */
 #include <Lionhead/LH3DLib/development/LH3DColor.h> /* For struct LH3DColor */
+#include <Lionhead/LH3DLib/development/LHPoint.h>
 
-// Forward Declares
+#define PLACE_RECTANGLE_POST_HEIGHT 25.0f
+#define PLACE_RECTANGLE_LINE_HEIGHT 2.0f
+#define PLACE_RECTANGLE_LINE_STEP   0.5f
+#define SHOW_LINE_FLASH_PERIOD      10
+#define SHOW_LINE_TEXT_SIZE         0.02f
+#define SHOW_LINE_TEXT_HEIGHT       10.0f
+#define SHOW_LINE_HEIGHT            2.0f
 
 struct GatheringText;
 struct MapCoords;
+
+#ifndef VERSION_BW1W100
+class PlaceRectangle
+{
+public:
+	LHPoint   Start;
+	LHPoint   End;
+	LH3DColor Color;
+	uint32_t  field_0x1c;
+	bool      Selecting;
+
+	// BW1W120 006475a0 BW1M119 null
+	bool Update(const MapCoords& pos, bool32_t select, bool32_t cancel);
+	// BW1W120 00647630 BW1M119 null
+	void Draw();
+	// BW1W120 00647670 BW1M119 null
+	void ForEach(bool32_t(__cdecl* action)(const MapCoords& pos), float step);
+	// BW1W120 00647720 BW1M119 null
+	LHPoint GetMinPoint();
+	// BW1W120 006477c0 BW1M119 null
+	LHPoint GetMaxPoint();
+	// BW1W120 00647860 BW1M119 null
+	MapCoords GetMinCoords();
+	// BW1W120 006478c0 BW1M119 null
+	MapCoords GetMaxCoords();
+	// BW1W120 00647920 BW1M119 null
+	float GetWidth();
+	// BW1W120 00647950 BW1M119 null
+	float GetDepth();
+	// BW1W120 00647980 BW1M119 null
+	bool Contains(const MapCoords& pos);
+	// BW1W120 00647a00 BW1M119 null
+	static void Draw(const LHPoint& origin, float width, float depth, LH3DColor* color);
+	// BW1W120 00647ca0 BW1M119 null
+	static void DrawEdge(const LHPoint& start, float end_x, float end_z, float step_x, float step_z, float height,
+	                     LH3DColor* color);
+};
+#endif
 
 class ShowLine
 {
@@ -47,16 +92,35 @@ public:
 
 		// BW1W120 006481b0 BW1M119 01496e20
 		ShowLineItem(const LH3DColor& color, char* name, bool32_t show, bool32_t flash)
-			: Color(color), Name(name), Show(show)
 		{
+			Color = color;
+			Name = name;
+			Show = show;
 		}
 	};
 	static_assert(sizeof(ShowLineItem) == 0x10, "Data type is of wrong size");
 
 	// BW1W120 00d47840 BW1M119 01b42ce8
 	static GatheringText* Font;
+	// BW1W120 00d47844 BW1M119 null
+	static LH3DColor DefaultColor;
 	// BW1W120 00d47848 BW1M119 null
 	static ShowLineItem Items[SHOW_LINE_LAST];
+
+#ifndef VERSION_BW1W100
+	// BW1W120 006481f0 BW1M119 null
+	ShowLine();
+	// BW1W120 00648200 BW1M119 null
+	static void Init();
+	// BW1W120 00648210 BW1M119 null
+	static void Line(SHOW_LINE line, const MapCoords& pos, float height);
+	// BW1W120 00648380 BW1M119 null
+	static void Circle(SHOW_LINE line, const MapCoords& pos, float radius);
+	// BW1W120 006485b0 BW1M119 null
+	static void ShowMapCell(SHOW_LINE line, const MapCoords& pos);
+	// BW1W120 006485e0 BW1M119 null
+	static void LineFromHand(SHOW_LINE line, const MapCoords& pos);
+#endif
 
 	// BW1W120 00648670 BW1M119 014960c0
 	static LH3DColor GetColor(SHOW_LINE line);

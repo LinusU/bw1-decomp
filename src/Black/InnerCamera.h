@@ -69,8 +69,8 @@ struct InnerCamera
 	bool        BlendToCameraPosition;
 	uint8_t     field_0x39a;
 	uint8_t     field_0x39b;
-	LHPoint     Pos0x39c;
-	LHPoint     Foc0x3a8;
+	LHPoint     DoorPosition;
+	LHPoint     DoorFocus;
 	LHPoint     DoorOffsets[2];
 	float       StateTime;
 	float       IntroTime;

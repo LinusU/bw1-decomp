@@ -19,7 +19,26 @@ enum CREATURE_ROOM_GROUP
 	CREATURE_ROOM_GROUP_EXIT_DOOR = 5,
 };
 
-#define CREATURE_ROOM_CAMERA_DISTANCE 20.0f
+#define CREATURE_ROOM_CAMERA_DISTANCE            20.0f
+#define CREATURE_ROOM_CAMERA_DOOR_RANGE          78.0f
+#define CREATURE_ROOM_CAMERA_HAND_RANGE          79.0f
+#define CREATURE_ROOM_CAMERA_NEAR_DOOR           25.0f
+#define CREATURE_ROOM_CAMERA_ZOOM_OUT_RATE       0.7f
+#define CREATURE_ROOM_CAMERA_FOCUS_IN_RATE       0.75f
+#define CREATURE_ROOM_CAMERA_EXIT_POSITION       LHPoint(40.0f, 16.0f, 0.0f)
+#define CREATURE_ROOM_CAMERA_EXIT_FOCUS          LHPoint(20.0f, 10.0f, 0.0f)
+#define CREATURE_ROOM_CAMERA_CREATURE_OFFSET     10
+#define CREATURE_ROOM_CAMERA_NO_HIT              1000
+#define CREATURE_ROOM_CAMERA_DOUBLE_CLICK        2
+#define CREATURE_ROOM_CAMERA_DRAG_THRESHOLD      3.0f
+#define CREATURE_ROOM_CAMERA_KEY_SPEED           0.3f
+#define CREATURE_ROOM_CAMERA_PITCH_LIMIT         (PI_F / 2.1f)
+#define CREATURE_ROOM_CAMERA_BLEND_TIME          0.15f
+#define CREATURE_ROOM_CAMERA_ZOOM_BLEND_TIME     0.1f
+#define CREATURE_ROOM_CAMERA_DAMPING             10.0f
+#define CREATURE_ROOM_CAMERA_UNFOCUS_RATE        2.0f
+#define CREATURE_ROOM_MAGIC_PLINTHS_HELP_SCRIPT  "CitadelCreatureRoomMagicPlinths"
+#define CREATURE_ROOM_ATTACK_DUMMIES_HELP_SCRIPT "CitadelCreatureRoomAttackDummies"
 
 // Forward Declares
 
@@ -41,7 +60,7 @@ public:
 	bool32_t            Dragging;
 	CREATURE_ROOM_GROUP FocusedGroup; /* 0x4ac */
 	CREATURE_ROOM_GROUP HighlightedGroup;
-	float               field_0x4b4;
+	float               HighlightedGroupIndex;
 	float               HeadingDelta;
 	float               PitchDelta;
 	int32_t             DoorHit;

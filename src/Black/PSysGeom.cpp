@@ -6,8 +6,8 @@
 #ifndef VERSION_BW1WCI
 #include "ParticleConstants.h"
 #include "GameTimeConstants.h"
-#include "HalfLifeConstants.h"
 #endif
+#include "HalfLifeConstants.h"
 #include <Lionhead/LH3DLib/development/LH3DBoundingBox.h>
 #include <Lionhead/LH3DLib/development/LH3DIsland.h>
 #include <Lionhead/LH3DLib/development/LH3DMapCoords.h>

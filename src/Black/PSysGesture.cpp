@@ -72,7 +72,6 @@
 #define ANIMATED_GESTURE_PATH_NAME_SIZE 0x100
 
 // A path of points that knows how far along it each point lies, so that a point can be found from a distance.
-// BW1M119 01412cb0
 class DistanceIndexedPointArray
 {
 public:
@@ -330,7 +329,7 @@ static LHPoint DisplayGestureSavedFocus;
 static Vertex3D DisplayGestureBackgroundVertices[4];
 
 // BW1W120 00c02700
-static const uint16_t DisplayGestureBackgroundIndices[6] = {0, 1, 3, 1, 2, 3};
+static uint16_t DisplayGestureBackgroundIndices[6] = {0, 1, 3, 1, 2, 3};
 
 // BW1W120 00d4e940
 static LookingFor DisplayGestureSlots[DISPLAY_GESTURE_SLOT_COUNT];

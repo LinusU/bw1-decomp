@@ -2,8 +2,8 @@
 #include <Lionhead/LH3DLib/development/LH3DScaleConstants.h>
 #include <Lionhead/LH3DLib/development/LH3DMathConstants.h>
 
-#include "ColourConstants.h"   /* For White */
-#include "GameTimeConstants.h" /* For SecondsPerYear */
+#include "ColourConstants.h" /* For White */
+#include "GameTimePerYear.h"
 
 #include "MPFEMessageObject.h"
 

@@ -266,14 +266,25 @@ static wchar_t* GetAlignmentText(float alignment)
 }
 
 // Adds the text of a help text id to the text of a scroll, with the numbers and names that belong in it.
+#ifdef VERSION_BW1WCI
+void TempleRoom::AddText(wchar_t* text, unsigned long help_text, unsigned long creature_index, Creature* creature)
+#else
 void TempleRoom::AddText(wchar_t* text, unsigned long help_text, unsigned long creature_index)
+#endif
 {
 	if (help_text == 0)
 	{
 		return;
 	}
-	GPlayer&  player = GGame::g_game->players[GGame::g_game->PlayerIndex];
+	GPlayer& player = GGame::g_game->players[GGame::g_game->PlayerIndex];
+#ifdef VERSION_BW1WCI
+	if (creature == NULL)
+	{
+		creature = player.creature.Get();
+	}
+#else
 	Creature* creature = player.creature.Get();
+#endif
 	switch (help_text)
 	{
 	case HELP_TEXT_ROOM_CHALLENGE_LIST_NUMBER_OF_DISCOVERED_CHALLENGES:

@@ -61,7 +61,7 @@ struct FragTriangle
 	long       Group;
 	FragVertex Vertices[FRAG_TRIANGLE_VERTICES];
 	long       Neighbours[FRAG_TRIANGLE_VERTICES];
-	long       field_0x4c;
+	long       OriginalIndex;
 	long       Level;
 	long       StartLevel;
 
@@ -139,6 +139,8 @@ struct FragMesh
 
 	// Constructors
 
+	// BW1W120 inlined BW1M119 inlined
+	FragMesh() { SetToZero(); }
 	// BW1W120 007f6f00 BW1M119 010fddf0 (LHCombined Release)
 	FragMesh(LH3DObject* object);
 	// BW1W120 0076d520 BW1M119 01166590
@@ -158,7 +160,7 @@ struct FragMesh
 	// BW1W120 0076d680 BW1M119 011663a0
 	void WriteToFile(GameOSFile& file);
 	// BW1W120 0076dc30 BW1M119 01165010
-	void SplitUnconnectedGroups(bool split, Object* object, LHPoint& velocity);
+	void SplitUnconnectedGroups(bool split, Object* object, LHPoint& offset);
 	// BW1W120 007f7960 BW1M119 010c1510 (LHCombined Release)
 	void Draw(LHMatrix* matrix, LHPoint& pos);
 	// BW1W120 007f7d40 BW1M119 01162ea0

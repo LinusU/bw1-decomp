@@ -810,7 +810,6 @@ void SpellTargets::AddTarget(const LHPoint& point)
 	Points.PushBack(point);
 }
 
-// BW1W120 00670db0 BW1M119 013e7ae0
 void SpellTargets::Update()
 {
 	long index = 0;

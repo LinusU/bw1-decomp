@@ -20,6 +20,8 @@ struct LHJoypad;
 struct MapCoords;
 
 #define JOYPAD_CHANTS_PER_VILLAGER 4.5f
+#define JOYPAD_SPELL_TEXT_WIDTH    116
+#define JOYPAD_SPELL_BORDER        1
 
 class JoypadSpells
 {

@@ -470,7 +470,7 @@ void CameraExclusion::LoadExclusionFile(LHFile* file, unsigned long id)
 	{
 		return;
 	}
-	file->OpenSegment("cameraexc");
+	file->OpenSegment(CAMERA_EXCLUSION_SEGMENT_NAME);
 	int size;
 	file->GetSegmentData(&size, sizeof(size), -1); // version
 	file->GetSegmentData(&UseExclusions, sizeof(UseExclusions), -1);
@@ -515,7 +515,7 @@ void CameraExclusion::SaveExclusionFile(LHFile* file, unsigned long id)
 {
 	if (file != NULL)
 	{
-		file->OpenSegment("cameraexc");
+		file->OpenSegment(CAMERA_EXCLUSION_SEGMENT_NAME);
 		int version = 1;
 		file->WriteSegmentData(&version, sizeof(version));
 		file->WriteSegmentData(&UseExclusions, sizeof(UseExclusions));

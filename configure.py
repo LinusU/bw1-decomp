@@ -656,6 +656,14 @@ config.custom_build_steps = {
         },
     ],
 }
+if config.non_matching:
+    # The original image layout and fixed file size would truncate the extra
+    # sections from equivalent-link.py. Keep the linker outputs intact.
+    config.custom_build_steps["post-link"] = [
+        {"outputs": output, "rule": "copy", "inputs": linked}
+        for linked, output in zip(_module_linked, _module_patched)
+    ] + [{"outputs": _patched, "rule": "copy", "inputs": _linked, "order_only": _module_patched}]
+
 icc_version = "ICC/5.0.1"
 # LH3DP3.cpp is built with Intel C++ 5.0.1, repackaged at
 # github.com/bwrsandman/icc5.0.1.010525Z and fetched like the MSVC compilers.
@@ -1184,7 +1192,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/CreatureFace.cpp"),
             GameCodeObject(Matching, "Black/CreatureHelp.cpp"),
             GameCodeObject(Matching, "Black/CreatureInitialLesson.cpp"),
-            GameCodeObject(NonMatching, "Black/CreatureIslesBuildings.cpp"),
+            GameCodeObject(Matching, "Black/CreatureIslesBuildings.cpp"),
             GameCodeObject(Matching, "Black/CreatureLeash.cpp"),
             GameCodeObject(Matching, "Black/CreatureLessonChooser.cpp"),
             GameCodeObject(Matching, "Black/CreatureLook.cpp"),
@@ -1248,7 +1256,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/DialogBoxMain.cpp"),
             GameCodeObject(Matching, "Black/DialogBoxOptions.cpp"),
             GameCodeObject(Matching, "Black/DialogBoxSaveMessage.cpp"),
-            GameCodeObject(NonMatching, "Black/Die.cpp"),
+            GameCodeObject(Matching, "Black/Die.cpp"),
             GameCodeObject(Matching, "Black/Dolphin.cpp"),
             GameCodeObject(Equivalent, "Black/DrawingObject.cpp"),
             GameCodeObject(Equivalent, "Black/EditorAnim.cpp"),
@@ -1295,7 +1303,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/GestureSystem.cpp", pch=False),
             GameCodeObject(Matching, "Black/GestureSystemData.cpp", pch=False),
             GameCodeObject(Matching, "Black/GestureSystemDataList.cpp", pch=False),
-            GameCodeObject(Equivalent, "Black/GestureSystemMatch.cpp", pch=False),
+            GameCodeObject(Matching, "Black/GestureSystemMatch.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/GestureSystemResult.cpp"),
             GameCodeObject(Matching, "Black/GestureSystemSamples.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/GJBaseUtils.cpp"),
@@ -1357,7 +1365,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/JCGameBlock.cpp"),
             GameCodeObject(Equivalent, "Black/JCMisc.cpp"),
             GameCodeObject(Matching, "Black/JobInfo.cpp"),
-            GameCodeObject(NonMatching, "Black/Joypad.cpp"),
+            GameCodeObject(Matching, "Black/Joypad.cpp"),
             GameCodeObject(Matching, "Black/JustMapXZ.cpp"),
             GameCodeObject(Matching, "Black/KeyBuffer.cpp"),
             GameCodeObject(Matching, "Black/LandAlignement.cpp", pch=False),
@@ -1387,7 +1395,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MagicLivingInfo.cpp"),
             GameCodeObject(Matching, "Black/MagicObjectInfo.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/MagicShieldInfo.cpp", pch=PCH_PENDING),
-            GameCodeObject(Equivalent, "Black/MagicTeleport.cpp"),
+            GameCodeObject(Matching, "Black/MagicTeleport.cpp"),
             GameCodeObject(Matching, "Black/MagicTree.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/MagicVortex.cpp"),
             GameCodeObject(Matching, "Black/MagicWood.cpp"),
@@ -1415,7 +1423,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/MPFEDownloads.cpp"),
             GameCodeObject(Matching, "Black/MPFEFileTransfer.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFEFindGame.cpp"),
-            GameCodeObject(Equivalent, "Black/MPFEGameStartMessages.cpp", pch=False),
+            GameCodeObject(Matching, "Black/MPFEGameStartMessages.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFELogin.cpp"),
             GameCodeObject(Matching, "Black/MPFEMapMessages.cpp", pch=False),
             GameCodeObject(Matching, "Black/MPFENumberCodec.cpp", pch=False),
@@ -1430,7 +1438,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Object3D.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/OnMapTrajectory.cpp", pch=PCH_PENDING),
             GameCodeObject(Matching, "Black/OOSDebug.cpp", pch=PCH_PENDING),
-            GameCodeObject(NonMatching, "P5/P5Bend.cpp"),
+            GameCodeObject(Matching, "P5/P5Bend.cpp"),
             GameCodeObject(NonMatching, "P5/P5Motion.cpp"),
             GameCodeObject(Matching, "Black/Packet.cpp"),
             GameCodeObject(Equivalent, "Black/ParticleContainer.cpp"),
@@ -1447,11 +1455,12 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/PlayerAction.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerActions.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputer.cpp"),
-            GameCodeObject(Equivalent, "Black/PlayerComputerCreature.cpp"),
+            GameCodeObject(Matching, "Black/PlayerComputerCreature.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerDummy.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerFind.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerInfo.cpp"),
-            GameCodeObject(Equivalent, "Black/PlayerComputerInterface.cpp", pch=False),
+            GameCodeObject(Matching, "Black/PlayerComputerInterface.cpp", pch=False),
+            GameCodeObject(Matching, "Black/PlayerComputerPlayer.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/PlayerComputerReact.cpp"),
             GameCodeObject(Matching, "Black/PlayerComputerSpell.cpp"),
             GameCodeObject(Equivalent, "Black/PlayerComputerTown.cpp"),
@@ -1553,7 +1562,8 @@ config.libs = [
             GameCodeObject(Matching, "Black/SpellSeed.cpp"),
             GameCodeObject(Equivalent, "Black/SpellSeedInfo.cpp"),
             GameCodeObject(Equivalent, "Black/SpellShield.cpp", pch=False),
-            GameCodeObject(NonMatching, "Black/SpellWater.cpp"),
+            GameCodeObject(Matching, "Black/SpellWater.cpp", pch=False),
+            GameCodeObject(Matching, "Black/SpinningSprite.cpp", pch=False),
             GameCodeObject(Matching, "Black/SpookyVoices.cpp"),
             GameCodeObject(Matching, "Black/SpotVisualAlex.cpp"),
             GameCodeObject(Equivalent, "Black/SpreadEffect.cpp"),
@@ -1570,7 +1580,7 @@ config.libs = [
             GameCodeObject(Equivalent, "Black/TempleRoomAddText.cpp", pch=PCH_EXCEPT_NO_STRING),
             GameCodeObject(Matching, "Black/TerrainMapInfo.cpp"),
             GameCodeObject(Matching, "Black/TerrainMaterialInfo.cpp"),
-            GameCodeObject(Equivalent, "Black/TOMnavigator.cpp"),
+            GameCodeObject(Matching, "Black/TOMnavigator.cpp"),
             GameCodeObject(Matching, "Black/Totem.cpp"),
             GameCodeObject(Equivalent, "Black/TotemStatue.cpp", pch=False),
             GameCodeObject(Equivalent, "Black/Town.cpp", extra_cflags=["/vmg"], pch=False),
@@ -3074,6 +3084,10 @@ def add_original_source_paths(libs):
             if not obj.name.endswith((".c", ".cpp")) or obj.options["compiler_exe"] is not None:
                 continue
             directory, _, file_name = obj.name.rpartition("/")
+            if directory == "P5":
+                # Game headers in the glove driver use the Black project directory.
+                prefix = ORIGINAL_SOURCE_DIRECTORIES["Black"].sources[config.version] + "\\"
+                obj.options["extra_cflags"] = [*obj.options["extra_cflags"], f"/DSOURCE_DIRECTORY={c_string_literal(prefix)}"]
             original = ORIGINAL_SOURCE_DIRECTORIES.get(directory)
             if original is None:
                 continue

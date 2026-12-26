@@ -1039,6 +1039,46 @@ add_relocations:
   - source: 0x00631B03
     type: x86_rel32
     target: '_strnicmp'
+  - source: 0x006401A6
+    type: x86_abs32
+    target: '?nP5LastBend@@3PAHA'
+    addend: 0x14
+  - source: 0x00640287
+    type: x86_abs32
+    target: '?nP5LastBend@@3PAHA'
+    addend: -0x4
+  - source: 0x006403FB
+    type: x86_abs32
+    target: '?fXSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x00640411
+    type: x86_abs32
+    target: '?fYSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x00640421
+    type: x86_abs32
+    target: '?fZSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x0064064C
+    type: x86_abs32
+    target: '?fYSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x0064065A
+    type: x86_abs32
+    target: '?fZSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x006407B5
+    type: x86_abs32
+    target: '?fYawSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x006407BF
+    type: x86_abs32
+    target: '?fPitchSamples@@3PAMA'
+    addend: -0x4
+  - source: 0x006407C7
+    type: x86_abs32
+    target: '?fRollSamples@@3PAMA'
+    addend: -0x4
   - source: 0x006421F7
     type: x86_rel32
     target: '_strnicmp'

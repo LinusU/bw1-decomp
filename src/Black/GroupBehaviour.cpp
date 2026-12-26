@@ -89,7 +89,6 @@ GroupBehaviour::GroupBehaviour()
 
 GroupBehaviour::~GroupBehaviour()
 {
-#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	while (!PathInfo.Paths.empty())
 	{
 		DancePath* path = PathInfo.Paths.back();
@@ -99,7 +98,6 @@ GroupBehaviour::~GroupBehaviour()
 		}
 		PathInfo.Paths.pop_back();
 	}
-#endif
 }
 
 inline void GroupBehaviour::DeleteLights()

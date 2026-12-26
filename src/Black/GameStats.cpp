@@ -1641,7 +1641,11 @@ char* GameStatsPackage::GetDatabaseStatsString()
 	{
 		mapName = (char*)GGame::g_game->network.session->GetGameData();
 	}
+#ifdef VERSION_BW1WCI
+	strcat(result, (char*)(long)LHSPrintf("MAPNAME_%s:", mapName));
+#else
 	strcat(result, LHSPrintf("MAPNAME_%s:", mapName));
+#endif
 	if (gameDataLength == 0)
 	{
 		delete mapName;
@@ -1653,7 +1657,11 @@ char* GameStatsPackage::GetDatabaseStatsString()
 		major = 0;
 		minor = 0;
 	}
+#ifdef VERSION_BW1WCI
+	strcat(result, (char*)(long)LHSPrintf("VERSION_%d_%d_%d:", major, minor, LHVersion::GetModuleChecksum()));
+#else
 	strcat(result, LHSPrintf("VERSION_%d_%d_%d:", major, minor, LHVersion::GetModuleChecksum()));
+#endif
 	for (string = list.Get(); string != NULL; string = string->next.Get())
 	{
 		strcat(result, string->GetString());

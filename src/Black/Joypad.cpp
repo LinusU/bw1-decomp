@@ -24,7 +24,7 @@
 #include <Lionhead/LHLib/ver5.0/LHWin.h>
 
 #include "Camera.h"
-#include "CameraModeFree.h"
+#include "CameraModeJoyPad.h"
 #include "Citadel.h"
 #include "Creature.h"
 #include "Creature3D.h"
@@ -447,15 +447,17 @@ bool JoypadSpells::CastAtPos(MAGIC_TYPE type, const MapCoords& coords)
 void JoypadSpells::Draw()
 {
 	long     screenWidth = LHSys.screen.Width();
-	LHRegion textRegion(screenWidth - 116, 1, 116, EditorIconBase::TextHeight);
-	LHRegion boxRegion(screenWidth - 118, 0, 118, EditorIconBase::TextHeight + 2.0f);
+	long     boxWidth = JOYPAD_SPELL_TEXT_WIDTH + 2 * JOYPAD_SPELL_BORDER;
+	LHRegion textRegion(screenWidth - JOYPAD_SPELL_TEXT_WIDTH, JOYPAD_SPELL_BORDER, JOYPAD_SPELL_TEXT_WIDTH,
+	                    EditorIconBase::TextHeight);
+	LHRegion boxRegion(screenWidth - boxWidth, 0, boxWidth, EditorIconBase::TextHeight + 2 * JOYPAD_SPELL_BORDER);
 	for (uint32_t type = 0; type < MAGIC_TYPE_LAST; ++type)
 	{
 		if (Available[type])
 		{
 			LH3DColor boxColor(0, 0, 0, 0x60);
 			EditorIconBase::DrawBox(&boxRegion, &boxColor, LH3D_COLOR_CHANNEL_MAX, false);
-			LHRegion  barRegion = boxRegion;
+			LHRegion  barRegion = textRegion;
 			float     charged = min(Chants[type] / GMagicInfo::Infos[type]->GetChantsRequiredToCreate(), 1.0f);
 			LH3DColor barColor;
 			if (charged < 1.0f)

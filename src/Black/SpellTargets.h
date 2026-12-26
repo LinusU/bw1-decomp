@@ -40,7 +40,7 @@ public:
 	// BW1W120 00670cf0 BW1M119 013e7cd0
 	void AddTarget(const LHPoint& point);
 	// Forgets the objects that are gone.
-	// BW1W120 00670db0 BW1M119 013e7ae0
+	// BW1W120 00670db0 BW1M119 null
 	void Update();
 	// BW1W120 00670e30 BW1M119 013e7b60
 	void GetNext(LHPoint* point);

@@ -73,9 +73,9 @@ struct NamedEntry
 };
 
 // BW1W120 00d23150
-static NamedEntry LargeNameTable[255];
+static NamedEntry LargeNameTable[VILLAGER_STATE_LAST_STATE];
 // BW1W120 00d20568
-static NamedEntry SmallNameTable[53];
+static NamedEntry SmallNameTable[ANIMAL_STATE_LAST_STATE];
 
 uint32_t LivingAction::StateDebugCount;
 uint8_t  LivingAction::DebugStates[1000];
@@ -189,7 +189,6 @@ static void GetDataPathFocus(DataPath* path, LHPoint* focus)
 	path->scripted_camera->GetPositionAndFocus(time, &position, focus);
 }
 
-// BW1W120 005ecd00 BW1M119 0138b3a0
 bool32_t Living::MoveOnStructure()
 {
 	int     result = MoveToPos();
@@ -438,7 +437,6 @@ void LivingAction::SetState(uint32_t index, uint8_t state)
 	}
 }
 
-// BW1W120 005ec000 (inlined)
 MobileWallHug::MobileWallHug(const MapCoords& coords, const GMobileWallHugInfo* info) : Mobile(coords, info)
 {
 	SetToZero();
@@ -463,7 +461,6 @@ void Living::SetToZero()
 	PromenadeState = 0;
 }
 
-// BW1W120 005ebec0 BW1M119 0138c3a0
 Living::Living(const MapCoords& coords, const GLivingInfo* info) : MobileWallHug(coords, info)
 {
 	reaction = NULL;

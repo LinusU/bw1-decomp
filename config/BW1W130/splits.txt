@@ -2175,7 +2175,7 @@ Black/MPFEGameStartMessages.cpp:
 	.rdata$r    start:0x00A32B90 end:0x00A32D6C
 	.CRT$XCU    start:0x00A47048 end:0x00A4705C align:4
 	.data       start:0x00C7E3E0 end:0x00C7E538
-	.bss        start:0x00DC1EFC end:0x00DC1F10
+	.bss        start:0x00DC1EFC end:0x00DC1F0C
 
 Black/MPFELogin.cpp:
 	.text       start:0x006341E0 end:0x00634E30
@@ -2401,11 +2401,17 @@ Black/PlayerComputerInfo.cpp:
 	.bss        start:0x00DC9230 end:0x00DCCEAC
 
 Black/PlayerComputerInterface.cpp:
-	.text       start:0x00668460 end:0x00669850
-	.rdata      start:0x00960B6C end:0x00960B78
-	.CRT$XCU    start:0x00A4724C end:0x00A47260 align:4
+	.text       start:0x00668460 end:0x006691E0
+	.rdata      start:0x00960B6C end:0x00960B70
+	.CRT$XCU    start:0x00A4724C end:0x00A47258 align:4
 	.data       start:0x00C82790 end:0x00C827EC
-	.bss        start:0x00DCCEAC end:0x00DCCEBC
+	.bss        start:0x00DCCEAC end:0x00DCCEB8
+
+Black/PlayerComputerPlayer.cpp:
+	.text       start:0x006691E0 end:0x00669850
+	.rdata      start:0x00960B70 end:0x00960B78
+	.CRT$XCU    start:0x00A47258 end:0x00A47260 align:4
+	.bss        start:0x00DCCEB8 end:0x00DCCEBC
 
 Black/PlayerComputerReact.cpp:
 	.text       start:0x00669850 end:0x0066A2B0
@@ -2580,7 +2586,7 @@ Black/PSysGesture.cpp:
 	.rdata$r    start:0x00A341D0 end:0x00A34384
 	.CRT$XCU    start:0x00A473EC end:0x00A47434 align:4
 	.data       start:0x00C83390 end:0x00C834B0
-	.bss        start:0x00DCF910 end:0x00DCFD44
+	.bss        start:0x00DCF910 end:0x00DCFD28
 
 Black/PSysHandFX.cpp:
 	.text       start:0x00691150 end:0x00693140
@@ -2588,7 +2594,7 @@ Black/PSysHandFX.cpp:
 	.rdata$r    start:0x00A34388 end:0x00A34444
 	.CRT$XCU    start:0x00A47434 end:0x00A47448 align:4
 	.data       start:0x00C834B0 end:0x00C84E34
-	.bss        start:0x00DCFD44 end:0x00DCFD60
+	.bss        start:0x00DCFD28 end:0x00DCFD60
 
 Black/PSysInterface.cpp:
 	.text       start:0x00693140 end:0x00694620
@@ -3115,11 +3121,17 @@ Black/SpellShield.cpp:
 	.bss        start:0x00E21764 end:0x00E219B8
 
 Black/SpellWater.cpp:
-	.text       start:0x00732800 end:0x00732ED0
-	.rdata      start:0x009F0028 end:0x009F0038
-	.CRT$XCU    start:0x00A4784C end:0x00A47868 align:4
-	.data       start:0x00CA35F0 end:0x00CA360C
-	.bss        start:0x00E219B8 end:0x00E219E0
+	.text       start:0x00732800 end:0x00732880
+	.rdata      start:0x009F0028 end:0x009F0030
+	.CRT$XCU    start:0x00A4784C end:0x00A47858 align:4
+	.bss        start:0x00E219B8 end:0x00E219C8
+
+Black/SpinningSprite.cpp:
+	.text       start:0x00732880 end:0x00732ED0
+	.rdata      start:0x009F0030 end:0x009F0038
+	.CRT$XCU    start:0x00A47858 end:0x00A47868 align:4
+	.data       start:0x00CA35F0 end:0x00CA360B
+	.bss        start:0x00E219C8 end:0x00E219DC
 
 Black/SpookyVoices.cpp:
 	.text       start:0x00732ED0 end:0x00733690
@@ -3601,14 +3613,14 @@ Black/CreatureRoom.cpp:
 	.rdata$r    start:0x00A3A878 end:0x00A3A984
 	.CRT$XCU    start:0x00A47B64 end:0x00A47B7C align:4
 	.data       start:0x00CA7DC0 end:0x00CA8680
-	.bss        start:0x00E51DC8 end:0x00E62B98
+	.bss        start:0x00E51DC8 end:0x00E62B84
 
 Black/CreatureRoomCamera.cpp:
 	.text       start:0x0078EBF0 end:0x0078FE80
 	.rdata      start:0x00A1E5EC end:0x00A1E624
 	.CRT$XCU    start:0x00A47B7C end:0x00A47B90 align:4
 	.data       start:0x00CA8680 end:0x00CA87E8
-	.bss        start:0x00E62B98 end:0x00E62BBC
+	.bss        start:0x00E62B88 end:0x00E62BBC
 
 Black/CreatureRoomInfo.cpp:
 	.text       start:0x0078FE80 end:0x0078FEB0
@@ -3675,7 +3687,7 @@ Black/SaveGameRoom.cpp:
 	.rdata      start:0x00A1E7DC end:0x00A1E82C
 	.rdata$r    start:0x00A3ADC8 end:0x00A3AE14
 	.CRT$XCU    start:0x00A47BCC end:0x00A47BDC align:4
-	.data       start:0x00CA94EC end:0x00CAB034
+	.data       start:0x00CA94EC end:0x00CAAFF0
 	.bss        start:0x00E830A8 end:0x00E87198
 
 Black/SaveGameRoomCamera.cpp:
@@ -3686,6 +3698,7 @@ Black/Temple.cpp:
 	.text       start:0x00798870 end:0x007999D0
 	.rdata      start:0x00A1E82C end:0x00A1E840
 	.CRT$XCU    start:0x00A47BE0 end:0x00A47BFC align:4
+	.data       start:0x00CAAFF0 end:0x00CAB034
 	.bss        start:0x00E87198 end:0x00EB7270
 
 Black/TempleEngine.cpp:

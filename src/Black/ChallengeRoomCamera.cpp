@@ -682,9 +682,9 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 	DoorOffsets[1] = CHALLENGE_ROOM_CAMERA_EXIT_FOCUS;
 	RotateAboutHeight(DoorOffsets[0], angle);
 	RotateAboutHeight(DoorOffsets[1], angle);
-	Pos0x39c = (DoorOffsets[0] + current_pos) * 0.5f;
-	Foc0x3a8 = (CurrentFoc + DoorOffsets[1]) * 0.5f;
+	DoorPosition = (DoorOffsets[0] + current_pos) * 0.5f;
+	DoorFocus = (CurrentFoc + DoorOffsets[1]) * 0.5f;
 	NextState = INNER_CAMERA_STATE_THROUGH_DOOR;
 	TargetRoom = TEMPLE_ROOM_WORLD;
-	Pos0x39c.y = DoorOffsets[0].y;
+	DoorPosition.y = DoorOffsets[0].y;
 }

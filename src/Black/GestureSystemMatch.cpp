@@ -13,6 +13,7 @@
 
 #include "Camera.h"
 #include "Game.h"
+#include "GestureMatchTolerance.h"
 #include "GestureConstants.h"
 #include "GestureSystem.h"
 #include "GestureSystemPacketData.h"

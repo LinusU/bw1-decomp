@@ -10,6 +10,9 @@
 #include <dsetup.h>  /* For DirectXSetupGetVersion */
 
 #include "PCMain.h"
+#ifdef VERSION_BW1WCI
+#include <Lionhead/LHMultiplayer/ver4.0/LHNetUtils.h>
+#endif
 #include "ColourConstants.h" /* For White */
 #include "GameTimeConstants.h"
 #include "Base.h"
@@ -614,7 +617,9 @@ int pc_main(int argc, char* argv[])
 		fwait
 	}
 	LHClearFPUExceptions(_EM_ZERODIVIDE | _EM_OVERFLOW);
-#if !defined(VERSION_BW1W100) && !defined(VERSION_BW1W110)
+#if defined(VERSION_BW1WCI)
+	LHNetSetProfileSubtype("CI");
+#elif defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 	LoadConditionTemplate("Online Maps\\ConditionTemplate.txt");
 #endif
 	SetFPU();
@@ -1020,10 +1025,18 @@ bool32_t SkipLogoPressed()
 void PlayLogoScreens()
 {
 	char filename[256];
-	if (!CDFound || (sprintf(filename, "%c:\\logo.bik", g_GameDriveCharacter), LHOSFile::Exists(filename)))
-		strcpy(filename, ".\\data\\logo.bik");
+#ifdef VERSION_BW1WCI
+	if (CDFound && (sprintf(filename, PC_MAIN_LOGO_CD_PATH "1.jpg", g_GameDriveCharacter),
+	                LHOSFile::Exists(filename) == LH_FILE_RESULT_OK))
+		sprintf(filename, PC_MAIN_LOGO_CD_PATH, g_GameDriveCharacter);
+	else
+		strcpy(filename, PC_MAIN_LOGO_LOCAL_PATH);
+#else
+	if (!CDFound || (sprintf(filename, PC_MAIN_LOGO_CD_PATH ".bik", g_GameDriveCharacter), LHOSFile::Exists(filename)))
+		strcpy(filename, PC_MAIN_LOGO_LOCAL_PATH ".bik");
 	if (LHOSFile::Exists(filename))
 		return;
+#endif
 
 	InputReset();
 	int       video = 1;
@@ -1035,9 +1048,13 @@ void PlayLogoScreens()
 	{
 		LHVideoPlayer* player = NEW(960) LHVideoPlayer;
 		player->Init(filename, true, false);
+#ifdef VERSION_BW1WCI
+		player->CurrentFrame = video;
+#else
 		player->CurrentFrame = -1;
 		if (player->Bink)
 			BinkGoto(player->Bink, video, 0);
+#endif
 		player->UnpackNextFrame();
 		LH3DRender::StartFrame();
 		player->CopyToTextures();

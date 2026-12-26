@@ -64,7 +64,9 @@
 #include "HistoryBox.h"
 #include "StatsBox.h"
 #include "EndGameBox.h"
+#if defined(VERSION_BW1W120) || defined(VERSION_BW1W130)
 #include "MultiplayerConditionBox.h"
+#endif
 #include "CDBox.h"
 #include "EditingDebugBox.h"
 #include <Lionhead/LHLib/ver5.0/LHTimer.inl>
@@ -2585,6 +2587,22 @@ void TattooEditor::Destroy()
 	Instance = NULL;
 }
 
+static inline void SetUpTattooIntersections(TattooEditor* editor)
+{
+	for (int i = 0; i < TATTOO_EDITOR_NUM_TATTOOS; i++)
+	{
+		if (editor->C3D->TattooSlotUsed[i] != 0)
+		{
+			editor->TattooIntersectValid[i] = editor->TattooIntersects[i].CreateFromTextureRef(
+				editor->C3D->GetMesh(), editor->C3D->GetMatrixBuffer(), (TextureRef*)&editor->C3D->TattooPositions[i]);
+		}
+		else
+		{
+			editor->TattooIntersectValid[i] = false;
+		}
+	}
+}
+
 void TattooEditor::CreateFakeCreature()
 {
 	char          fileName[256];
@@ -2607,18 +2625,7 @@ void TattooEditor::CreateFakeCreature()
 		C3D->EvilGood = 0.0f;
 	}
 	C3D->SetSize(1.0f);
-	for (int i = 0; i < TATTOO_EDITOR_NUM_TATTOOS; i++)
-	{
-		if (C3D->TattooSlotUsed[i] != 0)
-		{
-			TattooIntersectValid[i] = TattooIntersects[i].CreateFromTextureRef(C3D->GetMesh(), C3D->GetMatrixBuffer(),
-			                                                                   (TextureRef*)&C3D->TattooPositions[i]);
-		}
-		else
-		{
-			TattooIntersectValid[i] = false;
-		}
-	}
+	SetUpTattooIntersections(this);
 	memset(Tattoos, 0, sizeof(Tattoos));
 	for (int j = 0; j < TATTOO_EDITOR_NUM_TATTOOS; j++)
 	{
@@ -2855,18 +2862,7 @@ void TattooEditor::SetC3D(LH3DCreature* creature)
 	{
 		return;
 	}
-	for (int i = 0; i < TATTOO_EDITOR_NUM_TATTOOS; i++)
-	{
-		if (C3D->TattooSlotUsed[i] != 0)
-		{
-			TattooIntersectValid[i] = TattooIntersects[i].CreateFromTextureRef(C3D->GetMesh(), C3D->GetMatrixBuffer(),
-			                                                                   (TextureRef*)&C3D->TattooPositions[i]);
-		}
-		else
-		{
-			TattooIntersectValid[i] = false;
-		}
-	}
+	SetUpTattooIntersections(this);
 	memset(Tattoos, 0, sizeof(Tattoos));
 	for (int j = 0; j < TATTOO_EDITOR_NUM_TATTOOS; j++)
 	{

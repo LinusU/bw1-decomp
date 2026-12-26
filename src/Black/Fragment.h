@@ -10,6 +10,13 @@
 #include "Rock.h" /* For struct Rock */
 
 #define FRAGMENT_TIME_TO_LIVE_PER_TRIANGLE 100
+#define FRAGMENT_MAX_GROUPS                64
+#define FRAGMENT_GROUND_TOLERANCE          0.1f
+#define FRAGMENT_RANDOM_CENTRE             100
+#define FRAGMENT_RANDOM_RANGE              (FRAGMENT_RANDOM_CENTRE * 2 + 1)
+#define FRAGMENT_SPLIT_SPIN                0.02f
+#define FRAGMENT_IMPACT_SPIN               0.01f
+#define FRAGMENT_IMPACT_SCATTER            0.0f
 
 // The most distinct points of a fragment that SetUpPhysOb looks at.
 #define FRAGMENT_MAX_POINTS 1024
@@ -71,7 +78,7 @@ public:
 	// BW1W120 0076f7b0 BW1M119 01163130
 	virtual void ResolveLoad();
 	// BW1W120 0076e930 BW1M119 01162c90
-	virtual bool32_t CanBePickedUpByCreature(Creature* param_1);
+	virtual bool32_t CanBePickedUpByCreature(Creature* creature);
 	// BW1W120 0076e960 BW1M119 01162d80
 	virtual bool32_t CanBeThrownByPlayer();
 	// BW1W120 0076f7c0 BW1M119 011630d0
@@ -81,7 +88,7 @@ public:
 	// BW1W120 0076e940 BW1M119 01162ce0
 	virtual bool32_t ValidForPlaceInHand(GInterfaceStatus* status);
 	// BW1W120 0076e950 BW1M119 01162d30
-	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* param_1);
+	virtual uint32_t InterfaceValidToTap(GInterfaceStatus* status);
 	// BW1W120 0076ec40 BW1M119 01163f80
 	virtual PHYSICS_CONSTANTS_TYPE GetPhysicsConstantsType() { return PHYSICS_CONSTANTS_TYPE_FRAGMENT; }
 	// BW1W120 0076ec50 BW1M119 01163710
@@ -91,7 +98,7 @@ public:
 	// BW1W120 0076f3d0 BW1M119 011636c0
 	virtual bool InteractsWithPhysicsObjects();
 	// BW1W120 0076f3e0 BW1M119 01163670
-	virtual void ReactToPhysicsImpact(PhysicsObject* param_1, bool param_2);
+	virtual void ReactToPhysicsImpact(PhysicsObject* physics_object, bool transferred_damage);
 	// BW1W120 0076f7f0 BW1M119 01162fe0
 	virtual bool32_t CreatureMustAvoid(Creature* creature);
 	// BW1W120 0076f7d0 BW1M119 01163090

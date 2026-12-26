@@ -337,11 +337,11 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 				OrbitPitch = atan2(offset.y, sqrt(offset.x * offset.x + offset.z * offset.z));
 			}
 			{
-				float yaw = OrbitYaw - WORLD_ROOM_ORBIT_TURN_SCALE *
-				                           ((float)(coord.x - LastCoordX) / (float)LHSys.screen.width);
-				float pitch = WORLD_ROOM_ORBIT_PITCH_SCALE *
-				                  ((float)(coord.y - LastCoordY) / (float)LHSys.screen.height) +
-				              OrbitPitch;
+				float yaw = OrbitYaw -
+				            WORLD_ROOM_ORBIT_TURN_SCALE * ((float)(coord.x - LastCoordX) / (float)LHSys.screen.width);
+				float pitch =
+					WORLD_ROOM_ORBIT_PITCH_SCALE * ((float)(coord.y - LastCoordY) / (float)LHSys.screen.height) +
+					OrbitPitch;
 				if (pitch > WORLD_ROOM_ORBIT_MAX_PITCH)
 				{
 					pitch = WORLD_ROOM_ORBIT_MAX_PITCH;
@@ -495,10 +495,10 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 	float angle = (float)door * WORLD_ROOM_DOOR_ANGLE_STEP;
 	DoorOffsets[0] = LHPoint(100.0f, 8.0f, 0.0f);
 	DoorOffsets[1] = LHPoint(120.0f, 10.0f, 0.0f);
-	Pos0x39c = LHPoint(0.0f, 25.0f, 0.0f);
-	Foc0x3a8 = LHPoint(15.0f, 20.0f, 0.0f);
-	RotateAboutHeight(Pos0x39c, angle);
-	RotateAboutHeight(Foc0x3a8, angle);
+	DoorPosition = LHPoint(0.0f, 25.0f, 0.0f);
+	DoorFocus = LHPoint(15.0f, 20.0f, 0.0f);
+	RotateAboutHeight(DoorPosition, angle);
+	RotateAboutHeight(DoorFocus, angle);
 	RotateAboutHeight(DoorOffsets[0], angle);
 	RotateAboutHeight(DoorOffsets[1], angle);
 	NextState = INNER_CAMERA_STATE_THROUGH_DOOR;

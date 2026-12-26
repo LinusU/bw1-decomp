@@ -109,6 +109,258 @@ void FragMesh::WriteToFile(GameOSFile& file)
 	}
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void CentreVertices(FragPrimitive* primitive, LHPoint& centre);
+
+static inline void CentreVertices(FragPrimitive* primitive, LHPoint& centre)
+{
+	centre.Set(0.0f, 0.0f, 0.0f);
+	int i;
+	for (i = 0; i < primitive->NumTriangles; i++)
+	{
+		for (int j = 0; j < FRAG_TRIANGLE_VERTICES; j++)
+		{
+			const LHPoint& vertex = primitive->Triangles[i].Vertices[j].Pos;
+			centre.x += vertex.x;
+			centre.y += vertex.y;
+			centre.z += vertex.z;
+		}
+	}
+	float weight = 1.0f / (primitive->NumTriangles * FRAG_TRIANGLE_VERTICES);
+	centre.x *= weight;
+	centre.y *= weight;
+	centre.z *= weight;
+	for (i = 0; i < primitive->NumTriangles; i++)
+	{
+		for (int j = 0; j < FRAG_TRIANGLE_VERTICES; j++)
+		{
+			LHPoint& vertex = primitive->Triangles[i].Vertices[j].Pos;
+			vertex.x -= centre.x;
+			vertex.y -= centre.y;
+			vertex.z -= centre.z;
+		}
+	}
+}
+
+void FragMesh::SplitUnconnectedGroups(bool split, Object* object, LHPoint& offset)
+{
+	FragTriangle triangles[FRAG_MAX_SORTED_TRIANGLES];
+	int          counts[FRAGMENT_MAX_GROUPS];
+	bool         attached[FRAGMENT_MAX_GROUPS];
+	int          i, j;
+	for (i = 0; i < NumPrimitives; i++)
+	{
+		FragPrimitive* primitive = Primitives[i];
+		FragTriangle*  triangle = primitive->Triangles;
+		for (j = 0; j < primitive->NumTriangles; j++, triangle++)
+		{
+			triangle->Group = FRAG_TRIANGLE_NONE;
+		}
+	}
+
+	long group = 0;
+	int  numGroups = 0;
+	counts[0] = 0;
+	for (i = 0; i < NumPrimitives; i++)
+	{
+		FragPrimitive* primitive = Primitives[i];
+		FragTriangle*  triangle = primitive->Triangles;
+		for (j = 0; j < primitive->NumTriangles; j++)
+		{
+			if (numGroups == FRAGMENT_MAX_GROUPS)
+			{
+				continue;
+			}
+			if (triangle->Group == FRAG_TRIANGLE_NONE)
+			{
+				triangle->Group = group;
+				numGroups++;
+				counts[group] = 1;
+				MarkTrianglesNeighbours(triangle, group, counts);
+				group++;
+			}
+			triangle++;
+		}
+	}
+
+	if (split)
+	{
+		for (i = 0; i < numGroups; i++)
+		{
+			attached[i] = false;
+		}
+		for (i = 0; i < NumPrimitives; i++)
+		{
+			FragPrimitive* primitive = Primitives[i];
+			FragTriangle*  triangle = primitive->Triangles;
+			for (j = 0; j < primitive->NumTriangles; j++, triangle++)
+			{
+				for (int k = 0; k < FRAG_TRIANGLE_VERTICES; k++)
+				{
+					const LHPoint& point = triangle->Vertices[k].Pos;
+					if (point.y < LH3DIsland::GetAltitude(point) + FRAGMENT_GROUND_TOLERANCE)
+					{
+						attached[triangle->Group] = true;
+					}
+				}
+			}
+		}
+	}
+	else
+	{
+		for (i = 0; i < numGroups; i++)
+		{
+			attached[i] = i == 0;
+		}
+	}
+
+	for (group = 0; group < numGroups; group++)
+	{
+		if (attached[group] || counts[group] == 1)
+		{
+			continue;
+		}
+		for (i = 0; i < NumPrimitives; i++)
+		{
+			FragPrimitive* primitive = Primitives[i];
+			FragTriangle*  triangle = primitive->Triangles;
+			int            count = 0;
+			for (j = 0; j < primitive->NumTriangles; j++, triangle++)
+			{
+				if (triangle->Group == group)
+				{
+					triangle->StartLevel = triangle->Level + 1;
+					triangles[count++] = *triangle;
+				}
+			}
+			if (count == 0)
+			{
+				continue;
+			}
+
+			FragMesh*      mesh = NEW(269) FragMesh;
+			FragPrimitive* piece =
+				NEW(270) FragPrimitive(triangles, count, primitive->Material, primitive->SubMesh, primitive->Primitive);
+			mesh->NumPrimitives = 1;
+			mesh->Primitives = NEW(273) FragPrimitive* [1];
+			mesh->Primitives[0] = piece;
+
+			LHPoint centre;
+			CentreVertices(piece, centre);
+			centre += offset;
+			piece->FixAttachedEdges();
+
+			MapCoords coords;
+			GLandscape::ConvertLandscapePointToMapCoord(centre, coords);
+			coords.SetAltitude(centre.y - LH3DIsland::GetAltitude(centre));
+			Fragment* fragment = Fragment::Create(coords, mesh, NULL, object);
+			mesh->SnowLevel = SnowLevel;
+			mesh->KeepSnowLevel = true;
+
+			LHPoint velocity(0.0f, 0.0f, 0.0f);
+			LHPoint spin(((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN,
+			             ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN,
+			             ((int)GAME_RAND(310, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_SPLIT_SPIN);
+			PhysicsObject* physics = fragment->InitialisePhysics(velocity, spin, object, true, NULL).Physics;
+			if (physics != NULL)
+			{
+				physics->SkipVertexChecks = true;
+			}
+		}
+	}
+
+	for (i = 0; i < NumPrimitives; i++)
+	{
+		FragPrimitive* primitive = Primitives[i];
+		FragTriangle*  triangle = primitive->Triangles;
+		for (j = 0; j < primitive->NumTriangles;)
+		{
+			if (!attached[triangle->Group])
+			{
+				for (int k = j; k < primitive->NumTriangles - 1; k++)
+				{
+					primitive->Triangles[k] = primitive->Triangles[k + 1];
+				}
+				primitive->NumTriangles--;
+			}
+			else
+			{
+				j++;
+				triangle++;
+			}
+		}
+		primitive->FixAttachedEdges();
+	}
+}
+
+int FragPrimitive::Impact(LHPoint* pos, LHPoint* velocity, float radius, FragPrimitive** pieces, Object* object)
+{
+	FragTriangle oldTriangles[FRAG_MAX_SORTED_TRIANGLES];
+	FragTriangle newTriangles[FRAG_MAX_SORTED_TRIANGLES];
+	num_in_old_primitive = num_in_new_primitive = 0;
+	FragTriangle* triangle = Triangles;
+	for (int i = 0; i < NumTriangles; triangle++, i++)
+	{
+		triangle->OriginalIndex = i;
+		triangle->AddToPrimitive(pos, velocity, radius, 0, oldTriangles, newTriangles);
+	}
+
+	int count = 0;
+	if (num_in_old_primitive != 0)
+	{
+		pieces[count++] = NEW(383) FragPrimitive(oldTriangles, num_in_old_primitive, Material, SubMesh, Primitive);
+	}
+	if (num_in_new_primitive != 0)
+	{
+		FragMesh*      mesh = NEW(390) FragMesh;
+		FragPrimitive* piece = NEW(391) FragPrimitive(newTriangles, num_in_new_primitive, Material, SubMesh, Primitive);
+		mesh->NumPrimitives = 1;
+		mesh->Primitives = NEW(394) FragPrimitive* [1];
+		mesh->Primitives[0] = piece;
+		mesh->SnowLevel = 0;
+		if (object != NULL)
+		{
+			Abode* abode = dynamic_cast<Abode*>(object);
+			if (abode != NULL && abode->DestructionMesh != NULL)
+			{
+				mesh->SnowLevel = abode->DestructionMesh->SnowLevel;
+			}
+		}
+		mesh->KeepSnowLevel = true;
+
+		LHPoint centre;
+		CentreVertices(piece, centre);
+		piece->FixAttachedEdges();
+		MapCoords coords;
+		GLandscape::ConvertLandscapePointToMapCoord(centre, coords);
+		coords.SetAltitude(centre.y - LH3DIsland::GetAltitude(centre));
+		Fragment* fragment = Fragment::Create(coords, mesh, NULL, object);
+
+		LHPoint origin = centre;
+		CentreVertices(piece, centre);
+		centre += origin;
+		MapCoords newPos;
+		GLandscape::ConvertLandscapePointToMapCoord(centre, newPos);
+		newPos.SetAltitude(centre.y - LH3DIsland::GetAltitude(centre));
+		fragment->ActualMoveMapObject(newPos);
+
+		LHPoint speed =
+			LHPoint(((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER,
+		            ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER,
+		            ((int)GAME_RAND(468, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SCATTER) +
+			*velocity;
+		LHPoint spin(((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN,
+		             ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN,
+		             ((int)GAME_RAND(470, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) * FRAGMENT_IMPACT_SPIN);
+		PhysicsObject* physics = fragment->InitialisePhysics(speed, spin, object, true, NULL).Physics;
+		if (physics != NULL)
+		{
+			physics->SkipVertexChecks = true;
+		}
+	}
+	return count;
+}
+
 char* Fragment::GetDebugText()
 {
 	return "Fragment:";
@@ -124,6 +376,23 @@ void Fragment::ProcessTimer()
 	{
 		ToBeDeleted(false);
 	}
+}
+
+Fragment* Fragment::Create(const MapCoords& coords, FragMesh* frag_mesh, GPlayer* player, Object* object)
+{
+	Fragment* fragment = NEW(527) Fragment(coords, frag_mesh, player);
+	fragment->CallVirtualFunctionsForCreation(coords);
+	LHPoint origin;
+	GLandscape::ConvertMapCoordToLandscapePoint(coords, origin);
+	fragment->Owner = object;
+	fragment->MeshId = object->info->GetMesh();
+	fragment->frag_mesh->SplitUnconnectedGroups(false, object, origin);
+	fragment->Game3dObject->SetShadowOnTexture(false);
+	if (object != NULL && object->Game3dObject != NULL && fragment->frag_mesh != NULL)
+	{
+		fragment->frag_mesh->SnowLevel = object->Game3dObject->SnowLevel;
+	}
+	return fragment;
 }
 
 void Fragment::Draw()
@@ -178,27 +447,19 @@ Object* Fragment::EndPhysics(PhysicsObject* physics_object, bool insert_back_int
 	Object* result = Fixed::EndPhysics(physics_object, insert_back_into_map);
 	if (frag_mesh != NULL)
 	{
-		Abode* owner = (Abode*)Owner;
-		if (Area > FRAGMENT_MERGE_MIN_AREA && owner != NULL && owner->IsAvailable() && owner->DestructionMesh != NULL)
+		if (Area > FRAGMENT_MERGE_MIN_AREA && Owner != NULL && Owner->IsAvailable() &&
+		    ((Abode*)Owner)->DestructionMesh != NULL)
 		{
-			FragMesh* mesh = owner->DestructionMesh;
-			int       count = mesh->NumPrimitives;
-			mesh->NumPrimitives = count + 1;
-			FragPrimitive** primitives = NEW(754) FragPrimitive * [count + 1];
-			FragPrimitive*  primitive = frag_mesh->Primitives[0];
-			primitives[count] = primitive;
-			LHMatrix& matrix = physics_object->Physics.Matrix;
-			for (int i = 0; i < primitive->NumTriangles; i++)
+			FragMesh*       mesh = ((Abode*)Owner)->DestructionMesh;
+			int             count = mesh->NumPrimitives++;
+			FragPrimitive** primitives = NEW(754) FragPrimitive * [mesh->NumPrimitives];
+			primitives[count] = frag_mesh->Primitives[0];
+			FragTriangle* triangle = primitives[count]->Triangles;
+			for (int i = 0; i < primitives[count]->NumTriangles; triangle++, i++)
 			{
-				for (int j = 0; j < 3; j++)
+				for (int j = 0; j < FRAG_TRIANGLE_VERTICES; j++)
 				{
-					LHPoint& pos = primitive->Triangles[i].Vertices[j].Pos;
-					float    x = pos.x;
-					float    y = pos.y;
-					float    z = pos.z;
-					pos.x = x * matrix._11 + z * matrix._31 + y * matrix._21 + matrix._41;
-					pos.y = z * matrix._32 + y * matrix._22 + x * matrix._12 + matrix._42;
-					pos.z = x * matrix._13 + z * matrix._33 + y * matrix._23 + matrix._43;
+					physics_object->Physics.Matrix.TransformPoint(triangle->Vertices[j].Pos);
 				}
 			}
 			memcpy(primitives, mesh->Primitives, count * sizeof(FragPrimitive*));
@@ -209,7 +470,10 @@ Object* Fragment::EndPhysics(PhysicsObject* physics_object, bool insert_back_int
 			return result;
 		}
 		Owner = NULL;
-		frag_mesh->KeepSnowLevel = false;
+		if (frag_mesh != NULL)
+		{
+			frag_mesh->KeepSnowLevel = false;
+		}
 	}
 	return result;
 }
@@ -299,28 +563,24 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 	LHPoint        points[FRAGMENT_MAX_POINTS];
 	LHPoint        normals[FRAGMENT_MAX_POINTS];
 	FragPrimitive* primitive = frag_mesh->Primitives[0];
+	int            numPoints = 0;
 	LHPoint        origin;
 	GLandscape::ConvertMapCoordToLandscapePoint(Pos, origin);
-	int numPoints = 0;
+	FragTriangle* triangle = primitive->Triangles;
 	Area = 0.0f;
-	for (int i = 0; i < primitive->NumTriangles; i++)
+	for (int i = 0; i < primitive->NumTriangles; triangle++, i++)
 	{
-		FragTriangle* triangle = &primitive->Triangles[i];
-		LHPoint&      v0 = triangle->Vertices[0].Pos;
-		LHPoint&      v1 = triangle->Vertices[1].Pos;
-		LHPoint&      v2 = triangle->Vertices[2].Pos;
-		LHPoint       edge1(v1.x - v0.x, v1.y - v0.y, v1.z - v0.z);
-		LHPoint       edge2(v2.x - v0.x, v2.y - v0.y, v2.z - v0.z);
-		LHPoint       normal;
-		normal.CrossProduct(edge1, edge2);
+		LHPoint edge1 = triangle->Vertices[1].Pos - triangle->Vertices[0].Pos;
+		LHPoint edge2 = triangle->Vertices[2].Pos - triangle->Vertices[0].Pos;
+		LHPoint normal = edge1 ^ edge2;
 		Area += normal.Normalize() * 0.5f;
-		for (int j = 0; j < 3; j++)
+		for (int j = 0; j < FRAG_TRIANGLE_VERTICES; j++)
 		{
 			LHPoint& vertex = triangle->Vertices[j].Pos;
 			if (numPoints == 0)
 			{
-				points[0].Set(vertex);
-				normals[0].Set(normal);
+				points[0] = vertex;
+				normals[0] = normal;
 				numPoints = 1;
 				continue;
 			}
@@ -336,26 +596,22 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 			{
 				continue;
 			}
-			points[numPoints].Set(vertex);
-			normals[numPoints].Set(normal);
+			points[numPoints] = vertex;
+			normals[numPoints] = normal;
 			numPoints++;
-			LHPoint  pos(origin.x + vertex.x, origin.y + vertex.y, origin.z + vertex.z);
-			LHPoint  velocity((GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE,
-			                  (GAME_RAND(637, 201) - 100) * FRAGMENT_PARTICLE_VELOCITY_SCALE);
-			uint32_t colour = FRAGMENT_PARTICLE_DEFAULT_COLOR;
 			float    size = FRAGMENT_PARTICLE_DEFAULT_SIZE;
+			LHPoint  pos = origin + points[numPoints - 1];
+			LHPoint  velocity(((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                      FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                  ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                      FRAGMENT_PARTICLE_VELOCITY_SCALE,
+			                  ((int)GAME_RAND(637, FRAGMENT_RANDOM_RANGE) - FRAGMENT_RANDOM_CENTRE) *
+			                      FRAGMENT_PARTICLE_VELOCITY_SCALE);
+			uint32_t colour = FRAGMENT_PARTICLE_DEFAULT_COLOR;
 			if (LH3DAtmos::scv != NULL)
 			{
 				int snow = (int)LH3DAtmos::scv->GetDepth(pos);
-				if (snow <= 0)
-				{
-					snow = 0;
-				}
-				else if (snow >= 255)
-				{
-					snow = 255;
-				}
+				snow = CLAMPED(snow, 0, LH3D_COLOR_CHANNEL_MAX);
 				uint32_t sky = (LH3DSky::topcol.GetColor() & 0xffffff) | 0x80000000;
 				size = ((float)snow * (1.0f / 255.0f) + 1.0f) * 2.0f;
 				uint32_t green = (((sky & 0xff00) - 0x6000) * snow >> 8) + 0x6000;
@@ -375,22 +631,22 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 	phys_ob->SetUpConstants(mass, &EditorPhysics::PhysicsConstants[PHYSICS_CONSTANTS_TYPE_FRAGMENT], true);
 	phys_ob->NumVertices = numPoints * 2;
 	phys_ob->Vertices = NEW(676) IPoint[phys_ob->NumVertices];
-	phys_ob->CentreOfMass.SetNull();
+	phys_ob->CentreOfMass.Set(0.0f, 0.0f, 0.0f);
 	phys_ob->Radius = 0.0f;
+	IPoint* vertex = phys_ob->Vertices;
 	for (int n = 0; n < numPoints; n++)
 	{
-		IPoint* outer = &phys_ob->Vertices[n * 2];
-		IPoint* inner = &phys_ob->Vertices[n * 2 + 1];
-		outer->Clear();
-		outer->Pos.Set(points[n]);
-		phys_ob->Radius = max(phys_ob->Radius, (float)sqrt(outer->Pos.GetNorm()));
-		inner->Clear();
-		LHPoint depth = normals[n] * FRAGMENT_INNER_VERTEX_DEPTH;
-		inner->Pos.Set(points[n].x - depth.x, points[n].y - depth.y, points[n].z - depth.z);
-		phys_ob->Radius = max(phys_ob->Radius, (float)sqrt(inner->Pos.GetNorm()));
+		vertex->Clear();
+		vertex->Pos = points[n];
+		phys_ob->Radius = max(phys_ob->Radius, vertex->Pos.GetNorme());
+		vertex++;
+		vertex->Clear();
+		vertex->Pos = points[n] - normals[n] * FRAGMENT_INNER_VERTEX_DEPTH;
+		phys_ob->Radius = max(phys_ob->Radius, vertex->Pos.GetNorme());
+		vertex++;
 	}
-	float diameter = phys_ob->Radius + phys_ob->Radius;
-	if (diameter * FRAGMENT_THIN_RADIUS_SCALE > Area / diameter)
+	float diameter = phys_ob->Radius * 2.0f;
+	if (Area / diameter < diameter * FRAGMENT_THIN_RADIUS_SCALE)
 	{
 		ToBeDeleted(false);
 	}
@@ -400,17 +656,11 @@ void Fragment::SetUpPhysOb(PhysOb* phys_ob)
 	phys_ob->WindResist *= 2.0f;
 	GetWorldMatrix(&phys_ob->Matrix);
 	phys_ob->OldMatrix = phys_ob->Matrix;
-	LHMatrix& matrix = phys_ob->Matrix;
-	for (int m = 0; m < phys_ob->NumVertices; m++)
+	vertex = phys_ob->Vertices;
+	for (int m = 0; m < phys_ob->NumVertices; vertex++, m++)
 	{
-		IPoint* vertex = &phys_ob->Vertices[m];
-		vertex->WorldPos.x =
-			vertex->Pos.y * matrix._21 + vertex->Pos.x * matrix._11 + vertex->Pos.z * matrix._31 + matrix._41;
-		vertex->WorldPos.y =
-			matrix._32 * vertex->Pos.z + matrix._22 * vertex->Pos.y + matrix._12 * vertex->Pos.x + matrix._42;
-		vertex->WorldPos.z =
-			matrix._33 * vertex->Pos.z + matrix._23 * vertex->Pos.y + matrix._13 * vertex->Pos.x + matrix._43;
-		vertex->Contact.Set(vertex->WorldPos);
+		phys_ob->Matrix.TransformPoint(vertex->WorldPos, vertex->Pos);
+		vertex->Contact = vertex->WorldPos;
 		vertex->LastCompression = 0.0f;
 		vertex->Compression = 0.0f;
 	}
