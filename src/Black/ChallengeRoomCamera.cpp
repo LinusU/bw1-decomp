@@ -498,6 +498,13 @@ void ChallengeRoomCamera::CalcPosFoc(LHPoint* position, LHPoint* focus, InnerRoo
 	*focus = near_focus;
 }
 
+// The duration must not be a constant in here: its factors would then be computed with more precision.
+// BW1W120 inlined BW1M119 inlined
+static void SetZoomerDestination(Zoomer& zoomer, float destination, float speed, float time)
+{
+	zoomer.SetDestinationWithSpeedAndTime(destination, speed, time);
+}
+
 // BW1W120 007859d0 BW1M119 011be730
 void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int scroll, const LHCoord& coord,
                                      bool dragging)
@@ -515,9 +522,9 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 
 	Pitch = Clamp(Pitch, 0.0f, 1.0f);
 	Distance = Clamp(Distance, ZoomMin, ZoomMax);
-	HeadingZoomer.SetDestinationWithSpeedAndTime(Heading, 0.0f, CHALLENGE_ROOM_CAMERA_HEADING_BLEND_TIME);
-	PitchZoomer.SetDestinationWithSpeedAndTime(Pitch, 0.0f, CHALLENGE_ROOM_CAMERA_PITCH_BLEND_TIME);
-	DistanceZoomer.SetDestinationWithSpeedAndTime(Distance, 0.0f, CHALLENGE_ROOM_CAMERA_DISTANCE_BLEND_TIME);
+	SetZoomerDestination(HeadingZoomer, Heading, 0.0f, CHALLENGE_ROOM_CAMERA_HEADING_BLEND_TIME);
+	SetZoomerDestination(PitchZoomer, Pitch, 0.0f, CHALLENGE_ROOM_CAMERA_PITCH_BLEND_TIME);
+	SetZoomerDestination(DistanceZoomer, Distance, 0.0f, CHALLENGE_ROOM_CAMERA_DISTANCE_BLEND_TIME);
 	float t2, t3, t4;
 	if (HeadingZoomer.Advance(delta_time, t2, t3, t4))
 	{
