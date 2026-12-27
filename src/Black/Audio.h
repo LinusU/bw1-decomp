@@ -364,7 +364,7 @@ public:
 	// BW1W120 0042a1f0 BW1M119 null
 	LH_SampleInfo* GetSoundEffectInfo(Base* object, unsigned long sample, AUDIO_SFX_BANK_TYPE type) const;
 	// BW1W120 0042a210 BW1M119 01187ba0
-	void StopPlayingSoundEffect(uint32_t sample, uint32_t object, AUDIO_SFX_BANK_TYPE type) const;
+	void StopPlayingSoundEffect(uint32_t sample, uintptr_t object, AUDIO_SFX_BANK_TYPE type) const;
 	// BW1W120 0042a240 BW1M119 01187b20
 	void StopPlayingSoundEffect(Base* object, unsigned long sample, AUDIO_SFX_BANK_TYPE type) const;
 	// BW1W120 0042a260 BW1M119 null

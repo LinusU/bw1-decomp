@@ -109,7 +109,7 @@ void GVirtualInfluence::StopSound()
 	}
 #endif
 	GGlobal::Global.audio->StopPlayingSoundEffect(LH_SAMPLE_G_VIRTUALINFLUENCE_04,
-	                                              (uint32_t)InterfaceStatus->GetPlayer(), AUDIO_SFX_BANK_TYPE_IN_GAME);
+	                                              (uintptr_t)InterfaceStatus->GetPlayer(), AUDIO_SFX_BANK_TYPE_IN_GAME);
 	SoundPlaying = false;
 }
 
