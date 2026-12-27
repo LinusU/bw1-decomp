@@ -15,7 +15,7 @@
 #include "ParticleCreator.h"
 #include "SpellCreature.h"
 
-#define FREEZE_SPREAD_FRACTION 0.3f
+#define FREEZE_SPREAD_FRACTION 0.29999998f
 
 #define GENERIC_SPELL_HEIGHT_TAPER_START      0.7f
 #define GENERIC_SPELL_HEIGHT_TAPER_RECIPROCAL 3.3333333f
