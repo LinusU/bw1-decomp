@@ -317,7 +317,7 @@ bool32_t MeshIntersect::GetImpactPointAlex(LHPoint& start, LHPoint& direction, L
 			normal = ab ^ ac;
 			if (normal * direction < -MESH_INTERSECT_FACING_EPSILON)
 			{
-				normal *= InverseSquareRoot(normal * normal);
+				normal *= InverseSquareRoot(normal.GetSquareNorm());
 				float distance = (normal * a - normal * start) / (normal * direction);
 				if (distance < max_dist && distance > 0.0f)
 				{
@@ -361,7 +361,7 @@ bool32_t MeshIntersect::GetImpactPoint(LHPoint& start, LHPoint& direction, LHPoi
 		normal = ab ^ ac;
 		if (normal * direction < -MESH_INTERSECT_FACING_EPSILON)
 		{
-			normal *= InverseSquareRoot(normal * normal);
+			normal *= InverseSquareRoot(normal.GetSquareNorm());
 			float distance = (normal * a - normal * start) / (normal * direction);
 			if (distance <= 0.0f)
 			{
