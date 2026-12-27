@@ -1466,17 +1466,15 @@ uint32_t Town::CalculateActualAmountOfWood()
 
 float Town::CalculateDesireForWood()
 {
-	float building_need =
-		desire.RawDesire[TOWN_DESIRE_INFO_TO_REPAIR] + desire.RawDesire[TOWN_DESIRE_INFO_TO_BUILD] +
-		desire.RawDesire[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.RawDesire[TOWN_DESIRE_INFO_FOR_ABODES] +
-		desire.DesireBoost[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireBoost[TOWN_DESIRE_INFO_TO_BUILD] +
-		desire.DesireBoost[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireBoost[TOWN_DESIRE_INFO_FOR_ABODES] +
-		desire.DesireCheat[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireCheat[TOWN_DESIRE_INFO_TO_BUILD] +
-		desire.DesireCheat[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireCheat[TOWN_DESIRE_INFO_FOR_ABODES];
-	if (building_need > BUILDING_WOOD_NEED_MAXIMUM)
-	{
-		building_need = BUILDING_WOOD_NEED_MAXIMUM;
-	}
+	float building_need = min(
+		((desire.RawDesire[TOWN_DESIRE_INFO_TO_REPAIR] + desire.RawDesire[TOWN_DESIRE_INFO_TO_BUILD] +
+	      desire.RawDesire[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.RawDesire[TOWN_DESIRE_INFO_FOR_ABODES] +
+	      desire.DesireBoost[TOWN_DESIRE_INFO_TO_REPAIR] + desire.DesireBoost[TOWN_DESIRE_INFO_TO_BUILD] +
+	      desire.DesireBoost[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] + desire.DesireCheat[TOWN_DESIRE_INFO_TO_REPAIR]) +
+	     desire.DesireBoost[TOWN_DESIRE_INFO_FOR_ABODES]) +
+			desire.DesireCheat[TOWN_DESIRE_INFO_TO_BUILD] + desire.DesireCheat[TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING] +
+			desire.DesireCheat[TOWN_DESIRE_INFO_FOR_ABODES],
+		BUILDING_WOOD_NEED_MAXIMUM);
 	float craftsmen = (float)stats.NumDisciples[VILLAGER_DISCIPLE_CRAFTSMAN] + DESIRE_RATIO_EPSILON;
 	float need = craftsmen / ((float)stats.NumAdults + DESIRE_RATIO_EPSILON) + building_need;
 	float actual = (float)CalculateActualAmountOfWood();
