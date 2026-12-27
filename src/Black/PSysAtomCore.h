@@ -297,6 +297,9 @@ public:
 	void RandomiseOrientation();
 	// BW1W120 00674420 BW1M119 013eb640
 	void GetLastGlobalMovement(LHPoint* movement) const;
+	// Multiplies on the transform of the nearest atom, from this one up, whose collection does not transmit it.
+	// BW1W120 006744b0 BW1M119 inlined
+	void PostMultNonTransmittedTrans(LHMatrix* matrix) const;
 	// BW1W120 00674500 BW1M119 013eb270
 	void StopSound(PSysSound* sound);
 	// BW1W120 00674550 BW1M119 013eb210
@@ -311,6 +314,8 @@ public:
 	const LHPoint& GetLocalPos() const { return LocalPos; }
 	// BW1W120 inlined BW1M119 013e9d00
 	void SetLocalPos(const LHPoint& pos) { LocalPos = pos; }
+	// BW1W120 inlined BW1M119 013eb420
+	bool32_t GetTransmitsTransform() const { return Collection->TransmitsTransform; }
 	// BW1W120 inlined BW1M119 013eb3d0
 	AtomCore* GetParentAtom() const { return Collection ? Collection->ParentAtom : NULL; }
 	// BW1W120 inlined BW1M119 inlined
