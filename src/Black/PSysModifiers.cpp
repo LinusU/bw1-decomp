@@ -1206,12 +1206,17 @@ void UR_UpdatePosnFromVelocity::ModifyAtomCore(AtomCore* core) const
 	core->LocalPos = core->Velocity * PSysManager::TimeStep + core->LocalPos;
 }
 
+static void PostRotateX(LHMatrix& matrix, float angle)
+{
+	matrix.PostRotateX(angle);
+}
+
 void UpdateRuleRotatePrincipalAxis::ModifyAtomCore(AtomCore* core) const
 {
 	switch (Axis)
 	{
 	case 0:
-		core->RotationMatrix.PostRotateX(PSysManager::TimeStep * AngularVel);
+		PostRotateX(core->RotationMatrix, PSysManager::TimeStep * AngularVel);
 		break;
 	case 1:
 		core->RotationMatrix.PostRotateY(PSysManager::TimeStep * AngularVel);
