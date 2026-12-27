@@ -1606,7 +1606,8 @@ void CameraModeNew3::Reinitialise(bool keep_fight)
 	Global_00c5b0b8 = 0;
 	LHPoint focus = camera->CameraHeadingZoomer.GetCurrentValue();
 	LHPoint position = camera->CameraOriginZoomer.GetCurrentValue();
-	HeadingDistance = (position - focus).GetNorme();
+	LHPoint offset = position - focus;
+	HeadingDistance = (float)sqrt((offset.x * offset.x + offset.y * offset.y) + offset.z * offset.z);
 	FallbackOrigin = camera->CameraOriginZoomer.GetCurrentValue();
 	FallbackHeading = camera->CameraHeadingZoomer.GetCurrentValue();
 	field_0x68 = LHPoint(0.0f, 0.0f, 0.0f);
