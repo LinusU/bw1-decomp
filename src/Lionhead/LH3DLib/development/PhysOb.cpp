@@ -82,8 +82,8 @@ void PhysOb::SetUpMoi()
 			v->RestDistance = v->Distance = v->Pos.GetNorme();
 			LHPoint& p = v->Pos;
 			InertiaTensor.GetVectorX().x += (p.y * p.y + p.z * p.z) * massPerVertex;
-			InertiaTensor.GetVectorX().y -= p.x * p.y * massPerVertex;
-			InertiaTensor.GetVectorY().x -= p.x * p.y * massPerVertex;
+			InertiaTensor.GetVectorX().y -= (p.x * p.y) * massPerVertex;
+			InertiaTensor.GetVectorY().x -= (p.x * p.y) * massPerVertex;
 			InertiaTensor.GetVectorY().y += (p.x * p.x + p.z * p.z) * massPerVertex;
 			InertiaTensor.GetVectorX().z -= (p.x * p.z) * massPerVertex;
 			InertiaTensor.GetVectorZ().x -= (p.x * p.z) * massPerVertex;
@@ -300,7 +300,9 @@ void PhysOb::SetUpPos()
 	int i;
 	Matrix = obj->matrix;
 	LHPoint centre;
-	Matrix.TransformVector(centre, CentreOfMass);
+	centre.Set((CentreOfMass.z * Matrix._31 + CentreOfMass.y * Matrix._21) + CentreOfMass.x * Matrix._11,
+	           (CentreOfMass.z * Matrix._32 + CentreOfMass.y * Matrix._22) + CentreOfMass.x * Matrix._12,
+	           (CentreOfMass.z * Matrix._33 + CentreOfMass.y * Matrix._23) + CentreOfMass.x * Matrix._13);
 	Matrix.GetVectorX().Normalize();
 	Matrix.GetVectorY().Normalize();
 	Matrix.GetVectorZ().Normalize();
@@ -309,7 +311,10 @@ void PhysOb::SetUpPos()
 	IPoint* vertex = Vertices;
 	for (i = 0; i < NumVertices; vertex++, i++)
 	{
-		Matrix.TransformPoint(vertex->WorldPos, vertex->Pos);
+		LHPoint& pos = vertex->Pos;
+		vertex->WorldPos.Set(((pos.z * Matrix._31 + pos.y * Matrix._21) + pos.x * Matrix._11) + Matrix._41,
+		                     ((pos.y * Matrix._22 + pos.z * Matrix._32) + pos.x * Matrix._12) + Matrix._42,
+		                     ((pos.y * Matrix._23 + pos.z * Matrix._33) + pos.x * Matrix._13) + Matrix._43);
 		vertex->Contact = vertex->WorldPos;
 		vertex->LastCompression = 0.0f;
 		vertex->Compression = 0.0f;
