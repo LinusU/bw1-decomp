@@ -763,6 +763,14 @@ void MeshIntersect::GetWorldPositionAndInwardNormal(LH3DMesh* mesh, const LHMatr
 	position->Set(a + ab * U + ac * V);
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void TransformCorner(LHPoint& result, const LHPoint& point, const LHMatrix& matrix)
+{
+	result.x = ((matrix._31 * point.z + matrix._11 * point.x) + matrix._21 * point.y) + matrix._41;
+	result.y = ((matrix._32 * point.z + matrix._12 * point.x) + matrix._22 * point.y) + matrix._42;
+	result.z = ((matrix._33 * point.z + matrix._13 * point.x) + matrix._23 * point.y) + matrix._43;
+}
+
 void MeshIntersect::GetWorldPositionInwardNormalAndAverageMatrix(LH3DMesh* mesh, const LHMatrix* matrices,
                                                                  LHPoint* position, LHPoint* normal, LHMatrix* matrix)
 {
@@ -777,11 +785,11 @@ void MeshIntersect::GetWorldPositionInwardNormalAndAverageMatrix(LH3DMesh* mesh,
 	boneMatrix.NormaliseMatrixOnly();
 	matrix->Set(boneMatrix);
 	boneMatrix = matrices[primitive->VertexGroups[VertexGroups[1]].BoneIndex];
-	TransformPoint(b, vertices[Vertices[1]].position, boneMatrix);
+	TransformCorner(b, vertices[Vertices[1]].position, boneMatrix);
 	boneMatrix.NormaliseMatrixOnly();
 	AddMatrix(*matrix, boneMatrix);
 	boneMatrix = matrices[primitive->VertexGroups[VertexGroups[2]].BoneIndex];
-	TransformPoint(c, vertices[Vertices[2]].position, boneMatrix);
+	TransformCorner(c, vertices[Vertices[2]].position, boneMatrix);
 	boneMatrix.NormaliseMatrixOnly();
 	AddMatrix(*matrix, boneMatrix);
 	matrix->NormaliseMatrixOnly();
