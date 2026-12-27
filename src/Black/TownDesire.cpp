@@ -73,7 +73,7 @@
 #define TEMPORARY_RESOURCE_STORE_POT_COUNT 2
 #define WORSHIPPER_ASSIGN_TURNS            10
 #define MINIMUM_VILLAGER_DESIRE_TRIGGER    0.001f
-#define TOWN_SHUFFLE_ID_SPREAD             20
+#define TOWN_SHUFFLE_ID_SPREAD             20.0f
 #define DESIRE_RATIO_EPSILON               0.001f
 #define ABODE_RATIO_EPSILON                0.00001f
 #define RESOURCE_RATIO_EPSILON             0.0001f
@@ -1464,7 +1464,8 @@ uint32_t Town::Process()
 	{
 		GGame::g_game->CheckNeedUpdateInfluence(influence, LastAddedInfluence);
 	}
-	if ((ID * TOWN_SHUFFLE_ID_SPREAD + GGame::g_game->data.GetGameTurn()) % GetInfo()->field_0x168 == 0)
+	uint32_t shuffle_turn = (uint32_t)(ID * TOWN_SHUFFLE_ID_SPREAD + GGame::g_game->data.GetGameTurn());
+	if (shuffle_turn % GetInfo()->field_0x168 == 0)
 	{
 		ShuffleVillagersAroundAbodes();
 	}
