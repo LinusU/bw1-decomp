@@ -3890,11 +3890,11 @@ inline void UpdateClippingPlane(LHPlane* plane)
 	float x = point.x;
 	float y = point.y;
 	float z = point.z;
-	point.x = rowX.x * x + rowY.x * y + rowZ.x * z + pos.x;
-	point.y = rowX.y * x + rowY.y * y + rowZ.y * z + pos.y;
-	point.z = rowX.z * x + rowY.z * y + rowZ.z * z + pos.z;
+	point.x = ((rowY.x * y + rowZ.x * z) + rowX.x * x) + pos.x;
+	point.y = ((rowY.y * y + rowZ.y * z) + rowX.y * x) + pos.y;
+	point.z = ((rowY.z * y + rowZ.z * z) + rowX.z * x) + pos.z;
 	LH3DPrimitive::g_clipping_plane_camera.Normal = normal;
-	LH3DPrimitive::g_clipping_plane_camera.Distance = -normal.DotProduct(&point);
+	LH3DPrimitive::g_clipping_plane_camera.Distance = -((normal.z * point.z + normal.x * point.x) + normal.y * point.y);
 }
 
 void LH3DStaticObject::DrawPartialyBuilt(float built)
