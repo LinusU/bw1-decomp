@@ -1348,7 +1348,7 @@ bool UpdateRuleGravityWithFloor::ModifyAtomCollection(AtomCollection* collection
 		float   height = core->Particle ? core->Particle->GetLowestPoint(matrix) : globalPos.y;
 		if (height >= altitude)
 		{
-			velocity.y -= Gravity * core->GetGravityScale() * boundf(0.0f, velocity.y + MaxSpeed, 1.0f) * timeStep;
+			velocity.y -= ((Gravity * boundf(0.0f, velocity.y + MaxSpeed, 1.0f)) * core->GetGravityScale()) * timeStep;
 		}
 		else
 		{
@@ -1357,7 +1357,7 @@ bool UpdateRuleGravityWithFloor::ModifyAtomCollection(AtomCollection* collection
 			core->SetLocalPos(globalPos);
 			LHPoint normal;
 			LH3DIsland::GetNormal(globalPos, &normal);
-			float speed = normal.DotProductInline(velocity);
+			float speed = (normal.y * velocity.y + normal.z * velocity.z) + normal.x * velocity.x;
 			if (speed < 0.0f)
 			{
 				CreateImpactSound(core.GetRef(), globalPos, speed);
