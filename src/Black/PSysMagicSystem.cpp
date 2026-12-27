@@ -416,7 +416,8 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 	float viewScale = 1.0f;
 	if (UseFixedScale)
 	{
-		viewScale = (LH3DTech::g_camera.pos - pos).GetNormSq() * FixedScale;
+		LHPoint toCamera = LH3DTech::g_camera.pos - pos;
+		viewScale = sqrt((toCamera.x * toCamera.x + toCamera.z * toCamera.z) + toCamera.y * toCamera.y) * FixedScale;
 		viewScale = CLAMPED(viewScale, 1.0f, TownBeliefMaxViewScale);
 	}
 	AtomCore* next;
