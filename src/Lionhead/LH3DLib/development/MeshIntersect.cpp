@@ -95,12 +95,15 @@ bool32_t MeshIntersect::GetNearestIntersection(LH3DMesh* mesh, const LHMatrix* m
 					float x = vertices[v].position.x;
 					float y = vertices[v].position.y;
 					float z = vertices[v].position.z;
-					points[v].x = x * matrices->GetVectorX().x + y * matrices->GetVectorY().x +
-					              z * matrices->GetVectorZ().x + matrices->GetPos().x;
-					points[v].y = x * matrices->GetVectorX().y + y * matrices->GetVectorY().y +
-					              z * matrices->GetVectorZ().y + matrices->GetPos().y;
-					points[v].z = x * matrices->GetVectorX().z + y * matrices->GetVectorY().z +
-					              z * matrices->GetVectorZ().z + matrices->GetPos().z;
+					points[v].x =
+						((z * matrices->GetVectorZ().x + y * matrices->GetVectorY().x) + x * matrices->GetVectorX().x) +
+						matrices->GetPos().x;
+					points[v].y =
+						((y * matrices->GetVectorY().y + z * matrices->GetVectorZ().y) + x * matrices->GetVectorX().y) +
+						matrices->GetPos().y;
+					points[v].z =
+						((y * matrices->GetVectorY().z + z * matrices->GetVectorZ().z) + x * matrices->GetVectorX().z) +
+						matrices->GetPos().z;
 					GpIdx[v] = 0;
 				}
 			}
