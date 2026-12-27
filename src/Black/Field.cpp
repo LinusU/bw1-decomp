@@ -295,20 +295,10 @@ static uint32_t BlendColor(long amount, LH3DColor* from, LH3DColor* to)
 // BW1W120 inlined BW1M119 inlined
 static inline void UpdateZoomer(Zoomer& zoomer, float dt)
 {
-	zoomer.CurrentTime += dt;
-	if (zoomer.CurrentTime >= zoomer.duration)
-	{
-		zoomer.CurrentValue = zoomer.destination;
-		zoomer.CurrentSpeed = zoomer.DestinationSpeed;
-		zoomer.TimeM2 = 0.0f;
-		zoomer.CurrentTime = zoomer.duration;
-	}
-	else
+	float t2, t3, t4;
+	if (zoomer.Advance(dt, t2, t3, t4))
 	{
 		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
-		float          t2 = 0.5f * (zoomer.CurrentTime * zoomer.CurrentTime);
-		float          t3 = (1.0f / 3.0f) * (t2 * zoomer.CurrentTime);
-		float          t4 = (1.0f / 6.0f) * (t2 * t2);
 		zoomer.CurrentSpeed =
 			((acceleration.z * t3 + acceleration.y * t2) + acceleration.x * zoomer.CurrentTime) + zoomer.StartSpeed;
 		zoomer.CurrentValue = (((acceleration.z * t4 + acceleration.y * t3) + acceleration.x * t2) +
