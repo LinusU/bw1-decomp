@@ -556,30 +556,11 @@ bool InnerCamera::RayCast(int x, int y, InnerRoom* room, float* distance, float*
 	return true;
 }
 
-// Returns true while the zoomer is still moving, with the time factors of its motion.
-// BW1W120 inlined BW1M119 inlined
-static inline bool AdvanceZoomer(Zoomer& zoomer, float dt, float& t2, float& t3, float& t4)
-{
-	zoomer.CurrentTime += dt;
-	if (zoomer.CurrentTime >= zoomer.duration)
-	{
-		zoomer.CurrentValue = zoomer.destination;
-		zoomer.CurrentSpeed = zoomer.DestinationSpeed;
-		zoomer.TimeM2 = 0.0f;
-		zoomer.CurrentTime = zoomer.duration;
-		return false;
-	}
-	t2 = 0.5f * (zoomer.CurrentTime * zoomer.CurrentTime);
-	t3 = (1.0f / 3.0f) * (t2 * zoomer.CurrentTime);
-	t4 = (1.0f / 6.0f) * (t2 * t2);
-	return true;
-}
-
 // BW1W120 inlined BW1M119 inlined
 static inline void UpdateZoomer(Zoomer& zoomer, float dt)
 {
 	float t2, t3, t4;
-	if (AdvanceZoomer(zoomer, dt, t2, t3, t4))
+	if (zoomer.Advance(dt, t2, t3, t4))
 	{
 		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
 		zoomer.CurrentSpeed =
@@ -595,7 +576,7 @@ static inline void UpdatePosition(Zoomer3d& position, float dt)
 {
 	float   t2, t3, t4;
 	Zoomer& x = position.x;
-	if (AdvanceZoomer(x, dt, t2, t3, t4))
+	if (x.Advance(dt, t2, t3, t4))
 	{
 		const LHPoint& acceleration = x.NonLinearAcceleration;
 		x.CurrentSpeed = (acceleration.z * t3 + (acceleration.y * t2 + acceleration.x * x.CurrentTime)) + x.StartSpeed;
@@ -612,7 +593,7 @@ static inline void UpdateFocus(Zoomer3d& focus, float dt)
 {
 	float   t2, t3, t4;
 	Zoomer& x = focus.x;
-	if (AdvanceZoomer(x, dt, t2, t3, t4))
+	if (x.Advance(dt, t2, t3, t4))
 	{
 		const LHPoint& acceleration = x.NonLinearAcceleration;
 		x.CurrentSpeed = ((acceleration.z * t3 + acceleration.y * t2) + acceleration.x * x.CurrentTime) + x.StartSpeed;
