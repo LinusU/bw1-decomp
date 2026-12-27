@@ -440,7 +440,7 @@ static void ProjectMiniMapVertex(Vertex3D* vertex)
 	vertex->rhw = 1.0f / vertex->rhw;
 	vertex->x = (vertex->rhw * vertex->x + 1.0f) * LH3DTech::g_info_transform.HalfRes.x;
 	CLAMP(vertex->x, 0.0f, LH3DTech::g_max_screen[0]);
-	vertex->y = LH3DTech::g_info_transform.HalfRes.y - vertex->rhw * vertex->y * LH3DTech::g_info_transform.HalfRes.y;
+	vertex->y = LH3DTech::g_info_transform.HalfRes.y - (vertex->rhw * vertex->y) * LH3DTech::g_info_transform.HalfRes.y;
 	CLAMP(vertex->y, 0.0f, LH3DTech::g_max_screen[1]);
 	vertex->rhw = LH3DTech::g_info_transform.NearClip * vertex->rhw;
 	vertex->z = 1.0f - vertex->rhw;
