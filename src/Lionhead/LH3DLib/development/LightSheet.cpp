@@ -71,15 +71,6 @@ static int AddVolLightEdge(uint8_t* seen, VolLightEdge* edges, int count, int fi
 	return count + 1;
 }
 
-static LHPoint TransformVolLightPoint(const LHMatrix& matrix, const LHPoint& point)
-{
-	LHPoint result;
-	result.x = point.z * matrix._31 + point.y * matrix._21 + point.x * matrix._11 + matrix._41;
-	result.y = point.z * matrix._32 + point.y * matrix._22 + point.x * matrix._12 + matrix._42;
-	result.z = point.z * matrix._33 + point.y * matrix._23 + point.x * matrix._13 + matrix._43;
-	return result;
-}
-
 void AEChurchLight::Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long colour, LHPoint position, float radius)
 {
 	colour = ((colour & VOL_LIGHT_COLOUR_RGB_MASK) | VOL_LIGHT_COLOUR_ALPHA) >> 1;
@@ -154,8 +145,22 @@ void AEChurchLight::Init(LHMatrix* matrix, LH3DSubMesh* sub_mesh, unsigned long 
 		UVs[quad * 2 + 6] = second_vertex->uv.x;
 		UVs[quad * 2 + 7] = second_vertex->uv.y;
 
-		Points[quad + 0] = TransformVolLightPoint(*matrix, first_vertex->position);
-		Points[quad + 2] = TransformVolLightPoint(*matrix, second_vertex->position);
+		const LHPoint& first_position = first_vertex->position;
+		Points[quad + 0].Set(
+			((first_position.x * matrix->_11 + first_position.z * matrix->_31) + first_position.y * matrix->_21) +
+				matrix->_41,
+			((first_position.x * matrix->_12 + first_position.z * matrix->_32) + first_position.y * matrix->_22) +
+				matrix->_42,
+			((first_position.y * matrix->_23 + first_position.z * matrix->_33) + first_position.x * matrix->_13) +
+				matrix->_43);
+		const LHPoint& second_position = second_vertex->position;
+		Points[quad + 2].Set(
+			((second_position.z * matrix->_31 + second_position.y * matrix->_21) + second_position.x * matrix->_11) +
+				matrix->_41,
+			((second_position.x * matrix->_12 + second_position.z * matrix->_32) + second_position.y * matrix->_22) +
+				matrix->_42,
+			((second_position.y * matrix->_23 + second_position.z * matrix->_33) + second_position.x * matrix->_13) +
+				matrix->_43);
 	}
 
 	for (int quad = 0; quad < QuadsPerBatch; quad++)
@@ -206,8 +211,16 @@ void VolLightManager::Init(LH3DObject* object, float scale)
 		SubmeshName& name = names->Names[i];
 		if (name.Flags & SUB_MESH_NAME_FLAG_VOLUME_LIGHT)
 		{
-			LHPoint position = TransformVolLightPoint(object->matrix, name.LightPosition);
-			float   radius = scale * name.LightRadius * VOL_LIGHT_RADIUS_SCALE;
+			const LHMatrix& matrix = object->matrix;
+			const LHPoint&  light_position = name.LightPosition;
+			LHPoint         position(
+				((light_position.y * matrix._21 + light_position.z * matrix._31) + light_position.x * matrix._11) +
+					matrix._41,
+				((light_position.y * matrix._22 + light_position.z * matrix._32) + light_position.x * matrix._12) +
+					matrix._42,
+				((light_position.y * matrix._23 + light_position.z * matrix._33) + light_position.x * matrix._13) +
+					matrix._43);
+			float radius = scale * name.LightRadius * VOL_LIGHT_RADIUS_SCALE;
 			Lights[light].Init(&object->matrix, mesh->submeshes[i], VOL_LIGHT_BASE_COLOUR, position, radius);
 			light++;
 		}
