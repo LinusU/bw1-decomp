@@ -82,7 +82,8 @@ void LH3DSmoke::AddDrawing()
 	if (State != LH3D_SMOKE_STATE_FINISHED)
 	{
 		LHPoint delta = pos - LH3DTech::g_camera.pos;
-		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&LH3DSmoke::Draw, delta * delta, 0);
+		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&LH3DSmoke::Draw,
+		                                  (delta.y * delta.y + delta.x * delta.x) + delta.z * delta.z, 0);
 	}
 }
 
@@ -96,7 +97,7 @@ void LH3DSmoke::Draw()
 	else
 	{
 		LHPoint to_hand = g_pos_hand - pos;
-		if (to_hand * to_hand < LH3D_SMOKE_HAND_RADIUS_SQ)
+		if ((to_hand.y * to_hand.y + to_hand.x * to_hand.x) + to_hand.z * to_hand.z < LH3D_SMOKE_HAND_RADIUS_SQ)
 		{
 			if (g_wind_hand_power > 1.0f)
 			{
