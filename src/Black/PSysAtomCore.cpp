@@ -588,7 +588,7 @@ void AtomCollection::Init()
 
 AtomCollection::~AtomCollection()
 {
-	RemoveAllModifiers();
+	RemoveModifiersOfType(-1);
 	while (Atoms.First != NULL)
 	{
 		DeleteFromAtomList(Atoms.First);
@@ -752,14 +752,18 @@ void AtomCollection::RecursiveMoveAllGlobalAtomsBy(const LHPoint& offset)
 	}
 }
 
-// BW1W120 00675010 BW1M119 inlined
-void AtomCollection::RemoveAllModifiers()
+void AtomCollection::RemoveModifiersOfType(long flags)
 {
-	while (Modifiers.GetStart() != NULL)
+	LHLinkedNode<const AtomCollectionModifier*>* node = Modifiers.GetStart();
+	while (node != NULL)
 	{
-		const AtomCollectionModifier* modifier = Modifiers.GetStart()->payload;
-		Modifiers.Remove(modifier);
-		modifier->DeleteReference(this);
+		LHLinkedNode<const AtomCollectionModifier*>* next = node->next.Get();
+		if (node->payload->Flags & flags)
+		{
+			node->payload->DeleteReference(this);
+			Modifiers.Remove(node->payload);
+		}
+		node = next;
 	}
 }
 
