@@ -124,46 +124,33 @@ void LH3DEye::Draw()
 		LidClosure = MinLidClosure;
 	}
 
-	LHPoint sun(DEFAULT_SUN);
-	sun *= InverseSquareRoot(sun.GetSquareNorm());
-
-	float c = cos(PI_F);
-	float s = sin(PI_F);
-	float zero = 0.0f;
-
-	LHMatrix turn;
-	turn.GetVectorX().x = -c - zero;
-	turn.GetVectorX().y = 0.0f;
-	turn.GetVectorX().z = zero - s;
-	turn.GetVectorY().x = zero - zero;
-	turn.GetVectorY().y = 1.0f;
-	turn.GetVectorY().z = zero + zero;
-	turn.GetVectorZ().x = zero - s;
-	turn.GetVectorZ().y = 0.0f;
-	turn.GetVectorZ().z = c + zero;
-	turn.GetPos().x = zero - zero;
-	turn.GetPos().y = 0.0f;
-	turn.GetPos().z = zero + zero;
-
 	LHMatrix matrix = LH3DMesh::g_current_list_matrix[Bones->BoneIndex[0]];
 	matrix.PostMultiply(LH3DTech::g_clipping_to_world);
 	matrix.PreMultiply(Bones->Matrix[0]);
+	LHMatrix turn;
+	turn.SetIdentity();
+	turn.GetVectorX().x = -1.0f;
+	turn.PostRotateY(PI_F);
 	matrix.PreMultiply(turn);
 
+	LHPoint sun(DEFAULT_SUN);
+	sun *= InverseSquareRoot((sun.y * sun.y + sun.z * sun.z) + sun.x * sun.x);
+
 	LHMatrix look;
-	look.SetYXZMatrixOnly(g_angle_light[Type][0], g_angle_light[Type][1], 0.0f);
-	LHPoint direction(-look.GetVectorZ().x, -look.GetVectorZ().y, -look.GetVectorZ().z);
-	LHPoint normal(
-		direction.x * matrix.GetVectorX().x + direction.y * matrix.GetVectorY().x + direction.z * matrix.GetVectorZ().x,
-		direction.x * matrix.GetVectorX().y + direction.y * matrix.GetVectorY().y + direction.z * matrix.GetVectorZ().y,
-		direction.x * matrix.GetVectorX().z + direction.y * matrix.GetVectorY().z +
-			direction.z * matrix.GetVectorZ().z);
-	normal *= InverseSquareRoot(normal.GetSquareNorm());
-	int           intensity = (int)((normal * sun) * LH3D_EYE_LIGHT_SCALE);
+	turn.SetRotationY(g_angle_light[Type][0]);
+	look.Set(turn);
+	look.RotateX(g_angle_light[Type][1]);
+	LHPoint normal = look.GetVectorZ() * -1.0f;
+	normal.Set((normal.y * matrix.GetVectorY().x + normal.z * matrix.GetVectorZ().x) + normal.x * matrix.GetVectorX().x,
+	           (normal.y * matrix.GetVectorY().y + normal.z * matrix.GetVectorZ().y) + normal.x * matrix.GetVectorX().y,
+	           (normal.z * matrix.GetVectorZ().z + normal.x * matrix.GetVectorX().z) +
+	               normal.y * matrix.GetVectorY().z);
+	normal *= InverseSquareRoot((normal.y * normal.y + normal.z * normal.z) + normal.x * normal.x);
+	int intensity = FloatToInt(((normal.z * sun.z + normal.y * sun.y) + normal.x * sun.x) * LH3D_EYE_LIGHT_SCALE);
 	unsigned long color = ScaleColor(Object->color, GetLightLevel(intensity));
-	Parts[4]->specular = Parts[3]->specular = Parts[2]->specular = Parts[1]->specular = Parts[0]->specular =
+	Parts[0]->specular = Parts[1]->specular = Parts[2]->specular = Parts[3]->specular = Parts[4]->specular =
 		Object->specular;
-	Parts[0]->color = Parts[1]->color = Parts[4]->color = color;
+	Parts[4]->color = Parts[1]->color = Parts[0]->color = color;
 	Parts[4]->matrix = matrix;
 	if (Angle != 0.0f)
 	{
@@ -172,21 +159,26 @@ void LH3DEye::Draw()
 	Parts[4]->AddDrawing();
 	DrawPaupe(0, &matrix, &matrix);
 
+	turn.SetIdentity();
+	turn.GetVectorX().x = -1.0f;
+	turn.PostRotateY(PI_F);
 	LHMatrix* secondMatrix = &LH3DMesh::g_current_list_matrix[Bones->BoneIndex[1]];
 	secondMatrix->PostMultiply(LH3DTech::g_clipping_to_world);
 	secondMatrix->PreMultiply(Bones->Matrix[1]);
 	secondMatrix->PreMultiply(turn);
 
-	look.SetYXZMatrixOnly(g_angle_light[Type][2], g_angle_light[Type][3], 0.0f);
-	direction.Set(-look.GetVectorZ().x, -look.GetVectorZ().y, -look.GetVectorZ().z);
-	normal.Set(direction.x * secondMatrix->GetVectorX().x + direction.y * secondMatrix->GetVectorY().x +
-	               direction.z * secondMatrix->GetVectorZ().x,
-	           direction.x * secondMatrix->GetVectorX().y + direction.y * secondMatrix->GetVectorY().y +
-	               direction.z * secondMatrix->GetVectorZ().y,
-	           direction.x * secondMatrix->GetVectorX().z + direction.y * secondMatrix->GetVectorY().z +
-	               direction.z * secondMatrix->GetVectorZ().z);
-	normal *= InverseSquareRoot(normal.GetSquareNorm());
-	intensity = (int)((normal * sun) * LH3D_EYE_LIGHT_SCALE);
+	turn.SetRotationY(g_angle_light[Type][2]);
+	look.Set(turn);
+	look.RotateX(g_angle_light[Type][3]);
+	normal = look.GetVectorZ() * -1.0f;
+	normal.Set((normal.z * secondMatrix->GetVectorZ().x + normal.y * secondMatrix->GetVectorY().x) +
+	               normal.x * secondMatrix->GetVectorX().x,
+	           (normal.z * secondMatrix->GetVectorZ().y + normal.y * secondMatrix->GetVectorY().y) +
+	               normal.x * secondMatrix->GetVectorX().y,
+	           (normal.z * secondMatrix->GetVectorZ().z + normal.y * secondMatrix->GetVectorY().z) +
+	               normal.x * secondMatrix->GetVectorX().z);
+	normal *= InverseSquareRoot((normal.x * normal.x + normal.y * normal.y) + normal.z * normal.z);
+	intensity = FloatToInt(((normal.z * sun.z + normal.y * sun.y) + normal.x * sun.x) * LH3D_EYE_LIGHT_SCALE);
 	color = ScaleColor(Object->color, GetLightLevel(intensity));
 	Parts[4]->matrix = *secondMatrix;
 	if (Angle != 0.0f)
@@ -195,7 +187,7 @@ void LH3DEye::Draw()
 	}
 	Parts[4]->color = color;
 	Parts[4]->AddDrawing();
-	Parts[2]->color = Parts[3]->color = color;
+	Parts[3]->color = Parts[2]->color = color;
 	DrawPaupe(1, secondMatrix, secondMatrix);
 }
 
