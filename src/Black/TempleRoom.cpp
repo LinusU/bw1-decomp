@@ -135,7 +135,9 @@ void TempleRoom::DrawNameScrolls(int count, int fade, int highlighted, wchar_t**
 				wchar_t*     name = names[i];
 				LHMatrix     matrix = subMesh.Transform;
 				LHPoint      centre = (subMesh.BoxMax + subMesh.BoxMin) * 0.5f;
-				matrix.TransformPoint(centre);
+				centre.Set(((centre.x * matrix._11 + centre.z * matrix._31) + centre.y * matrix._21) + matrix._41,
+				           ((centre.x * matrix._12 + centre.z * matrix._32) + centre.y * matrix._22) + matrix._42,
+				           ((centre.x * matrix._13 + centre.z * matrix._33) + centre.y * matrix._23) + matrix._43);
 				matrix.NormaliseMatrixOnly();
 				LHPoint& rowY = matrix.GetVectorY();
 				rowY.x = -rowY.x;
@@ -380,16 +382,24 @@ unsigned long TempleRoom::FormatTextureForScroll(LH3DTexture* texture, Gathering
 		LHPoint high, low;
 		high = sub_mesh->BoxMax;
 		low = sub_mesh->BoxMin;
-		matrix.TransformPoint(high);
-		matrix.TransformPoint(low);
+		high.Set(((high.x * matrix._11 + high.y * matrix._21) + high.z * matrix._31) + matrix._41,
+		         ((high.x * matrix._12 + high.y * matrix._22) + high.z * matrix._32) + matrix._42,
+		         ((high.x * matrix._13 + high.z * matrix._33) + high.y * matrix._23) + matrix._43);
+		low.Set(((low.x * matrix._11 + low.y * matrix._21) + low.z * matrix._31) + matrix._41,
+		        ((low.x * matrix._12 + low.y * matrix._22) + low.z * matrix._32) + matrix._42,
+		        ((low.x * matrix._13 + low.z * matrix._33) + low.y * matrix._23) + matrix._43);
 		LHPoint centre = (high + low) * 0.5f;
 		matrix.NormaliseMatrixOnly();
 		LHMatrix inverse;
 		inverse.SetInverse(matrix);
 		LHPoint localHigh;
 		LHPoint localLow;
-		inverse.TransformPoint(localHigh, high);
-		inverse.TransformPoint(localLow, low);
+		localHigh.Set(((high.y * inverse._21 + high.z * inverse._31) + high.x * inverse._11) + inverse._41,
+		              ((high.y * inverse._22 + high.z * inverse._32) + high.x * inverse._12) + inverse._42,
+		              ((high.y * inverse._23 + high.z * inverse._33) + high.x * inverse._13) + inverse._43);
+		localLow.Set(((low.y * inverse._21 + low.z * inverse._31) + low.x * inverse._11) + inverse._41,
+		             ((low.y * inverse._22 + low.z * inverse._32) + low.x * inverse._12) + inverse._42,
+		             ((low.y * inverse._23 + low.z * inverse._33) + low.x * inverse._13) + inverse._43);
 		LHPoint& rowZ = matrix.GetVectorZ();
 		rowZ.x = -rowZ.x;
 		rowZ.y = -rowZ.y;
