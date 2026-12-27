@@ -116,14 +116,8 @@ static LHPoint Lerp(const LHPoint& from, const LHPoint& to, float t)
 	return from + (to - from) * t;
 }
 
-static void RotateAboutHeight(LHPoint& point, float angle)
+static void TransformPoint(const LHMatrix& rotation, LHPoint& point)
 {
-	LHMatrix rotation;
-	rotation.SetIdentity();
-	rotation._11 = cos(angle);
-	rotation._13 = sin(angle);
-	rotation._31 = -sin(angle);
-	rotation._33 = cos(angle);
 	rotation.TransformPoint(point);
 }
 
@@ -131,8 +125,10 @@ static void PlaceCamera(WorldRoomCamera* camera, float zoom, float yaw)
 {
 	camera->current_pos = Lerp(WORLD_ROOM_NEAR_POSITION, WORLD_ROOM_FAR_POSITION, zoom);
 	camera->CurrentFoc = Lerp(WORLD_ROOM_NEAR_FOCUS, WORLD_ROOM_FAR_FOCUS, zoom);
-	RotateAboutHeight(camera->current_pos, yaw);
-	RotateAboutHeight(camera->CurrentFoc, yaw);
+	LHMatrix rotation;
+	rotation.SetRotationY(yaw);
+	TransformPoint(rotation, camera->current_pos);
+	TransformPoint(rotation, camera->CurrentFoc);
 }
 
 static void BlendToFocus(WorldRoomCamera* camera)
@@ -525,10 +521,12 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 	DoorOffsets[1] = LHPoint(120.0f, 10.0f, 0.0f);
 	DoorPosition = LHPoint(0.0f, 25.0f, 0.0f);
 	DoorFocus = LHPoint(15.0f, 20.0f, 0.0f);
-	RotateAboutHeight(DoorPosition, angle);
-	RotateAboutHeight(DoorFocus, angle);
-	RotateAboutHeight(DoorOffsets[0], angle);
-	RotateAboutHeight(DoorOffsets[1], angle);
+	LHMatrix rotation;
+	rotation.SetRotationY(angle);
+	TransformPoint(rotation, DoorPosition);
+	TransformPoint(rotation, DoorFocus);
+	TransformPoint(rotation, DoorOffsets[0]);
+	TransformPoint(rotation, DoorOffsets[1]);
 	NextState = INNER_CAMERA_STATE_THROUGH_DOOR;
 	switch (SelectedDoor)
 	{
