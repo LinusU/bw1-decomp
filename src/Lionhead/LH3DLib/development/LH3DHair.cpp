@@ -370,6 +370,14 @@ void LH3DHair::Init(MeshIntersect* intersect, HairGroup* group)
 	}
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void TransformDirection(const LHMatrix& matrix, LHPoint& direction)
+{
+	direction.Set((direction.x * matrix._11 + direction.z * matrix._31) + direction.y * matrix._21,
+	              (direction.x * matrix._12 + direction.z * matrix._32) + direction.y * matrix._22,
+	              (direction.x * matrix._13 + direction.y * matrix._23) + direction.z * matrix._33);
+}
+
 void LH3DHair::Update(float time)
 {
 	if (!LH3DLevelOfDetail::g_b_use_hair)
@@ -392,13 +400,13 @@ void LH3DHair::Update(float time)
 		LHMatrix inverse;
 		inverse.SetInverse(matrix);
 		direction.Set(-normal.x, -normal.y, -normal.z);
-		inverse.TransformVector(direction);
+		TransformDirection(inverse, direction);
 		float    sweepX = FloatInterp(SweepX);
 		float    sweepY = FloatInterp(SweepY);
 		LHMatrix sweep;
 		sweep.SetYXZMatrixOnly(sweepY, sweepX, FloatInterp(SweepZ));
-		sweep.TransformVector(direction);
-		matrix.TransformVector(direction);
+		TransformDirection(sweep, direction);
+		TransformDirection(matrix, direction);
 	}
 	else
 	{
@@ -406,7 +414,7 @@ void LH3DHair::Update(float time)
 		Points[0] += normal * offset;
 		direction.Set(-normal.x, -normal.y, -normal.z);
 	}
-	direction *= InverseSquareRoot(direction.GetNormeSq());
+	direction *= InverseSquareRoot((direction.x * direction.x + direction.y * direction.y) + direction.z * direction.z);
 	LHPoint* oldPoints = &Points[Group->NumSegments];
 	LHPoint* velocities = &oldPoints[Group->NumSegments];
 	memcpy(&oldPoints[1], &Points[1], (Group->NumSegments - 1) * sizeof(LHPoint));
@@ -430,7 +438,8 @@ void LH3DHair::Update(float time)
 		}
 		velocities[i] *= (float)pow(friction, time);
 		direction = Points[i] - Points[i - 1];
-		direction *= InverseSquareRoot(direction.GetNormeSq());
+		direction *=
+			InverseSquareRoot((direction.x * direction.x + direction.y * direction.y) + direction.z * direction.z);
 	}
 	for (i = 1; i < numSegments; i++)
 	{
