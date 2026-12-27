@@ -314,7 +314,7 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 			{
 				YawTarget = YawZoomer.CurrentValue + turn;
 				DistanceTarget +=
-					(1.0f - fabs(MouseOffsetX)) * (coord.y - LastCoordY) * delta_time * WORLD_ROOM_DRAG_HEIGHT_SCALE;
+					((coord.y - LastCoordY) * delta_time * WORLD_ROOM_DRAG_HEIGHT_SCALE) * (1.0f - fabs(MouseOffsetX));
 			}
 			LastCoordX = coord.x;
 			LastCoordY = coord.y;
