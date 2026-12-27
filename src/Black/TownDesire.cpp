@@ -1320,6 +1320,13 @@ bool32_t TownDesire::CheckVillagerNeededForTownDesire(Villager* villager, float 
 	return false;
 }
 
+// The duration must not be a constant in here: its factors would then be computed with more precision.
+// BW1W120 inlined BW1M119 inlined
+static void SetZoomerDestination(Zoomer& zoomer, float destination, float speed, float time)
+{
+	zoomer.SetDestinationWithSpeedAndTime(destination, speed, time);
+}
+
 void TownDesireFlags::Draw()
 {
 	if (Game3dObject != NULL)
@@ -1337,7 +1344,7 @@ void TownDesireFlags::Draw()
 	{
 		Desire = TOWN_DESIRE_FLAG_MAX_DESIRE;
 	}
-	HeightZoomer.SetDestinationWithSpeedAndTime(Desire, TOWN_DESIRE_FLAG_ZOOM_SPEED, TOWN_DESIRE_FLAG_ZOOM_TIME);
+	SetZoomerDestination(HeightZoomer, Desire, TOWN_DESIRE_FLAG_ZOOM_SPEED, TOWN_DESIRE_FLAG_ZOOM_TIME);
 	float t2, t3, t4;
 	if (HeightZoomer.Advance(LH3DTech::g_game_time_inc * TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK, t2, t3, t4))
 	{
