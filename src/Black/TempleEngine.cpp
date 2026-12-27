@@ -491,8 +491,9 @@ bool InnerCamera::RayCast(int x, int y, InnerRoom* room, float* distance, float*
 {
 	LHPoint screen_point;
 	LH3DTech::Get3DPointFromScreen(LHCoord(x, y), screen_point, 0.0f);
+	screen_point -= room->Position;
 	LHPoint origin = LH3DTech::g_camera.pos - room->Position;
-	LHPoint direction = screen_point - LH3DTech::g_camera.pos;
+	LHPoint direction = screen_point - origin;
 
 	bool   floor_hit = false;
 	double floor_t = 0.0;
