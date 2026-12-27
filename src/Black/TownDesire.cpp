@@ -1338,7 +1338,18 @@ void TownDesireFlags::Draw()
 		Desire = TOWN_DESIRE_FLAG_MAX_DESIRE;
 	}
 	HeightZoomer.SetDestinationWithSpeedAndTime(Desire, TOWN_DESIRE_FLAG_ZOOM_SPEED, TOWN_DESIRE_FLAG_ZOOM_TIME);
-	HeightZoomer.Update(LH3DTech::g_game_time_inc * TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK);
+	float t2, t3, t4;
+	if (HeightZoomer.Advance(LH3DTech::g_game_time_inc * TOWN_DESIRE_FLAG_ZOOM_TIME_PER_TICK, t2, t3, t4))
+	{
+		const LHPoint& acceleration = HeightZoomer.NonLinearAcceleration;
+		HeightZoomer.CurrentSpeed =
+			(acceleration.z * t3 + (acceleration.y * t2 + acceleration.x * HeightZoomer.CurrentTime)) +
+			HeightZoomer.StartSpeed;
+		HeightZoomer.CurrentValue =
+			(((acceleration.z * t4 + HeightZoomer.StartSpeed * HeightZoomer.CurrentTime) + acceleration.y * t3) +
+		     acceleration.x * t2) +
+			HeightZoomer.StartValue;
+	}
 	float height = HeightZoomer.CurrentValue;
 
 	MapCoords raised = Pos;
