@@ -128,7 +128,7 @@ public:
 	// BW1W120 00674ef0 BW1M119 inlined
 	void AddModifier(const AtomCollectionModifier* modifier);
 	// BW1W120 00675010 BW1M119 inlined
-	void RemoveAllModifiers();
+	void RemoveModifiersOfType(long flags);
 	// BW1W120 00674bd0 BW1M119 inlined
 	void AddAtom(AtomCore* core);
 
