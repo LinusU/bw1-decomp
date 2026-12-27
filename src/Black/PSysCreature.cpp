@@ -12,7 +12,7 @@
 #include "PSysPCreator.h"
 #include "ParticleCreator.h"
 
-#define FREEZE_SPREAD_FRACTION 0.3f
+#define FREEZE_SPREAD_FRACTION 0.29999998f
 
 // Finds the creature that the creature spell on the parent atom's collection is cast on.
 // BW1W120 inlined BW1M119 inlined
