@@ -442,7 +442,8 @@ void __fastcall LH3DWater::DrawSea(LH3DMaterial* material)
 			}
 			else if (w < LH3D_WATER_SEA_NEAR_WAVES)
 			{
-				float amplitude = (1.0f / w - LH3D_WATER_SEA_WAVE_START) * LH3D_WATER_SEA_WAVE_RAMP * g_wave_sin[frame];
+				float amplitude =
+					((1.0f / w - LH3D_WATER_SEA_WAVE_START) * LH3D_WATER_SEA_WAVE_RAMP) * g_wave_sin[frame];
 				float offsetX = amplitude * look.x;
 				leftPoint.x += offsetX;
 				float offsetZ = amplitude * look.z;
