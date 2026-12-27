@@ -52,8 +52,8 @@ struct Zoomer
 		CurrentTime = 0.0f;
 
 		float    t2 = 0.5f * (GetDuration() * GetDuration());
-		float    t3 = (1.0f / 3.0f) * (t2 * time);
-		float    t4 = (1.0f / 6.0f) * (t2 * t2);
+		float    t3 = (t2 * time) / 3.0f;
+		float    t4 = (t2 * t2) / 6.0f;
 		LHMatrix matrix;
 		matrix._11 = t4;
 		matrix._12 = t3;
