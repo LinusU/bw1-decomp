@@ -136,7 +136,8 @@ bool UR_ManaPathNew::ModifyAtomCollection(AtomCollection* collection) const
 				Point2D direction(data->End.x - data->Start.x, data->End.z - data->Start.z);
 				data->Distance = direction.Normalize();
 				data->Side = LHPoint(direction.y, 0.0f, -direction.x);
-				LHPoint tangent = data->End - data->Start;
+				LHPoint tangent = data->End;
+				tangent -= data->Start;
 				tangent.SetSize(TimeToTravel * GlowPosSpeed);
 				data->Path.InitParams(data->Start, data->End, tangent, tangent);
 				atom->SetAngleY((float)atan2(direction.y, direction.x) + HALF_PI_F);
