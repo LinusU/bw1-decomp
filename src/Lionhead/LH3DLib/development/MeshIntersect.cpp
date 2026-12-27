@@ -1,3 +1,4 @@
+#define BW1_DECOMP_LH_MATRIX_VECTOR_METHODS /* For LHMatrix::Transform */
 #include "MeshIntersect.h"
 
 #include <d3dtypes.h> /* For RGBA_MAKE */
@@ -738,17 +739,17 @@ void MeshIntersect::GetWorldPositionAndInwardNormal(LH3DMesh* mesh, const LHMatr
 	if (mesh->flags & LH3D_MESH_FLAGS_HAS_BONES)
 	{
 		const LHMatrix* matrix = &matrices[primitive->VertexGroups[VertexGroups[0]].BoneIndex];
-		TransformPoint(a, vertices[Vertices[0]].position, *matrix);
+		matrix->Transform(a, vertices[Vertices[0]].position);
 		matrix = &matrices[primitive->VertexGroups[VertexGroups[1]].BoneIndex];
-		TransformPoint(b, vertices[Vertices[1]].position, *matrix);
+		matrix->Transform(b, vertices[Vertices[1]].position);
 		matrix = &matrices[primitive->VertexGroups[VertexGroups[2]].BoneIndex];
-		TransformPoint(c, vertices[Vertices[2]].position, *matrix);
+		matrix->Transform(c, vertices[Vertices[2]].position);
 	}
 	else
 	{
-		TransformPoint(a, vertices[Vertices[0]].position, *matrices);
-		TransformPoint(b, vertices[Vertices[1]].position, *matrices);
-		TransformPoint(c, vertices[Vertices[2]].position, *matrices);
+		matrices->Transform(a, vertices[Vertices[0]].position);
+		matrices->Transform(b, vertices[Vertices[1]].position);
+		matrices->Transform(c, vertices[Vertices[2]].position);
 	}
 	LHPoint ab = b - a;
 	LHPoint ac = c - a;
