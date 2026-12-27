@@ -1414,6 +1414,19 @@ bool32_t DoesPosIntersectAnyVertices(const LHPoint& pos, float radius, Object* o
 	return false;
 }
 
+// Returns the length before normalising; a zero vector is left alone.
+// BW1W120 inlined BW1M119 inlined
+static inline float NormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	if (vector.x == 0.0f && vector.y == 0.0f && vector.z == 0.0f)
+	{
+		return 0.0f;
+	}
+	float length = sqrt(squareLength);
+	vector *= 1.0f / length;
+	return length;
+}
+
 void LH3DCreature::UpdateTime(int time)
 {
 	ProcessBreath();
@@ -1611,7 +1624,7 @@ void LH3DCreature::UpdateTime(int time)
 			DestructionBone* bone = &DestructionBones[i];
 			LHPoint          bonePos = SafeBuffer0[bone->Bone].GetPos();
 			LHPoint          diff = bonePos - bone->Pos;
-			if (diff.GetNorm() > radiusSq)
+			if ((diff.z * diff.z + diff.x * diff.x) + diff.y * diff.y > radiusSq)
 			{
 				bone->Pos = bonePos;
 				long     cellX = (long)(bonePos.x * 0.1f);
@@ -1650,7 +1663,9 @@ void LH3DCreature::UpdateTime(int time)
 									{
 										abode->DestructionMesh = NEW(2149) FragMesh(abode->Game3dObject);
 									}
-									float speed = diff.Normalize() * 10.0f;
+									float speed = NormaliseWithSquareLength(diff, (diff.x * diff.x + diff.z * diff.z) +
+									                                                  diff.y * diff.y) *
+									              10.0f;
 									// TODO: The Mac builds the impulse straight from diff; this copy-then-scale form is the one
 									// that reproduces the target's Normalise and multiply scheduling.
 									LHPoint impulse = diff;
