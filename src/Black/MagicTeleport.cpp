@@ -153,7 +153,7 @@ MagicTeleport* MagicTeleport::Create(const MapCoords& pos, SpellTeleport* spell)
 	if (teleport != NULL)
 	{
 		teleport->CallVirtualFunctionsForCreation(pos);
-		teleport->SetScale(teleport->GetScale() * 1.18f);
+		teleport->SetScale(teleport->GetScale() * 0.01f);
 	}
 	return teleport;
 }
