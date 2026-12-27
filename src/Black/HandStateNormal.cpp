@@ -242,7 +242,7 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 					normal.Normalize();
 
 					LHPoint toCamera = cameraPos - pos;
-					float   depth = -(direction * toCamera);
+					float   depth = -((direction.z * toCamera.z + direction.x * toCamera.x) + direction.y * toCamera.y);
 					if (hand->HeldObject != NULL)
 					{
 						direction = cursorDirection;
@@ -256,7 +256,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 					}
 					else
 					{
-						toCamera.Normalize();
+						NormaliseWithSquareLength(toCamera, (toCamera.y * toCamera.y + toCamera.z * toCamera.z) +
+						                                        toCamera.x * toCamera.x);
 					}
 
 					if (hand->HeldObject != NULL)
