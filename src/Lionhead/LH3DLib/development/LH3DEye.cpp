@@ -88,7 +88,7 @@ void LH3DEye::Draw()
 		}
 	}
 
-	float step = LH3DTech::GetGameTimeInc() * TurnSpeed * 0.001;
+	float step = LH3DTech::GetGameTimeInc() * TurnSpeed * 0.001f;
 	if (TargetAngle != Angle)
 	{
 		if (Angle > TargetAngle)
