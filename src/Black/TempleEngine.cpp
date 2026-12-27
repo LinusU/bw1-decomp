@@ -417,7 +417,7 @@ LHPoint MiniMap::CalcPoint(float x, float z, float* map_height)
 	{
 		*map_height = height;
 	}
-	return LHPoint(map_x, LH3DIsland::g_height_unit * Scale * MINI_MAP_CELLS_PER_LAND * height, map_z);
+	return LHPoint(map_x, (LH3DIsland::g_height_unit * Scale * MINI_MAP_CELLS_PER_LAND) * height, map_z);
 }
 
 void MiniMap::CalcPoint(LHPoint& point, float* land_x, float* land_z)
