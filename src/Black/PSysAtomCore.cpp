@@ -390,7 +390,7 @@ void AtomCore::SetRotationMatrix(const LHMatrix& matrix)
 void AtomCore::SetMatrix(const LHMatrix& matrix)
 {
 	LocalPos = LHPoint(matrix._41, matrix._42, matrix._43);
-	float length = sqrtf(matrix._21 * matrix._21 + matrix._22 * matrix._22 + matrix._23 * matrix._23);
+	float length = sqrtf((matrix._23 * matrix._23 + matrix._22 * matrix._22) + matrix._21 * matrix._21);
 	Scale = length;
 	RotationMatrix = matrix;
 	float inverseLength = 1.0f / length;
