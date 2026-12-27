@@ -939,7 +939,7 @@ void PSysManager::PSysRandR3(LHPoint* point)
 		point->x = PSysFloatRand(PSYS_RAND_R3_RANGE) - 1.0f;
 		point->y = PSysFloatRand(PSYS_RAND_R3_RANGE) - 1.0f;
 		point->z = PSysFloatRand(PSYS_RAND_R3_RANGE) - 1.0f;
-	} while (point->x * point->x + point->y * point->y + point->z * point->z > 1.0f);
+	} while ((point->z * point->z + point->y * point->y) + point->x * point->x > 1.0f);
 }
 
 // BW1W120 00672c10 BW1M119 013e5670
