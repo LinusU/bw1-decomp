@@ -339,8 +339,7 @@ static LookingFor DisplayGestureSlots[DISPLAY_GESTURE_SLOT_COUNT];
 #define GESTURING_SHEET_POINT_COUNT       50
 #define GESTURING_SHEET_SAMPLE_INTERVAL   0.03f
 #define GESTURING_SHEET_POINT_STEP        0.020408163f
-#define GESTURING_SPARKLE_AGE_SCALE       2.0f
-#define GESTURING_SPARKLE_PATH_EXPONENT   1.5
+#define GESTURING_SPARKLE_LAP_SECONDS     2.0f
 #define GESTURING_SPARKLE_FADE_SECONDS    2.0f
 #define GESTURING_SPARKLE_ALPHA_SCALE     127.5f
 #define GESTURING_SCALE_PER_DISTANCE      0.01f
@@ -849,8 +848,7 @@ bool UR_GesturingRecognised::ModifyAtomCollection(AtomCollection* collection) co
 		{
 			if (sub->Group == SparkleGroup && data->Initialised)
 			{
-				float age = atom->GetAtomAge() / GESTURING_SPARKLE_AGE_SCALE;
-				float along = (float)pow(age, GESTURING_SPARKLE_PATH_EXPONENT);
+				float along = (float)fmod(atom->GetAtomAge() / GESTURING_SPARKLE_LAP_SECONDS, 1.0);
 				data->Gesture->Strokes.GetPointAtFraction(along, &atom->LocalPos);
 				float remaining = DieAge - atom->GetAtomAge();
 				if (remaining < GESTURING_SPARKLE_FADE_SECONDS)
