@@ -41,7 +41,6 @@
 #define PSYS_MODIFIER_CREATES_OR_EMITS      6
 #define PSYS_UTILITY_PICKUP_LIFETIME        60.0f
 #define PSYS_UTILITY_GESTURE_DISTANCE_COUNT 4
-#define INTERFACE_FLAGS_SPELL_SEED_APPLY    8
 #define GESTURE_IMMERSION_ITERATIONS        0x80000000
 
 static const float GestureDistances[PSYS_UTILITY_GESTURE_DISTANCE_COUNT] = {0.0f, 50.0f, 500.0f, 1500.0f};
@@ -74,37 +73,6 @@ GPlayer* PSysManager::GetPlayer()
 char* PSysManager::GetDebugText()
 {
 	return PSYS_DEBUG_TEXT;
-}
-
-// BW1W120 005cef50
-static bool SpellSeedInHandReady(GInterface* iface)
-{
-	SpellSeed* seed = iface->GetSpellSeedInHand();
-	return seed != NULL && seed->DrawnInHand && seed->CastMagicType == MAGIC_TYPE_NONE && seed->Icon.Get() != NULL;
-}
-
-// BW1W120 005cf200
-static bool SpellSeedInHandApplying(GInterface* iface)
-{
-	return iface->GetSpellSeedInHand() != NULL && (iface->flags.LockGameTurn & INTERFACE_FLAGS_SPELL_SEED_APPLY);
-}
-
-// BW1W120 005cf1c0
-static bool HandReadyForObject(GInterface* iface)
-{
-	iface->SpellSelectionActive = iface->SpellSelectionActive && iface->status->IsHandReadyForObject();
-	return iface->SpellSelectionActive;
-}
-
-// BW1W120 005cefb0
-static bool LeashStillOn(GInterface* iface)
-{
-	Creature* creature = GGame::g_game->MyPlayer()->GetCreature();
-	if (creature == NULL || (!iface->SelectingLeashType && creature->GetInterfaceStatusLeashOn() != iface->status))
-	{
-		iface->LeashSelectionActive = false;
-	}
-	return iface->LeashSelectionActive;
 }
 
 static PSysInterface* CreatePSys(PARTICLE_TYPE type, PSysInterface::NET_GAME_TYPE game_type, bool set_player)
@@ -427,8 +395,8 @@ void PSysUtilityPSys::DrawGesturePSys()
 		if (milliseconds > 0)
 		{
 			bool previous = LocalGestureActive;
-			bool active = iface->flags.RSystemInProgress || SpellSeedInHandReady(iface) ||
-			              SpellSeedInHandApplying(iface) || GInterface::AlwaysDrawGesture || HandReadyForObject(iface);
+			bool active = iface->flags.RSystemInProgress || iface->IsPowerUpSystem() || iface->IsContRecSystem() ||
+			              GInterface::AlwaysDrawGesture || iface->IsSpellSelectionSystem();
 			if (!active)
 			{
 				Object* held = iface->status->GetFirstObjectInCurrentHand();
@@ -486,7 +454,7 @@ void PSysUtilityPSys::DrawGesturePSys()
 		if (milliseconds > 0)
 		{
 			bool previous = SpellSelectionActive;
-			bool active = HandReadyForObject(iface) || LeashStillOn(iface);
+			bool active = iface->IsSpellSelectionSystem() || iface->IsLeashSelectionSystem();
 			SpellSelectionActive = active;
 			if (active != previous)
 			{
