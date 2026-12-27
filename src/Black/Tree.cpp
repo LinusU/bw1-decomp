@@ -318,9 +318,9 @@ void Tree::Draw()
 				LHPoint camera;
 				GGame::g_game->GetCamera()->GetPosition(camera);
 				camera -= Game3dObject->matrix.GetPos();
-				GGlobal::Global.audio->SamplePlayAnimEffect(this, sqrt(camera * camera), sound, 0,
-				                                            GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR),
-				                                            0, 0.0f, 0.0f);
+				GGlobal::Global.audio->SamplePlayAnimEffect(
+					this, sqrt((camera.z * camera.z + camera.x * camera.x) + camera.y * camera.y), sound, 0,
+					GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 0, 0.0f, 0.0f);
 				bent = true;
 			}
 		}
@@ -368,9 +368,9 @@ void Tree::Draw()
 		{
 			long sound[SOUND_KEY_LENGTH] = {0, 0, IMPACT_SOUND_HITTER_TREE_RUSTLE, 0, IMPACT_SOUND_EVENT_TREE_RUSTLE};
 			LHPoint toCamera(pos.x - camera.x, pos.y - camera.y, pos.z - camera.z);
-			GGlobal::Global.audio->SamplePlayAnimEffect(this, sqrt(toCamera * toCamera), sound, 0,
-			                                            GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 1,
-			                                            0.0f, 0.0f);
+			GGlobal::Global.audio->SamplePlayAnimEffect(
+				this, sqrt((toCamera.y * toCamera.y + toCamera.z * toCamera.z) + toCamera.x * toCamera.x), sound, 0,
+				GGlobal::Global.audio->GetBank(AUDIO_SFX_BANK_TYPE_EDITOR), 1, 0.0f, 0.0f);
 		}
 	}
 }
