@@ -67,6 +67,15 @@ void HandStateNormal::Enter()
 
 LHPoint HandUp;
 
+// BW1W120 inlined BW1M119 inlined
+static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	if (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f)
+	{
+		vector *= 1.0f / (float)sqrt(squareLength);
+	}
+}
+
 void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused, LHPoint& hand_pos, LHPoint& up,
                                 int& anim, bool use_camera_tricons, bool keep_clear_of_land)
 {
@@ -193,7 +202,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 
 			LHPoint direction;
 			direction.Set(pos - cameraPos);
-			direction.Normalize();
+			NormaliseWithSquareLength(direction, (direction.z * direction.z + direction.x * direction.x) +
+			                                         direction.y * direction.y);
 
 			LHPoint cursorDirection;
 			if (hand->HeldObject != NULL)
@@ -201,7 +211,8 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 				cursorDirection = direction;
 				direction.Set(HandLandPos - cameraPos);
 				direction.y += HeldObjectHeight;
-				direction.Normalize();
+				NormaliseWithSquareLength(direction, (direction.y * direction.y + direction.x * direction.x) +
+				                                         direction.z * direction.z);
 			}
 
 			if (useObjectRadius)
