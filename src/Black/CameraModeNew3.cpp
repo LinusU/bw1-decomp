@@ -2192,6 +2192,16 @@ void CameraModeNew3::Validate()
 	}
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	if (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f)
+	{
+		float scale = 1.0f / (float)sqrt(squareLength);
+		vector *= scale;
+	}
+}
+
 // BW1W120 0045a8c0 BW1M119 inlined
 static float NormaliseAngle(float angle)
 {
@@ -2441,12 +2451,14 @@ void CameraModeNew3::Update()
 			LHPoint point;
 			GCamera::SetPointFromPointDistanceHeadingAndPitch(&point, focusDest, GrabRadius, GrabHeading, GrabPitch);
 			GrabForward = point - focusDest;
-			GrabForward.Normalize();
-			GrabUp = LHPoint(0.0f, 1.0f, 0.0f);
+			NormaliseWithSquareLength(GrabForward, (GrabForward.x * GrabForward.x + GrabForward.z * GrabForward.z) +
+			                                           GrabForward.y * GrabForward.y);
+			GrabUp.Set(0.0f, 1.0f, 0.0f);
 			GrabSide = GrabUp ^ GrabForward;
-			GrabSide.Normalize();
+			NormaliseWithSquareLength(GrabSide,
+			                          (GrabSide.z * GrabSide.z + GrabSide.y * GrabSide.y) + GrabSide.x * GrabSide.x);
 			GrabUp = GrabForward ^ GrabSide;
-			GrabUp.Normalize();
+			NormaliseWithSquareLength(GrabUp, (GrabUp.z * GrabUp.z + GrabUp.y * GrabUp.y) + GrabUp.x * GrabUp.x);
 			MousePosPrevious = MousePosCurrent;
 		}
 		if (GrabObject != NULL)
@@ -2789,7 +2801,8 @@ void CameraModeNew3::Update()
 			field_0x68.y *= (float)exp(-1.0f * dt);
 			field_0x68.z *= (float)exp(dt * -2.0f);
 		}
-		if (field_0x68.GetNorm() < StrafeStopSpeedSq)
+		if ((field_0x68.y * field_0x68.y + field_0x68.z * field_0x68.z) + field_0x68.x * field_0x68.x <
+		    StrafeStopSpeedSq)
 		{
 			field_0x68.SetNull();
 		}
@@ -2845,7 +2858,7 @@ void CameraModeNew3::Update()
 				float margin = CameraExclusion::Margin * 2.0f;
 				if (margin > VerticalDistance)
 				{
-					float lift = (margin - VerticalDistance) * tilt * HeadingDistance * 0.051f;
+					float lift = (((margin - VerticalDistance) * tilt) * HeadingDistance) * 0.051f;
 					Heading0x12c.y += lift;
 					focusDest.y += lift;
 					if (originDest.y < focusDest.y)
@@ -3103,7 +3116,7 @@ void CameraModeNew3::Update()
 					CameraHelp::CameraHelpCallback(CameraHelpReason_Pitching, originDest, helpFlags);
 					field_0x4e = 1;
 				}
-				float tilt = (float)MouseDelta.y / LHSys.screen.height * TiltMouseScale * LH3DTech::g_camera.fov;
+				float tilt = ((float)MouseDelta.y / LHSys.screen.height * TiltMouseScale) * LH3DTech::g_camera.fov;
 				pitch -= tilt;
 				Pitch0 += tilt;
 				SmoothStrafeSpeedZ(tilt, dt);
@@ -3159,9 +3172,9 @@ void CameraModeNew3::Update()
 					current -= field_0x160;
 					previous -= field_0x160;
 					double currentDot =
-						field_0x14c.y * current.y + field_0x14c.z * current.z + field_0x14c.x * current.x;
+						(field_0x14c.y * current.y + field_0x14c.z * current.z) + field_0x14c.x * current.x;
 					double previousDot =
-						field_0x14c.z * previous.z + field_0x14c.y * previous.y + field_0x14c.x * previous.x;
+						(field_0x14c.z * previous.z + field_0x14c.y * previous.y) + field_0x14c.x * previous.x;
 					if ((currentDot < -0.001f && previousDot < -0.001f) ||
 					    (currentDot > 0.001f && previousDot > 0.001f))
 					{
@@ -3189,9 +3202,10 @@ void CameraModeNew3::Update()
 					current.x -= previous.x;
 					current.y -= previous.y;
 					current.z -= previous.z;
-					if (current.x * current.x + current.y * current.y + current.z * current.z > dragScale * dragScale)
+					float dragSq = (current.x * current.x + current.y * current.y) + current.z * current.z;
+					if (dragSq > dragScale * dragScale)
 					{
-						current.FastNormalizeInline();
+						NormaliseWithSquareLength(current, dragSq);
 						current *= dragScale;
 					}
 					if (fabs(pitch) > GrabZoomPitch)
@@ -3214,10 +3228,9 @@ void CameraModeNew3::Update()
 					}
 					originDest = field_0x160 - current;
 					focusDest = field_0x16c - current;
-					originDest.x -= focusDest.x;
-					originDest.y -= focusDest.y;
-					originDest.z -= focusDest.z;
-					originDest.Normalize();
+					originDest -= focusDest;
+					NormaliseWithSquareLength(originDest, (originDest.x * originDest.x + originDest.z * originDest.z) +
+					                                          originDest.y * originDest.y);
 					originDest *= Distance0x1a8;
 					originDest += focusDest;
 					LHPoint hitPoint;
@@ -3395,14 +3408,16 @@ void CameraModeNew3::Update()
 		                 ? FightBlendScale
 		                 : camera->time / FightBlendTime * (FightBlendScale - FightBlendStart) + FightBlendStart;
 		fightBlend *= 2.5f;
-		LHPoint centre = (creature1->position + creature2->position) * 0.5f;
+		LHPoint centre = creature1->position + creature2->position;
+		centre *= 0.5f;
 		centre.y += (creature2->GetHeadHeight() + creature1->GetHeadHeight()) * 0.25f;
 		if (zoom != 0.0f)
 		{
-			FightDistance = (creature1->position.GetDistance2D(creature2->position) + creature1->BodyRadius +
-			                 FightDistance * creature2->BodyRadius + zoom * 0.3f -
-			                 creature1->position.GetDistance2D(creature2->position) - creature1->BodyRadius) /
-			                creature2->BodyRadius;
+			FightDistance =
+				(((creature1->position.GetDistance2D(creature2->position) + FightDistance * creature2->BodyRadius) +
+			      creature1->BodyRadius) +
+			     zoom * 0.3f - creature1->position.GetDistance2D(creature2->position) - creature1->BodyRadius) /
+				creature2->BodyRadius;
 		}
 		if (FightDistance > FightMaxDistance)
 		{
@@ -3456,7 +3471,8 @@ void CameraModeNew3::Update()
 	case 1: {
 		pitch = CLAMPED(pitch, -(PI_F / 6), maxPitch);
 		LHPoint direction = focusDest - originDest;
-		direction.FastNormalizeInline();
+		NormaliseWithSquareLength(direction,
+		                          (direction.x * direction.x + direction.z * direction.z) + direction.y * direction.y);
 		direction *= Length0x1c0;
 		direction += originDest;
 		GCamera::SetPointFromPointDistanceHeadingAndPitch(&originDest, Heading0x12c, distance, yaw,
@@ -3465,7 +3481,8 @@ void CameraModeNew3::Update()
 		if (zoom == 0.0f)
 		{
 			LHPoint newTarget = focusDest - originDest;
-			newTarget.FastNormalizeInline();
+			NormaliseWithSquareLength(newTarget, (newTarget.x * newTarget.x + newTarget.z * newTarget.z) +
+			                                         newTarget.y * newTarget.y);
 			newTarget *= Length0x1c0;
 			newTarget += originDest;
 			direction.Sub(newTarget);
@@ -3486,12 +3503,12 @@ void CameraModeNew3::Update()
 		GCamera::SetPointFromPointDistanceHeadingAndPitch(&originDest, Heading0x12c, distance, yaw,
 		                                                  CLAMPED(pitch, -(PI_F / 6), maxPitch));
 		LHPoint forward = originDest - Heading0x12c;
-		forward.FastNormalizeInline();
+		NormaliseWithSquareLength(forward, (forward.x * forward.x + forward.y * forward.y) + forward.z * forward.z);
 		LHPoint up(0.0f, 1.0f, 0.0f);
 		LHPoint side = up ^ forward;
-		side.FastNormalizeInline();
+		NormaliseWithSquareLength(side, (side.x * side.x + side.z * side.z) + side.y * side.y);
 		up = forward ^ side;
-		up.FastNormalizeInline();
+		NormaliseWithSquareLength(up, (up.x * up.x + up.z * up.z) + up.y * up.y);
 		focusDest = Heading0x12c = LastGrabMouseHitPoint +
 		                           side * PerpDistance0xec * tanHalfFov * FromScreenCentre.x * 2.0f +
 		                           up * PerpDistance0xec * aspect * FromScreenCentre.y * 2.0f;
@@ -3531,12 +3548,12 @@ void CameraModeNew3::Update()
 	bool    pushed = false;
 	local_4b = false;
 	LHPoint forward = originDest - focusDest;
-	forward.FastNormalizeInline();
+	NormaliseWithSquareLength(forward, (forward.x * forward.x + forward.z * forward.z) + forward.y * forward.y);
 	LHPoint up(0.0f, 1.0f, 0.0f);
 	LHPoint side = up ^ forward;
-	side.FastNormalizeInline();
+	NormaliseWithSquareLength(side, (side.x * side.x + side.z * side.z) + side.y * side.y);
 	up = forward ^ side;
-	up.FastNormalizeInline();
+	NormaliseWithSquareLength(up, (up.x * up.x + up.z * up.z) + up.y * up.y);
 	LHMatrix matrix;
 	matrix.GetPos().x = originDest.x;
 	matrix.GetPos().y = originDest.y;
@@ -3593,7 +3610,15 @@ void CameraModeNew3::Update()
 			LHPoint local(sin(angle) * ringCos, ringSin, cos(angle) * ringCos);
 			LHPoint world;
 			matrix.SetTranslateOnly(originDest);
-			matrix.TransformPoint(world, local);
+			world.x = ((local.y * matrix.GetVectorY().x + local.z * matrix.GetVectorZ().x) +
+			           local.x * matrix.GetVectorX().x) +
+			          matrix.GetPos().x;
+			world.y = ((local.y * matrix.GetVectorY().y + local.x * matrix.GetVectorX().y) +
+			           local.z * matrix.GetVectorZ().y) +
+			          matrix.GetPos().y;
+			world.z = ((local.y * matrix.GetVectorY().z + local.x * matrix.GetVectorX().z) +
+			           local.z * matrix.GetVectorZ().z) +
+			          matrix.GetPos().z;
 			if (GetAltitude(world) > world.y)
 			{
 				if (Dragging)
