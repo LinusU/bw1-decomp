@@ -164,7 +164,7 @@ bool32_t decompress_if_it_needs_it(MMIOINFO* info, ACM_decompression_info* decom
 	MMCKINFO        chunk;
 	WAVEFORMATEX    format;
 	WAVEFORMATEX    pcmFormat;
-	unsigned long   factSamples;
+	uint32_t        factSamples;
 	HACMSTREAM      stream;
 	ACMSTREAMHEADER header;
 	bool32_t        mpeg = false;
