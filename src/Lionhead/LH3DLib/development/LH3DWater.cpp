@@ -370,63 +370,60 @@ void __fastcall LH3DWater::DrawSea(LH3DMaterial* material)
 	}
 	float y = (float)top;
 	float right = (float)(LH3DTech::g_info_transform.resolution.x - 1);
-	int   vertex = 0;
 	for (int line = 0; line < lines + 1; line++)
 	{
 		int screenY = (int)y;
+		int vertex = line * 2;
+		int next = line * 2 + 1;
 		leftCoord.Set(0, screenY);
-		rightCoord.Set((int)right, screenY);
 		LH3DTech::Get3DPointFromScreen(leftCoord, ground, 0.0f);
-		float camX = LH3DTech::g_camera.pos.x;
-		float camY = LH3DTech::g_camera.pos.y;
-		float camZ = LH3DTech::g_camera.pos.z;
-		float dy = camY - ground.y;
+		LHPoint camera = LH3DTech::g_camera.pos;
+		float   dy = camera.y - ground.y;
 		if (fabs(dy) >= LH3D_WATER_SEA_EPSILON)
 		{
 			float t = -(ground.y / dy);
-			leftPoint.x = (camX - ground.x) * t + ground.x;
-			leftPoint.z = (camZ - ground.z) * t + ground.z;
+			leftPoint.x = (camera.x - ground.x) * t + ground.x;
+			leftPoint.z = (camera.z - ground.z) * t + ground.z;
 		}
+		rightCoord.Set((int)right, screenY);
 		LH3DTech::Get3DPointFromScreen(rightCoord, ground, 0.0f);
-		camX = LH3DTech::g_camera.pos.x;
-		camY = LH3DTech::g_camera.pos.y;
-		camZ = LH3DTech::g_camera.pos.z;
-		dy = camY - ground.y;
+		camera = LH3DTech::g_camera.pos;
+		dy = camera.y - ground.y;
 		if (fabs(dy) >= LH3D_WATER_SEA_EPSILON)
 		{
 			float t = -(ground.y / dy);
-			rightPoint.x = (camX - ground.x) * t + ground.x;
-			rightPoint.z = (camZ - ground.z) * t + ground.z;
+			rightPoint.x = (camera.x - ground.x) * t + ground.x;
+			rightPoint.z = (camera.z - ground.z) * t + ground.z;
 		}
-		float alphaSlope = (float)(255 - g_water_alpha) / (g_far_water - g_near_water);
 		frame = (frame + 2) & (LH3D_WATER_WAVES - 1);
 		float depth = LH3DTech::g_world_to_camera.GetVectorZ().z * leftPoint.z +
 		              LH3DTech::g_world_to_camera.GetVectorX().z * leftPoint.x + LH3DTech::g_world_to_camera.GetPos().z;
+		float alphaSlope = (float)(255 - g_water_alpha) / (g_far_water - g_near_water);
 		if (depth > g_far_water)
 		{
-			g_points[vertex + 1].color = (g_water_alpha << 24) | g_color_water;
-			g_points[vertex].color = g_points[vertex + 1].color;
+			g_points[next].color = (g_water_alpha << 24) | g_color_water;
+			g_points[vertex].color = g_points[next].color;
 		}
 		else if (depth < g_near_water)
 		{
-			g_points[vertex + 1].color = g_color_water | 0xff000000;
-			g_points[vertex].color = g_points[vertex + 1].color;
+			g_points[next].color = g_color_water | 0xff000000;
+			g_points[vertex].color = g_points[next].color;
 		}
 		else
 		{
 			int alpha = FloatToInt(255.0f - (depth - g_near_water) * alphaSlope);
-			g_points[vertex + 1].color = (alpha << 24) | g_color_water;
-			g_points[vertex].color = g_points[vertex + 1].color;
+			g_points[next].color = (alpha << 24) | g_color_water;
+			g_points[vertex].color = g_points[next].color;
 		}
 		if (y > 0.5f && line == 0)
 		{
-			g_points[vertex + 1].color = g_color_water | 0x20000000;
-			g_points[vertex].color = g_points[vertex + 1].color;
+			g_points[next].color = g_color_water | 0x20000000;
+			g_points[vertex].color = g_points[next].color;
 		}
 		if (line & 1)
 		{
 			g_points[vertex].uv = g_points[vertex - 2].uv;
-			g_points[vertex + 1].uv = g_points[vertex - 1].uv;
+			g_points[next].uv = g_points[next - 2].uv;
 		}
 		else
 		{
@@ -453,12 +450,11 @@ void __fastcall LH3DWater::DrawSea(LH3DMaterial* material)
 			}
 			g_points[vertex].uv.x = (leftPoint.x + g_u_inc) * invRange;
 			g_points[vertex].uv.y = (leftPoint.z + g_v_inc) * invRange;
-			g_points[vertex + 1].uv.x = (rightPoint.x + g_u_inc) * invRange;
-			g_points[vertex + 1].uv.y = (rightPoint.z + g_v_inc) * invRange;
+			g_points[next].uv.x = (rightPoint.x + g_u_inc) * invRange;
+			g_points[next].uv.y = (rightPoint.z + g_v_inc) * invRange;
 		}
-		g_points[vertex + 1].y = y;
+		g_points[next].y = y;
 		g_points[vertex].y = y;
-		vertex += 2;
 		y += 2.0f;
 		w += wStep;
 	}
