@@ -345,9 +345,12 @@ void TownCentre::DrawPSys()
 	if (player != NULL && InfluenceCircle::g_b_valid[player->GetPlayerNumber()])
 	{
 		GGame::g_game->GetCamera();
-		LHPoint cameraPos = LH3DTech::g_camera.pos;
-		LHPoint centre = Game3dObject->GetMesh()->BoundingBox.centre;
-		Game3dObject->matrix.TransformPoint(centre);
+		LHPoint         cameraPos = LH3DTech::g_camera.pos;
+		LHPoint         centre = Game3dObject->GetMesh()->BoundingBox.centre;
+		const LHMatrix& toWorld = Game3dObject->matrix;
+		centre.Set(((centre.y * toWorld._21 + centre.z * toWorld._31) + centre.x * toWorld._11) + toWorld._41,
+		           ((centre.y * toWorld._22 + centre.z * toWorld._32) + centre.x * toWorld._12) + toWorld._42,
+		           ((centre.y * toWorld._23 + centre.z * toWorld._33) + centre.x * toWorld._13) + toWorld._43);
 		float    angle = (float)atan2(cameraPos.z - centre.z, cameraPos.x - centre.x) + HALF_PI_F;
 		LHMatrix matrix;
 		matrix.SetRotationY(angle);
