@@ -156,6 +156,11 @@ void UR_Lightning::CreateLightMapAtom(PSysManager* manager, const LHPoint& pos) 
 	}
 }
 
+static float Scale(float value, float factor)
+{
+	return value * factor;
+}
+
 void UR_Lightning::FindTargetsInTriangle(AtomCollection* collection, UR_Lightning_CollectionData* data) const
 {
 	float     radius = GetSearchRadius();
@@ -219,7 +224,7 @@ void UR_Lightning::FindTargetsInTriangle(AtomCollection* collection, UR_Lightnin
 			LightningObjectInfo info;
 			float               angle = PSysManager::PSysFloatRand(QUARTER_PI_F) + heading;
 			float               distance = PSysManager::PSysFloatRand(radius * LIGHTNING_RANDOM_RADIUS_SCALE);
-			LHPoint             offset(cosf(angle) * distance, 0.0f, sinf(angle) * distance);
+			LHPoint             offset(Scale(cosf(angle), distance), 0.0f, sinf(angle) * distance);
 			LHPoint             pos = centre + offset;
 			pos.y = LH3DIsland::GetAltitude(pos) + LIGHTNING_TARGET_HEIGHT;
 			info.Position = pos;
@@ -335,7 +340,7 @@ void UR_Lightning::FindTargetsFromManager(AtomCollection* collection, UR_Lightni
 			LightningObjectInfo info;
 			float               angle = PSysManager::PSysFloatRand(TWO_PI);
 			float               distance = PSysManager::PSysFloatRand(radius * LIGHTNING_RANDOM_RADIUS_SCALE);
-			LHPoint             offset(cosf(angle) * distance, 0.0f, sinf(angle) * distance);
+			LHPoint             offset = LHPoint(cosf(angle), 0.0f, sinf(angle)) * distance;
 			LHPoint             pos = centre + offset;
 			pos.y = LH3DIsland::GetAltitude(pos) + LIGHTNING_TARGET_HEIGHT;
 			info.Position = pos;
