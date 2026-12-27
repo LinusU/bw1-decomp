@@ -463,6 +463,15 @@ bool32_t GInterface::InterfaceActionBeginStartLockedSelect(Object* object)
 	return true;
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	if (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f)
+	{
+		vector *= 1.0f / (float)sqrt(squareLength);
+	}
+}
+
 bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 {
 	MapCoords& coords = Collide.pos;
@@ -486,7 +495,8 @@ bool32_t GInterface::InterfaceActionSetLandscapeMovement()
 		LHPoint rayOrigin = *LH3DTech::GetCameraPosition();
 		handPos -= rayOrigin;
 		LHPoint direction = handPos;
-		direction.Normalize();
+		NormaliseWithSquareLength(direction,
+		                          (direction.y * direction.y + direction.z * direction.z) + direction.x * direction.x);
 		for (float length = handPos.GetNormSq(); length > INTERFACE_LANDSCAPE_MIN_HAND_DISTANCE; length -= 1.0f)
 		{
 			LHPoint point = direction * length + rayOrigin;
