@@ -1020,20 +1020,10 @@ bool32_t SkipLogoPressed()
 // BW1W120 inlined BW1M119 inlined
 static inline void UpdateZoomer(Zoomer& zoomer, float dt)
 {
-	zoomer.CurrentTime += dt;
-	if (zoomer.CurrentTime >= zoomer.duration)
-	{
-		zoomer.CurrentValue = zoomer.destination;
-		zoomer.CurrentSpeed = zoomer.DestinationSpeed;
-		zoomer.TimeM2 = 0.0f;
-		zoomer.CurrentTime = zoomer.duration;
-	}
-	else
+	float t2, t3, t4;
+	if (zoomer.Advance(dt, t2, t3, t4))
 	{
 		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
-		float          t2 = 0.5f * (zoomer.CurrentTime * zoomer.CurrentTime);
-		float          t3 = (1.0f / 3.0f) * (t2 * zoomer.CurrentTime);
-		float          t4 = (1.0f / 6.0f) * (t2 * t2);
 		zoomer.CurrentSpeed =
 			((acceleration.z * t3 + acceleration.x * zoomer.CurrentTime) + acceleration.y * t2) + zoomer.StartSpeed;
 		zoomer.CurrentValue = (((acceleration.z * t4 + zoomer.StartSpeed * zoomer.CurrentTime) + acceleration.y * t3) +
