@@ -1037,7 +1037,7 @@ void PSysManager::SetInitialVelocity(const LHPoint& velocity)
 {
 	InitialVelocity = velocity;
 	InitialDirection = velocity;
-	InitialSpeed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z);
+	InitialSpeed = sqrtf((velocity.y * velocity.y + velocity.z * velocity.z) + velocity.x * velocity.x);
 	if (InitialSpeed > PSYS_CAMERA_FORWARD_MIN_LENGTH_2)
 	{
 		InitialDirection *= 1.0f / InitialSpeed;
