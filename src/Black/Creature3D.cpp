@@ -6409,11 +6409,22 @@ void LH3DCreature::DrawFightSparkles()
 			case 1:
 				FightIntersectionMeshes[i].GetWorldPositionAndInwardNormal(GetMesh(), GetMatrixBuffer(), &pos, &normal);
 				break;
-			case 2:
+			case 2: {
+				const LHPoint& local = FightIntersectionLocalPositions[i];
+				LHPoint        world;
+				world.x = ((local.z * matrix.GetVectorZ().x + local.y * matrix.GetVectorY().x) +
+				           local.x * matrix.GetVectorX().x) +
+				          matrix.GetPos().x;
+				world.y = ((local.x * matrix.GetVectorX().y + local.z * matrix.GetVectorZ().y) +
+				           local.y * matrix.GetVectorY().y) +
+				          matrix.GetPos().y;
+				world.z = ((local.x * matrix.GetVectorX().z + local.z * matrix.GetVectorZ().z) +
+				           local.y * matrix.GetVectorY().z) +
+				          matrix.GetPos().z;
 				pos = FightIntersectionPositions[i] +
-				      (matrix * FightIntersectionLocalPositions[i] - FightIntersectionPositions[i]) *
-				          GGame::g_game->TurnFraction;
+				      (world - FightIntersectionPositions[i]) * GGame::g_game->TurnFraction;
 				break;
+			}
 			case 3:
 				pos = FightIntersectionLocalPositions[i];
 				break;
