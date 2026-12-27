@@ -246,8 +246,9 @@ void MeshIntersect::SetUpWorldPoints(LH3DMesh* mesh, const LHMatrix* matrices, M
 						float x = vertices[v].position.x;
 						float y = vertices[v].position.y;
 						float z = vertices[v].position.z;
-						points[numPoints].x = x * matrix->GetVectorX().x + y * matrix->GetVectorY().x +
-						                      z * matrix->GetVectorZ().x + matrix->GetPos().x;
+						points[numPoints].x =
+							((y * matrix->GetVectorY().x + z * matrix->GetVectorZ().x) + x * matrix->GetVectorX().x) +
+							matrix->GetPos().x;
 						points[numPoints].y = x * matrix->GetVectorX().y + y * matrix->GetVectorY().y +
 						                      z * matrix->GetVectorZ().y + matrix->GetPos().y;
 						points[numPoints].z = x * matrix->GetVectorX().z + y * matrix->GetVectorY().z +
@@ -267,10 +268,12 @@ void MeshIntersect::SetUpWorldPoints(LH3DMesh* mesh, const LHMatrix* matrices, M
 					float z = vertices[v].position.z;
 					points[numPoints].x = x * matrices->GetVectorX().x + y * matrices->GetVectorY().x +
 					                      z * matrices->GetVectorZ().x + matrices->GetPos().x;
-					points[numPoints].y = x * matrices->GetVectorX().y + y * matrices->GetVectorY().y +
-					                      z * matrices->GetVectorZ().y + matrices->GetPos().y;
-					points[numPoints].z = x * matrices->GetVectorX().z + y * matrices->GetVectorY().z +
-					                      z * matrices->GetVectorZ().z + matrices->GetPos().z;
+					points[numPoints].y =
+						((y * matrices->GetVectorY().y + z * matrices->GetVectorZ().y) + x * matrices->GetVectorX().y) +
+						matrices->GetPos().y;
+					points[numPoints].z =
+						((y * matrices->GetVectorY().z + z * matrices->GetVectorZ().z) + x * matrices->GetVectorX().z) +
+						matrices->GetPos().z;
 					GpIdx[v] = 0;
 					numPoints++;
 				}
