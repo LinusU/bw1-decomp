@@ -869,9 +869,9 @@ void GJAnimVolFX::Create(Object* object)
 }
 
 // BW1W120 00937534
-static const float PlayerSymbolGlowFrameSpeed = 0.023f;
+static const float PlayerSymbolGlowFrameSpeed = 23.0f * 0.001f;
 // BW1W120 00937538
-static const float PlayerSymbolHaloFrameSpeed = 0.02f;
+static const float PlayerSymbolHaloFrameSpeed = 20.0f * 0.001f;
 
 PlayerSymbolSprite* PlayerSymbolSprite::Create(uint8_t player_number)
 {
