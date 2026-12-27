@@ -224,6 +224,13 @@ void WorldRoomCamera::UpdateState(InnerRoom* room, float delta_time, int click, 
 	InnerCamera::UpdateState(room, delta_time, click, scroll, coord, dragging);
 }
 
+// The duration must not be a constant in here: its factors would then be computed with more precision.
+// BW1W120 inlined BW1M119 inlined
+static void SetZoomerDestination(Zoomer& zoomer, float destination, float speed, float time)
+{
+	zoomer.SetDestinationWithSpeedAndTime(destination, speed, time);
+}
+
 void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int scroll, const LHCoord& coord,
                                  bool dragging)
 {
@@ -464,8 +471,8 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 	{
 		DistanceTarget = WORLD_ROOM_MAX_DISTANCE;
 	}
-	YawZoomer.SetDestinationWithSpeedAndTime(YawTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
-	DistanceZoomer.SetDestinationWithSpeedAndTime(DistanceTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
+	SetZoomerDestination(YawZoomer, YawTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
+	SetZoomerDestination(DistanceZoomer, DistanceTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
 	float t2, t3, t4;
 	if (YawZoomer.Advance(delta_time, t2, t3, t4))
 	{
