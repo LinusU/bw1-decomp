@@ -556,6 +556,74 @@ bool InnerCamera::RayCast(int x, int y, InnerRoom* room, float* distance, float*
 	return true;
 }
 
+// Returns true while the zoomer is still moving, with the time factors of its motion.
+// BW1W120 inlined BW1M119 inlined
+static inline bool AdvanceZoomer(Zoomer& zoomer, float dt, float& t2, float& t3, float& t4)
+{
+	zoomer.CurrentTime += dt;
+	if (zoomer.CurrentTime >= zoomer.duration)
+	{
+		zoomer.CurrentValue = zoomer.destination;
+		zoomer.CurrentSpeed = zoomer.DestinationSpeed;
+		zoomer.TimeM2 = 0.0f;
+		zoomer.CurrentTime = zoomer.duration;
+		return false;
+	}
+	t2 = 0.5f * (zoomer.CurrentTime * zoomer.CurrentTime);
+	t3 = (1.0f / 3.0f) * (t2 * zoomer.CurrentTime);
+	t4 = (1.0f / 6.0f) * (t2 * t2);
+	return true;
+}
+
+// BW1W120 inlined BW1M119 inlined
+static inline void UpdateZoomer(Zoomer& zoomer, float dt)
+{
+	float t2, t3, t4;
+	if (AdvanceZoomer(zoomer, dt, t2, t3, t4))
+	{
+		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
+		zoomer.CurrentSpeed =
+			((acceleration.x * zoomer.CurrentTime + acceleration.y * t2) + acceleration.z * t3) + zoomer.StartSpeed;
+		zoomer.CurrentValue = (((acceleration.z * t4 + acceleration.y * t3) + acceleration.x * t2) +
+		                       zoomer.StartSpeed * zoomer.CurrentTime) +
+		                      zoomer.StartValue;
+	}
+}
+
+// BW1W120 inlined BW1M119 inlined
+static inline void UpdatePosition(Zoomer3d& position, float dt)
+{
+	float   t2, t3, t4;
+	Zoomer& x = position.x;
+	if (AdvanceZoomer(x, dt, t2, t3, t4))
+	{
+		const LHPoint& acceleration = x.NonLinearAcceleration;
+		x.CurrentSpeed = (acceleration.z * t3 + (acceleration.y * t2 + acceleration.x * x.CurrentTime)) + x.StartSpeed;
+		x.CurrentValue =
+			(((acceleration.z * t4 + x.StartSpeed * x.CurrentTime) + acceleration.y * t3) + acceleration.x * t2) +
+			x.StartValue;
+	}
+	UpdateZoomer(position.y, dt);
+	UpdateZoomer(position.z, dt);
+}
+
+// BW1W120 inlined BW1M119 inlined
+static inline void UpdateFocus(Zoomer3d& focus, float dt)
+{
+	float   t2, t3, t4;
+	Zoomer& x = focus.x;
+	if (AdvanceZoomer(x, dt, t2, t3, t4))
+	{
+		const LHPoint& acceleration = x.NonLinearAcceleration;
+		x.CurrentSpeed = ((acceleration.z * t3 + acceleration.y * t2) + acceleration.x * x.CurrentTime) + x.StartSpeed;
+		x.CurrentValue =
+			(((acceleration.z * t4 + acceleration.y * t3) + acceleration.x * t2) + x.StartSpeed * x.CurrentTime) +
+			x.StartValue;
+	}
+	UpdateZoomer(focus.y, dt);
+	UpdateZoomer(focus.z, dt);
+}
+
 void InnerCamera::Update(InnerRoom* room, float delta_time, int click, int apply, const LHCoord& coord, bool dragging)
 {
 	bool right_held = (LHSystem::GetMouse().Buttons & LH_MOUSE_BUTTON_RIGHT_DOWN) != 0;
@@ -597,8 +665,8 @@ void InnerCamera::Update(InnerRoom* room, float delta_time, int click, int apply
 		ZoomerPos.SetDestinationWithSpeedAndTime(current_pos, 0.0f, ZoomScale.x);
 		ZoomerFoc.SetDestinationWithSpeedAndTime(CurrentFoc, 0.0f, ZoomScale.y);
 	}
-	ZoomerPos.Update(delta_time);
-	ZoomerFoc.Update(delta_time);
+	UpdatePosition(ZoomerPos, delta_time);
+	UpdateFocus(ZoomerFoc, delta_time);
 	RightButtonDown = right_held;
 	PrevMouseMessage = click;
 }
