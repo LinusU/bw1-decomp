@@ -528,13 +528,12 @@ bool InnerCamera::RayCast(int x, int y, InnerRoom* room, float* distance, float*
 	else
 	{
 		*on_floor = false;
-		LHPoint normal = LHPoint(-direction.x, -direction.y, -direction.z);
-		float   length = sqrtf(normal * normal);
-		if (length != 0.0f)
+		HitNormal = direction * -1.0f;
+		if (HitNormal.x != 0.0f || HitNormal.y != 0.0f || HitNormal.z != 0.0f)
 		{
-			normal *= 1.0f / length;
+			HitNormal *=
+				1.0f / sqrtf((HitNormal.x * HitNormal.x + HitNormal.z * HitNormal.z) + HitNormal.y * HitNormal.y);
 		}
-		HitNormal = normal;
 	}
 	LHPoint hit = origin + direction * (float)t;
 	if (distance != NULL)
