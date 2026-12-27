@@ -47,7 +47,7 @@
 #define WORLD_ROOM_ORBIT_TURN_SCALE           6.0f
 #define WORLD_ROOM_ORBIT_PITCH_SCALE          2.0f
 #define WORLD_ROOM_ORBIT_MAX_PITCH            1.1780972f
-#define WORLD_ROOM_ORBIT_MIN_PITCH            0.6283185f
+#define WORLD_ROOM_ORBIT_MIN_PITCH            (PI_F / 5.0f)
 #define WORLD_ROOM_ORBIT_RADIUS               6.0f
 #define WORLD_ROOM_DRAG_HEIGHT_SCALE          0.06f
 #define WORLD_ROOM_LEAVE_CLICK_RADIUS         10.0f
@@ -337,11 +337,11 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 				OrbitPitch = atan2(offset.y, sqrt(offset.x * offset.x + offset.z * offset.z));
 			}
 			{
-				float yaw = OrbitYaw - WORLD_ROOM_ORBIT_TURN_SCALE *
-				                           ((float)(coord.x - LastCoordX) / (float)LHSys.screen.width);
-				float pitch = WORLD_ROOM_ORBIT_PITCH_SCALE *
-				                  ((float)(coord.y - LastCoordY) / (float)LHSys.screen.height) +
-				              OrbitPitch;
+				float yaw = OrbitYaw -
+				            WORLD_ROOM_ORBIT_TURN_SCALE * ((float)(coord.x - LastCoordX) / (float)LHSys.screen.width);
+				float pitch =
+					WORLD_ROOM_ORBIT_PITCH_SCALE * ((float)(coord.y - LastCoordY) / (float)LHSys.screen.height) +
+					OrbitPitch;
 				if (pitch > WORLD_ROOM_ORBIT_MAX_PITCH)
 				{
 					pitch = WORLD_ROOM_ORBIT_MAX_PITCH;
