@@ -466,8 +466,29 @@ void WorldRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int click, i
 	}
 	YawZoomer.SetDestinationWithSpeedAndTime(YawTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
 	DistanceZoomer.SetDestinationWithSpeedAndTime(DistanceTarget, 0.0f, WORLD_ROOM_DISTANCE_TIME);
-	YawZoomer.Update(delta_time);
-	DistanceZoomer.Update(delta_time);
+	float t2, t3, t4;
+	if (YawZoomer.Advance(delta_time, t2, t3, t4))
+	{
+		const LHPoint& acceleration = YawZoomer.NonLinearAcceleration;
+		YawZoomer.CurrentSpeed =
+			((acceleration.y * t2 + acceleration.z * t3) + acceleration.x * YawZoomer.CurrentTime) +
+			YawZoomer.StartSpeed;
+		YawZoomer.CurrentValue =
+			(((acceleration.z * t4 + YawZoomer.StartSpeed * YawZoomer.CurrentTime) + acceleration.y * t3) +
+		     acceleration.x * t2) +
+			YawZoomer.StartValue;
+	}
+	if (DistanceZoomer.Advance(delta_time, t2, t3, t4))
+	{
+		const LHPoint& acceleration = DistanceZoomer.NonLinearAcceleration;
+		DistanceZoomer.CurrentSpeed =
+			((acceleration.z * t3 + acceleration.x * DistanceZoomer.CurrentTime) + acceleration.y * t2) +
+			DistanceZoomer.StartSpeed;
+		DistanceZoomer.CurrentValue =
+			(((acceleration.z * t4 + DistanceZoomer.StartSpeed * DistanceZoomer.CurrentTime) + acceleration.x * t2) +
+		     acceleration.y * t3) +
+			DistanceZoomer.StartValue;
+	}
 
 	PlaceCamera(this, DistanceZoomer.CurrentValue, YawZoomer.CurrentValue);
 	ZoomScale.x = 0.0f;
