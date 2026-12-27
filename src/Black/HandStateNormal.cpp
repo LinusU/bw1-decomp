@@ -83,6 +83,17 @@ static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength
 	}
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void TransformNormal(const LHMatrix& matrix, LHPoint& normal)
+{
+	float x = normal.x;
+	float y = normal.y;
+	float z = normal.z;
+	normal.x = ((matrix._11 * x + matrix._31 * z) + matrix._21 * y) + matrix._41;
+	normal.y = ((matrix._12 * x + matrix._32 * z) + matrix._22 * y) + matrix._42;
+	normal.z = ((matrix._23 * y + matrix._13 * x) + matrix._33 * z) + matrix._43;
+}
+
 void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused, LHPoint& hand_pos, LHPoint& up,
                                 int& anim, bool use_camera_tricons, bool keep_clear_of_land)
 {
@@ -433,11 +444,12 @@ void ObtainRequiredHandPosition(CHand* hand, float dt, float tilt, float& unused
 		LHPoint toCamera;
 		GGame::g_game->GetCamera()->GetPosition(toCamera);
 		toCamera -= hand_pos;
-		toCamera.Normalize();
+		NormaliseWithSquareLength(toCamera,
+		                          (toCamera.x * toCamera.x + toCamera.z * toCamera.z) + toCamera.y * toCamera.y);
 
 		LHMatrix matrix;
 		matrix.SetFromVectorAndAngle(toCamera, tilt);
-		matrix.TransformPoint(normal);
+		TransformNormal(matrix, normal);
 	}
 	else if (useLandNormal || (object != NULL && altitude < handSize))
 	{
