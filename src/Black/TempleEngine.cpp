@@ -699,11 +699,11 @@ void InnerCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int a
 		LHPoint  forward(orientation.m[2], orientation.m[5], orientation.m[8]);
 		if (LHSys.keyboard.IsKeyDown(KB_A))
 		{
-			Velocity += forward * (delta_time * INNER_CAMERA_FLY_ACCELERATION);
+			Velocity += forward * delta_time * INNER_CAMERA_FLY_ACCELERATION;
 		}
 		if (LHSys.keyboard.IsKeyDown(KB_Z))
 		{
-			Velocity -= forward * (delta_time * INNER_CAMERA_FLY_ACCELERATION);
+			Velocity -= forward * delta_time * INNER_CAMERA_FLY_ACCELERATION;
 		}
 		ControlMap* controls = GGame::g_game->control_map;
 		if (controls->IsActionPerformed((BINDABLE_ACTIONS)7))
