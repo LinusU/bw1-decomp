@@ -467,7 +467,8 @@ bool UR_TownCentreBelief::ModifyAtomCollection(AtomCollection* collection) const
 		float height = order * HeightPerLevel;
 		data->SpeedPhase = (float)fmod(PSysManager::TimeStep * AngleSpeedPhaseSpeed + data->SpeedPhase, TWO_PI);
 		float angleSpeed = (((float)cos(data->SpeedPhase) + 1.0f) * 0.25f + 0.5f) * speed;
-		data->Angle = (float)fmod(angleSpeed * PSysManager::TimeStep * TownBeliefAngleSpeedScale + data->Angle, TWO_PI);
+		data->Angle =
+			(float)fmod((angleSpeed * PSysManager::TimeStep) * TownBeliefAngleSpeedScale + data->Angle, TWO_PI);
 		data->Tilt = (float)fmod(speed * PSysManager::TimeStep + data->Tilt, TWO_PI);
 		float   cosAngle = (float)cos(data->Angle);
 		LHPoint direction((float)cos(data->Tilt) * cosAngle, (float)sin(data->Angle),
