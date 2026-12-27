@@ -683,7 +683,7 @@ void LH3DMist::Draw()
 	*pos = matrix.GetPos();
 	if (Flags & LH3D_MIST_FLAG_ANIMATED)
 	{
-		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255);
+		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255f);
 		if (AnimTime > LH3D_MIST_CYCLE_TIME)
 		{
 			AnimTime %= LH3D_MIST_CYCLE_TIME;
@@ -693,7 +693,7 @@ void LH3DMist::Draw()
 
 		LHPoint toCamera = *LH3DTech::GetCameraPosition() - *pos;
 		float   invLength =
-			InverseSquareRoot(toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z);
+			InverseSquareRoot((toCamera.y * toCamera.y + toCamera.x * toCamera.x) + toCamera.z * toCamera.z);
 		float flatness = 1.0f - (float)fabs(invLength * toCamera.y);
 		float stretch = Scale / (flatness * (Ratio - 1.0f) + 1.0f);
 		m[0] *= Scale;
@@ -724,7 +724,7 @@ void LH3DMist::Draw()
 		m[6] *= Scale;
 		m[7] *= Scale;
 		m[8] *= Scale;
-		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255);
+		AnimTime = AnimTime + (int)(LH3DTech::GetGameTimeInc() * 0.255f);
 		if (AnimTime > LH3D_MIST_CYCLE_TIME)
 		{
 			AnimTime %= LH3D_MIST_CYCLE_TIME;
