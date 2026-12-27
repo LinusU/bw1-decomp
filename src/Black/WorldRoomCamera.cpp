@@ -19,7 +19,7 @@
 #include <Lionhead/LHLib/ver5.0/LHSystem.h>
 #include <chlasm/Enum.h>
 
-#define WORLD_ROOM_NEAR_POSITION              LHPoint(0.0f, 14.4f, 14.4f)
+#define WORLD_ROOM_NEAR_POSITION              LHPoint(0.0f, 14.400001f, 14.400001f)
 #define WORLD_ROOM_NEAR_FOCUS                 LHPoint(0.0f, 0.0f, 4.0f)
 #define WORLD_ROOM_FAR_POSITION               LHPoint(0.0f, 8.0f, 20.0f)
 #define WORLD_ROOM_FAR_FOCUS                  LHPoint(0.0f, 12.0f, 0.0f)
