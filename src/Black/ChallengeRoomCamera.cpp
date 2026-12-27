@@ -518,9 +518,40 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 	HeadingZoomer.SetDestinationWithSpeedAndTime(Heading, 0.0f, CHALLENGE_ROOM_CAMERA_HEADING_BLEND_TIME);
 	PitchZoomer.SetDestinationWithSpeedAndTime(Pitch, 0.0f, CHALLENGE_ROOM_CAMERA_PITCH_BLEND_TIME);
 	DistanceZoomer.SetDestinationWithSpeedAndTime(Distance, 0.0f, CHALLENGE_ROOM_CAMERA_DISTANCE_BLEND_TIME);
-	HeadingZoomer.Update(delta_time);
-	PitchZoomer.Update(delta_time);
-	DistanceZoomer.Update(delta_time);
+	float t2, t3, t4;
+	if (HeadingZoomer.Advance(delta_time, t2, t3, t4))
+	{
+		const LHPoint& acceleration = HeadingZoomer.NonLinearAcceleration;
+		HeadingZoomer.CurrentSpeed =
+			(acceleration.z * t3 + (acceleration.y * t2 + acceleration.x * HeadingZoomer.CurrentTime)) +
+			HeadingZoomer.StartSpeed;
+		HeadingZoomer.CurrentValue =
+			(((acceleration.z * t4 + acceleration.y * t3) + HeadingZoomer.StartSpeed * HeadingZoomer.CurrentTime) +
+		     acceleration.x * t2) +
+			HeadingZoomer.StartValue;
+	}
+	if (PitchZoomer.Advance(delta_time, t2, t3, t4))
+	{
+		const LHPoint& acceleration = PitchZoomer.NonLinearAcceleration;
+		PitchZoomer.CurrentSpeed =
+			((acceleration.z * t3 + acceleration.x * PitchZoomer.CurrentTime) + acceleration.y * t2) +
+			PitchZoomer.StartSpeed;
+		PitchZoomer.CurrentValue =
+			(((acceleration.z * t4 + acceleration.x * t2) + PitchZoomer.StartSpeed * PitchZoomer.CurrentTime) +
+		     acceleration.y * t3) +
+			PitchZoomer.StartValue;
+	}
+	if (DistanceZoomer.Advance(delta_time, t2, t3, t4))
+	{
+		const LHPoint& acceleration = DistanceZoomer.NonLinearAcceleration;
+		DistanceZoomer.CurrentSpeed =
+			((acceleration.z * t3 + acceleration.y * t2) + acceleration.x * DistanceZoomer.CurrentTime) +
+			DistanceZoomer.StartSpeed;
+		DistanceZoomer.CurrentValue =
+			(((acceleration.z * t4 + DistanceZoomer.StartSpeed * DistanceZoomer.CurrentTime) + acceleration.y * t3) +
+		     acceleration.x * t2) +
+			DistanceZoomer.StartValue;
+	}
 
 	BlendToCameraPosition = true;
 	if (State != INNER_CAMERA_STATE_FOCUSED)
