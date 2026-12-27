@@ -32,17 +32,6 @@
 #define CHALLENGE_ROOM_CAMERA_EXIT_FOCUS          LHPoint(20.0f, 10.0f, 0.0f)
 #define CHALLENGE_ROOM_CAMERA_SCROLL_HELP_SCRIPTS {"CitadelChallengeRoomScrollHelp", "CitadelSaveGameRoomScrollHelp"}
 
-static void RotateAboutHeight(LHPoint& point, float angle)
-{
-	LHMatrix rotation;
-	rotation.SetIdentity();
-	rotation._11 = cosf(angle);
-	rotation._13 = sinf(angle);
-	rotation._31 = -sinf(angle);
-	rotation._33 = cosf(angle);
-	rotation.TransformPoint(point);
-}
-
 static LHPoint Lerp(const LHPoint& from, const LHPoint& to, float t)
 {
 	return from + (to - from) * t;
@@ -462,11 +451,13 @@ void ChallengeRoomCamera::UpdateState(InnerRoom* param_1, float param_2, int par
 // BW1W120 00785580 BW1M119 011bf2f0
 void ChallengeRoomCamera::CalcPosFoc(LHPoint* position, LHPoint* focus, InnerRoom* room)
 {
-	float   pitch = PitchZoomer.CurrentValue;
-	LHPoint near_position = Lerp(Points[0], Points[1], pitch);
-	LHPoint near_focus = Lerp(Points[2], Points[3], pitch);
-	RotateAboutHeight(near_position, HeadingZoomer.CurrentValue);
-	RotateAboutHeight(near_focus, HeadingZoomer.CurrentValue);
+	float    pitch = PitchZoomer.CurrentValue;
+	LHPoint  near_position = Lerp(Points[0], Points[1], pitch);
+	LHPoint  near_focus = Lerp(Points[2], Points[3], pitch);
+	LHMatrix rotation;
+	rotation.SetRotationY(HeadingZoomer.CurrentValue);
+	rotation.TransformPoint(near_position);
+	rotation.TransformPoint(near_focus);
 	if (Flag)
 	{
 		EndPosition.y = 0.0f;
@@ -718,8 +709,10 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 	float angle = door * CHALLENGE_ROOM_CAMERA_DOOR_ANGLE_STEP;
 	DoorOffsets[0] = CHALLENGE_ROOM_CAMERA_EXIT_POSITION;
 	DoorOffsets[1] = CHALLENGE_ROOM_CAMERA_EXIT_FOCUS;
-	RotateAboutHeight(DoorOffsets[0], angle);
-	RotateAboutHeight(DoorOffsets[1], angle);
+	LHMatrix rotation;
+	rotation.SetRotationY(angle);
+	rotation.TransformPoint(DoorOffsets[0]);
+	rotation.TransformPoint(DoorOffsets[1]);
 	DoorPosition = (DoorOffsets[0] + current_pos) * 0.5f;
 	DoorFocus = (CurrentFoc + DoorOffsets[1]) * 0.5f;
 	NextState = INNER_CAMERA_STATE_THROUGH_DOOR;
