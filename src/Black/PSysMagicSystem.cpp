@@ -35,12 +35,13 @@
 #include <Lionhead/LH3DLib/development/LH3DTech.h>
 #include <Lionhead/LH3DLib/development/LH3DZSorter.h>
 
-#define MANA_PATH_MAX_ATOMS        100
-#define MANA_PATH_MIN_DISTANCE     0.01f
-#define MANA_PATH_NOISE_RANGE      0.8f
-#define MANA_PATH_NOISE_MIN        0.6f
-#define MANA_PATH_NOISE_MAX_OFFSET 256.0f
-#define MANA_PATH_NOISE_FADE_IN    0.2f
+#define MANA_PATH_MAX_ATOMS            100
+#define MANA_PATH_MIN_DISTANCE         0.01f
+#define MANA_PATH_NOISE_RANGE          0.8f
+#define MANA_PATH_NOISE_MIN            0.6f
+#define MANA_PATH_NOISE_MAX_OFFSET     256.0f
+#define MANA_PATH_NOISE_FADE_IN        0.2f
+#define MANA_PATH_NOISE_FADE_OUT_RANGE 0.2f
 
 #define BELIEF_SPRITE_MAX_COUNT        400
 #define BELIEF_SPRITE_SEED_SCALE       0.3f
@@ -204,7 +205,7 @@ void UR_ManaPathNew::UpdatePos(AtomCore* core, AtomData* data) const
 		}
 		else if (fraction > ManaPathNoiseFadeOut)
 		{
-			noise *= LinterpRange(fraction, ManaPathNoiseFadeOut, 1.0f, 1.0f, 0.0f);
+			noise *= fraction > 1.0f ? 0.0f : 1.0f - (fraction - ManaPathNoiseFadeOut) / MANA_PATH_NOISE_FADE_OUT_RANGE;
 		}
 		noise *= data->NoiseAmplitude;
 		pos += data->Side * noise;
