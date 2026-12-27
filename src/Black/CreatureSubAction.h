@@ -2,7 +2,7 @@
 #define BW1_DECOMP_CREATURE_SUB_ACTION_INCLUDED_H
 
 #include <assert.h> /* For static_assert */
-#include <limits.h> /* For ULONG_MAX */
+#include <limits.h> /* For UINT_MAX */
 #include <stddef.h> /* For NULL */
 #include <stdint.h> /* For uint32_t, uint8_t */
 
@@ -49,7 +49,7 @@ static_assert(sizeof(CreatureSubAction) == 0x60, "Data type is of wrong size");
 
 // NextPart moves on to the next sub-action once SubActionState reaches this.
 #define CREATURE_SUB_ACTION_PARTS   3
-#define CREATURE_SUB_ACTION_NO_MAIN ULONG_MAX
+#define CREATURE_SUB_ACTION_NO_MAIN UINT_MAX
 
 class CreatureSubActionAgenda : public Base
 {
