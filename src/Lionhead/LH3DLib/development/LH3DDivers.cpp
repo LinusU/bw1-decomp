@@ -2080,9 +2080,17 @@ void UpdateClippingPlane(LHPlane* plane)
 	LHPoint     pointOnPlane;
 	pointOnPlane.Set(worldNormal.x * distanceOverSquaredNormal, worldNormal.y * distanceOverSquaredNormal,
 	                 worldNormal.z * distanceOverSquaredNormal);
-	LH3DTech::g_world_to_camera.TransformVector(normal);
+	const LHMatrix& toCamera = LH3DTech::g_world_to_camera;
+	normal.Set((normal.y * toCamera._21 + normal.z * toCamera._31) + normal.x * toCamera._11,
+	           (normal.y * toCamera._22 + normal.x * toCamera._12) + normal.z * toCamera._32,
+	           (normal.y * toCamera._23 + normal.z * toCamera._33) + normal.x * toCamera._13);
 	LH3DPrimitive::g_clipping_plane_camera.Normal = normal;
-	LH3DTech::g_world_to_camera.TransformPoint(pointOnPlane);
+	pointOnPlane.Set(((pointOnPlane.y * toCamera._21 + pointOnPlane.z * toCamera._31) + pointOnPlane.x * toCamera._11) +
+	                     toCamera._41,
+	                 ((pointOnPlane.y * toCamera._22 + pointOnPlane.x * toCamera._12) + pointOnPlane.z * toCamera._32) +
+	                     toCamera._42,
+	                 ((pointOnPlane.y * toCamera._23 + pointOnPlane.z * toCamera._33) + pointOnPlane.x * toCamera._13) +
+	                     toCamera._43);
 	LH3DPrimitive::g_clipping_plane_camera.Distance = -normal.DotProduct(pointOnPlane);
 }
 
@@ -4422,7 +4430,7 @@ Eureka* Eureka::g_first = NULL;
 CheveauxDeFeu::CheveauxDeFeu(LHPoint* pos, LHPoint* dir, LH3DMaterial* material)
 {
 	Dir = *dir;
-	Dir *= InverseSquareRoot(Dir.GetNormeSq());
+	Dir *= InverseSquareRoot((Dir.y * Dir.y + Dir.x * Dir.x) + Dir.z * Dir.z);
 	Start = Dir;
 	Start *= -CHEVEAUX_DE_FEU_RUN_UP;
 	Start += LHPoint(pos);
