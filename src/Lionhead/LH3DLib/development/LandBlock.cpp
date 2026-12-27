@@ -1129,7 +1129,17 @@ void LandBlock::ComputeInfo()
 			point.z = center.z + size.z;
 			break;
 		}
-		LHPoint clip = LH3DTech::g_world_to_clipping * point;
+		const LHMatrix& matrix = LH3DTech::g_world_to_clipping;
+		LHPoint         clip;
+		clip.x =
+			((point.z * matrix.GetVectorZ().x + point.y * matrix.GetVectorY().x) + point.x * matrix.GetVectorX().x) +
+			matrix.GetPos().x;
+		clip.y =
+			((point.x * matrix.GetVectorX().y + point.z * matrix.GetVectorZ().y) + point.y * matrix.GetVectorY().y) +
+			matrix.GetPos().y;
+		clip.z =
+			((point.z * matrix.GetVectorZ().z + point.y * matrix.GetVectorY().z) + point.x * matrix.GetVectorX().z) +
+			matrix.GetPos().z;
 		if (clip.z < LH3DTech::g_info_transform.NearClip)
 		{
 			outsideNear |= bit;
