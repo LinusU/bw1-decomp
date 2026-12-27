@@ -613,7 +613,7 @@ void LH3DPolygonIsland::Level::GenerateMap()
 			lastY = y;
 			first = false;
 		}
-		t += 3e-5f;
+		t += 3.0000001e-5f;
 	}
 	if (abs(startX - x) > 1 || abs(startY - y) > 1)
 		DebugBreak();
@@ -989,7 +989,7 @@ void LH3DPolygonIsland::LevelGroup::GenerateLightmap()
 				if (brightness < 0.3f)
 					Lightmap[index] = 76;
 				else
-					Lightmap[index] = (uint8_t)(brightness * 255.0f * 0.6f + 76.5f);
+					Lightmap[index] = (uint8_t)((brightness * 255.0f) * 0.6f + 76.5f);
 			}
 		}
 	}
