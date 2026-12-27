@@ -425,6 +425,18 @@ struct LHMatrix
 		m[7] *= scale;
 		m[8] *= scale;
 	}
+	// The precompiled header is laid out without this one, so only a unit that defines this sees it
+	// (docs/msvc6_pch.md).
+#ifdef BW1_DECOMP_LH_MATRIX_VECTOR_METHODS
+	// Inliner IL size: 160
+	// BW1W120 inlined BW1M119 inlined
+	void __fastcall Transform(LHPoint& result, const LHPoint& point) const
+	{
+		result.x = point.x * _11 + point.y * _21 + point.z * _31 + _41;
+		result.y = point.x * _12 + point.y * _22 + point.z * _32 + _42;
+		result.z = point.x * _13 + point.y * _23 + point.z * _33 + _43;
+	}
+#endif
 	// Inliner IL size: 156
 	// BW1W120 00518bf0 BW1M119 inlined
 	void __fastcall TransformVector(LHPoint& point) const
