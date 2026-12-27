@@ -327,8 +327,14 @@ void PhysOb::SetUpPos()
 		LHPoint edge1 = Vertices[face->Indices[1]].Pos - Vertices[face->Indices[0]].Pos;
 		LHPoint edge2 = Vertices[face->Indices[2]].Pos - Vertices[face->Indices[0]].Pos;
 		face->Normal = edge1 ^ edge2;
-		face->Normal.Normalize();
-		Matrix.TransformVector(face->WorldNormal, face->Normal);
+		LHPoint& normal = face->Normal;
+		if (normal.x != 0.0f || normal.y != 0.0f || normal.z != 0.0f)
+		{
+			normal *= 1.0f / (float)sqrt((normal.z * normal.z + normal.y * normal.y) + normal.x * normal.x);
+		}
+		face->WorldNormal.x = (normal.y * Matrix.m[3] + normal.z * Matrix.m[6]) + normal.x * Matrix.m[0];
+		face->WorldNormal.y = (normal.y * Matrix.m[4] + normal.x * Matrix.m[1]) + normal.z * Matrix.m[7];
+		face->WorldNormal.z = (normal.y * Matrix.m[5] + normal.x * Matrix.m[2]) + normal.z * Matrix.m[8];
 	}
 }
 
