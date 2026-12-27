@@ -6475,6 +6475,12 @@ uint32_t LH3DCreature::AddForDrawing()
 	return LH3DObject::g_last_selected_box;
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void FastNormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	vector *= InverseSquareRoot(squareLength);
+}
+
 void LH3DCreature::DrawNow()
 {
 	static LH3DObject* eyeball;
@@ -6526,7 +6532,7 @@ void LH3DCreature::DrawNow()
 			LHPoint pos;
 			LHPoint normal;
 			GetEyePoint(eye, &pos, &normal);
-			normal.FastNormalize();
+			FastNormaliseWithSquareLength(normal, (normal.y * normal.y + normal.z * normal.z) + normal.x * normal.x);
 			LHPoint look;
 			switch (EyeState)
 			{
@@ -6537,7 +6543,7 @@ void LH3DCreature::DrawNow()
 				if (HasLookPoint())
 				{
 					look = pos - LookPoint;
-					look.FastNormalize();
+					FastNormaliseWithSquareLength(look, (look.x * look.x + look.y * look.y) + look.z * look.z);
 				}
 				else
 				{
@@ -6562,19 +6568,21 @@ void LH3DCreature::DrawNow()
 				break;
 			}
 			}
-			float dot = normal.DotProductInline(look);
+			float dot = (normal.y * look.y + normal.z * look.z) + normal.x * look.x;
 			if (dot < 0.1f)
 			{
 				look.Add(normal * (0.1f - dot));
 			}
-			look.FastNormalize();
+			FastNormaliseWithSquareLength(look, (look.y * look.y + look.z * look.z) + look.x * look.x);
 			field_0x5538[eye].SetDestinationWithTime(look, time);
 			field_0x5538[eye].Update(IntTimeInc * 0.001f);
-			eyeball->matrix.GetVectorZ() = field_0x5538[eye].GetCurrentValue();
-			eyeball->matrix.GetVectorZ().FastNormalize();
-			eyeball->matrix.GetVectorX() = eyeball->matrix.GetVectorZ() ^ LHPoint(0.0f, 1.0f, 0.0f);
-			eyeball->matrix.GetVectorX().FastNormalize();
-			eyeball->matrix.GetVectorY() = eyeball->matrix.GetVectorZ() ^ eyeball->matrix.GetVectorX();
+			LHPoint& eyeZ = eyeball->matrix.GetVectorZ();
+			eyeZ = field_0x5538[eye].GetCurrentValue();
+			FastNormaliseWithSquareLength(eyeZ, (eyeZ.x * eyeZ.x + eyeZ.y * eyeZ.y) + eyeZ.z * eyeZ.z);
+			LHPoint& eyeX = eyeball->matrix.GetVectorX();
+			eyeX = eyeZ ^ LHPoint(0.0f, 1.0f, 0.0f);
+			FastNormaliseWithSquareLength(eyeX, (eyeX.y * eyeX.y + eyeX.x * eyeX.x) + eyeX.z * eyeX.z);
+			eyeball->matrix.GetVectorY() = eyeZ ^ eyeX;
 			pos -= normal * EyeNormalOffset[eye];
 			*(LHPoint*)&eyeball->matrix.GetPos() = pos;
 			eyeballMatrix->PreScale(scale, scale, scale);
@@ -6603,16 +6611,14 @@ void LH3DCreature::DrawNow()
 			LHPoint lidPos;
 			LHPoint lidNormal;
 			GetEyePoint(eye + 2, &lidPos, &lidNormal);
-			eyelid->matrix.GetVectorZ().Set(-normal.x, -normal.y, -normal.z);
-			eyelid->matrix.GetVectorZ().FastNormalize();
+			LHPoint& lidZ = eyelid->matrix.GetVectorZ();
+			lidZ.Set(-normal.x, -normal.y, -normal.z);
+			FastNormaliseWithSquareLength(lidZ, (lidZ.x * lidZ.x + lidZ.y * lidZ.y) + lidZ.z * lidZ.z);
 			eyelid->matrix.GetVectorX() = eye == 0 ? lidPos - pos : pos - lidPos;
-			{
-				LHPoint& lidX = eyelid->matrix.GetVectorX();
-				LHPoint& lidZ = eyelid->matrix.GetVectorZ();
-				eyelid->matrix.GetVectorY() = lidX ^ lidZ;
-			}
-			eyelid->matrix.GetVectorY().FastNormalize();
-			eyelid->matrix.GetVectorX() = eyelid->matrix.GetVectorY() ^ eyelid->matrix.GetVectorZ();
+			LHPoint& lidY = eyelid->matrix.GetVectorY();
+			lidY = eyelid->matrix.GetVectorX() ^ lidZ;
+			FastNormaliseWithSquareLength(lidY, (lidY.y * lidY.y + lidY.x * lidY.x) + lidY.z * lidY.z);
+			eyelid->matrix.GetVectorX() = lidY ^ lidZ;
 			*(LHPoint*)&eyelid->matrix.GetPos() = pos;
 			float sinAngle = eyeball->matrix.GetVectorZ().DotProductInline(eyelid->matrix.GetVectorY()) / scale;
 			eyelidMatrix->PreScale(scale, scale, scale);
