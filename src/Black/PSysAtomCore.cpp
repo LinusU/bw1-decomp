@@ -445,6 +445,27 @@ void AtomCore::GetLastGlobalMovement(LHPoint* movement) const
 	}
 }
 
+void AtomCore::PostMultNonTransmittedTrans(LHMatrix* matrix) const
+{
+	if (Collection != NULL)
+	{
+		if (GetTransmitsTransform())
+		{
+			AtomCore* parent = GetParentAtom();
+			if (parent != NULL)
+			{
+				parent->PostMultNonTransmittedTrans(matrix);
+			}
+		}
+		else
+		{
+			LHMatrix local;
+			CompLocalMatrix(&local);
+			matrix->PostMultiply(local);
+		}
+	}
+}
+
 void AtomCore::StopSound(PSysSound* sound)
 {
 	sound->Core = NULL;
@@ -679,8 +700,8 @@ void AtomCollection::CommonInitNewAtom(AtomCore* core)
 	{
 		LHMatrix matrix;
 		matrix.SetIdentity();
-		ParentAtom->PostMultTransToTop(&matrix);
-		core->LocalPos = LHPoint(matrix._41, matrix._42, matrix._43);
+		ParentAtom->PostMultNonTransmittedTrans(&matrix);
+		core->LocalPos = matrix.GetPos();
 	}
 }
 
