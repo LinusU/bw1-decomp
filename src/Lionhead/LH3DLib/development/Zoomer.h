@@ -119,6 +119,24 @@ struct Zoomer
 			               StartSpeed * CurrentTime + StartValue;
 		}
 	}
+	// Returns true while the zoomer is still moving, with the time factors of its motion.
+	// BW1W120 inlined BW1M119 inlined
+	bool Advance(float dt, float& t2, float& t3, float& t4)
+	{
+		CurrentTime += dt;
+		if (CurrentTime >= duration)
+		{
+			CurrentValue = destination;
+			CurrentSpeed = DestinationSpeed;
+			TimeM2 = 0.0f;
+			CurrentTime = duration;
+			return false;
+		}
+		t2 = 0.5f * (CurrentTime * CurrentTime);
+		t3 = (1.0f / 3.0f) * (t2 * CurrentTime);
+		t4 = (1.0f / 6.0f) * (t2 * t2);
+		return true;
+	}
 };
 
 struct Zoomer3d
