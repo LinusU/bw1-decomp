@@ -2942,7 +2942,7 @@ bool UR_WillowWisp::ModifyAtomCollection(AtomCollection* collection) const
 	LHPoint velocity = *collection->GetCurrentParentVel();
 	velocity *= Speed;
 	float step = PSysManager::TimeStep;
-	if (velocity.GetNormeSq() > MaxSpeed * MaxSpeed)
+	if ((velocity.z * velocity.z + velocity.x * velocity.x) + velocity.y * velocity.y > MaxSpeed * MaxSpeed)
 	{
 		velocity.SetSize(MaxSpeed);
 	}
