@@ -255,8 +255,12 @@ inline void ValueSpinner::AddDrawing()
 {
 	if (LH3DRender::StartedFrame())
 	{
-		LH3DRender::g_zsorter->NewZObject(this, (LH3DZSorter::DrawCallback)&ValueSpinner::Draw,
-		                                  LH3DTech::GetValueForZSorter(point), 0);
+		const LHPoint& camera = LH3DTech::g_camera.pos;
+		LH3DRender::g_zsorter->NewZObject(
+			this, (LH3DZSorter::DrawCallback)&ValueSpinner::Draw,
+			((point.z - camera.z) * (point.z - camera.z) + (point.y - camera.y) * (point.y - camera.y)) +
+				(point.x - camera.x) * (point.x - camera.x),
+			0);
 	}
 }
 
