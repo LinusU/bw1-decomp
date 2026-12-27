@@ -117,7 +117,7 @@ void LH3DSmoke::Draw()
 		wind.y -= 3.0f;
 	}
 
-	float elapsed = LH3DTech::GetGameTimeInc() * 0.001;
+	float elapsed = LH3DTech::GetGameTimeInc() * 0.001f;
 	bool  fading = State == LH3D_SMOKE_STATE_FADING;
 	if (elapsed > LH3D_SMOKE_MAX_FRAME_TIME)
 	{
