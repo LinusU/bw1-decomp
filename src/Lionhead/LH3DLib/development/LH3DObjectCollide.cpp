@@ -55,9 +55,16 @@ LH3DObjectCollide* LH3DObjectCollide::Create(LH3DObject* object)
 					c.y += altitudes[triangle->GetC() + firstVertex];
 				}
 
-				object->matrix.TransformPoint(a);
-				object->matrix.TransformPoint(b);
-				object->matrix.TransformPoint(c);
+				const LHMatrix& matrix = object->matrix;
+				a.Set(((a.y * matrix._21 + a.z * matrix._31) + a.x * matrix._11) + matrix._41,
+				      ((a.x * matrix._12 + a.z * matrix._32) + a.y * matrix._22) + matrix._42,
+				      ((a.x * matrix._13 + a.y * matrix._23) + a.z * matrix._33) + matrix._43);
+				b.Set(((b.y * matrix._21 + b.z * matrix._31) + b.x * matrix._11) + matrix._41,
+				      ((b.x * matrix._12 + b.z * matrix._32) + b.y * matrix._22) + matrix._42,
+				      ((b.y * matrix._23 + b.z * matrix._33) + b.x * matrix._13) + matrix._43);
+				c.Set(((c.x * matrix._11 + c.z * matrix._31) + c.y * matrix._21) + matrix._41,
+				      ((c.x * matrix._12 + c.z * matrix._32) + c.y * matrix._22) + matrix._42,
+				      ((c.x * matrix._13 + c.z * matrix._33) + c.y * matrix._23) + matrix._43);
 
 				if (!initialised)
 				{
