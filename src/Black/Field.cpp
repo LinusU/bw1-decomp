@@ -294,6 +294,31 @@ static uint32_t BlendColor(long amount, LH3DColor* from, LH3DColor* to)
 	return color.GetColor();
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void UpdateZoomer(Zoomer& zoomer, float dt)
+{
+	zoomer.CurrentTime += dt;
+	if (zoomer.CurrentTime >= zoomer.duration)
+	{
+		zoomer.CurrentValue = zoomer.destination;
+		zoomer.CurrentSpeed = zoomer.DestinationSpeed;
+		zoomer.TimeM2 = 0.0f;
+		zoomer.CurrentTime = zoomer.duration;
+	}
+	else
+	{
+		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
+		float          t2 = 0.5f * (zoomer.CurrentTime * zoomer.CurrentTime);
+		float          t3 = (1.0f / 3.0f) * (t2 * zoomer.CurrentTime);
+		float          t4 = (1.0f / 6.0f) * (t2 * t2);
+		zoomer.CurrentSpeed =
+			((acceleration.z * t3 + acceleration.y * t2) + acceleration.x * zoomer.CurrentTime) + zoomer.StartSpeed;
+		zoomer.CurrentValue = (((acceleration.z * t4 + acceleration.y * t3) + acceleration.x * t2) +
+		                       zoomer.StartSpeed * zoomer.CurrentTime) +
+		                      zoomer.StartValue;
+	}
+}
+
 void Field::Draw()
 {
 	if (Ripeness >= type_info->SproutedRipeness * 0.25f &&
@@ -328,7 +353,7 @@ void Field::Draw()
 			Game3dObject->matrix._23 = GetScale() * SwayZ[angle] * 1.75f;
 		}
 		GrowthZoomer.SetDestination(GrowthTarget, 1.0f);
-		GrowthZoomer.Update(LH3DTech::GetGameTimeInc() / 1000.0f);
+		UpdateZoomer(GrowthZoomer, LH3DTech::GetGameTimeInc() / 1000.0f);
 		float growth = GrowthZoomer.GetCurrentValue();
 		float savedY = Game3dObject->matrix._42;
 		if (growth < -0.8f)
