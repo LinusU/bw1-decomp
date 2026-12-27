@@ -128,7 +128,7 @@ public:
 		bounds.MinX = box.centre.x + matrix.GetPos().x - box.size.x;
 		bounds.MinZ = box.centre.z + matrix.GetPos().z - box.size.z;
 		bounds.MaxX = box.centre.x + box.size.x + matrix.GetPos().x;
-		bounds.MaxZ = box.centre.z + box.size.z + matrix.GetPos().z;
+		bounds.MaxZ = (box.centre.z + box.size.z) + matrix.GetPos().z;
 		if (bounds.MinX > bbox.MaxX)
 		{
 			return false;
