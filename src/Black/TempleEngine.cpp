@@ -945,9 +945,9 @@ void MiniMap::DrawMap()
 
 				vertex->uv.x = u;
 				vertex->uv.y = v;
-				vertex->x = z * matrix._31 + height * matrix._21 + x * matrix._11 + matrix._41;
-				vertex->y = z * matrix._32 + height * matrix._22 + x * matrix._12 + matrix._42;
-				vertex->rhw = z * matrix._33 + height * matrix._23 + x * matrix._13 + matrix._43;
+				vertex->x = ((height * matrix._21 + z * matrix._31) + x * matrix._11) + matrix._41;
+				vertex->y = ((height * matrix._22 + x * matrix._12) + z * matrix._32) + matrix._42;
+				vertex->rhw = ((height * matrix._23 + x * matrix._13) + z * matrix._33) + matrix._43;
 				x += Scale;
 				u += MINI_MAP_UV_STEP;
 
