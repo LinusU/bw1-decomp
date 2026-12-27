@@ -1792,6 +1792,15 @@ void GetNormal(LH3DVertex* vertex, LHPoint* normal)
 	normal->Set(0.0f, 1.0f, 0.0f);
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength)
+{
+	if (vector.x != 0.0f || vector.y != 0.0f || vector.z != 0.0f)
+	{
+		vector *= 1.0f / (float)sqrt(squareLength);
+	}
+}
+
 void __fastcall ComputeNornal(LH3DMesh* mesh)
 {
 	if (mesh->flags & LH3D_MESH_FLAGS_NO_DRAW)
@@ -1826,7 +1835,9 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 				for (int k = 0; k < group->GetVertexCount(); k++)
 				{
 					LHPoint point = primitive->GetListVertex()[index].position;
-					matrix.TransformPoint(point);
+					point.Set(((point.z * matrix._31 + point.x * matrix._11) + point.y * matrix._21) + matrix._41,
+					          ((point.z * matrix._32 + point.x * matrix._12) + point.y * matrix._22) + matrix._42,
+					          ((point.y * matrix._23 + point.x * matrix._13) + point.z * matrix._33) + matrix._43);
 					AddThisPoint(&point);
 					index++;
 				}
@@ -1844,7 +1855,9 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 				{
 					LHPoint* point = &g_tmp_can_be_only_one[index];
 					point->Set(primitive->GetListVertex()[index].position);
-					matrix.TransformPoint(*point);
+					point->Set(((point->y * matrix._21 + point->z * matrix._31) + point->x * matrix._11) + matrix._41,
+					           ((point->y * matrix._22 + point->x * matrix._12) + point->z * matrix._32) + matrix._42,
+					           ((point->y * matrix._23 + point->x * matrix._13) + point->z * matrix._33) + matrix._43);
 					index++;
 				}
 			}
@@ -1879,7 +1892,9 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 				{
 					LHPoint* point = &g_tmp_can_be_only_one[index];
 					point->Set(primitive->GetListVertex()[index].position);
-					matrix.TransformPoint(*point);
+					point->Set(((point->z * matrix._31 + point->x * matrix._11) + point->y * matrix._21) + matrix._41,
+					           ((point->y * matrix._22 + point->x * matrix._12) + point->z * matrix._32) + matrix._42,
+					           ((point->y * matrix._23 + point->x * matrix._13) + point->z * matrix._33) + matrix._43);
 					index++;
 				}
 			}
@@ -1909,7 +1924,10 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 				for (int k = 0; k < group->GetVertexCount(); k++)
 				{
 					LHPoint normal = primitive->GetListVertex()[index].normal;
-					inverse.TransformPoint(normal);
+					normal.Set(
+						((normal.x * inverse._11 + normal.z * inverse._31) + normal.y * inverse._21) + inverse._41,
+						((normal.y * inverse._22 + normal.z * inverse._32) + normal.x * inverse._12) + inverse._42,
+						((normal.x * inverse._13 + normal.z * inverse._33) + normal.y * inverse._23) + inverse._43);
 					if (normal.x == 0.0f && normal.y == 0.0f && normal.z == 0.0f)
 					{
 						normal.Set(0.0f, 1.0f, 0.0f);
@@ -1949,7 +1967,8 @@ void __fastcall ComputeNornal(LH3DMesh* mesh)
 					c -= primitive->GetListVertex()[triangle->GetB()].position;
 					LHPoint normal;
 					normal.CrossProduct(c, a);
-					normal.Normalize();
+					NormaliseWithSquareLength(normal,
+					                          (normal.x * normal.x + normal.z * normal.z) + normal.y * normal.y);
 					AddNormal(&primitive->GetListVertex()[triangle->GetA()], &normal);
 					AddNormal(&primitive->GetListVertex()[triangle->GetB()], &normal);
 					AddNormal(&primitive->GetListVertex()[triangle->GetC()], &normal);
@@ -2208,9 +2227,23 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 				SubmeshName* name = &nameData->Names[i];
 				if (name->Bone >= 0 && name->Bone < LH3D_MESH_LIST_MATRIX_SIZE)
 				{
-					matrix.PreTranslation(name->Pivot);
+					matrix._41 =
+						((name->Pivot.x * matrix._11 + name->Pivot.y * matrix._21) + name->Pivot.z * matrix._31) +
+						matrix._41;
+					matrix._42 =
+						((name->Pivot.x * matrix._12 + name->Pivot.y * matrix._22) + name->Pivot.z * matrix._32) +
+						matrix._42;
+					matrix._43 =
+						((name->Pivot.x * matrix._13 + name->Pivot.y * matrix._23) + name->Pivot.z * matrix._33) +
+						matrix._43;
 					matrix.PreMultiply(g_my_list_matrix[name->Bone]);
-					matrix.PreTranslation(-name->Pivot.x, -name->Pivot.y, -name->Pivot.z);
+					LHPoint pivot(-name->Pivot.x, -name->Pivot.y, -name->Pivot.z);
+					matrix.m[9] =
+						((matrix.m[0] * pivot.x + matrix.m[6] * pivot.z) + matrix.m[3] * pivot.y) + matrix.m[9];
+					matrix.m[10] =
+						((matrix.m[4] * pivot.y + matrix.m[7] * pivot.z) + matrix.m[1] * pivot.x) + matrix.m[10];
+					matrix.m[11] =
+						((matrix.m[5] * pivot.y + matrix.m[8] * pivot.z) + matrix.m[2] * pivot.x) + matrix.m[11];
 				}
 				else if (g_hinge_only)
 				{
@@ -2255,7 +2288,13 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 				for (int k = 0; k < LH3D_MESH_BOX_CORNERS; k++)
 				{
 					LHPoint point;
-					boxMatrix.TransformPoint(point, corners[k]);
+					point.Set(
+						((corners[k].z * boxMatrix._31 + corners[k].y * boxMatrix._21) + corners[k].x * boxMatrix._11) +
+							boxMatrix._41,
+						((corners[k].z * boxMatrix._32 + corners[k].x * boxMatrix._12) + corners[k].y * boxMatrix._22) +
+							boxMatrix._42,
+						((corners[k].x * boxMatrix._13 + corners[k].z * boxMatrix._33) + corners[k].y * boxMatrix._23) +
+							boxMatrix._43);
 					corners[k] = point;
 					int      x;
 					int      y;
@@ -2358,7 +2397,15 @@ int __fastcall LH3DMesh::DrawLightMap(SubMeshDrawData* draw_data, int num_draw_d
 					LH3DTech::Get3DPointFromScreen(screen, g_world_point, depth);
 					LHMatrix inverse;
 					inverse.SetInverse(boxMatrix);
-					inverse.TransformPoint(g_local_point, g_world_point);
+					g_local_point.x = ((g_world_point.x * inverse._11 + g_world_point.y * inverse._21) +
+					                   g_world_point.z * inverse._31) +
+					                  inverse._41;
+					g_local_point.y = ((g_world_point.y * inverse._22 + g_world_point.z * inverse._32) +
+					                   g_world_point.x * inverse._12) +
+					                  inverse._42;
+					g_local_point.z = ((g_world_point.y * inverse._23 + g_world_point.z * inverse._33) +
+					                   g_world_point.x * inverse._13) +
+					                  inverse._43;
 				}
 				UpdateMatrixDrawing(submesh->NumBones);
 			}
