@@ -686,6 +686,13 @@ void InnerCamera::UpdateState(InnerRoom* room, float delta_time, int click, int 
 	}
 }
 
+// The duration must not be a constant in here: its factors would then be computed with more precision.
+// BW1W120 inlined BW1M119 inlined
+static void SetZoomerDestination(Zoomer& zoomer, float destination, float speed, float time)
+{
+	zoomer.SetDestinationWithSpeedAndTime(destination, speed, time);
+}
+
 void InnerCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int apply, const LHCoord& coord,
                              bool dragging)
 {
@@ -793,7 +800,9 @@ void InnerCamera::UpdateMain(InnerRoom* room, float delta_time, int click, int a
 		{
 			current_pos = DoorOffsets[0];
 			CurrentFoc = DoorOffsets[1];
-			ZoomerPos.SetDestinationWithSpeedAndTime(current_pos, 0.0f, INNER_CAMERA_EXIT_ZOOM_TIME);
+			SetZoomerDestination(ZoomerPos.x, current_pos.x, 0.0f, INNER_CAMERA_EXIT_ZOOM_TIME);
+			SetZoomerDestination(ZoomerPos.y, current_pos.y, 0.0f, INNER_CAMERA_EXIT_ZOOM_TIME);
+			SetZoomerDestination(ZoomerPos.z, current_pos.z, 0.0f, INNER_CAMERA_EXIT_ZOOM_TIME);
 			ZoomerFoc.SetDestinationWithTime(CurrentFoc, INNER_CAMERA_EXIT_ZOOM_TIME);
 			DoorPhase = INNER_CAMERA_DOOR_PHASE_OPENING;
 		}
