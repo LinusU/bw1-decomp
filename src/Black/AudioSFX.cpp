@@ -238,7 +238,7 @@ LH_SampleInfo* GAudio::GetSoundEffectInfo(Base* object, unsigned long sample, AU
 }
 #endif
 
-void GAudio::StopPlayingSoundEffect(uint32_t sample, uint32_t object, AUDIO_SFX_BANK_TYPE type) const
+void GAudio::StopPlayingSoundEffect(uint32_t sample, uintptr_t object, AUDIO_SFX_BANK_TYPE type) const
 {
 	AudioSystem->LHSampleStop(AudioBanks[type], object, sample);
 }
