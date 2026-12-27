@@ -72,9 +72,9 @@ static void TransformPoint(const LHMatrix& matrix, LHPoint* pos)
 	float x = pos->x;
 	float y = pos->y;
 	float z = pos->z;
-	pos->x = x * matrix._11 + y * matrix._21 + z * matrix._31 + matrix._41;
-	pos->y = x * matrix._12 + y * matrix._22 + z * matrix._32 + matrix._42;
-	pos->z = x * matrix._13 + y * matrix._23 + z * matrix._33 + matrix._43;
+	pos->x = ((z * matrix._31 + y * matrix._21) + x * matrix._11) + matrix._41;
+	pos->y = ((y * matrix._22 + x * matrix._12) + z * matrix._32) + matrix._42;
+	pos->z = ((z * matrix._33 + y * matrix._23) + x * matrix._13) + matrix._43;
 }
 
 // BW1W120 00d4e108
