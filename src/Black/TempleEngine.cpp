@@ -979,15 +979,15 @@ void MiniMap::DrawMap()
 					uint16_t a, b, c;
 					if (half == 0)
 					{
-						a = first;
-						b = first + MINI_MAP_ROW_POINTS + 1;
-						c = first + 1;
-					}
-					else
-					{
 						a = first + MINI_MAP_ROW_POINTS + 1;
 						b = first;
 						c = first + MINI_MAP_ROW_POINTS;
+					}
+					else
+					{
+						a = first;
+						b = first + MINI_MAP_ROW_POINTS + 1;
+						c = first + 1;
 					}
 					unsigned long* flags = LH3DTech::g_cache_flags;
 					if (flags[a] | flags[c] | flags[b])
