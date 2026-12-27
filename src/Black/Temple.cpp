@@ -58,7 +58,7 @@ bool  Temple::MultiplayerCitadel = false;
 #define TEMPLE_CREATURE_ROOM_TIME_MAX 0x7f0
 #define TEMPLE_LIGHT_FLASH_SHIFT      3
 #define TEMPLE_LIGHT_FLASH_MASK       0x1ff
-#define TEMPLE_LIGHT_FLASH_STEPS      256.0f
+#define TEMPLE_LIGHT_FLASH_STEPS      512.0f
 #define TEMPLE_EVIL_COLOUR            0xffffafa0
 #define TEMPLE_EVIL_SPECULAR_SCALE    11.0
 #define TEMPLE_GOOD_SPECULAR_SCALE    11.0f
