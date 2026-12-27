@@ -179,13 +179,13 @@ struct GesturePath
 		long              Size;
 	};
 
-	float    Cursor; /* 0x0 */
+	long     Cursor; /* 0x0 */
 	Vector   Entries;
 	uint32_t field_0x10;
 	uint32_t field_0x14;
 	bool     Dirty; /* 0x18 */
 
-	GesturePath() : Cursor(0.0f), field_0x10(0), field_0x14(0), Dirty(false)
+	GesturePath() : Cursor(0), field_0x10(0), field_0x14(0), Dirty(false)
 	{
 		Entries.Data = NULL;
 		Entries.Capacity = 0;
@@ -194,75 +194,86 @@ struct GesturePath
 	~GesturePath() { delete[] (char*)Entries.Data; }
 
 	// BW1W120 00687cb0 BW1M119 inlined
-	void CalculateDistances()
-	{
-		if (Entries.Size != 0)
-		{
-			Entries.Data[0].Distance = 0.0f;
-			for (long i = 1; i < Entries.Size; i++)
-			{
-				float x = Entries.Data[i].Point.x - Entries.Data[i - 1].Point.x;
-				float y = Entries.Data[i].Point.y - Entries.Data[i - 1].Point.y;
-				float z = Entries.Data[i].Point.z - Entries.Data[i - 1].Point.z;
-				Entries.Data[i].Distance = (float)sqrt(x * x + y * y + z * z) + Entries.Data[i - 1].Distance;
-			}
-			Cursor = 0.0f;
-			Dirty = false;
-		}
-	}
-
+	void CalculateDistances();
 	// BW1W120 00687c80 BW1M119 inlined
-	float GetTotalDistance()
-	{
-		if (Dirty)
-		{
-			CalculateDistances();
-		}
-		if (Entries.Size == 0)
-		{
-			return 0.0f;
-		}
-		return Entries.Data[Entries.Size - 1].Distance;
-	}
-
+	float GetTotalDistance();
 	// BW1W120 00687e60 BW1M119 inlined
-	void GetPointAtDistance(float distance, LHPoint* point)
-	{
-		if (Entries.Size == 0)
-		{
-			return;
-		}
-		if (distance >= Entries.Data[Entries.Size - 1].Distance)
-		{
-			*point = Entries.Data[Entries.Size - 1].Point;
-			return;
-		}
-		long index = 0;
-		while (index + 2 < Entries.Size && distance > Entries.Data[index + 1].Distance)
-		{
-			index++;
-		}
-		const GesturePathPoint& from = Entries.Data[index];
-		const GesturePathPoint& to = Entries.Data[index + 1];
-		float                   length = to.Distance - from.Distance;
-		if (length == 0.0f)
-		{
-			*point = from.Point;
-			return;
-		}
-		float fraction = (distance - from.Distance) / length;
-		point->x = from.Point.x + (to.Point.x - from.Point.x) * fraction;
-		point->y = from.Point.y + (to.Point.y - from.Point.y) * fraction;
-		point->z = from.Point.z + (to.Point.z - from.Point.z) * fraction;
-	}
-
+	void GetPointAtDistance(float distance, LHPoint* point);
 	// BW1W120 00687e30 BW1M119 inlined
-	void GetPointAtFraction(float fraction, LHPoint* point)
-	{
-		GetPointAtDistance(fraction * Entries.Data[Entries.Size - 1].Distance, point);
-	}
+	void GetPointAtFraction(float fraction, LHPoint* point);
 };
 static_assert(sizeof(GesturePath) == 0x1c, "Data type is of wrong size");
+
+void GesturePath::CalculateDistances()
+{
+	if (Entries.Size != 0)
+	{
+		Entries.Data[0].Distance = 0.0f;
+		for (long i = 1; i < Entries.Size; i++)
+		{
+			float x = Entries.Data[i].Point.x - Entries.Data[i - 1].Point.x;
+			float y = Entries.Data[i].Point.y - Entries.Data[i - 1].Point.y;
+			float z = Entries.Data[i].Point.z - Entries.Data[i - 1].Point.z;
+			Entries.Data[i].Distance = (float)sqrt((z * z + y * y) + x * x) + Entries.Data[i - 1].Distance;
+		}
+		Cursor = 0;
+		Dirty = false;
+	}
+}
+
+float GesturePath::GetTotalDistance()
+{
+	if (Dirty)
+	{
+		CalculateDistances();
+	}
+	if (Entries.Size == 0)
+	{
+		return 0.0f;
+	}
+	return Entries.Data[Entries.Size - 1].Distance;
+}
+
+void GesturePath::GetPointAtDistance(float distance, LHPoint* point)
+{
+	if (Dirty)
+	{
+		CalculateDistances();
+	}
+	if (distance > Entries.Data[Entries.Size - 1].Distance)
+	{
+		*point = Entries.Data[Entries.Size - 1].Point;
+		return;
+	}
+	if (Entries.Data[Cursor].Distance > distance)
+	{
+		Cursor = 0;
+	}
+	if (Entries.Size <= 2)
+	{
+		*point = Entries.Data[0].Point;
+		return;
+	}
+	while (distance > Entries.Data[Cursor + 1].Distance)
+	{
+		Cursor++;
+	}
+	const GesturePathPoint& from = Entries.Data[Cursor];
+	const GesturePathPoint& to = Entries.Data[Cursor + 1];
+	float                   length = to.Distance - from.Distance;
+	if (length == 0.0f)
+	{
+		*point = from.Point;
+		return;
+	}
+	float fraction = (distance - from.Distance) / length;
+	*point = from.Point + (to.Point - from.Point) * fraction;
+}
+
+void GesturePath::GetPointAtFraction(float fraction, LHPoint* point)
+{
+	GetPointAtDistance(fraction * Entries.Data[Entries.Size - 1].Distance, point);
+}
 
 struct RecognisedGesture
 {
