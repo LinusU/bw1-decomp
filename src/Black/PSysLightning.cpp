@@ -818,7 +818,7 @@ void UR_Lightning::CheckForCommonLightning(AtomCollection* collection, UR_Lightn
 				LHPoint toFork = fork - data->Position;
 				float   forkDistance = toFork.Normalize();
 				if (GetSearchRadius() > forkDistance &&
-				    toFork.x * heading.x + toFork.z * heading.z > cos(PI_F * LIGHTNING_COMMON_ANGLE_FRACTION))
+				    toFork.x * heading.x + toFork.z * heading.z > cosf(PI_F * LIGHTNING_COMMON_ANGLE_FRACTION))
 				{
 					data->CommonForkPosition = fork;
 					other->SetCommonHelper(data, CommonGlowGroup);
