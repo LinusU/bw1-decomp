@@ -232,12 +232,12 @@ void __fastcall LH3DWater::Transform(LHPoint* points, long count)
 		float     x = points->x;
 		float     y = points->y;
 		float     z = points->z;
-		out->x =
-			matrix->GetVectorZ().x * z + matrix->GetVectorY().x * y + matrix->GetVectorX().x * x + matrix->GetPos().x;
-		out->y =
-			matrix->GetVectorZ().y * z + matrix->GetVectorY().y * y + matrix->GetVectorX().y * x + matrix->GetPos().y;
-		out->rhw =
-			matrix->GetVectorZ().z * z + matrix->GetVectorY().z * y + matrix->GetVectorX().z * x + matrix->GetPos().z;
+		out->x = ((matrix->GetVectorZ().x * z + matrix->GetVectorY().x * y) + matrix->GetVectorX().x * x) +
+		         matrix->GetPos().x;
+		out->y = ((matrix->GetVectorZ().y * z + matrix->GetVectorY().y * y) + matrix->GetVectorX().y * x) +
+		         matrix->GetPos().y;
+		out->rhw = ((matrix->GetVectorZ().z * z + matrix->GetVectorY().z * y) + matrix->GetVectorX().z * x) +
+		           matrix->GetPos().z;
 		if (out->rhw < LH3DTech::g_info_transform.NearClip)
 		{
 			*flags = LH3DTech::CLIP_CODE_NEAR;
