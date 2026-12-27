@@ -471,11 +471,18 @@ void InnerCamera::FocusOnSubMesh(LH3DMesh* mesh, int sub_mesh, float offset_x, f
 	{
 		return;
 	}
-	SubmeshName& name = ((SubmeshNameData*)mesh->GetNameData())->Names[sub_mesh];
-	LHPoint      centre = (name.BoxMin + name.BoxMax) * 0.5f;
-	LHPoint      position = LHPoint(centre.x + offset_x, centre.y + offset_y, centre.z + offset_z);
-	name.Transform.TransformPoint(position);
-	name.Transform.TransformPoint(centre);
+	SubmeshName&    name = ((SubmeshNameData*)mesh->GetNameData())->Names[sub_mesh];
+	LHPoint         centre = (name.BoxMin + name.BoxMax) * 0.5f;
+	LHPoint         position = LHPoint(centre.x + offset_x, centre.y + offset_y, centre.z + offset_z);
+	const LHMatrix& transform = name.Transform;
+	position = LHPoint(
+		((position.z * transform._31 + position.y * transform._21) + position.x * transform._11) + transform._41,
+		((position.z * transform._32 + position.y * transform._22) + position.x * transform._12) + transform._42,
+		((position.z * transform._33 + position.x * transform._13) + position.y * transform._23) + transform._43);
+	centre =
+		LHPoint(((centre.z * transform._31 + centre.y * transform._21) + centre.x * transform._11) + transform._41,
+	            ((centre.z * transform._32 + centre.y * transform._22) + centre.x * transform._12) + transform._42,
+	            ((centre.y * transform._23 + centre.z * transform._33) + centre.x * transform._13) + transform._43);
 	ZoomPosition = position;
 	ZoomFocus = centre;
 	if (State != INNER_CAMERA_STATE_FOCUSED)
