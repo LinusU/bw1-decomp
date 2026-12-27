@@ -6,7 +6,7 @@
 
 #include "ColourConstants.h" /* For White */
 
-#include <limits.h>                                /* For LONG_MAX, UINT_MAX */
+#include <limits.h>                                /* For INT_MAX, UINT_MAX */
 #include <Lionhead/LH3DLib/development/LH3DAnim.h> /* For struct LH3DAnim */
 #include <Lionhead/LH3DLib/development/LH3DMath.h> /* For EIGHTH_PI_F, LHSinTable, QUARTER_PI_F */
 
@@ -89,7 +89,7 @@
 #define VILLAGER_HOW_IMPRESSED_BAR_LENGTH        400.0f
 #define VILLAGER_HOW_IMPRESSED_BAR_ROWS          12
 #define VILLAGER_HOW_IMPRESSED_ROW_HEIGHT        24
-#define VILLAGER_NUM_GAME_TURNS_FOREVER          LONG_MAX
+#define VILLAGER_NUM_GAME_TURNS_FOREVER          INT_MAX
 #define VILLAGER_FIRE_NEW_REACTION_TURNS         25
 #define VILLAGER_FIRE_RUN_RAND_DISTANCE          2.0f
 #define VILLAGER_FIRE_TOWN_MAX_DISTANCE          400.0f
