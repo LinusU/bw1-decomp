@@ -1020,8 +1020,8 @@ bool GInterface::DoCreatureFightSelectionSystem(LookingForArray& looking_for)
 				LHPoint       direction = *opponent3d->GetAnusPos() - origin;
 				MeshIntersect intersect;
 				if (intersect.GetNearestIntersection(opponent3d->meshes[opponent3d->CurrentMesh],
-				                                     opponent3d->SafeBuffer0, &origin, &direction, false, NULL, NULL,
-				                                     false))
+				                                     opponent3d->TransformedMatrices, &origin, &direction, false, NULL,
+				                                     NULL, false))
 				{
 					DoGestureVisual(true);
 					creature3d->AddFightIntersection(0, intersect);
