@@ -457,7 +457,11 @@ void DrawHandGlowOnWater(LHPoint pos, unsigned long colour)
 	long minX = (long)(pos.x - HAND_GLOW_SIZE - HAND_GLOW_MARGIN) / (long)LAND_CELL_SIZE;
 	long minZ = (long)(pos.z - HAND_GLOW_SIZE - HAND_GLOW_MARGIN) / (long)LAND_CELL_SIZE;
 	long maxX = (long)(HAND_GLOW_MARGIN + (pos.x + HAND_GLOW_SIZE)) / (long)LAND_CELL_SIZE;
+#ifdef BW1_NATIVE // added as MSVC does
+	long maxZ = (long)(pos.z + (HAND_GLOW_SIZE + HAND_GLOW_MARGIN)) / (long)LAND_CELL_SIZE;
+#else
 	long maxZ = (long)(pos.z + HAND_GLOW_SIZE + HAND_GLOW_MARGIN) / (long)LAND_CELL_SIZE;
+#endif
 	minX = CLAMPED(minX, 0, LAND_MAP_MAX);
 	minZ = CLAMPED(minZ, 0, LAND_MAP_MAX);
 	bool       overWater = false;
