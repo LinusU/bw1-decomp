@@ -602,7 +602,7 @@ bool32_t Temple::ProcessKey(LH_KEY key, unsigned short modifier)
 
 bool32_t Temple::DoAction(BINDABLE_ACTIONS action)
 {
-	if (GGame::g_game->SkirmishGame)
+	if (GGame::g_game->GameOverStarted)
 	{
 		return false;
 	}
