@@ -700,8 +700,8 @@ void ChallengeRoomCamera::UpdateMain(InnerRoom* room, float delta_time, int clic
 	{
 		GGame::RequestorBox->Callback = GameOverBoxCallback;
 		SetupBox::SetCurrentActiveBox(GGame::RequestorBox);
-		GGame::RequestorBox->MessageBoxA(HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_DETAIL_00),
-		                                 MSGBOXSTYLE_YES_NO, 0);
+		GGame::RequestorBox->MessageBoxA(
+			HelpTextDataBase::HelpTextDatabase.GetHelpText(HELP_TEXT_DIALOG_AREYOUSURESTART), MSGBOXSTYLE_YES_NO, 0);
 		return;
 	}
 
