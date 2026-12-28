@@ -384,20 +384,4 @@ static_assert(offsetof(AtomCore, AnimInfo) == 0x110, "Data member is at wrong of
 static_assert(offsetof(AtomCore, Collection) == 0x120, "Data member is at wrong offset");
 static_assert(sizeof(AtomCore) == 0x130, "Data type is of wrong size");
 
-inline void AtomCollection::SetParentAtom(AtomCore* parent)
-{
-	ParentAtom = parent;
-	if (parent != NULL)
-	{
-		parent->SubCollections.InsertIntoList(this);
-	}
-	for (AtomCore* atom = parent; atom != NULL; atom = atom->GetParentAtom())
-	{
-		if (atom->Collection->TransmitsTransform)
-		{
-			InGlobalCoords = false;
-		}
-	}
-}
-
 #endif /* BW1_DECOMP_P_SYS_ATOM_CORE_INCLUDED_H */
