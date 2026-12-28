@@ -369,7 +369,7 @@ void UR_Plasma::CreateArc(AtomCollection* collection, long index, AtomData* data
 	}
 	unsigned long colour = 0xffffffff;
 	GPlayer*      player = collection->Manager->GetPlayer();
-	if (player != NULL && player != GGame::g_game->MyPlayer())
+	if (player != NULL && player != GGame::g_game->GetNeutralPlayer())
 	{
 		colour = player->GetPlayerColour();
 	}
