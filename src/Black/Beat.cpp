@@ -83,7 +83,11 @@ void LineInputAnalysis::four1(float* data, int complex_count, int isign)
 				data[i + 1] += tempi;
 			}
 			wr = (wtemp = wr) * wpr - wi * wpi + wr;
+#ifdef BW1_NATIVE // factored as MSVC does
+			wi = wi * (wpr + 1.0) + wtemp * wpi;
+#else
 			wi = wi * wpr + wtemp * wpi + wi;
+#endif
 		}
 		mmax = istep;
 	}

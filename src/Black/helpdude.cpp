@@ -1905,12 +1905,20 @@ LHPoint HelpDude::ConvertHoverTo3D(float x, float y, float z, bool near_plane)
 	LHPoint pos;
 	if (near_plane)
 	{
+#ifdef BW1_NATIVE // factored as MSVC does
+		LHCoord screen((long)((x + 1.0f) * halfWidth), (long)(y * halfWidth + halfHeight));
+#else
 		LHCoord screen((long)(x * halfWidth + halfWidth), (long)(y * halfWidth + halfHeight));
+#endif
 		LH3DTech::Get3DPointFromScreen(screen, pos, LH3DTech::g_info_transform.NearClip * 2.0f);
 	}
 	else
 	{
+#ifdef BW1_NATIVE // factored as MSVC does
+		LHCoord screen((long)((x + 1.0f) * halfWidth), (long)(y * halfWidth + halfHeight));
+#else
 		LHCoord screen((long)(x * halfWidth + halfWidth), (long)(y * halfWidth + halfHeight));
+#endif
 		LH3DTech::Get3DPointFromScreen(screen, pos,
 		                               ((TalkDepth - Depth) * Smoothify(ZoomBlend) + Depth) * (z * 0.3f + 1.0f));
 	}
