@@ -899,10 +899,10 @@ void CreatureRoom::InitEngine()
 	for (int mist = 0; mist < CREATURE_ROOM_NUM_MISTS; mist++)
 	{
 		Mists[mist] = LH3DObject::Create(LH3DObject::MIST);
-		LHPoint pos(
-			CREATURE_ROOM_MIST_X + GRand::LocalFloatRand(CREATURE_ROOM_MIST_SPREAD) - CREATURE_ROOM_MIST_SPREAD / 2,
-			CREATURE_ROOM_MIST_Y - GRand::LocalFloatRand(CREATURE_ROOM_MIST_Y_SPREAD),
-			CREATURE_ROOM_MIST_Z + GRand::LocalFloatRand(CREATURE_ROOM_MIST_SPREAD) - CREATURE_ROOM_MIST_SPREAD / 2);
+		LHPoint pos;
+		pos.x = CREATURE_ROOM_MIST_X + GRand::LocalFloatRand(CREATURE_ROOM_MIST_SPREAD) - CREATURE_ROOM_MIST_SPREAD / 2;
+		pos.y = CREATURE_ROOM_MIST_Y - GRand::LocalFloatRand(CREATURE_ROOM_MIST_Y_SPREAD);
+		pos.z = CREATURE_ROOM_MIST_Z + GRand::LocalFloatRand(CREATURE_ROOM_MIST_SPREAD) - CREATURE_ROOM_MIST_SPREAD / 2;
 		Mists[mist]->SetPosition(pos, 0.0f, 1.0f);
 		Mists[mist]->scale = (mist + CREATURE_ROOM_MIST_FIRST_SIZE) * CREATURE_ROOM_MIST_SIZE_STEP;
 		unsigned long colour = CREATURE_ROOM_MIST_COLOUR;
