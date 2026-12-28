@@ -391,3 +391,8 @@ bool32_t MagicFireBall::Load(GameOSFile& file)
 	}
 	return false;
 }
+
+bool32_t MagicFireBall::IsMagicFireBall()
+{
+	return true;
+}

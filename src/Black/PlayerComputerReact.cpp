@@ -10,6 +10,7 @@
 #include "Player.h"
 #include "MapCoords.h"
 #include "Town.h"
+#include "WorshipSpellIcon.h"
 #include "Utils.h"
 
 float GComputerPlayer::FindOtherPlayerAndReturnHowMuchStuffHeIsThrowingAtMe(CPDesireNode& node)
@@ -168,6 +169,30 @@ float GComputerPlayer::FindThingToThrowAndReturnNearnessAndSizeOfObject(CPDesire
 	}
 	node.RelevantObject = found;
 	return nearness;
+}
+
+bool32_t GComputerPlayer::CastShieldToProtect(CPDesireNode& node)
+{
+	WorshipSpellIcon* icon = dynamic_cast<WorshipSpellIcon*>(node.GetRelevantObject());
+	Object*           object = dynamic_cast<Object*>(node.GetParentObject());
+	if (!ValidateObject(object != NULL, "No Object Set") || !ValidateObject(icon != NULL, "No Icon Set"))
+	{
+		return 0;
+	}
+	float      radius = object->GetRadius() * 2.0f;
+	MAGIC_TYPE type = icon->GetMagicType();
+	if (!ValidateObject(!IsSpellAtPos(object->GetInteractPos(), type, radius), "Spell Shield aready there"))
+	{
+		return 0;
+	}
+	ActionState->AddSubAction(PLAYER_SUB_ACTION_MOVE_HAND_TO_OBJECT,
+	                          PlayerSubActionArgument::CreateList(NEW(236) PlayerSubActionArgument(icon)));
+	ActionState->AddSubAction(PLAYER_SUB_ACTION_CAST_SHIELD_AT_POS,
+	                          PlayerSubActionArgument::CreateList(
+								  NEW(238) PlayerSubActionArgument(object->GetInteractPos().GetLHPoint()),
+								  NEW(239) PlayerSubActionArgument((int)type), NEW(240) PlayerSubActionArgument(radius),
+								  NEW(241) PlayerSubActionArgument(icon)));
+	return 1;
 }
 
 bool32_t GComputerPlayer::UseCreatureAsDiversionAgainstPlayer(CPDesireNode& node)
