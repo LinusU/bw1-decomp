@@ -689,7 +689,17 @@ uint32_t BuildingSite::RemoveResource(RESOURCE_TYPE type, uint32_t amount, GInte
 	uint32_t removed = 0;
 	if (type == RESOURCE_TYPE_WOOD)
 	{
+#if defined(BW1_NATIVE)
+		// The conditional would copy its null operand, as GetPos returns a value.
+		MapCoords pos;
+		if (status)
+		{
+			pos = status->GetPos();
+		}
+		Pot* pot = GetPileWood(status ? pos : *(const MapCoords*)NULL);
+#else
 		Pot* pot = GetPileWood(status ? status->GetPos() : *(const MapCoords*)NULL);
+#endif
 		if (pot)
 		{
 			removed = pot->JustRemoveResource(type, amount, NULL);
