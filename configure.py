@@ -1318,7 +1318,7 @@ config.libs = [
             GameCodeObject(Matching, "Black/Fixed.cpp", extra_cflags=["/vmg"]),
             GameCodeObject(Matching, "Black/Flock.cpp"),
             GameCodeObject(Equivalent, "Black/FootBall.cpp"),
-            GameCodeObject(NonMatching, "Black/FootballProcess.cpp"),
+            GameCodeObject(Equivalent, "Black/FootballProcess.cpp"),
             GameCodeObject(Matching, "Black/Footpath.cpp", pch=False),
             GameCodeObject(Matching, "Black/Forest.cpp"),
             GameCodeObject(Equivalent, "Black/frontend.cpp"),
