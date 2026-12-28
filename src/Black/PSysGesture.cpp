@@ -1616,7 +1616,7 @@ void DisplayGesture::DrawSpellSeedOrLeash(SPELL_SEED_TYPE spell_seed, LEASH_TYPE
 		graphic->DrawUpdateAtPos(matrix, DISPLAY_GESTURE_SEED_SCALE);
 		graphic->DrawSpellGraphic(NULL, true, false, alpha);
 	}
-	else if (Order == GESTURE_DISPLAY_ORDER_SPELL)
+	else if (Order == GESTURE_DISPLAY_ORDER_FIRST_SPELL_SELECTION)
 	{
 		if (DisplayGestureBibble == NULL)
 		{
