@@ -299,8 +299,14 @@ void __fastcall LH3DWater::DrawSea(LH3DMaterial* material)
 	// BW1WCI 0102ddf8 BW1MCI119 null
 	static float waveTime = 0.0f;
 #endif
+#ifdef BW1_NATIVE
+	// The first row can lie on the horizon, which leaves these unset. The original finds zeros there.
+	LHPoint leftPoint(0.0f, 0.0f, 0.0f);
+	LHPoint rightPoint(0.0f, 0.0f, 0.0f);
+#else
 	LHPoint leftPoint;
 	LHPoint rightPoint;
+#endif
 	g_color_water = LandCell::g_darkness_to_color[LAND_CELL_MAX_DARKNESS] & 0x00ffffff;
 	float range = LH3D_WATER_SEA_RANGE - LH3DLevelOfDetail::g_water_tilling * LH3D_WATER_SEA_RANGE_TILLING;
 	float scroll = LH3DTech::GetGameTimeInc() * LH3D_WATER_SEA_SCROLL;
