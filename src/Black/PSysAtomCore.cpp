@@ -589,9 +589,17 @@ AtomCollection::AtomCollection(AtomCore* parent_atom, PSysManager* manager, long
 	Manager = manager;
 	BirthTime = manager->Age;
 	TransmitsTransform = manager->FileData->GetTransformHierarchy(group);
+	ParentAtom = parent_atom;
 	if (parent_atom != NULL)
 	{
-		SetParentAtom(parent_atom);
+		parent_atom->SubCollections.InsertIntoList(this);
+		for (AtomCore* atom = parent_atom; atom != NULL; atom = atom->GetParentAtom())
+		{
+			if (atom->Collection->TransmitsTransform)
+			{
+				InGlobalCoords = false;
+			}
+		}
 	}
 	AddModifiersOfGroup(group);
 }
@@ -607,6 +615,19 @@ void AtomCollection::Init()
 	ParticleChain = NULL;
 	BirthTime = 0.0f;
 	TransmitsTransform = false;
+}
+
+void AtomCollection::SetParentAtom(AtomCore* parent)
+{
+	if (ParentAtom != NULL && parent != ParentAtom)
+	{
+		ParentAtom->SubCollections.RemoveFromList(this);
+	}
+	if (parent != NULL && parent != ParentAtom)
+	{
+		parent->SubCollections.InsertIntoList(this);
+	}
+	ParentAtom = parent;
 }
 
 AtomCollection::~AtomCollection()
