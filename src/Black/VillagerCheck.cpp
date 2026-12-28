@@ -13,11 +13,13 @@
 #include "ObjectInfo.h"
 #include "Object.h"
 #include "Player.h"
+#include "TotemStatue.h"
 #include "Town.h"
 #include "TownCentre.h"
 #include "Tree.h"
 #include "Utils.h"
 #include "VillagerInfo.h"
+#include "WorshipSite.h"
 
 #define INTERACT_SEARCH_SPIRAL_SIZE  9
 #define INTERACT_DESIRE_MAX_DISTANCE 6.0f
@@ -35,7 +37,24 @@ static float GetInteractWeight(Villager* villager, Object* object)
 // BW1W120 00756d30 BW1M119 0157b5f0
 bool32_t Villager::InteractDecideWhatToDoForOtherVillager()
 {
-	return 0;
+	MapCoords searchPos = Pos;
+	int       count = INTERACT_SEARCH_SPIRAL_SIZE;
+	long      spiralX = 1;
+	long      spiralZ = 1;
+	do
+	{
+		for (Object* object = searchPos.GetFirstObjectFixed(); object != NULL; object = object->GetMapChild(searchPos))
+		{
+			if (object != this && object->IsAvailable() && object->IsAbode() &&
+			    CheckMoveHouse(dynamic_cast<Abode*>(object)) == 1)
+			{
+				return true;
+			}
+		}
+		count--;
+		searchPos += *GUtils::Spiral(spiralX, spiralZ);
+	} while (count != 0);
+	return DecideWhatToDo();
 }
 
 // BW1W120 00756e10 BW1M119 0157b580
@@ -103,6 +122,32 @@ bool32_t Villager::CheckInteractWithAnimal()
 // BW1W120 00757270 BW1M119 0157ad60
 bool32_t Villager::CheckInteractWithWorshipSite()
 {
+	MultiMapFixed* target = dynamic_cast<MultiMapFixed*>((Object*)TargetThing);
+	if ((!target->IsBuilt() || target->GetDesireToBeRepaired() > 0.0f) && target->GetPlayer() == GetPlayer() &&
+	    SetupBuildingObject(target) == 1)
+	{
+		if (GetPlayer() != NULL)
+			GetPlayer()->MakeCreatureEmpathiseWithPlayerTownDesire(TOWN_DESIRE_INFO_TO_BUILD, 0.5f, Pos);
+		return true;
+	}
+	Town* town = GetTown();
+	if (town == NULL)
+		return false;
+	WorshipSite* site = GetWorshipSite();
+	if (site == NULL)
+		return false;
+	GPlayer* player = site->GetPlayer();
+	if (TargetThing->GetPlayer() != player || !site->IsFunctional())
+		return false;
+	if (GetPlayer() != NULL)
+		GetPlayer()->MakeCreatureEmpathiseWithPlayerTownDesire(TOWN_DESIRE_INFO_FOR_SUPPLY_WORSHIP, 0.5f, Pos);
+	if (CheckNeededForWorship() == 1)
+		return true;
+	float percentage = 1.0 / town->GetPopulation() + town->worship_percentage;
+	if (!(percentage > 1.0f) && town->GetTotemStatue() != NULL)
+		town->GetTotemStatue()->SetWorshipPercentage(percentage);
+	if (CheckNeededForWorship() == 1)
+		return true;
 	return false;
 }
 
