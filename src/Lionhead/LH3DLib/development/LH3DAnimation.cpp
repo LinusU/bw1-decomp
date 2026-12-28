@@ -109,10 +109,7 @@ static void AnimFromDisk(LH3DAnim* anim, const uint8_t* header)
 	anim->field_0x42 = disk.field_0x40[2];
 	anim->field_0x43 = disk.field_0x40[3];
 	anim->SoundType = disk.SoundType;
-	if (disk.Sounds != 0)
-	{
-		AnimDataCorrupt("anim sound lists are not supported");
-	}
+	// Some files have a list of sounds, but SetPtrs never made a pointer of its offset, so it was never read
 	anim->Sounds = NULL;
 	anim->ListPtrFrames = NULL;
 	anim->Flags = disk.Flags;
