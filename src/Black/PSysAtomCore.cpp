@@ -387,8 +387,15 @@ void AtomCore::SetAngleZ(float angle)
 
 void AtomCore::RandomiseOrientation()
 {
+#ifdef BW1_NATIVE
+	float angleZ = PSysManager::PSysFloatRand(TWO_PI);
+	float angleY = PSysManager::PSysFloatRand(TWO_PI);
+	float angleX = PSysManager::PSysFloatRand(TWO_PI);
+	SetAngleXYZ(angleX, angleY, angleZ);
+#else
 	SetAngleXYZ(PSysManager::PSysFloatRand(TWO_PI), PSysManager::PSysFloatRand(TWO_PI),
 	            PSysManager::PSysFloatRand(TWO_PI));
+#endif
 }
 
 void AtomCore::GetLastGlobalMovement(LHPoint* movement) const
