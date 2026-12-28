@@ -34,6 +34,18 @@ void Playtime::RemoveStructure(MultiMapFixed* structure)
 	}
 }
 
+bool32_t Playtime::AddPlaytimeVillager(Villager* villager)
+{
+	for (PlaytimeElementNode* node = ElementList; node != NULL; node = node->next)
+	{
+		if (node->Element->AddPlaytimeVillager(villager) == 1)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void PlaytimeElement::ToBeDeleted(bool32_t delete_now)
 {
 	if (CurrentDance != NULL)
@@ -89,6 +101,14 @@ bool32_t PlaytimeElement::AddPlaytimeVillager(Villager* villager)
 	return true;
 }
 
+void Playtime::FUN_0066c5c0()
+{
+	for (int i = 0; i < PLAYTIME_INFO_LAST; i++)
+	{
+		Elements[i].FUN_0066cad0();
+	}
+}
+
 MultiMapFixed* PlaytimeElement::GetStructure()
 {
 	if (Structure != NULL && Structure->IsAvailable())
@@ -122,6 +142,11 @@ void PlaytimeElement::RemoveStructure(MultiMapFixed* structure)
 	{
 		SetStructure(NULL);
 	}
+}
+
+int PlaytimeElement::FUN_0066cad0()
+{
+	return 0;
 }
 
 GBaseInfo* GPlaytimeInfo::GetBaseInfo(uint32_t& info_count)

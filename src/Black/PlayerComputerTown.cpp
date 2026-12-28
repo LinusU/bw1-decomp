@@ -61,6 +61,10 @@
 #define COMPUTER_PLAYER_TAKE_OVER_INFLUENCE_SCALE 0.85
 #define COMPUTER_PLAYER_TAKE_OVER_NEARNESS_SCALE  0.5f
 #define COMPUTER_PLAYER_TAKE_OVER_NEARNESS_BASE   0.5
+#define COMPUTER_PLAYER_VILLAGER_SEARCH_STEPS     36
+#define COMPUTER_PLAYER_LOCATION_ATTEMPTS         4
+#define COMPUTER_PLAYER_LOCATION_RADIUS_RATIO     (2.0f / 3.0f)
+#define COMPUTER_PLAYER_LOCATION_MIN_DISTANCE     0.5f
 
 float GComputerPlayer::FindTownThatHasBeedAttacked(GPlayer** attacker, Town** town)
 {
@@ -800,6 +804,35 @@ float GComputerPlayer::FindFreeBreederInTownAndReturnDesireToPickup(CPDesireNode
 	return 0.0f;
 }
 
+float GComputerPlayer::FindFreeVillagerInAreaAndReturnDesireToPickup(CPDesireNode& node)
+{
+	MapCoords pos = GetHandPos();
+	float     distance = 0.0f;
+	Object*   bestVillager = NULL;
+	int       steps = COMPUTER_PLAYER_VILLAGER_SEARCH_STEPS;
+	long      spiralX = 1;
+	long      spiralZ = 1;
+	do
+	{
+		for (Object* object = pos.FindType(OBJECT_TYPE_VILLAGER, NULL); object != NULL;
+		     object = pos.FindType(OBJECT_TYPE_VILLAGER, object))
+		{
+			if (GetVillagersDesireToBePickedUp((Villager*)object, distance))
+			{
+				bestVillager = object;
+			}
+		}
+		if (bestVillager != NULL)
+		{
+			node.RelevantObject = bestVillager;
+			return distance;
+		}
+		steps--;
+		pos += *GUtils::Spiral(spiralX, spiralZ);
+	} while (steps != 0);
+	return 0.0f;
+}
+
 float GComputerPlayer::FindTownToDefendAndReturnHowMuchTownNeedsDefending(CPDesireNode& node)
 {
 	GPlayer* attacker = dynamic_cast<GPlayer*>(node.GetParentObject());
@@ -1068,6 +1101,25 @@ float GComputerPlayer::FindUnprotectedAbodeAndReturnHowSensibleToReact(CPDesireN
 	return 0.0f;
 }
 
+float GComputerPlayer::FindSpellIconAndReturnHowPosibleIsShieldSpell(CPDesireNode& node)
+{
+	Abode* abode = dynamic_cast<Abode*>(node.GetParentObject());
+	if (GetPlayer()->GetCitadel() != NULL && abode != NULL)
+	{
+		MAGIC_TYPE type = MAGIC_TYPE_SHIELD;
+		if (abode->GetFireEffect() == NULL || IsSpellAtPos(abode->Pos, type, 0.0f))
+		{
+			type = MAGIC_TYPE_PHYSICAL_SHIELD;
+			if (IsSpellAtPos(abode->Pos, type, 0.0f))
+			{
+				return 0.0f;
+			}
+		}
+		return FindSpellIconAndReturnDesireToCast(node, type, abode->Pos);
+	}
+	return 0.0f;
+}
+
 float GComputerPlayer::FindSpellIconAndReturnHowMuchMannaForWaterSpell(CPDesireNode& node)
 {
 	const MapCoords* noPosition = NULL;
@@ -1110,6 +1162,21 @@ float GComputerPlayer::FindScaffoldAndReturnHowSuitibleToCombine(CPDesireNode& n
 		}
 	}
 	return 0.0f;
+}
+
+bool32_t GComputerPlayer::CombineTwoScaffolds(CPDesireNode& node)
+{
+	Scaffold* firstScaffold = dynamic_cast<Scaffold*>(node.GetRelevantObject());
+	Scaffold* secondScaffold = dynamic_cast<Scaffold*>(node.GetChildObject());
+	if (ValidateObject(firstScaffold != NULL, "No First Scaffold") &&
+	    ValidateObject(secondScaffold != NULL, "No Second Scaffold") && ActionPickupObject(secondScaffold))
+	{
+		ActionState->AddSubAction(
+			PLAYER_SUB_ACTION_DROP_OBJECT_IN_HAND_ON_OBJECT,
+			PlayerSubActionArgument::CreateList(NEW(1268) PlayerSubActionArgument(firstScaffold)));
+		return true;
+	}
+	return false;
 }
 
 float GComputerPlayer::FindScaffoldAndReturnHowSensibleToUse(CPDesireNode& node)
@@ -1184,6 +1251,66 @@ float GComputerPlayer::FindScaffoldAndDesireToUse(Scaffold** scaffold)
 	{
 		*scaffold = bestScaffold;
 		return desire;
+	}
+	return 0.0f;
+}
+
+float GComputerPlayer::FindLocationAndReturnHowSuitibleToApply(CPDesireNode& node)
+{
+	Scaffold* scaffold = dynamic_cast<Scaffold*>(node.GetParentObject());
+	if (scaffold != NULL)
+	{
+		int           scaffoldValue = scaffold->GetScaffoldValue();
+		MapCoords     scaffoldPos = scaffold->Pos;
+		float         bestDesire = 0.0f;
+		Town*         bestTown = NULL;
+		MapCoords     bestPos;
+		PlannedAbode* planned = PlannedAbode::CreateNoInit(scaffoldPos, NULL, NULL, 0.0f, 1.0f);
+		for (Town* town = GetPlayer()->towns.Get(); town != NULL; town = town->next)
+		{
+			float desire = 1.0f;
+			if ((uint32_t)scaffoldValue <= 2)
+			{
+				desire = town->GetRawDesire(TOWN_DESIRE_INFO_FOR_ABODES);
+				if (town->stats.MaxVillagersInAbodes > COMPUTER_PLAYER_SCAFFOLD_MAX_VILLAGERS)
+				{
+					desire = 0.0f;
+				}
+			}
+			else if ((uint32_t)scaffoldValue < 5)
+			{
+				desire = town->GetRawDesire(TOWN_DESIRE_INFO_FOR_CIVIC_BUILDING);
+			}
+			else if (scaffoldValue == 7)
+			{
+				desire = 1.0f;
+			}
+			float radius = town->GetRadius();
+			float distance = GAME_FLOAT_RAND(1403, radius * COMPUTER_PLAYER_LOCATION_RADIUS_RATIO) +
+			                 radius * COMPUTER_PLAYER_LOCATION_MIN_DISTANCE;
+			float angle = GAME_FLOAT_RAND(1404, TWO_PI);
+			for (int attempt = COMPUTER_PLAYER_LOCATION_ATTEMPTS; attempt != 0; attempt--)
+			{
+				MapCoords pos = town->GetAreaCentre() + GUtils::GetPosFromAngle(angle, distance);
+				pos.MakeInBounds();
+				if (town->TryToCreateNewBuildingAt(&planned, pos, scaffold->GetScaffoldValue(), TRIBE_TYPE_NONE, NULL,
+				                                   -1, false) &&
+				    !IsSlopeTOM(pos.WholeX(), pos.WholeZ()) && desire > bestDesire)
+				{
+					bestDesire = desire;
+					bestTown = town;
+					bestPos = pos;
+				}
+				angle += QUARTER_PI_F;
+			}
+		}
+		planned->ToBeDeleted(false);
+		if (bestTown != NULL)
+		{
+			node.RelevantObject = bestTown;
+			node.Argument.PointValue = bestPos.GetLHPoint();
+			return bestDesire;
+		}
 	}
 	return 0.0f;
 }

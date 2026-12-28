@@ -219,6 +219,37 @@ int PlayerActionState::SubStateInitiateMoveHandToCreatureHead(LHLinkedList<Playe
 	return PLAYER_SUB_STATE_RESULT_FINISHED;
 }
 
+int PlayerActionState::SubStatePerformMoveHandToCreatureHead(LHLinkedList<PlayerSubActionArgument*>& arguments)
+{
+	GameThingWithPos* object = arguments.GetAtPosition(0)->Thing;
+	GLandscape::ConvertMapCoordToLandscapePoint(object->GetInteractPos(), TargetPoint);
+	TargetPoint.y = object->GetInteractPos().GetAltitude() + object->GetHeight();
+	LHPoint direction = TargetPoint - HandPoint;
+	direction.y = 0.0f;
+	float distance = direction.GetNormSq();
+	direction.Normalize();
+	float step = min(distance, HandSpeed / GGameInfo::Info.NumGameTicksPerSecond());
+	if (distance > PLAYER_ACTION_LONG_DISTANCE)
+	{
+		step = PLAYER_ACTION_LONG_STEP;
+	}
+	else if (distance > PLAYER_ACTION_MEDIUM_DISTANCE)
+	{
+		step = PLAYER_ACTION_MEDIUM_STEP;
+	}
+	HandPoint += direction * step;
+	LHPoint hand = HandPoint;
+	LHPoint target = TargetPoint;
+	hand.y = target.y = 0.0f;
+	distance = (hand - target).GetNorme();
+	HandPoint.y = LH3DIsland::GetAltitude(HandPoint) + arguments.GetAtPosition(0)->Thing->GetHeight();
+	if (distance <= PLAYER_ACTION_REACH_DISTANCE)
+	{
+		return PLAYER_SUB_STATE_RESULT_FINISHED;
+	}
+	return PLAYER_SUB_STATE_RESULT_CONTINUE;
+}
+
 int PlayerActionState::SubStateFinishMoveHandToCreatureHead(LHLinkedList<PlayerSubActionArgument*>& arguments)
 {
 	return PLAYER_SUB_STATE_RESULT_FINISHED;
@@ -373,6 +404,24 @@ int PlayerActionState::SubStateFinishSayText(LHLinkedList<PlayerSubActionArgumen
 
 int PlayerActionState::SubStateInitiateGiveObjectInHandToCreature(LHLinkedList<PlayerSubActionArgument*>& arguments)
 {
+	return PLAYER_SUB_STATE_RESULT_FINISHED;
+}
+
+int PlayerActionState::SubStatePerformGiveObjectInHandToCreature(LHLinkedList<PlayerSubActionArgument*>& arguments)
+{
+	GestureSystemPacketData data;
+	data.SetCastPosition(MapCoords(HandPoint));
+	GInterfaceStatus* status = GetPlayer()->GetLeaderInterfaceStatus();
+	LHPoint           target = arguments.GetAtPosition(0)->Thing->GetInteractPos().GetLHPoint();
+	float             time = sqrt(target.GetRange(HandPoint) / OBJECT_GRAVITY);
+	LHPoint           gravity(0.0f, -OBJECT_GRAVITY, 0.0f);
+	status->HandPhysics.ThrowVelocity = (target - HandPoint - gravity * (0.5f * time * time)) * (1.0f / time);
+	status->HandPhysics.ThrowAngularVelocity.Set(0.0f, 0.0f, 0.0f);
+	status->HandPhysics.HandPos = HandPoint;
+	status->HandPhysics.HandAngleX = 0.0f;
+	status->HandPhysics.HandAngleY = 0.0f;
+	status->HandPhysics.HandAngleZ = 0.0f;
+	GetPlayer()->GetLeaderInterfaceStatus()->GetInterface()->ApplyCoordToHandObject(&data);
 	return PLAYER_SUB_STATE_RESULT_FINISHED;
 }
 
@@ -900,6 +949,31 @@ int PlayerActionState::SupportSubStatePerformCreateResourceFromContainer(
 		return PLAYER_SUB_STATE_RESULT_FINISHED;
 	}
 	strcpy(FailureText, "Failed to create food from container");
+	return PLAYER_SUB_STATE_RESULT_FAILURE;
+}
+
+int PlayerActionState::SubStatePerformSetCreatureSpeedForJourney(LHLinkedList<PlayerSubActionArgument*>& arguments)
+{
+	Creature* creature = arguments.GetAtPosition(0)->Thing->CastCreature();
+	if (creature != NULL)
+	{
+		LHPoint origin = creature->GetInteractPos().GetLHPoint();
+		LHPoint destination = arguments.GetAtPosition(1)->PointValue;
+		LHPoint offset = destination - origin;
+		if (offset.GetNorme() > PLAYER_ACTION_LONG_JOURNEY)
+		{
+			creature->GetCreature3D()->SetRequiredSpeed(creature->GetInfo()->RunSpeed *
+			                                            PLAYER_ACTION_JOURNEY_SPEED_SCALE);
+		}
+		else
+		{
+			GAME_FLOAT_RAND(1234, 0.4f);
+			creature->GetCreature3D()->SetRequiredSpeed(
+				(creature->GetInfo()->WalkSpeed + creature->GetInfo()->RunSpeed) * 0.5f);
+		}
+		return PLAYER_SUB_STATE_RESULT_FINISHED;
+	}
+	strcpy(FailureText, "No creature");
 	return PLAYER_SUB_STATE_RESULT_FAILURE;
 }
 
