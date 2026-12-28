@@ -100,6 +100,12 @@ void LH3DSprite::Draw()
 			LH3DTech::g_local_to_clipping.SetIdentity();
 		}
 		SetProjection(LH3DTech::g_local_to_clipping, camera);
+#ifdef BW1_NATIVE // the original still has the sine in the FPU here, with all its bits
+		if (angle != 0.0f)
+		{
+			LH3DTech::g_local_to_clipping._21 = sin((double)angle) * LH3DTech::g_info_transform.InvHalfTanFovY;
+		}
+#endif
 	}
 
 	float   height = Size * Aspect;
