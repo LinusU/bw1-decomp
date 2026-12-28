@@ -158,7 +158,11 @@ void HelpDudeControl::GetPos(HELPDUDE_ENUM dude, float* x, float* y)
 float HelpDudeControl::GetPosX(HELPDUDE_ENUM dude)
 {
 	float halfWidth = LHSys.screen.width / 2;
+#ifdef BW1_NATIVE // factored as MSVC does
+	return (Dudes[dude]->HoverX.GetCurrentValue() + 1.0f) * halfWidth;
+#else
 	return Dudes[dude]->HoverX.GetCurrentValue() * halfWidth + LHSys.screen.width / 2;
+#endif
 }
 
 float HelpDudeControl::GetPosY(HELPDUDE_ENUM dude)
