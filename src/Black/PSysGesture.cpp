@@ -497,7 +497,7 @@ UR_GesturingRecognised::AtomData::~AtomData()
 		LH3DComplexObject* shadow = status->GetInterface()->GetRenderHand()->DynamicShadow;
 		if (shadow != NULL)
 		{
-			shadow->SetColorSpecular(0, *(unsigned long*)&shadow->specular);
+			shadow->SetColorSpecular(*(unsigned long*)&shadow->color, 0);
 		}
 	}
 	if (SheetInitialised)
