@@ -231,7 +231,11 @@ void LH3DWay::GetPosAtTime(long time, LHPoint* point)
 	float duration = (Times[segment + 1] - Times[segment]) / LH3D_WAY_TIME_SCALE;
 	float elapsed = (time - Times[segment]) / LH3D_WAY_TIME_SCALE;
 	float acceleration = (2.0f * (length - speed * duration)) / (duration * duration);
+#ifdef BW1_NATIVE // factored as MSVC does
+	float t = (0.5f * acceleration * elapsed + speed) * elapsed / length;
+#else
 	float t = (0.5f * acceleration * elapsed * elapsed + speed * elapsed) / length;
+#endif
 
 	BezierLine line(Points[segment], GetListExtra(segment)[0], GetListExtra(segment)[1], Points[segment + 1]);
 	line.GetPoint(point, t);
@@ -356,7 +360,11 @@ void LH3DWay::Running::GetPosAtTime(long time, LHPoint* point)
 	float duration = (way->Times[Segment + 1] - way->Times[Segment]) / LH3D_WAY_TIME_SCALE;
 	float elapsed = (time - way->Times[Segment]) / LH3D_WAY_TIME_SCALE;
 	float acceleration = (2.0f * (length - speed * duration)) / (duration * duration);
+#ifdef BW1_NATIVE // factored as MSVC does
+	float t = (0.5f * acceleration * elapsed + speed) * elapsed / length;
+#else
 	float t = (0.5f * acceleration * elapsed * elapsed + speed * elapsed) / length;
+#endif
 
 	long  index = (long)(t * (LH3D_WAY_TRANSFORM_SIZE - 1));
 	float fraction = Transform[index];
@@ -409,7 +417,11 @@ void LH3DWay::AdjustPtr()
 			float duration = end - start;
 			float acceleration = (Speeds[i + 1] - speed) / duration;
 			float initial = speed - acceleration * start;
+#ifdef BW1_NATIVE // factored as MSVC does
+			Length += (0.5f * acceleration + initial) * duration;
+#else
 			Length += 0.5f * acceleration * duration + initial * duration;
+#endif
 		}
 	}
 	if (Length == 0.0f)
