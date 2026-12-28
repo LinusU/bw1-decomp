@@ -1571,7 +1571,12 @@ inline uint32_t MobileWallHug_InCircleStuff<clockwise>::MoveToCircleHugCircleSqu
 			{
 				mwh->circle_hug_info.TurnsToObj = 0xff;
 			}
+#if defined(BW1_NATIVE)
+			// The FPU's comparison is also true for a NaN, which acos gives for a dot product just above 1.
+			else if (!(turns >= 1.0f))
+#else
 			else if (turns < 1.0f)
+#endif
 			{
 				g_CircleHugBlockPointValid = false;
 				if (nearest->obj == NULL)
