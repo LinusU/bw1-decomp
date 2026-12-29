@@ -2075,6 +2075,11 @@ unsigned long ChallengeRoom::GetNumberOfCompletedChallenges()
 	return completed;
 }
 
+LHPoint ChallengeRoom::GetChallengePosition(unsigned long index)
+{
+	return Challenges.GetAtPosition(index)->GetPosition();
+}
+
 bool32_t ChallengeRoom::CopyChallengeFiles(char* source_path, char* destination_path)
 {
 	bool32_t success = true;
