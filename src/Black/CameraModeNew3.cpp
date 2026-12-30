@@ -2276,6 +2276,21 @@ static inline void NormaliseWithSquareLength(LHPoint& vector, float squareLength
 	}
 }
 
+// BW1W120 inlined BW1M119 inlined
+static inline void UpdateZoomer(Zoomer& zoomer, float dt)
+{
+	float t2, t3, t4;
+	if (zoomer.Advance(dt, t2, t3, t4))
+	{
+		const LHPoint& acceleration = zoomer.NonLinearAcceleration;
+		zoomer.CurrentSpeed =
+			((acceleration.z * t3 + acceleration.x * zoomer.CurrentTime) + acceleration.y * t2) + zoomer.StartSpeed;
+		zoomer.CurrentValue = (((acceleration.z * t4 + acceleration.x * t2) + acceleration.y * t3) +
+		                       zoomer.StartSpeed * zoomer.CurrentTime) +
+		                      zoomer.StartValue;
+	}
+}
+
 // BW1W120 0045a8c0 BW1M119 inlined
 static float NormaliseAngle(float angle)
 {
@@ -3598,7 +3613,7 @@ void CameraModeNew3::Update()
 				NormaliseAngle(NormaliseAngle(heading) - NormaliseAngle(current)) + current, 5.0f);
 			FightCentreZoomer.SetDestinationWithTime(centre, 5.0f);
 		}
-		FightHeadingZoomer.Update(dt);
+		UpdateZoomer(FightHeadingZoomer, dt);
 		FightCentreZoomer.Update(dt);
 		fightYaw -= FightHeadingZoomer.GetCurrentValue();
 		focusDest = FightCentreZoomer.GetCurrentValue();
