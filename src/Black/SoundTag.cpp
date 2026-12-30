@@ -164,6 +164,41 @@ SoundTag* SoundTag::Create(GameThingWithPos* thing, const LHPoint& offset, unsig
 		SoundTag(thing, offset, sample, follow, play_type, loop_count, doppler, positional, bank_type, delay);
 }
 
+// BW1W120 0071e460 BW1M119 null
+SoundTag::SoundTag(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type,
+                   unsigned long loop_count, bool32_t doppler, bool32_t positional, ATMOS_TYPE atmos_type,
+                   bool32_t delay)
+{
+	GGame::g_game->GameLists.SoundTags.AddToFirst(this);
+	LHPoint no_offset(0.0f, 0.0f, 0.0f);
+	Set(NULL, pos, no_offset, sample, follow, play_type, loop_count, doppler, positional, atmos_type, delay, true);
+}
+
+// BW1W120 0071e920 BW1M119 0151ba70
+SoundTag* SoundTag::Create(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type,
+                           unsigned long loop_count, bool32_t doppler, bool32_t positional, ATMOS_TYPE atmos_type,
+                           bool32_t delay)
+{
+	SoundTag* tag =
+		NEW(226) SoundTag(pos, sample, follow, play_type, loop_count, doppler, positional, atmos_type, delay);
+	if (tag != NULL && (!positional || delay == 0))
+	{
+		LH_SamplePlayOptions options;
+		options.Bank = GGlobal::Global.audio->AtmosBanks[atmos_type];
+		options.SampleNumber = sample;
+		options.XPos = pos.x;
+		options.YPos = pos.y;
+		options.ZPos = pos.z;
+		options.LoopCount = loop_count;
+		options.PlayType = (LH_SAMPLE_PLAY_TYPE)play_type;
+		options.AttachedObject = tag;
+		options.Positional = positional;
+		options.Follow = false;
+		GGlobal::Global.audio->PlaySoundEffect(&options);
+	}
+	return tag;
+}
+
 SoundTag* SoundTag::Create(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type,
                            unsigned long loop_count, bool32_t doppler, bool32_t positional,
                            AUDIO_SFX_BANK_TYPE bank_type, bool32_t delay)

@@ -89,6 +89,9 @@ public:
 	// BW1W120 0071e3e0 BW1M119 010a2060
 	SoundTag(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type, unsigned long loop_count,
 	         bool32_t doppler, bool32_t positional, AUDIO_SFX_BANK_TYPE bank_type, bool32_t delay);
+	// BW1W120 0071e460 BW1M119 null
+	SoundTag(const LHPoint& pos, unsigned long sample, bool follow, unsigned long play_type, unsigned long loop_count,
+	         bool32_t doppler, bool32_t positional, ATMOS_TYPE atmos_type, bool32_t delay);
 
 	// Non-virtual methods
 
