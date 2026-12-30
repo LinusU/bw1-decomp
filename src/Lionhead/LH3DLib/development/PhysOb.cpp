@@ -295,7 +295,9 @@ void PhysOb::SetUpPos()
 	int i;
 	Matrix = obj->matrix;
 	LHPoint centre;
-	TransformVector(Matrix, centre, CentreOfMass);
+	centre.Set((CentreOfMass.z * Matrix._31 + CentreOfMass.y * Matrix._21) + CentreOfMass.x * Matrix._11,
+	           (CentreOfMass.z * Matrix._32 + CentreOfMass.y * Matrix._22) + CentreOfMass.x * Matrix._12,
+	           (CentreOfMass.z * Matrix._33 + CentreOfMass.y * Matrix._23) + CentreOfMass.x * Matrix._13);
 	LHPoint& x = Matrix.GetVectorX();
 	LHPoint& y = Matrix.GetVectorY();
 	LHPoint& z = Matrix.GetVectorZ();
@@ -308,7 +310,10 @@ void PhysOb::SetUpPos()
 	IPoint* vertex = Vertices;
 	for (i = 0; i < NumVertices; vertex++, i++)
 	{
-		Matrix.TransformPoint(vertex->WorldPos, vertex->Pos);
+		LHPoint& local = vertex->Pos;
+		vertex->WorldPos.Set(((local.z * Matrix._31 + local.y * Matrix._21) + local.x * Matrix._11) + Matrix._41,
+		                     ((local.y * Matrix._22 + local.z * Matrix._32) + local.x * Matrix._12) + Matrix._42,
+		                     ((local.y * Matrix._23 + local.z * Matrix._33) + local.x * Matrix._13) + Matrix._43);
 		vertex->Contact = vertex->WorldPos;
 		vertex->LastCompression = 0.0f;
 		vertex->Compression = 0.0f;
@@ -321,8 +326,14 @@ void PhysOb::SetUpPos()
 		LHPoint edge1 = Vertices[face->Indices[1]].Pos - Vertices[face->Indices[0]].Pos;
 		LHPoint edge2 = Vertices[face->Indices[2]].Pos - Vertices[face->Indices[0]].Pos;
 		face->Normal = edge1 ^ edge2;
-		face->Normal.Normalize();
-		TransformVector(Matrix, face->WorldNormal, face->Normal);
+		LHPoint& normal = face->Normal;
+		if (normal.x != 0.0f || normal.y != 0.0f || normal.z != 0.0f)
+		{
+			normal *= 1.0f / (float)sqrt((normal.z * normal.z + normal.y * normal.y) + normal.x * normal.x);
+		}
+		face->WorldNormal.x = (normal.y * Matrix.m[3] + normal.z * Matrix.m[6]) + normal.x * Matrix.m[0];
+		face->WorldNormal.y = (normal.y * Matrix.m[4] + normal.x * Matrix.m[1]) + normal.z * Matrix.m[7];
+		face->WorldNormal.z = (normal.y * Matrix.m[5] + normal.x * Matrix.m[2]) + normal.z * Matrix.m[8];
 	}
 }
 
