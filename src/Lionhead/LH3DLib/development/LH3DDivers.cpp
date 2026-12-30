@@ -2082,14 +2082,20 @@ void UpdateClippingPlane(LHPlane* plane)
 	LH3DPrimitive::g_clipping_plane_world.Distance = distance;
 	LHPoint normal(LH3DPrimitive::g_clipping_plane_world.Normal.X(), LH3DPrimitive::g_clipping_plane_world.Normal.Y(),
 	               LH3DPrimitive::g_clipping_plane_world.Normal.Z());
-	float   factor =
-		-LH3DPrimitive::g_clipping_plane_world.Distance / LH3DPrimitive::g_clipping_plane_world.Normal.GetSquareNorm();
+	const LHPoint& worldNormal = LH3DPrimitive::g_clipping_plane_world.Normal;
+	float   factor = -LH3DPrimitive::g_clipping_plane_world.Distance /
+	                 ((worldNormal.z * worldNormal.z + worldNormal.x * worldNormal.x) + worldNormal.y * worldNormal.y);
 	LHPoint point(LH3DPrimitive::g_clipping_plane_world.Normal.X() * factor,
 	              LH3DPrimitive::g_clipping_plane_world.Normal.Y() * factor,
 	              LH3DPrimitive::g_clipping_plane_world.Normal.Z() * factor);
-	LH3DTech::g_world_to_camera.TransformVector(normal);
+	const LHMatrix& toCamera = LH3DTech::g_world_to_camera;
+	normal.Set((normal.y * toCamera._21 + normal.z * toCamera._31) + normal.x * toCamera._11,
+	           (normal.y * toCamera._22 + normal.x * toCamera._12) + normal.z * toCamera._32,
+	           (normal.y * toCamera._23 + normal.z * toCamera._33) + normal.x * toCamera._13);
 	LH3DPrimitive::g_clipping_plane_camera.Normal = normal;
-	LH3DTech::g_world_to_camera.TransformPoint(point);
+	point.Set(((point.y * toCamera._21 + point.z * toCamera._31) + point.x * toCamera._11) + toCamera._41,
+	          ((point.y * toCamera._22 + point.x * toCamera._12) + point.z * toCamera._32) + toCamera._42,
+	          ((point.y * toCamera._23 + point.z * toCamera._33) + point.x * toCamera._13) + toCamera._43);
 	LH3DPrimitive::g_clipping_plane_camera.Distance = -normal.DotProduct(&point);
 }
 
