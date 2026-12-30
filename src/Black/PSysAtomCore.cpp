@@ -957,7 +957,12 @@ void AtomCollection::GlobalToLocal(LHPoint* pos) const
 		}
 		if (transformed == true)
 		{
-			matrix.TransformPoint(*pos);
+			float x = pos->x;
+			float y = pos->y;
+			float z = pos->z;
+			pos->x = ((y * matrix._21 + z * matrix._31) + x * matrix._11) + matrix._41;
+			pos->y = ((y * matrix._22 + x * matrix._12) + z * matrix._32) + matrix._42;
+			pos->z = ((z * matrix._33 + y * matrix._23) + x * matrix._13) + matrix._43;
 		}
 	}
 }
